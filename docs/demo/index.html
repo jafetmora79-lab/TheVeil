@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE VEIL — Demo</title>
+<meta name="description" content="THE VEIL: a first-person psychological survival horror. Play the demo in your browser or download it for Windows.">
+<style>
+  :root { color-scheme: dark; --bg:#0a0b0e; --panel:#14181d; --edge:#2a323a; --txt:#e6e9ec; --muted:#9aa5ae; --accent:#c9d6cf; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .fog { position:fixed; inset:0; pointer-events:none;
+         background: radial-gradient(ellipse at 50% 120%, rgba(160,175,180,.10), transparent 60%),
+                     radial-gradient(ellipse at 10% -10%, rgba(120,135,140,.08), transparent 50%); }
+  main { position:relative; max-width:860px; margin:0 auto; padding:72px 20px 56px; }
+  h1 { margin:0; font-size:clamp(44px, 9vw, 84px); letter-spacing:.32em; font-weight:300; text-indent:.32em; text-align:center; }
+  .sub { text-align:center; color:var(--muted); letter-spacing:.2em; text-transform:uppercase; font-size:13px; margin:6px 0 40px; }
+  .pitch { font-size:18px; color:var(--accent); max-width:640px; margin:0 auto 36px; text-align:center; }
+  .actions { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:12px; }
+  .btn { display:inline-block; padding:14px 26px; border:1px solid var(--edge); background:var(--panel); color:var(--txt);
+         text-decoration:none; letter-spacing:.12em; text-transform:uppercase; font-size:14px; border-radius:2px; }
+  .btn:hover, .btn:focus-visible { border-color:var(--accent); outline:none; }
+  .btn.primary { background:#e6e9ec; color:#0a0b0e; border-color:#e6e9ec; }
+  .note { text-align:center; color:var(--muted); font-size:13px; margin-bottom:48px; }
+  section { border-top:1px solid var(--edge); padding:28px 0; }
+  h2 { font-size:13px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:0 0 14px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px 28px; }
+  kbd { display:inline-block; min-width:26px; padding:1px 7px; border:1px solid var(--edge); border-bottom-width:2px;
+        border-radius:3px; font:13px ui-monospace, monospace; text-align:center; background:var(--panel); }
+  ul { margin:0; padding-left:18px; }
+  footer { color:var(--muted); font-size:13px; text-align:center; padding-top:28px; border-top:1px solid var(--edge); }
+</style>
+</head>
+<body>
+<div class="fog"></div>
+<main>
+  <h1>THE VEIL</h1>
+  <p class="sub">Demo &middot; Chapters 1&ndash;3</p>
+  <p class="pitch">Friday evening in Greyhaven. The fridge is empty, so you drive into town for groceries and a new
+    horror game. Then the mist comes down&hellip; and something enormous walks through it.</p>
+
+  <div class="actions">
+    <a class="btn primary" href="play/index.html">Play in your browser</a>
+    <a class="btn" href="https://github.com/jafetmora79-lab/TheVeil/releases/download/demo-v1/TheVeil_Demo_Windows.zip">Download for Windows</a>
+  </div>
+  <p class="note">About 20&ndash;30 minutes. The browser version needs a desktop computer, a recent Chrome, Edge or Firefox,
+    and a moment to load. Use headphones.</p>
+
+  <section>
+    <h2>Controls</h2>
+    <div class="grid">
+      <div><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move &nbsp; <kbd>Mouse</kbd> look</div>
+      <div><kbd>E</kbd> interact &nbsp; <kbd>Tab</kbd> inventory</div>
+      <div><kbd>Shift</kbd> sprint &nbsp; <kbd>Ctrl</kbd> crouch</div>
+      <div><kbd>Esc</kbd> pause &nbsp; Click the game to capture the mouse</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>About</h2>
+    <ul>
+      <li>A first-person psychological survival horror with a PS1-era look.</li>
+      <li>The demo covers the first three chapters: <em>An Ordinary Evening</em>, <em>One Last Stop</em> and <em>The Veil Arrives</em>.</li>
+      <li>The demo keeps its own save, separate from the full game.</li>
+      <li>Windows: unzip, then run <code>TheVeil_Demo.exe</code>. Windows may ask you to confirm because the game is not signed.</li>
+    </ul>
+  </section>
+
+  <footer>THE VEIL &middot; work in progress &middot; made with Godot</footer>
+</main>
+</body>
+</html>

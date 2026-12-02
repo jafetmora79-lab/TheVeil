@@ -29,6 +29,12 @@ Meshy model by default** (the old models are still in the repo; launch with `-- 
   the only conflicts are 22 identical `game/audio/encounters/*.wav.import` add/add files (take either side).
 - The lean download copy for testing is branch `playtest/meshy-trial` (no docs or character sources).
 
+## Showcase demo (2026-12-02) - branch `claude/showcase-demo`
+- A DEMO build: Chapters 1-3, ending after the "2 HOURS LATER" card with a thank-you card, then the main menu (`game/demo/demo.gd`). On when the export has the custom feature `demo` (presets "Web Demo" / "Windows Demo") or with `-- --demo`.
+  Locked in the demo: chapter select, Watch Preview, trailer mode, review mode (F2). Its saves go to their own user folder ("THE VEIL Demo", `project.godot` feature overrides). Test: `game/tests/demo_test.gd -- --demo`.
+- Size (GitHub refuses files over 100 MB): build from a COPY prepared by `python3 game/tools/demo_prep.py <copy>` (big Meshy textures capped at 512 px, WAVs to QOA), re-import, export. The demo presets also exclude unused character files.
+- Published pieces: `docs/demo/index.html` (the demo page), `docs/demo/play/` (browser build), the Windows ZIP as a GitHub Release asset (`demo-v1`), linked from the owner's hub (`jafetmora79-lab/Finnie-s-GameHub`, `games.json`).
+
 ## The owner's working rules
 
 - Make focused changes, one branch per fix or feature. Commit and push. Never merge unless the owner asks.

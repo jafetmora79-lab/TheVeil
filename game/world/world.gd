@@ -194,9 +194,11 @@ func _ready() -> void:
 	add_child(car_lost)
 	car_lost.setup.call_deferred(self)
 	_restore_crushed_lamp.call_deferred()
-	var review_mode = load("res://game/review/review_mode.gd").new()          # F2: sticky notes for the playtest (game/review/review_mode.gd)
-	review_mode.name = "ReviewMode"
-	add_child(review_mode)
+	if not load("res://game/demo/demo.gd").active():                                    # (the demo build has no review mode)
+		var review_mode = load("res://game/review/review_mode.gd").new()          # F2: sticky notes for the playtest (game/review/review_mode.gd)
+		review_mode.name = "ReviewMode"
+		add_child(review_mode)
+	load("res://game/demo/demo.gd").install(self)                                # DEMO build: the end after Chapter 3
 	print("[World] home fixes: ", load("res://game/world/home_fixes.gd").apply(home))        # review notes #2-#5: chair, curtains, roof band, the neighbour's wall
 	_setup_stock_door.call_deferred()
 	living = VeilLivingTown.new()                  # Greyhaven before / as the Veil arrives (game/world/living_town.gd)

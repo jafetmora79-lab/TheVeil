@@ -33,6 +33,8 @@ const EXTRA_FLAGS := {
 
 
 static func unlocked() -> bool:
+	if load("res://game/demo/demo.gd").active():
+		return false                                  # (the DEMO build has no chapter select)
 	var u := _read(UNLOCK_PATH)
 	if u.get("all_chapters", false):
 		return true

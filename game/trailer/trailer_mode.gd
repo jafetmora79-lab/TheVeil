@@ -34,6 +34,8 @@ var _menu_open := false
 
 
 static func wanted() -> bool:
+	if load("res://game/demo/demo.gd").active():
+		return false                                  # (never in the DEMO build)
 	return OS.get_cmdline_user_args().has("--trailer") or OS.get_cmdline_args().has("--trailer")
 
 

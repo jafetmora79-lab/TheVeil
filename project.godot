@@ -6,6 +6,8 @@ config_version=5
 [application]
 
 config/name="THE VEIL"
+config/use_custom_user_dir.demo=true
+config/custom_user_dir_name.demo="THE VEIL Demo"
 config/description="First-person psychological survival horror. Phase 1: the playable opening."
 run/main_scene="res://game/scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
