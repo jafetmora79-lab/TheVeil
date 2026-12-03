@@ -15,7 +15,7 @@
     const base = 'assets/sprites/' + name + '/';
     const pack = await (await fetch(base + 'pack.json', { cache: 'no-store' })).json();
     const palette = await (await fetch(base + (pack.palette || 'palette.json'), { cache: 'no-store' })).json();
-    const images = {}; for (const p of Object.values(pack.parts)) images[p.file] = base + p.file;
+    const images = {}; for (const p of Object.values(pack.parts)) images[p.file] = base + p.file + '?v=' + Date.now();
     return { pack, palette, images };
   }
   async function decode(raw) {
