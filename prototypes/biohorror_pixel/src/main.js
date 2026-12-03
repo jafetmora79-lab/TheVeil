@@ -93,7 +93,7 @@
     const tilt = S.view === 'close' ? [0.87, 0.5] : [0.58, 0.84]; cam.kY = tilt[0]; cam.kZ = tilt[1];
     const lw = S.compare ? PW : W;
     if (sprites) {                                     // integer art scale: sprite pixels are never fractionally scaled
-      const base = (S.compare || S.view !== 'close') ? 1 : Math.max(1, Math.floor(250 / ((C.evo ? RIG.ext[C.evo.to] : C.extent()) * 1.6))), F = clamp(Math.round(base * S.zoom), 1, 3);
+      const base = (S.compare || S.view !== 'close' || (!C.evo && (cp => cp && cp.whole)(Sprites.get('core_s' + (C.gStage('core') + 1))))) ? 1 : Math.max(1, Math.floor(250 / ((C.evo ? RIG.ext[C.evo.to] : C.extent()) * 1.6))), F = clamp(Math.round(base * S.zoom), 1, 3);
       S.camS = 1.6 * F * RES; cam.S = S.camS; cam.cy = H * RES * (S.view === 'close' ? 0.70 : 0.60);
     } else {
       let target;

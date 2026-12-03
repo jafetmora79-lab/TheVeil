@@ -17,11 +17,15 @@
     const c = Sprites.get('core_s' + (this.gStage('core') + 1)); if (!c || !c.anchors[key]) return null; const a = c.anchors[key];
     return { fx: (a[0] - c.pivot[0]) / (c.visible[0] / 2), fy: -(a[1] - c.pivot[1]) / (c.visible[1] / 2) };
   };
+  /* whole-body art (pack core_sN.whole): the supplied creature is one sprite with eye / spikes baked in -> nothing else is drawn for that stage */
+  P.wholeBody = function () { if (!this.spriteMode || !Sprites.pack) return false; const c = Sprites.get('core_s' + (this.gStage('core') + 1)); return !!(c && c.whole); };
   P.coreSprite = function (R, csx, csy, crx, cry, S, rot, face) {
     const st = this.gStage('core') + 1, p = Sprites.pick('core_s' + st, this.mirror ? 1 : 0, face < 0); if (!p) return false;
+    if (p.whole) { const rr = this._crr || [1, 1], sc = this._sp.sc; Sprites.drawSprite(R, p, csx, csy, rot, sc * rr[0], sc * rr[1], face < 0 && !(p.left), this._sp.lut); return true; }   // art scale (integer), breathing / squash applied on top
     Sprites.drawSprite(R, p, csx, csy, rot, crx * 2 * S / p.visible[0], cry * 2 * S / p.visible[1], face < 0 && !(p.left), this._sp.lut); return true;
   };
   P.eyeSprite = function (R, ex, ey, r, e, emerge) {
+    if (this.wholeBody()) return true;
     const st = this.gStage('eyes') + 1, g = n => Sprites.get(n + '_s' + st), socket = g('eye_socket'), ball = g('eye_ball'), iris = g('eye_iris'), pupil = g('eye_pupil');
     if (!socket || !ball || !iris || !pupil) { Sprites.miss('eye s' + st); return false; }
     const lut = this._sp.lut, k = (r * 2) / ball.visible[0];
@@ -45,6 +49,7 @@
     return { flip, ang };
   }
   P.legSprite = function (R, l, hx, hy, kx, ky, fx, fy) {
+    if (this.wholeBody()) return true;
     const st = this.gStage('legs') + 1, set = LEGSETS[st]; if (!set) { Sprites.miss('legs s' + st); return false; }
     const key = l.k + (l.s > 0 ? 0 : 7), left = l.s < 0, up = Sprites.pick(set.up, key, left), lo = Sprites.pick(set.lo, key, left), mound = Sprites.pick(set.mound, key, left);
     if (!up || !lo || !mound) { Sprites.miss('legs s' + st); return false; }
@@ -57,6 +62,7 @@
     return true;
   };
   P.tentSprite = function (R, t, proj) {
+    if (this.wholeBody()) return true;
     const st = this.gStage('tent') + 1; let base = TENTSETS[st] && TENTSETS[st][t.tp.id];
     if (!base && this.evo) for (const q of [this.evo.from + 1, this.evo.to + 1]) if (!base && TENTSETS[q]) base = TENTSETS[q][t.tp.id];   // parts that are shrinking away keep their old sprite
     if (!base) { if (TENTSETS[st] || st <= 2) Sprites.miss('tent ' + t.tp.id + ' s' + st); return false; }

@@ -31,7 +31,7 @@
         const key = ((1 << 24) | (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]).toString(16).slice(1), id = map.get(key);
         if (id) idx[i] = id; else { idx[i] = 0xFFFF; rawc[i] = PX.pack(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); off.n++; }
       }
-      parts[name] = { name, w: c.width, h: c.height, idx, raw: rawc, pivot: def.pivot, anchors: def.anchors || {}, visible: def.visible || [c.width, c.height], overlap: def.overlap_px || 0, variants: [name].concat(def.variants || []), left: def.left || null };
+      parts[name] = { name, w: c.width, h: c.height, idx, raw: rawc, pivot: def.pivot, anchors: def.anchors || {}, visible: def.visible || [c.width, c.height], overlap: def.overlap_px || 0, variants: [name].concat(def.variants || []), left: def.left || null, whole: !!def.whole };
     }
     return { name: pack.name, res: pack.res || 1, ppu: pack.art_px_per_unit || PPU_BASE * (pack.res || 1), rotation: pack.rotation || 'vote', placeholder: !!pack.placeholder, entries: ent, parts, offPalette: off.n };
   }

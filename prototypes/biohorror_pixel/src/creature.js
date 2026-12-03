@@ -375,7 +375,7 @@
       const breath = Math.sin(this.breathP) * 0.5 + Math.sin(this.breathP * 2.7 + 1) * 0.12;
       const bs = 1 + breath * 0.035 + this.deep * Math.sin(this.breathP * 0.7) * 0.025 + this.evoPulse * 0.9;
       const sqx = 1 + this.sq * 0.5, sqy = 1 - this.sq * 0.55;
-      const crx = rx0 * bs * sqx * this.compScale, cry = ry0 * bs * sqy * (1 + breath * 0.02) * this.compScale;
+      const crx = rx0 * bs * sqx * this.compScale, cry = ry0 * bs * sqy * (1 + breath * 0.02) * this.compScale; this._crr = [bs * sqx, bs * sqy * (1 + breath * 0.02)];
       const baseH = this.A(core.h, 'core'), bodyH = baseH + this.bobY - this.sq * baseH * 0.55 + this.jy;
       const cxw = this.x + this.atkOff.x, czw = this.z + this.atkOff.z;
       const [csx, csy] = P(cxw, bodyH, czw);
@@ -394,7 +394,7 @@
       const pg = this.A(RIG.plates[0].len, 'plates');
       const plateList = [];
       RIG.plates.forEach((pl, i) => { const len = this.A(pl.len, 'plates'), w = this.A(pl.w, 'plates'); if (len > 0.8) plateList.push({ pl, i, len, w }); });
-      items.push({ z: -3, fn: () => { for (const q of plateList) this.drawSpike(R, P, q, csx, csy, crx, cry, face, th, S, dbg); } });
+      if (!(useSp && this.wholeBody())) items.push({ z: -3, fn: () => { for (const q of plateList) this.drawSpike(R, P, q, csx, csy, crx, cry, face, th, S, dbg); } });
       // --- core ---
       items.push({ z: 0, fn: () => {
         if (useSp && this.coreSprite(R, csx, csy, crx, cry, S, lean * 0.12 * face, face)) { dbg.push({ x: csx, y: csy, c: 'core' }); return; }
@@ -417,7 +417,7 @@
         dbg.push({ x: csx, y: csy, c: 'core' });
       } });
       // --- armour shell on top of the core (bone scales) ---
-      items.push({ z: 3, fn: () => { for (const q of plateList) this.drawShell(R, P, q, csx, csy, crx, cry, face, th, S); } });
+      if (!(useSp && this.wholeBody())) items.push({ z: 3, fn: () => { for (const q of plateList) this.drawShell(R, P, q, csx, csy, crx, cry, face, th, S); } });
       // --- mouth ---
       const mw = this.A(RIG.mouth.w, 'mouth');
       if (mw > 1) items.push({ z: 28, fn: () => this.drawMouth(R, csx + RIG.mouth.fx * crx * S * face, csy - this.A([0, 0, 0, 0, 0, RIG.mouth.fy[5]], 'mouth') * cry * S * 1.0 * (mw > 1 ? 1 : 0) - 0 * 0, mw * (crx / rx0), th, S, dbg, cry) });

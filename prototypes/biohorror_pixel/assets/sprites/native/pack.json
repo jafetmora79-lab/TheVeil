@@ -10,43 +10,22 @@
   "core_s1": {
    "file": "core_s1.png",
    "size": [
-    56,
-    52
+    130,
+    122
    ],
    "pivot": [
-    28,
-    26
+    69,
+    62
    ],
    "visible": [
-    48,
-    44
+    130,
+    122
    ],
    "overlap_px": 0,
-   "anchors": {
-    "eye": [
-     28,
-     26
-    ],
-    "leg0_R": [
-     47,
-     19
-    ],
-    "leg1_R": [
-     50,
-     25
-    ],
-    "crown_R": [
-     33,
-     5
-    ],
-    "flank_R": [
-     51,
-     22
-    ]
-   },
-   "variants": [
-    "core_s1_b"
-   ]
+   "anchors": {},
+   "variants": [],
+   "whole": true,
+   "_note": "REAL artwork: complete Stage I creature cut from the supplied sheet, untouched (eye, spikes and tissue baked in). whole=true: no procedural/placeholder eye, legs or nubs are drawn on top."
   },
   "core_s1_b": {
    "file": "core_s1_b.png",
