@@ -1,0 +1,153 @@
+{
+ "index0": "transparent",
+ "ramps": {
+  "flesh": [
+   {
+    "index": 1,
+    "hex": "#0e0408"
+   },
+   {
+    "index": 2,
+    "hex": "#240a0e"
+   },
+   {
+    "index": 3,
+    "hex": "#3e1014"
+   },
+   {
+    "index": 4,
+    "hex": "#5a181a"
+   },
+   {
+    "index": 5,
+    "hex": "#78261f"
+   },
+   {
+    "index": 6,
+    "hex": "#9a3c2c"
+   },
+   {
+    "index": 7,
+    "hex": "#c46a48"
+   }
+  ],
+  "bone": [
+   {
+    "index": 8,
+    "hex": "#150e0c"
+   },
+   {
+    "index": 9,
+    "hex": "#2e211b"
+   },
+   {
+    "index": 10,
+    "hex": "#50402f"
+   },
+   {
+    "index": 11,
+    "hex": "#76634a"
+   },
+   {
+    "index": 12,
+    "hex": "#9d8a68"
+   },
+   {
+    "index": 13,
+    "hex": "#c2b088"
+   },
+   {
+    "index": 14,
+    "hex": "#e6d8b0"
+   }
+  ],
+  "iris": [
+   {
+    "index": 15,
+    "hex": "#1c0306"
+   },
+   {
+    "index": 16,
+    "hex": "#4a0c10"
+   },
+   {
+    "index": 17,
+    "hex": "#7c1a18"
+   },
+   {
+    "index": 18,
+    "hex": "#a8382a"
+   },
+   {
+    "index": 19,
+    "hex": "#c8603a"
+   }
+  ],
+  "glow": [
+   {
+    "index": 20,
+    "hex": "#5a1408"
+   },
+   {
+    "index": 21,
+    "hex": "#b4440c"
+   },
+   {
+    "index": 22,
+    "hex": "#f08a20"
+   },
+   {
+    "index": 23,
+    "hex": "#ffc050"
+   },
+   {
+    "index": 24,
+    "hex": "#fff0a0"
+   }
+  ],
+  "maw": [
+   {
+    "index": 25,
+    "hex": "#040102"
+   },
+   {
+    "index": 26,
+    "hex": "#12030a"
+   },
+   {
+    "index": 27,
+    "hex": "#26060e"
+   },
+   {
+    "index": 28,
+    "hex": "#46101a"
+   },
+   {
+    "index": 29,
+    "hex": "#6e1c24"
+   }
+  ],
+  "fleshDark": [
+   {
+    "index": 30,
+    "hex": "#0a0306"
+   },
+   {
+    "index": 31,
+    "hex": "#1a070b"
+   },
+   {
+    "index": 32,
+    "hex": "#2c0b10"
+   },
+   {
+    "index": 33,
+    "hex": "#431419"
+   },
+   {
+    "index": 34,
+    "hex": "#5a1c1f"
+   }
+  ]
+ }
+}
