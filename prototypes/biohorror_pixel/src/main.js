@@ -169,7 +169,7 @@
   async function boot() {
     buildStages(); buildGraft(); wire(); layout();
     await PX.loadTissue(window.TISSUE_TILE);
-    try { await Sprites.load('native'); await Sprites.load('x2'); Sprites.use('native'); } catch (e) { console.warn('sprite packs unavailable', e); }
+    try { await Sprites.load('native'); await Sprites.load('x2'); Sprites.use('native'); S.renderer = 'sprite'; } catch (e) { console.warn('sprite packs unavailable', e); }
     refreshUI(); $('loading').remove(); applyCanvas();
     const q = new URLSearchParams(location.search);
     if (q.has('stage')) selectStage(+q.get('stage') - 1);
