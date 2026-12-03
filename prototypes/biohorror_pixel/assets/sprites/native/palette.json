@@ -1,0 +1,51 @@
+{
+ "_note": "Any number of shades per ramp. Ramps named flesh/bone/iris/glow/maw/fleshDark are recoloured by the themes; other ramp names are kept as painted.",
+ "ramps": {
+  "flesh": [
+   "#0e0408",
+   "#240a0e",
+   "#3e1014",
+   "#5a181a",
+   "#78261f",
+   "#9a3c2c",
+   "#c46a48"
+  ],
+  "bone": [
+   "#150e0c",
+   "#2e211b",
+   "#50402f",
+   "#76634a",
+   "#9d8a68",
+   "#c2b088",
+   "#e6d8b0"
+  ],
+  "iris": [
+   "#1c0306",
+   "#4a0c10",
+   "#7c1a18",
+   "#a8382a",
+   "#c8603a"
+  ],
+  "glow": [
+   "#5a1408",
+   "#b4440c",
+   "#f08a20",
+   "#ffc050",
+   "#fff0a0"
+  ],
+  "maw": [
+   "#040102",
+   "#12030a",
+   "#26060e",
+   "#46101a",
+   "#6e1c24"
+  ],
+  "fleshDark": [
+   "#0a0306",
+   "#1a070b",
+   "#2c0b10",
+   "#431419",
+   "#5a1c1f"
+  ]
+ }
+}

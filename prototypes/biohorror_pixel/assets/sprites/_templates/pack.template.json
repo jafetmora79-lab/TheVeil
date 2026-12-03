@@ -1,0 +1,681 @@
+{
+ "name": "my_pack",
+ "res": 1,
+ "art_px_per_unit": 1.6,
+ "rotation": "vote",
+ "palette": "palette.json",
+ "placeholder": false,
+ "_note": "All coordinates are in THIS pack's pixels, origin top-left, y down. pivot/anchors name a pixel; rotation is about that pixel centre.",
+ "parts": {
+  "core_s1": {
+   "file": "core_s1.png",
+   "size": [
+    56,
+    52
+   ],
+   "pivot": [
+    28,
+    26
+   ],
+   "visible": [
+    48,
+    44
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     28,
+     26
+    ],
+    "leg0_R": [
+     47,
+     19
+    ],
+    "leg1_R": [
+     50,
+     25
+    ],
+    "crown_R": [
+     33,
+     5
+    ],
+    "flank_R": [
+     51,
+     22
+    ]
+   },
+   "variants": [
+    "core_s1_b"
+   ]
+  },
+  "core_s1_b": {
+   "file": "core_s1_b.png",
+   "size": [
+    56,
+    52
+   ],
+   "pivot": [
+    28,
+    26
+   ],
+   "visible": [
+    48,
+    44
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     28,
+     26
+    ],
+    "leg0_R": [
+     47,
+     19
+    ],
+    "leg1_R": [
+     50,
+     25
+    ],
+    "crown_R": [
+     33,
+     5
+    ],
+    "flank_R": [
+     51,
+     22
+    ]
+   }
+  },
+  "eye_socket_s1": {
+   "file": "eye_socket_s1.png",
+   "size": [
+    28,
+    28
+   ],
+   "pivot": [
+    14,
+    14
+   ],
+   "visible": [
+    24,
+    24
+   ],
+   "overlap_px": 0
+  },
+  "eye_ball_s1": {
+   "file": "eye_ball_s1.png",
+   "size": [
+    22,
+    22
+   ],
+   "pivot": [
+    11,
+    11
+   ],
+   "visible": [
+    18,
+    18
+   ],
+   "overlap_px": 0
+  },
+  "eye_iris_s1": {
+   "file": "eye_iris_s1.png",
+   "size": [
+    14,
+    14
+   ],
+   "pivot": [
+    7,
+    7
+   ],
+   "visible": [
+    10,
+    10
+   ],
+   "overlap_px": 0
+  },
+  "eye_pupil_s1": {
+   "file": "eye_pupil_s1.png",
+   "size": [
+    8,
+    8
+   ],
+   "pivot": [
+    4,
+    4
+   ],
+   "visible": [
+    6,
+    6
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_upper_s1": {
+   "file": "eyelid_upper_s1.png",
+   "size": [
+    24,
+    14
+   ],
+   "pivot": [
+    12,
+    13
+   ],
+   "visible": [
+    22,
+    12
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_lower_s1": {
+   "file": "eyelid_lower_s1.png",
+   "size": [
+    24,
+    10
+   ],
+   "pivot": [
+    12,
+    2
+   ],
+   "visible": [
+    22,
+    8
+   ],
+   "overlap_px": 0
+  },
+  "leg_stub_upper_s1": {
+   "file": "leg_stub_upper_s1.png",
+   "size": [
+    18,
+    10
+   ],
+   "pivot": [
+    5,
+    5
+   ],
+   "visible": [
+    11,
+    6
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "knee": [
+     15,
+     5
+    ]
+   }
+  },
+  "leg_stub_lower_s1": {
+   "file": "leg_stub_lower_s1.png",
+   "size": [
+    20,
+    10
+   ],
+   "pivot": [
+    5,
+    5
+   ],
+   "visible": [
+    13,
+    6
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     19,
+     5
+    ]
+   }
+  },
+  "hip_mound_s1": {
+   "file": "hip_mound_s1.png",
+   "size": [
+    14,
+    12
+   ],
+   "pivot": [
+    7,
+    6
+   ],
+   "visible": [
+    12,
+    10
+   ],
+   "overlap_px": 0
+  },
+  "nub_s1_a": {
+   "file": "nub_s1_a.png",
+   "size": [
+    22,
+    12
+   ],
+   "pivot": [
+    3,
+    6
+   ],
+   "visible": [
+    18,
+    10
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     20,
+     6
+    ]
+   },
+   "variants": [
+    "nub_s1_b"
+   ]
+  },
+  "nub_s1_b": {
+   "file": "nub_s1_b.png",
+   "size": [
+    22,
+    12
+   ],
+   "pivot": [
+    3,
+    6
+   ],
+   "visible": [
+    18,
+    10
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     20,
+     6
+    ]
+   }
+  },
+  "eye_glint": {
+   "file": "eye_glint.png",
+   "size": [
+    4,
+    4
+   ],
+   "pivot": [
+    2,
+    2
+   ],
+   "visible": [
+    3,
+    3
+   ],
+   "overlap_px": 0
+  },
+  "core_s2": {
+   "file": "core_s2.png",
+   "size": [
+    68,
+    62
+   ],
+   "pivot": [
+    34,
+    31
+   ],
+   "visible": [
+    60,
+    54
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     34,
+     31
+    ],
+    "leg0_R": [
+     58,
+     23
+    ],
+    "leg1_R": [
+     62,
+     29
+    ],
+    "leg2_R": [
+     62,
+     33
+    ],
+    "crown_R": [
+     41,
+     5
+    ]
+   },
+   "variants": [
+    "core_s2_b"
+   ]
+  },
+  "core_s2_b": {
+   "file": "core_s2_b.png",
+   "size": [
+    68,
+    62
+   ],
+   "pivot": [
+    34,
+    31
+   ],
+   "visible": [
+    60,
+    54
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     34,
+     31
+    ],
+    "leg0_R": [
+     58,
+     23
+    ],
+    "leg1_R": [
+     62,
+     29
+    ],
+    "leg2_R": [
+     62,
+     33
+    ],
+    "crown_R": [
+     41,
+     5
+    ]
+   }
+  },
+  "eye_socket_s2": {
+   "file": "eye_socket_s2.png",
+   "size": [
+    30,
+    30
+   ],
+   "pivot": [
+    15,
+    15
+   ],
+   "visible": [
+    26,
+    26
+   ],
+   "overlap_px": 0
+  },
+  "eye_ball_s2": {
+   "file": "eye_ball_s2.png",
+   "size": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "visible": [
+    20,
+    20
+   ],
+   "overlap_px": 0
+  },
+  "eye_iris_s2": {
+   "file": "eye_iris_s2.png",
+   "size": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "visible": [
+    12,
+    12
+   ],
+   "overlap_px": 0
+  },
+  "eye_pupil_s2": {
+   "file": "eye_pupil_s2.png",
+   "size": [
+    8,
+    8
+   ],
+   "pivot": [
+    4,
+    4
+   ],
+   "visible": [
+    6,
+    6
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_upper_s2": {
+   "file": "eyelid_upper_s2.png",
+   "size": [
+    26,
+    14
+   ],
+   "pivot": [
+    13,
+    13
+   ],
+   "visible": [
+    24,
+    12
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_lower_s2": {
+   "file": "eyelid_lower_s2.png",
+   "size": [
+    26,
+    10
+   ],
+   "pivot": [
+    13,
+    2
+   ],
+   "visible": [
+    24,
+    8
+   ],
+   "overlap_px": 0
+  },
+  "hip_mound_s2": {
+   "file": "hip_mound_s2.png",
+   "size": [
+    22,
+    20
+   ],
+   "pivot": [
+    11,
+    10
+   ],
+   "visible": [
+    18,
+    16
+   ],
+   "overlap_px": 0
+  },
+  "leg_upper_flesh_s2": {
+   "file": "leg_upper_flesh_s2.png",
+   "size": [
+    38,
+    16
+   ],
+   "pivot": [
+    6,
+    8
+   ],
+   "visible": [
+    30,
+    10
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "knee": [
+     33,
+     8
+    ]
+   },
+   "variants": [
+    "leg_upper_flesh_s2_b"
+   ]
+  },
+  "leg_upper_flesh_s2_b": {
+   "file": "leg_upper_flesh_s2_b.png",
+   "size": [
+    38,
+    16
+   ],
+   "pivot": [
+    6,
+    8
+   ],
+   "visible": [
+    30,
+    10
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "knee": [
+     33,
+     8
+    ]
+   }
+  },
+  "knee_cap_s2": {
+   "file": "knee_cap_s2.png",
+   "size": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "visible": [
+    12,
+    12
+   ],
+   "overlap_px": 0
+  },
+  "leg_lower_bone_s2": {
+   "file": "leg_lower_bone_s2.png",
+   "size": [
+    48,
+    16
+   ],
+   "pivot": [
+    6,
+    8
+   ],
+   "visible": [
+    40,
+    9
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     45,
+     8
+    ]
+   },
+   "variants": [
+    "leg_lower_bone_s2_b"
+   ],
+   "left": "leg_lower_bone_s2_L"
+  },
+  "leg_lower_bone_s2_b": {
+   "file": "leg_lower_bone_s2_b.png",
+   "size": [
+    48,
+    16
+   ],
+   "pivot": [
+    6,
+    8
+   ],
+   "visible": [
+    40,
+    9
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     45,
+     8
+    ]
+   }
+  },
+  "leg_lower_bone_s2_L": {
+   "file": "leg_lower_bone_s2_L.png",
+   "size": [
+    48,
+    16
+   ],
+   "pivot": [
+    6,
+    8
+   ],
+   "visible": [
+    40,
+    9
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     45,
+     8
+    ]
+   }
+  },
+  "antenna_s2_a": {
+   "file": "antenna_s2_a.png",
+   "size": [
+    31,
+    12
+   ],
+   "pivot": [
+    3,
+    6
+   ],
+   "visible": [
+    27,
+    9
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     29,
+     6
+    ]
+   },
+   "variants": [
+    "antenna_s2_b"
+   ]
+  },
+  "antenna_s2_b": {
+   "file": "antenna_s2_b.png",
+   "size": [
+    31,
+    12
+   ],
+   "pivot": [
+    3,
+    6
+   ],
+   "visible": [
+    27,
+    9
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     29,
+     6
+    ]
+   }
+  }
+ },
+ "_how": "Copy this folder, replace the PNGs, edit pivot/anchors/visible/overlap_px per part. res=1 for native, 2 for a 2x pack (all numbers then in 2x pixels). art_px_per_unit = 1.6*res."
+}

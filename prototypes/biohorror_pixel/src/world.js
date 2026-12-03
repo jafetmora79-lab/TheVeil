@@ -36,23 +36,24 @@
     camSnap(cam) { cam.x = Math.round(cam.x * cam.S) / cam.S; cam.z = Math.round(cam.z * cam.S * cam.kZ) / (cam.S * cam.kZ); },
 
     drawGround(R, cam, spot) {
-      const w = R.w, h = R.h, S = cam.S, kZ = cam.kZ, buf = R.buf, n = G.length;
+      const w = R.w, h = R.h, S = cam.S, kZ = cam.kZ, buf = R.buf, n = G.length, k = Math.max(1, Math.round(w / 320));   // k = buffer pixels per ground texel (1 at native, 2 on the 2x buffer)
       const tpx = TILE * S, tpz = TILE * S * kZ;
-      for (let y = 0; y < h; y++) {
-        const wz = ((y + 0.5 - cam.cy) / (S * kZ)) + cam.z, uz = wz / TILE, cz = Math.floor(uz), fz = uz - cz, dzp = Math.min(fz, 1 - fz) * tpz, zl = fz < 0.5 ? 1 : 0;
-        for (let x = 0; x < w; x++) {
-          const wx = ((x + 0.5 - cam.cx) / S) + cam.x, ux = wx / TILE, cx = Math.floor(ux), fx = ux - cx, dxp = Math.min(fx, 1 - fx) * tpx;
+      for (let y = 0; y < h; y += k) {
+        const wz = ((y + k / 2 - cam.cy) / (S * kZ)) + cam.z, uz = wz / TILE, cz = Math.floor(uz), fz = uz - cz, dzp = Math.min(fz, 1 - fz) * tpz / k, zl = fz < 0.5 ? 1 : 0;
+        for (let x = 0; x < w; x += k) {
+          const wx = ((x + k / 2 - cam.cx) / S) + cam.x, ux = wx / TILE, cx = Math.floor(ux), fx = ux - cx, dxp = Math.min(fx, 1 - fx) * tpx / k;
           const hv = hash(cx, cz);
           let v = 0.30 + hv * 0.16;
-          const tx = Math.floor(x + cam.x * S), ty = Math.floor(y + cam.z * S * kZ * 1);   // screen-pixel noise anchored to the world
+          const tx = Math.floor((x + cam.x * S) / k), ty = Math.floor((y + cam.z * S * kZ) / k);
           const nz = hash(tx >> 1, ty >> 1), nz2 = hash((tx >> 2) + 77, (ty >> 2) + 31);
           v += (nz - 0.5) * 0.10 + (nz2 - 0.5) * 0.10;
-          if (hash(cx + 9, cz - 4) < 0.22) v -= 0.07 * (0.5 + nz2);                      // stained flagstones
-          if (dxp < 0.9 || dzp < 0.9) v = 0.02 + (nz > 0.7 ? 0.05 : 0);                      // seams
-          else if (dxp < 1.9 && fx > 0.5 || dzp < 1.9 && zl === 0) v += 0.05;               // lit bevel
-          const dx = (x + 0.5 - cam.cx) / (w * 0.5), dy = (y + 0.5 - h * 0.55) / (h * 0.55), r2 = dx * dx * 0.7 + dy * dy;
+          if (hash(cx + 9, cz - 4) < 0.22) v -= 0.07 * (0.5 + nz2);
+          if (dxp < 0.9 || dzp < 0.9) v = 0.02 + (nz > 0.7 ? 0.05 : 0);
+          else if (dxp < 1.9 && fx > 0.5 || dzp < 1.9 && zl === 0) v += 0.05;
+          const dx = (x + k / 2 - cam.cx) / (w * 0.5), dy = (y + k / 2 - h * 0.55) / (h * 0.55), r2 = dx * dx * 0.7 + dy * dy;
           v += (spot ? 0.20 : 0.1) * (1 - Math.min(1, r2 * 1.1)) - Math.max(0, r2 - 0.55) * 0.55;
-          buf[y * w + x] = G[PX.shade(v, x, y, n)];
+          const col = G[PX.shade(v, (x / k) | 0, (y / k) | 0, n)];
+          for (let yy = 0; yy < k && y + yy < h; yy++) { const o = (y + yy) * w + x; for (let xx = 0; xx < k && x + xx < w; xx++) buf[o + xx] = col; }
         }
       }
     },
@@ -98,7 +99,7 @@
         const x = cam.cx + (p.x - cam.x) * S, y = cam.cy + ((p.z - cam.z) * cam.kZ - p.y * cam.kY) * S, k = 1 - p.t / p.life;
         let c;
         switch (p.col) { case 'flesh': c = th.flesh[2 + ((p.t * 20) | 0) % 3]; break; case 'bone': c = th.bone[4]; break; case 'glow': c = th.glow[3]; break; case 'straw': c = STR[2 + ((p.t * 25) | 0) % 3]; break; default: c = k > 0.4 ? DUST : PX.mixColor(DUST, 0xff101010, 0.5); }
-        R.px(x, y, c); if (p.size > 1) { R.px(x + 1, y, c); R.px(x, y + 1, c); R.px(x + 1, y + 1, c); }
+        const kk = Math.max(1, Math.round(R.w / 320)), sz = (p.size > 1 ? 2 : 1) * kk; for (let a = 0; a < sz; a++) for (let b = 0; b < sz; b++) R.px(x + a, y + b, c);
       }
     }
   };

@@ -1,0 +1,680 @@
+{
+ "name": "x2",
+ "res": 2,
+ "art_px_per_unit": 3.2,
+ "rotation": "vote",
+ "palette": "palette.json",
+ "placeholder": true,
+ "_note": "All coordinates are in THIS pack's pixels, origin top-left, y down. pivot/anchors name a pixel; rotation is about that pixel centre.",
+ "parts": {
+  "core_s1": {
+   "file": "core_s1.png",
+   "size": [
+    112,
+    104
+   ],
+   "pivot": [
+    56,
+    52
+   ],
+   "visible": [
+    96,
+    88
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     56,
+     52
+    ],
+    "leg0_R": [
+     94,
+     39
+    ],
+    "leg1_R": [
+     100,
+     49
+    ],
+    "crown_R": [
+     67,
+     10
+    ],
+    "flank_R": [
+     103,
+     43
+    ]
+   },
+   "variants": [
+    "core_s1_b"
+   ]
+  },
+  "core_s1_b": {
+   "file": "core_s1_b.png",
+   "size": [
+    112,
+    104
+   ],
+   "pivot": [
+    56,
+    52
+   ],
+   "visible": [
+    96,
+    88
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     56,
+     52
+    ],
+    "leg0_R": [
+     94,
+     39
+    ],
+    "leg1_R": [
+     100,
+     49
+    ],
+    "crown_R": [
+     67,
+     10
+    ],
+    "flank_R": [
+     103,
+     43
+    ]
+   }
+  },
+  "eye_socket_s1": {
+   "file": "eye_socket_s1.png",
+   "size": [
+    56,
+    56
+   ],
+   "pivot": [
+    28,
+    28
+   ],
+   "visible": [
+    48,
+    48
+   ],
+   "overlap_px": 0
+  },
+  "eye_ball_s1": {
+   "file": "eye_ball_s1.png",
+   "size": [
+    44,
+    44
+   ],
+   "pivot": [
+    22,
+    22
+   ],
+   "visible": [
+    36,
+    36
+   ],
+   "overlap_px": 0
+  },
+  "eye_iris_s1": {
+   "file": "eye_iris_s1.png",
+   "size": [
+    28,
+    28
+   ],
+   "pivot": [
+    14,
+    14
+   ],
+   "visible": [
+    20,
+    20
+   ],
+   "overlap_px": 0
+  },
+  "eye_pupil_s1": {
+   "file": "eye_pupil_s1.png",
+   "size": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "visible": [
+    12,
+    12
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_upper_s1": {
+   "file": "eyelid_upper_s1.png",
+   "size": [
+    48,
+    28
+   ],
+   "pivot": [
+    24,
+    26
+   ],
+   "visible": [
+    44,
+    24
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_lower_s1": {
+   "file": "eyelid_lower_s1.png",
+   "size": [
+    48,
+    20
+   ],
+   "pivot": [
+    24,
+    4
+   ],
+   "visible": [
+    44,
+    16
+   ],
+   "overlap_px": 0
+  },
+  "leg_stub_upper_s1": {
+   "file": "leg_stub_upper_s1.png",
+   "size": [
+    36,
+    20
+   ],
+   "pivot": [
+    10,
+    10
+   ],
+   "visible": [
+    22,
+    12
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "knee": [
+     30,
+     10
+    ]
+   }
+  },
+  "leg_stub_lower_s1": {
+   "file": "leg_stub_lower_s1.png",
+   "size": [
+    40,
+    20
+   ],
+   "pivot": [
+    10,
+    10
+   ],
+   "visible": [
+    26,
+    12
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     38,
+     10
+    ]
+   }
+  },
+  "hip_mound_s1": {
+   "file": "hip_mound_s1.png",
+   "size": [
+    28,
+    24
+   ],
+   "pivot": [
+    14,
+    12
+   ],
+   "visible": [
+    24,
+    20
+   ],
+   "overlap_px": 0
+  },
+  "nub_s1_a": {
+   "file": "nub_s1_a.png",
+   "size": [
+    44,
+    24
+   ],
+   "pivot": [
+    6,
+    12
+   ],
+   "visible": [
+    36,
+    20
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     40,
+     12
+    ]
+   },
+   "variants": [
+    "nub_s1_b"
+   ]
+  },
+  "nub_s1_b": {
+   "file": "nub_s1_b.png",
+   "size": [
+    44,
+    24
+   ],
+   "pivot": [
+    6,
+    12
+   ],
+   "visible": [
+    36,
+    20
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     40,
+     12
+    ]
+   }
+  },
+  "eye_glint": {
+   "file": "eye_glint.png",
+   "size": [
+    8,
+    8
+   ],
+   "pivot": [
+    4,
+    4
+   ],
+   "visible": [
+    6,
+    6
+   ],
+   "overlap_px": 0
+  },
+  "core_s2": {
+   "file": "core_s2.png",
+   "size": [
+    136,
+    124
+   ],
+   "pivot": [
+    68,
+    62
+   ],
+   "visible": [
+    120,
+    108
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     68,
+     62
+    ],
+    "leg0_R": [
+     116,
+     46
+    ],
+    "leg1_R": [
+     123,
+     59
+    ],
+    "leg2_R": [
+     124,
+     65
+    ],
+    "crown_R": [
+     81,
+     11
+    ]
+   },
+   "variants": [
+    "core_s2_b"
+   ]
+  },
+  "core_s2_b": {
+   "file": "core_s2_b.png",
+   "size": [
+    136,
+    124
+   ],
+   "pivot": [
+    68,
+    62
+   ],
+   "visible": [
+    120,
+    108
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "eye": [
+     68,
+     62
+    ],
+    "leg0_R": [
+     116,
+     46
+    ],
+    "leg1_R": [
+     123,
+     59
+    ],
+    "leg2_R": [
+     124,
+     65
+    ],
+    "crown_R": [
+     81,
+     11
+    ]
+   }
+  },
+  "eye_socket_s2": {
+   "file": "eye_socket_s2.png",
+   "size": [
+    60,
+    60
+   ],
+   "pivot": [
+    30,
+    30
+   ],
+   "visible": [
+    52,
+    52
+   ],
+   "overlap_px": 0
+  },
+  "eye_ball_s2": {
+   "file": "eye_ball_s2.png",
+   "size": [
+    48,
+    48
+   ],
+   "pivot": [
+    24,
+    24
+   ],
+   "visible": [
+    40,
+    40
+   ],
+   "overlap_px": 0
+  },
+  "eye_iris_s2": {
+   "file": "eye_iris_s2.png",
+   "size": [
+    32,
+    32
+   ],
+   "pivot": [
+    16,
+    16
+   ],
+   "visible": [
+    24,
+    24
+   ],
+   "overlap_px": 0
+  },
+  "eye_pupil_s2": {
+   "file": "eye_pupil_s2.png",
+   "size": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "visible": [
+    12,
+    12
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_upper_s2": {
+   "file": "eyelid_upper_s2.png",
+   "size": [
+    52,
+    28
+   ],
+   "pivot": [
+    26,
+    26
+   ],
+   "visible": [
+    48,
+    24
+   ],
+   "overlap_px": 0
+  },
+  "eyelid_lower_s2": {
+   "file": "eyelid_lower_s2.png",
+   "size": [
+    52,
+    20
+   ],
+   "pivot": [
+    26,
+    4
+   ],
+   "visible": [
+    48,
+    16
+   ],
+   "overlap_px": 0
+  },
+  "hip_mound_s2": {
+   "file": "hip_mound_s2.png",
+   "size": [
+    44,
+    40
+   ],
+   "pivot": [
+    22,
+    20
+   ],
+   "visible": [
+    36,
+    32
+   ],
+   "overlap_px": 0
+  },
+  "leg_upper_flesh_s2": {
+   "file": "leg_upper_flesh_s2.png",
+   "size": [
+    76,
+    32
+   ],
+   "pivot": [
+    12,
+    16
+   ],
+   "visible": [
+    60,
+    20
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "knee": [
+     66,
+     16
+    ]
+   },
+   "variants": [
+    "leg_upper_flesh_s2_b"
+   ]
+  },
+  "leg_upper_flesh_s2_b": {
+   "file": "leg_upper_flesh_s2_b.png",
+   "size": [
+    76,
+    32
+   ],
+   "pivot": [
+    12,
+    16
+   ],
+   "visible": [
+    60,
+    20
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "knee": [
+     66,
+     16
+    ]
+   }
+  },
+  "knee_cap_s2": {
+   "file": "knee_cap_s2.png",
+   "size": [
+    32,
+    32
+   ],
+   "pivot": [
+    16,
+    16
+   ],
+   "visible": [
+    24,
+    24
+   ],
+   "overlap_px": 0
+  },
+  "leg_lower_bone_s2": {
+   "file": "leg_lower_bone_s2.png",
+   "size": [
+    96,
+    32
+   ],
+   "pivot": [
+    12,
+    16
+   ],
+   "visible": [
+    80,
+    18
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     90,
+     16
+    ]
+   },
+   "variants": [
+    "leg_lower_bone_s2_b"
+   ],
+   "left": "leg_lower_bone_s2_L"
+  },
+  "leg_lower_bone_s2_b": {
+   "file": "leg_lower_bone_s2_b.png",
+   "size": [
+    96,
+    32
+   ],
+   "pivot": [
+    12,
+    16
+   ],
+   "visible": [
+    80,
+    18
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     90,
+     16
+    ]
+   }
+  },
+  "leg_lower_bone_s2_L": {
+   "file": "leg_lower_bone_s2_L.png",
+   "size": [
+    96,
+    32
+   ],
+   "pivot": [
+    12,
+    16
+   ],
+   "visible": [
+    80,
+    18
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     90,
+     16
+    ]
+   }
+  },
+  "antenna_s2_a": {
+   "file": "antenna_s2_a.png",
+   "size": [
+    62,
+    24
+   ],
+   "pivot": [
+    6,
+    12
+   ],
+   "visible": [
+    54,
+    18
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     58,
+     12
+    ]
+   },
+   "variants": [
+    "antenna_s2_b"
+   ]
+  },
+  "antenna_s2_b": {
+   "file": "antenna_s2_b.png",
+   "size": [
+    62,
+    24
+   ],
+   "pivot": [
+    6,
+    12
+   ],
+   "visible": [
+    54,
+    18
+   ],
+   "overlap_px": 0,
+   "anchors": {
+    "tip": [
+     58,
+     12
+    ]
+   }
+  }
+ }
+}

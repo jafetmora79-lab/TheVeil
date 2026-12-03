@@ -21,6 +21,7 @@
       <canvas id="view" width="320" height="200"></canvas>
       <div id="stagecard"><b id="sc-name">STAGE I - SPECIMEN</b><br><span id="sc-desc"></span></div>
       <div id="state">IDLE</div>
+      <div id="cmplabels" hidden><span>REFERENCE</span><span>PROCEDURAL</span><span>SPRITES</span></div>
       <img id="ref" alt="reference crop" hidden>
       <div id="loading">LOADING TISSUE SAMPLES...</div>
     </section>
@@ -40,6 +41,17 @@
         <button class="btn tog" id="t-points">ATTACH POINTS</button>
         <button class="btn tog" id="t-ref">REFERENCE</button>
       </div>
+      <h3>RENDERER</h3>
+      <div class="row">
+        <button class="btn rend on" data-r="procedural">PROCEDURAL</button>
+        <button class="btn rend" data-r="sprite">SPRITES</button>
+      </div>
+      <div class="row">
+        <button class="btn pack on" data-p="native">NATIVE 1X</button>
+        <button class="btn pack" data-p="x2">ART 2X</button>
+      </div>
+      <button class="btn tog" id="t-compare" style="width:100%">COMPARE REF | PROC | SPRITE</button>
+      <p class="hint" id="spstat">sprite packs: loading...</p>
       <h3>MODULAR LAB</h3>
       <p class="hint">Graft any component set from another stage onto the current one.</p>
       <div id="graft"></div>
@@ -50,7 +62,7 @@
       </div>
       <button class="btn" id="t-reset">RESET GRAFTS</button>
       <h3>KEYS</h3>
-      <p class="hint">WASD / ARROWS move &middot; SPACE jump &middot; F attack<br>E evolve &middot; 1-6 stage &middot; V view &middot; P points</p>
+      <p class="hint">WASD / ARROWS move &middot; SPACE jump &middot; F attack<br>E evolve &middot; 1-6 stage &middot; V view &middot; P points<br>R renderer &middot; X pack native/2x &middot; C compare</p>
     </aside>
   </main>
   <footer id="stages"></footer>
@@ -58,7 +70,10 @@
 <script src="src/assets_data.js"></script>
 <script src="src/raster.js"></script>
 <script src="src/rig.js"></script>
+<script src="src/sprites_data.js"></script>
+<script src="src/sprites.js"></script>
 <script src="src/creature.js"></script>
+<script src="src/creature_sprites.js"></script>
 <script src="src/world.js"></script>
 <script src="src/main.js"></script>
 </body>

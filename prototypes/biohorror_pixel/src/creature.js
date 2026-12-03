@@ -151,7 +151,7 @@
           this.jy = 0; this.grounded = true; J.ph = 'land'; J.t = 0; const LA = JR.land[st];
           this.sq = LA * 1.6; this.sqv = 0; this.sqT = 0; this.bobV -= 30 + 120 * (st / 5);
           for (const l of this.legs) { l.exV += l.s * (60 + 120 * st / 5); l.airV = 0; l.init = false; }
-          for (const t of this.tents) for (let i = 1; i < NJ; i++) t.prev[i].y += 1.2 * (i / NJ) * (1 + st * 0.5);   // whip downward then settle
+          for (const t of this.tents) { if (t.hidden || !t.init) continue; for (let i = 1; i < NJ; i++) t.prev[i].y += 1.2 * (i / NJ) * (1 + st * 0.5); }   // whip downward then settle
           this.emitDust(this.x, this.z, 8 + st * 5, 0.9 + st * 0.3); world.shake = 1.5 + st * 1.2;
           this.footfall = 1;
         }
@@ -189,7 +189,8 @@
         const reach = (L1 + L2) * grow, sc = rx / 24;
         l.L1 = L1 * grow; l.L2 = L2 * grow; l.th = this.A(sl.th, 'legs');
         const hxo = l.s * (rx * 0.85 + reach * sl.spread * 0.62), hzo = sl.hz * sc;
-        const hipX = this.x + this.atkOff.x + l.s * sl.ax * rx, hipZ = this.z + this.atkOff.z + sl.z * sc, hipY = bodyH + sl.ay * ry;
+        const an = this.anchorFr('leg' + l.k + '_R'), axf = an ? an.fx : sl.ax, ayf = an ? an.fy : sl.ay;
+        const hipX = this.x + this.atkOff.x + l.s * axf * rx, hipZ = this.z + this.atkOff.z + sl.z * sc, hipY = bodyH + ayf * ry;
         l.hip = { x: hipX, y: hipY, z: hipZ };
         const lead = 0.12; let hx = this.x + hxo + this.vx * lead, hz = this.z + hzo + this.vz * lead;
         l.home = { x: hx, z: hz };
@@ -272,7 +273,8 @@
         const tp = t.tp, s = t.s; let len = this.A(tp.len, 'tent') * t.lenJ; const th = this.A(tp.th, 'tent'); t.th = th;
         if (tp.side === 'R' && s < 0 || tp.side === 'L' && s > 0) len = 0;
         t.len = len; if (len < 1.2) { t.hidden = true; t.init = false; continue; } t.hidden = false;
-        const seg = len / (NJ - 1), ax = cx + s * tp.ax * rx * (1 - 0.1 * this.sq), ay = bodyH + tp.ay * ry * (1 + this.sq * 0.2), az = cz + tp.z * rx / 24;
+        const tan = this.anchorFr(tp.id + '_R'), taxf = tan ? tan.fx : tp.ax, tayf = tan ? tan.fy : tp.ay;
+        const seg = len / (NJ - 1), ax = cx + s * taxf * rx * (1 - 0.1 * this.sq), ay = bodyH + tayf * ry * (1 + this.sq * 0.2), az = cz + tp.z * rx / 24;
         t.anchor = { x: ax, y: ay, z: az };
         // desired pose
         const mir = s > 0 ? 1 : -1, face = this.face * (this.mirror ? -1 : 1);
@@ -367,6 +369,7 @@
 
     draw(R, cam, opt) {
       opt = opt || {}; const th = this.theme, S = cam.S, items = [], dbg = this.dbg = [];
+      const useSp = this.beginSprites(opt, cam);
       const P = (x, y, z) => [cam.cx + (x - cam.x) * S, cam.cy + ((z - cam.z) * cam.kZ - y * cam.kY) * S];
       const core = RIG.core, rx0 = this.A(core.rx, 'core'), ry0 = this.A(core.ry, 'core');
       const breath = Math.sin(this.breathP) * 0.5 + Math.sin(this.breathP * 2.7 + 1) * 0.12;
@@ -383,10 +386,10 @@
       // --- legs ---
       for (const l of this.legs) {
         if (l.hidden || !l.hip) continue;
-        items.push({ z: l.slot.hz * (rx0 / 24) - (l.s > 0 ? 0.01 : 0), fn: () => this.drawLeg(R, P, l, th, S, dbg) });
+        items.push({ z: l.slot.hz * (rx0 / 24) - (l.s > 0 ? 0.01 : 0), fn: () => this.drawLeg(R, P, l, th, S, dbg, useSp) });
       }
       // --- tentacles ---
-      for (const t of this.tents) { if (t.hidden || !t.init) continue; items.push({ z: t.tp.z + (t.s > 0 ? 0.01 : 0), fn: () => this.drawTent(R, P, t, th, S, dbg) }); }
+      for (const t of this.tents) { if (t.hidden || !t.init) continue; items.push({ z: t.tp.z + (t.s > 0 ? 0.01 : 0), fn: () => this.drawTent(R, P, t, th, S, dbg, useSp) }); }
       // --- plates: back spikes before core ---
       const pg = this.A(RIG.plates[0].len, 'plates');
       const plateList = [];
@@ -394,6 +397,7 @@
       items.push({ z: -3, fn: () => { for (const q of plateList) this.drawSpike(R, P, q, csx, csy, crx, cry, face, th, S, dbg); } });
       // --- core ---
       items.push({ z: 0, fn: () => {
+        if (useSp && this.coreSprite(R, csx, csy, crx, cry, S, lean * 0.12 * face, face)) { dbg.push({ x: csx, y: csy, c: 'core' }); return; }
         R.clearMask(); const o = { tex: 0.62, texScale: 1, pulse, mask: true, spec: true };
         const rot = lean * 0.12 * face;
         R.blob(csx - crx * S * 0.16 * face, csy + cry * S * 0.1, crx * S * 0.9, cry * S * 0.94, rot + 0.15, coreRamp, { tex: 0.62, pulse, mask: true });
@@ -420,17 +424,18 @@
       // --- eyes ---
       this.eyes.forEach((e, i) => {
         const def = e.def, r = this.A(def.r, 'eyes'); if (r < 0.5) return;
-        const fx = this.A(def.fx, 'eyes'), fy = this.A(def.fy, 'eyes'), or = this.A(def.orange, 'eyes'), pup = this.A(def.pup, 'eyes');
+        let fx = this.A(def.fx, 'eyes'), fy = this.A(def.fy, 'eyes'); const ean = def.id === 'main' ? this.anchorFr('eye') : null; if (ean) { fx = ean.fx; fy = ean.fy; }
+        const or = this.A(def.orange, 'eyes'), pup = this.A(def.pup, 'eyes');
         const ex = csx + fx * crx * S * face + lean * 2, ey = csy - fy * cry * S;
         const emerge = def.r[this.evo ? this.evo.from : 0] === 0 && this.evo ? this.evoT('eyes') : 1;
-        items.push({ z: 30 + i * 0.1, fn: () => this.drawEye(R, ex, ey, r * S * (1 + this.widen * 0.12), e, th, or, pup, emerge, coreRamp, S, dbg) });
+        items.push({ z: 30 + i * 0.1, fn: () => { if (useSp && this.eyeSprite(R, ex, ey, r * S * (1 + this.widen * 0.12), e, emerge)) { dbg.push({ x: ex, y: ey, c: 'eye' }); return; } this.drawEye(R, ex, ey, r * S * (1 + this.widen * 0.12), e, th, or, pup, emerge, coreRamp, S, dbg); } });
       });
       items.sort((a, b) => a.z - b.z);
       for (const it of items) it.fn();
       if (opt.points) this.drawPoints(R, dbg);
     }
 
-    drawLeg(R, P, l, th, S, dbg) {
+    drawLeg(R, P, l, th, S, dbg, sp) {
       const hip = l.hip, f = l.foot, L1 = l.L1, L2 = l.L2;
       if (L1 < 0.5) return;
       // 2-bone IK in 3D with knee bias (up + outward) -> insect-like high knees
@@ -443,6 +448,7 @@
       const fx = hip.x + ux * dm, fy = Math.max(0, hip.y + uy * dm), fz = hip.z + uz * dm;
       l.knee = { x: kx, y: ky, z: kz };
       const [hx, hy] = P(hip.x, hip.y, hip.z), [kx2, ky2] = P(kx, ky, kz), [fx2, fy2] = P(fx + l.ex * 0.0, fy, fz);
+      if (sp && this.legSprite(R, l, hx, hy, kx2, ky2, fx2, fy2)) { dbg.push({ x: hx, y: hy, c: 'hip' }, { x: kx2, y: ky2, c: 'knee', l: [hx, hy, kx2, ky2, fx2, fy2] }, { x: fx2, y: fy2, c: 'foot' }); return; }
       const bone = this.A(RIG.leg.bone, 'legs'), lowRamp = mixRamp(th.flesh, th.bone, bone), t = l.th * S;
       R.capsule(hx, hy, t * 1.15, kx2, ky2, t * 0.9, th.flesh, { tex: 0.3, bias: 0.0 });
       R.blob(hx, hy, t * 1.2, t * 1.1, 0, th.flesh, { tex: 0.3 });
@@ -456,8 +462,9 @@
       dbg.push({ x: hx, y: hy, c: 'hip' }, { x: kx2, y: ky2, c: 'knee', l: [hx, hy, kx2, ky2, fx2, fy2] }, { x: fx2, y: fy2, c: 'foot' });
     }
 
-    drawTent(R, P, t, th, S, dbg) {
+    drawTent(R, P, t, th, S, dbg, sp) {
       const pts = t.pts, N = NJ, proj = []; for (let i = 0; i < N; i++) proj.push(P(pts[i].x, pts[i].y, pts[i].z));
+      if (sp && this.tentSprite(R, t, proj)) { dbg.push({ x: proj[0][0], y: proj[0][1], c: 'root' }, { x: proj[N - 1][0], y: proj[N - 1][1], c: 'tip' }); return; }
       const tp = t.tp, base = t.th * S;
       const bonus = this.atk && (tp.atk || 0) > 0 ? 0 : 0;
       for (let i = N - 2; i >= 0; i--) {
