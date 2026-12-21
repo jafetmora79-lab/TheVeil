@@ -10,9 +10,9 @@ const MAP := {
 	"Marcus": "bearded_man",
 	"Noah": "teen_blue_jacket",
 	"Ruth": "elderly_woman",
-	"Sarah": "police_redhair",                          # the policewoman with the ponytail (Mixamo-rigged, like most of the cast)
+	"Sarah": "sarah",
 	"Lena": "plaid_shirt",
-	# "Frank": the white-bearded man keeps his own (old) model: the police-cap model was not him (review note #9)
+	"Frank": "police_cap",
 	"Officer": "police_officer",
 	"Cashier": "clerk_burgundy",                       # the new store clerk
 	"Survivor": "store_clerk",                          # the old clerk: David (his name is set in hud.gd SPEAKER_NAMES)
@@ -21,11 +21,7 @@ const MAP := {
 	"LT_Driver": "bomber", "LT_Window": "woman_red_plaid",
 }
 ## Characters that have only their painted neutral face (no expression sheet): plain rigged GLBs `CHR_<slug>_Meshy.glb`, a VeilPlainFace as their face controller.
-const PLAIN := ["bomber", "clerk_burgundy", "woman_red_plaid", "tan_jacket", "plaid_man",
-	"eddie", "bearded_man", "police_officer", "police_redhair", "teen_blue_jacket", "store_clerk", "police_cap", "elderly_woman"]
-## Played by the Mixamo-rigged models (CHR_<slug>_Mixamo.glb): they play their own Walking / Running / Jump / Sit clips (NpcAnimator native mode). Their faces are the painted neutral face only
-## for now (VeilPlainFace): the expression work is on hold. The old expression-face models (CHR_<slug>_FaceTex.glb) are still in the repo for when it resumes.
-const MIXAMO := ["bomber", "woman_red_plaid", "tan_jacket", "eddie", "bearded_man", "police_officer", "police_redhair", "teen_blue_jacket", "store_clerk", "police_cap", "elderly_woman"]
+const PLAIN := ["bomber", "clerk_burgundy", "woman_red_plaid", "tan_jacket", "plaid_man"]
 const EXTRAS := ["bomber", "woman_red_plaid", "tan_jacket", "plaid_man"]     # the town's neighbours, walkers and drivers (LT_*)
 const PROTAGONIST_GLB := "res://game/prototypes/protagonist_meshy/face/CHR_Protagonist_FaceTex.glb"
 
@@ -43,18 +39,7 @@ static func slug_for(speaker: String) -> String:
 
 
 ## The Meshy model for this speaker, or null (old characters selected / no Meshy model for this speaker).
-## The models came out 1.64 m tall: the player's eyes (1.62 m) met them at the top of the head, not the eye line. Every character is scaled up so their eyes are where the player's are.
-const HEIGHT_K := 1.07
-
-
 static func model_for(speaker: String) -> Node3D:
-	var n := _model_for(speaker)
-	if n != null:
-		n.scale *= HEIGHT_K
-	return n
-
-
-static func _model_for(speaker: String) -> Node3D:
 	var slug := slug_for(speaker)
 	if not enabled() or slug == "":
 		return null
@@ -70,7 +55,7 @@ static func _model_for(speaker: String) -> Node3D:
 		"sarah":
 			return VeilSarahMeshyProto.instantiate(true)                  # her face is the decal face (child "Face")
 	if PLAIN.has(slug):
-		var ps := load("res://game/prototypes/npc_meshy/CHR_%s_Mixamo.glb" % slug if MIXAMO.has(slug) else "res://game/prototypes/npc_meshy/CHR_%s_Meshy.glb" % slug) as PackedScene
+		var ps := load("res://game/prototypes/npc_meshy/CHR_%s_Meshy.glb" % slug) as PackedScene
 		if ps == null:
 			return null
 		var pn := ps.instantiate() as Node3D

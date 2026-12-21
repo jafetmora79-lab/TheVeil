@@ -51,13 +51,11 @@ const BED_LEN := 1.6
 const BED_W := 0.8
 const CARDBOARD_MAT := "res://THE_VEIL_ASSETS_V2/Materials_Godot/Furniture/M_Furn_Cardboard.tres"
 const CARD_STACK := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_CardboardBox_Stack.glb"
-## Eddie's and Marcus's beds go INSIDE the office / the back rooms with the player's own (review note #51: the second candidates were out in the open sales floor and a lone bed stood outside the office door).
-## Candidates are tried in order; the first clear patch of floor wins; none = no bed rather than one in the hall.
-const COMPANION_BEDS := {"Eddie": [Vector3(-14.5, 0.04, 16.0), Vector3(-15.5, 0.04, 16.0), Vector3(-17.5, 0.04, 17.4), Vector3(-15.2, 0.04, 17.6), Vector3(-18.0, 0.04, 18.4), Vector3(-14.8, 0.04, 18.4)],
-	"Marcus": [Vector3(-16.0, 0.04, 15.6), Vector3(-16.5, 0.04, 17.0), Vector3(-14.5, 0.04, 17.2), Vector3(-17.8, 0.04, 17.0), Vector3(-16.0, 0.04, 18.4), Vector3(-18.4, 0.04, 16.4)]}
+const COMPANION_BEDS := {"Eddie": [Vector3(-14.5, 0.04, 16.0), Vector3(-15.5, 0.04, 16.0), Vector3(-14.0, 0.04, 12.9)],
+	"Marcus": [Vector3(-16.0, 0.04, 15.6), Vector3(-13.5, 0.04, 13.2), Vector3(-15.2, 0.04, 13.7)]}
 const EDDIE_POS := Vector3(6.2, 0.04, 4.05)
 const MARCUS_POS := Vector3(-2.0, 0.04, 6.9)
-const LOADING_GAP := 0.65                                   # metres the roll-up door is left open
+const LOADING_GAP := 0.9                                   # metres the roll-up door is left open
 
 var world: Node
 var market: Node3D
@@ -145,7 +143,7 @@ func _take_over_npcs(restoring: bool) -> void:
 		if restoring:
 			world.place_survivor(n, pair[2])
 		else:
-			world.npc_walk(pair[1], pair[2], 3.8)             # still running: the fear has not gone (review note #28)
+			world.npc_walk(pair[1], pair[2])
 		var it := Interactable.attach(n, {"kind": "custom", "label": pair[1], "prompt_text": "[E] Talk"})
 		it.used.connect(_talk)
 		its["npc_" + pair[1]] = it
@@ -263,7 +261,6 @@ func _settle_items() -> void:
 func _setup_back_room() -> void:
 	var br := _spot("P4_Breaker", BREAKER_BOX[0], BREAKER_BOX[1], "[E] Throw the Breaker", _throw_breaker)
 	its["breaker"] = br
-	_build_breaker_box()
 	for pair in [["loading", LOADING_PALLET], ["back", BACK_PALLET]]:
 		var p := PALLET.instantiate() as Node3D
 		p.name = "P4_Pallet_" + pair[0]
@@ -387,7 +384,6 @@ func _take_bedding(which: String) -> void:
 		return
 	Game.set_flag("p4_bed_" + which)
 	Sfx.play("pickup", (it as Node3D).global_position, -6.0, 0.9)
-	(it.target if it.target != null else it.get_parent() as Node3D).visible = false
 	_bed_state()
 	if Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft"):
 		Game.set_flag("p4_bed_gathered")
@@ -451,8 +447,7 @@ func _bed_state() -> void:
 		if it == null:
 			continue
 		var taken := Game.has_flag("p4_bed_" + k)
-		var pile: Node3D = it.target if it.target != null else (it.get_parent() as Node3D)         # the pile itself (the Interactable is only its child): it disappears once taken
-		pile.visible = threat and not taken
+		(it as Node3D).visible = threat and not taken
 		it.prompt_text = "" if taken or not threat else ("[E] Take Flattened Cardboard" if k == "card" else "[E] Take Blanket and Pillow")
 		it.collision_layer = 8 if threat and not taken else 0
 	var ready := threat and Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft") and not bed_made()
@@ -555,7 +550,6 @@ func _apply() -> void:
 	its["breaker"].prompt_text = "" if Game.has_flag("p4_breaker") else "[E] Throw the Breaker"
 	its["loading"].prompt_text = "" if Game.has_flag("p4_loading_down") else "[E] Pull the Loading Door Down"
 	its["backdoor"].prompt_text = "" if Game.has_flag("p4_backexit_closed") else "[E] Close the Back Door"
-	_guide_diamonds()
 	for k in ["npc_Eddie", "npc_Marcus"]:
 		if its.has(k):
 			its[k].prompt_text = "" if Game.has_flag("p4_talk_done") else "[E] Talk"
@@ -567,30 +561,6 @@ func _apply() -> void:
 		var fl_on: bool = not Game.has_flag("p4_flashlight") and not (its["flashlight"] as Interactable).taken
 		hud.world_diamond("p4_flashlight", its["flashlight"] if fl_on else null)
 	world._clear_beacon("p4")
-
-
-## A diamond on the thing the night's next step needs: the flashlight, the breaker, the loading door handle, its pallets, the back door and its pallets, then Eddie (review note #28:
-## "proper pointers towards the light ... and towards the back"). One at a time; gone when the step is done.
-func _guide_diamonds() -> void:
-	var want := ""
-	if not Game.has_flag("p4_flashlight"):
-		want = "flashlight"
-	elif not Game.has_flag("p4_breaker"):
-		want = "breaker"
-	elif not Game.has_flag("p4_loading_down"):
-		want = "loading"
-	elif not Game.has_flag("p4_loading_secured"):
-		want = "pallet_loading"
-	elif not Game.has_flag("p4_backexit_closed"):
-		want = "backdoor"
-	elif not Game.has_flag("p4_backexit_secured"):
-		want = "pallet_back"
-	elif not Game.has_flag("p4_talk_done"):
-		want = "npc_Eddie"
-	for k in ["flashlight", "breaker", "loading", "pallet_loading", "backdoor", "pallet_back", "npc_Eddie"]:
-		var it = its.get(k)
-		var on: bool = k == want and it != null and is_instance_valid(it) and not bool(it.get("taken"))
-		hud.world_diamond("p4_" + k, it if on else null)
 
 
 func _set_power(on: bool) -> void:
@@ -630,7 +600,7 @@ func _got_flashlight() -> void:
 	_attach_flashlight()
 	flashlight.set_on(true)
 	Dialogue.say("p4_flashlight", false, true)
-	hud.set_hint("Flashlight: F turns it on / off  ·  Tab: inventory")
+	hud.set_hint("Flashlight: F turns it on / off  ·  R puts in fresh batteries  ·  Tab: inventory")
 	get_tree().create_timer(6.0).timeout.connect(func(): if is_instance_valid(hud): hud.set_hint(""))
 
 
@@ -658,128 +628,18 @@ func _need_light() -> bool:
 	return true
 
 
-# ------------------------------------------------------------------ the breaker box
-## A real box on the back wall (over the wall's panel): grey metal, a door on the left hinge, inside two columns of breakers, a big lever and a main switch.
-## [E] opens it, the lever is thrown, the main switch flipped, the door shut - and only then do the lights come back.
-var _bx: Node3D
-var _bx_door: Node3D
-var _bx_lever: Node3D
-var _bx_switch: Node3D
-var _bx_busy := false
-
-
-func _metal(c: Color, rough := 0.6) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	m.metallic = 0.3
-	return m
-
-
-func _bx_part(parent: Node3D, size: Vector3, at: Vector3, mat: Material, nm := "") -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	bm.material = mat
-	mi.mesh = bm
-	mi.position = at
-	if nm != "":
-		mi.name = nm
-	parent.add_child(mi)
-	return mi
-
-
-func _build_breaker_box() -> void:
-	_bx = Node3D.new()
-	_bx.name = "P4_BreakerBox"
-	market.add_child(_bx)
-	_bx.position = Vector3(BREAKER.x, BREAKER.y, BREAKER.z - 0.07)      # its back against the wall; the front faces the room (-z)
-	var grey := _metal(Color(0.34, 0.36, 0.37))
-	var dark := _metal(Color(0.05, 0.05, 0.055), 0.9)
-	# back plate and rim (open front)
-	_bx_part(_bx, Vector3(0.62, 0.74, 0.02), Vector3(0, 0, 0.05), dark)
-	for e in [[Vector3(0.62, 0.03, 0.1), Vector3(0, 0.355, 0)], [Vector3(0.62, 0.03, 0.1), Vector3(0, -0.355, 0)], [Vector3(0.03, 0.74, 0.1), Vector3(0.295, 0, 0)], [Vector3(0.03, 0.74, 0.1), Vector3(-0.295, 0, 0)]]:
-		_bx_part(_bx, e[0], e[1], grey)
-	# the breakers: two columns of six small switches
-	for col in 2:
-		for row in 6:
-			_bx_part(_bx, Vector3(0.07, 0.07, 0.04), Vector3(0.14 - col * 0.2 + 0.0, 0.25 - row * 0.085, 0.015), _metal(Color(0.1, 0.1, 0.11)))
-			var tog := _bx_part(_bx, Vector3(0.02, 0.035, 0.03), Vector3(0.14 - col * 0.2, 0.25 - row * 0.085 + (0.012 if row % 3 else -0.012), -0.012), _metal(Color(0.8, 0.8, 0.78)))
-			tog.name = "Tog_%d_%d" % [col, row]
-	# the main lever (a pivot at its foot; down = off, up = on) and the main switch (red, beside it)
-	_bx_lever = Node3D.new()
-	_bx_lever.name = "Lever"
-	_bx.add_child(_bx_lever)
-	_bx_lever.position = Vector3(-0.03, -0.28, -0.015)
-	_bx_part(_bx_lever, Vector3(0.05, 0.16, 0.03), Vector3(0, 0.08, 0), _metal(Color(0.85, 0.15, 0.1)))
-	_bx_part(_bx_lever, Vector3(0.09, 0.03, 0.04), Vector3(0, 0.17, 0), _metal(Color(0.9, 0.9, 0.9)))
-	_bx_switch = Node3D.new()
-	_bx_switch.name = "MainSwitch"
-	_bx.add_child(_bx_switch)
-	_bx_switch.position = Vector3(0.2, -0.28, -0.015)
-	_bx_part(_bx_switch, Vector3(0.05, 0.1, 0.04), Vector3(0, 0.0, 0), _metal(Color(0.15, 0.15, 0.16)))
-	_bx_part(_bx_switch, Vector3(0.025, 0.07, 0.035), Vector3(0, 0.05, 0), _metal(Color(0.9, 0.75, 0.1)))
-	# the door: hinged at the left edge as you face the wall (+x in market space), swinging out into the room
-	_bx_door = Node3D.new()
-	_bx_door.name = "Door"
-	_bx.add_child(_bx_door)
-	_bx_door.position = Vector3(0.31, 0, -0.065)
-	_bx_part(_bx_door, Vector3(0.62, 0.74, 0.015), Vector3(-0.31, 0, 0), grey)
-	_bx_part(_bx_door, Vector3(0.04, 0.1, 0.03), Vector3(-0.55, 0, -0.012), _metal(Color(0.1, 0.1, 0.1)))      # the handle
-	_bx_lever.rotation.x = deg_to_rad(-70.0)                  # down (off)
-	_bx_switch.rotation.x = deg_to_rad(-45.0)
-	if Game.has_flag("p4_breaker"):
-		_bx_lever.rotation.x = deg_to_rad(10.0)
-		_bx_switch.rotation.x = deg_to_rad(30.0)
-
-
-func _bx_tween(n: Node3D, prop: String, to: float, secs: float, trans := Tween.TRANS_SINE) -> void:
-	var tw := create_tween().set_trans(trans).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(n, prop, to, secs)
-	await tw.finished
-
-
 func _throw_breaker(_b: Node) -> void:
 	if _need_light():
 		return
 	if Game.has_flag("p4_breaker"):
 		Dialogue.say("p4_breaker_again", false, true)
 		return
-	if _bx_busy:
-		return
-	_bx_busy = true
-	player.set("controls_enabled", false)
-	player.set("look_enabled", false)
-	player.set("velocity", Vector3.ZERO)
-	var face: Vector3 = _bx.global_position + Vector3(0, 0.05, 0)
-	var v: Vector3 = (face - player.camera.global_position).normalized()
-	player.set_yaw_pitch(atan2(-v.x, -v.z), clampf(asin(clampf(v.y, -1.0, 1.0)), -0.5, 0.5))
+	Sfx.play("door_close", ml(BREAKER), 2.0, 0.5)
 	Dialogue.say("p4_breaker", false, true)
-	await get_tree().create_timer(0.5).timeout
-	# 1. the door: the latch, then it swings open
-	Sfx.play("door_open", face, -2.0, 1.3)
-	await _bx_tween(_bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
-	await get_tree().create_timer(0.35).timeout
-	# 2. the breakers: the lever thrown up with both hands' weight - a hard clunk
-	Sfx.play("door_close", face, 3.0, 1.9)
-	await _bx_tween(_bx_lever, "rotation:x", deg_to_rad(10.0), 0.55, Tween.TRANS_BACK)
-	Sfx.play("pickup", face, 0.0, 0.6)
-	await get_tree().create_timer(0.4).timeout
-	# 3. the main switch, flipped
-	await _bx_tween(_bx_switch, "rotation:x", deg_to_rad(30.0), 0.25)
-	Sfx.play("pickup", face, 0.0, 1.5)
-	await get_tree().create_timer(0.45).timeout
-	# 4. the door shut
-	await _bx_tween(_bx_door, "rotation:y", 0.0, 0.6)
-	Sfx.play("door_close", face, 0.0, 1.1)
-	await get_tree().create_timer(0.5).timeout
-	# 5. only now: the hum, and the lights come back
+	await get_tree().create_timer(1.2).timeout
 	Game.set_flag("p4_breaker")
 	_apply()
 	_flicker_burst(1.2)
-	_bx_busy = false
-	player.set("controls_enabled", true)
-	player.set("look_enabled", true)
 
 
 func _pull_loading(_b: Node) -> void:
@@ -1565,22 +1425,6 @@ var _supplies_open := false
 func _open_supplies() -> void:
 	if _supplies_open or choice.is_open():
 		return
-	if not world.get("use_text_supplies"):
-		_supplies_open = true                   # the two-grid chest screen (review note #99)
-		var pn := VeilStoragePanel.new()
-		add_child(pn)
-		pn.setup(world, self)
-		var group: bool = await pn.closed
-		_supplies_open = false
-		if group and world.survivors:
-			await world.survivors.open_panel(choice)
-		return
-	await _open_supplies_text()
-
-
-func _open_supplies_text() -> void:
-	if _supplies_open or choice.is_open():
-		return
 	_supplies_open = true
 	while is_inside_tree():
 		var stock := Game.shelter_stock()
@@ -1683,9 +1527,8 @@ func record_night(transition: String) -> Dictionary:
 	return Game.record_shelter_night(transition, world.shelter_roster(), cfg.get("shelter_consumption", {}), extra)
 
 func _supply_report(report: Dictionary) -> String:
-	# one line per resource: what is left, and what the night cost (it used to print "used" and "remaining" as four separate numbers)
-	var text := "OVERNIGHT SUPPLIES
-Food: %d left  (-%d)   |   Water: %d left  (-%d)" % [report.food_left, report.food_used, report.water_left, report.water_used]
+	var text := "OVERNIGHT SUPPLY REPORT\nFood used: %d  |  Water used: %d\nFood remaining: %d  |  Water remaining: %d" % [
+		report.food_used, report.water_used, report.food_left, report.water_left]
 	if report.food_used < report.food_needed or report.water_used < report.water_needed:
 		text += "\nSupplies ran short overnight"
 	return text
@@ -1768,26 +1611,10 @@ func _slither_wave(t: float, i: int) -> float:
 ## A wooden pallet stack dragged over concrete: low, grainy friction (coarse noise, no tone) that catches and slips,
 ## under a dull body rumble. One shove's worth (0.65 s).
 func _drag_wave(t: float, i: int) -> float:
-	return _heavy_drag(t, i, 0.65)
-
-
-## Something heavy shoved over concrete: a low body rumble (a few sines between 45 and 250 Hz, no tone you could hum) that catches and slips in uneven pulses, with the odd dull knock of an edge.
-## Everything sits under ~400 Hz: no squeal, no hiss.
-func _heavy_drag(t: float, i: int, length: float) -> float:
-	var env := sin(PI * clampf(t / length, 0.0, 1.0))
-	var ph := t * 6.5 + 0.9 * sin(t * 2.3) + 0.6 * sin(t * 5.1 + 1.0)                   # a jittered stick-slip rate
-	var pulse := pow(maxf(0.0, sin(PI * fposmod(ph, 1.0))), 1.6)
-	var body := 0.0
-	var fr := [47.0, 63.0, 82.0, 109.0, 147.0, 191.0, 243.0]
-	for k in 7:
-		body += sin(TAU * fr[k] * t + float(k) * 1.9) * (0.5 + 0.5 * sin(TAU * (0.7 + 0.37 * k) * t + float(k))) * (0.22 - 0.02 * k)
-	var grit := Sfx._lp_noise(i, 14) * 0.18 * (0.3 + 0.7 * pulse)                       # the fine grain of the floor, kept dark
-	var knock := 0.0
-	for kt in [0.12, 0.47, 0.83, 1.31, 1.72, 2.2]:
-		var d: float = t - kt * length / 2.6
-		if d > 0.0 and d < 0.25:
-			knock += sin(TAU * 78.0 * d) * exp(-d * 26.0) * 0.5
-	return (body * (0.35 + 0.65 * pulse) + grit + knock) * env * 0.5          # (low sounds read louder than they measure: kept well under the old squeal)
+	var env := sin(PI * clampf(t / 0.65, 0.0, 1.0))
+	var grain := Sfx._noise(i / 7) * 0.55 + Sfx._noise(i / 3) * 0.25          # coarse noise: low, woody
+	var catch := pow(absf(sin(TAU * 11.0 * t + sin(t * 23.0) * 1.5)), 3.0)   # stick-slip judder
+	return (grain * (0.35 + 0.65 * catch) + sin(TAU * 52.0 * t) * 0.18 * catch) * env
 
 
 ## The stack lands against the door: one short solid thud.
@@ -1796,7 +1623,8 @@ func _thud_wave(t: float, i: int) -> float:
 
 
 func _scrape_wave(t: float, i: int) -> float:
-	return _heavy_drag(t, i, 2.6)
+	var env := sin(PI * clampf(t / 2.6, 0.0, 1.0))
+	return Sfx._noise(i) * 0.45 * env * (0.6 + 0.4 * sin(t * 37.0)) + sin(TAU * 140.0 * t + sin(t * 9.0) * 3.0) * 0.08 * env
 
 
 func _impact_wave(t: float, i: int) -> float:
@@ -1819,7 +1647,7 @@ func _play(id: String, at: Vector3, db := 0.0) -> void:
 	p.stream = _streams[id]
 	p.volume_db = db
 	if id == "scrape":
-		p.pitch_scale = 1.0                           # (the heavy drag is already low: no pitch-down needed)
+		p.pitch_scale = 0.55                          # a heavy object dragged, not a squeal
 	elif id == "sting":
 		p.volume_db = db - 8.0                         # the sample is much louder than the old synthesized sting
 	p.unit_size = 8.0

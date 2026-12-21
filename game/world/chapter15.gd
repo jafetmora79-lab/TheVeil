@@ -110,50 +110,6 @@ func begin(w: Node, chapter14: Node, restoring: bool) -> void:
 	Game.refresh_objective()
 
 
-## The map on the table (review note #67: the prompt said "the map" but there was nothing to see): a large sheet of the town laid on the table at the plan spot, the route inked on it, pinned at the corners,
-## and a lamp over it. The sheet is drawn from the language table (make_chapter16_signs.py).
-func _map_sheet() -> void:
-	if get_node_or_null("C16_MapSheet") != null:
-		return
-	var at := F(Vector3(3.0, 0.0, 3.0))
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 3.0, 0), at - Vector3(0, 1.0, 0), 1))
-	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else at.y + 0.9
-	var root := Node3D.new()
-	root.name = "C16_MapSheet"
-	add_child(root)
-	root.global_position = Vector3(at.x, y + 0.012, at.z)
-	var q := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.96, 0.72)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = VeilLoc.tex("map")
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	m.roughness = 0.9
-	qm.material = m
-	q.mesh = qm
-	q.rotation = Vector3(-PI * 0.5, 0, 0)
-	root.add_child(q)
-	for cx in [-1.0, 1.0]:
-		for cz in [-1.0, 1.0]:
-			var pin := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.02
-			sm.height = 0.04
-			var pm := StandardMaterial3D.new()
-			pm.albedo_color = Color(0.7, 0.1, 0.1)
-			sm.material = pm
-			pin.mesh = sm
-			pin.position = Vector3(cx * 0.44, 0.02, cz * 0.32)
-			root.add_child(pin)
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.85, 0.6)
-	lamp.light_energy = 0.9
-	lamp.omni_range = 4.0
-	root.add_child(lamp)
-	lamp.position = Vector3(0, 1.1, 0)
-
-
 func st() -> Dictionary:
 	return Game.world_state[STATE]
 
@@ -258,7 +214,6 @@ func _pickup(item: String, at: Vector3, key: String) -> void:
 
 
 func _setup_road() -> void:
-	_map_sheet.call_deferred()
 	for i in FINDS.size():
 		_pickup(FINDS[i][0], FINDS[i][1], "ch15/find%d" % i)
 	# cover: three cars between the road and the fields the Colossus crosses (west of each cover point)
@@ -280,7 +235,7 @@ func _setup_below() -> void:
 		thr.collision_layer = 0
 	its["gap"] = c10._spot("C15_Gap", UL(GAP + Vector3(0, 1.2, 0)), Vector3(2.4, 2.2, 1.0), _squeeze)
 	# the ancient passage (x 10..14, z 40..62), a mist pocket to its east (x 14..22, z 47..55)
-	_b(Vector3(12.0, -0.2, 79.0), Vector3(44.0, 0.3, 80.0), "stone")                # (its top a hair under the other floors: it flickered / z-fought with them, review note #78)
+	_b(Vector3(12.0, -0.15, 79.0), Vector3(44.0, 0.3, 80.0), "stone")
 	_b(Vector3(9.85, 1.6, 51.0), Vector3(0.3, 3.2, 22.0), "stone")
 	_b(Vector3(14.15, 1.6, 44.0), Vector3(0.3, 3.2, 8.0), "stone")
 	_b(Vector3(14.15, 1.6, 58.5), Vector3(0.3, 3.2, 7.0), "stone")
@@ -309,18 +264,6 @@ func _setup_below() -> void:
 	_b(Vector3(12.0, 6.0, 88.0), Vector3(8.0, 2.0, 8.0), "stone")
 	_b(Vector3(12.0, 3.0, 92.2), Vector3(8.0, 6.0, 0.4), "stone")
 	seal_slab = _b(SEAL + Vector3(0, 2.5 + 4.6, 0), Vector3(8.0, 5.0, 0.6), "stone")
-	for c in seal_slab.get_children():
-		if c is MeshInstance3D:
-			(c as MeshInstance3D).visible = false
-	var sm := _mdl("ANC_SealSlab.glb", UL(SEAL + Vector3(0, 2.5 + 4.6, 0)), PI)
-	if sm:
-		sm.reparent(seal_slab, true)
-	_mdl("ANC_SealFrame.glb", UL(Vector3(12.0, 0.0, 84.6)), PI, Vector3(1.17, 0.74, 1.0))
-	_bh(Vector3(12.0, 3.0, 88.6), Vector3(8.0, 6.0, 6.6))                             # the structure is SOLID inside: nobody walks into the empty box the mist comes from (review note #85)
-	# the great chamber's carved pillars (collision under each)
-	for pp in [Vector3(1.0, 0.0, 67.0), Vector3(23.0, 0.0, 67.0), Vector3(1.0, 0.0, 77.0), Vector3(23.0, 0.0, 77.0), Vector3(1.0, 0.0, 86.0), Vector3(23.0, 0.0, 86.0)]:
-		_bh(pp + Vector3(0, 4.5, 0), Vector3(1.2, 9.0, 1.2))
-		_mdl("ANC_Pillar.glb", UL(pp), 0.0)
 	for p in [[Vector3(-5.78, 3.0, 70.0), Vector3(1, 0, 0), 1.4], [Vector3(-5.78, 2.4, 80.0), Vector3(1, 0, 0), 1.0], [Vector3(-5.78, 3.4, 90.0), Vector3(1, 0, 0), 1.6],
 			[Vector3(29.78, 3.0, 80.0), Vector3(-1, 0, 0), 1.2], [Vector3(29.78, 3.4, 90.0), Vector3(-1, 0, 0), 1.4], [Vector3(12.0, 5.6, 83.7), Vector3(0, 0, -1), 2.4],
 			[Vector3(2.0, 3.0, 95.78), Vector3(0, 0, -1), 1.2], [Vector3(22.0, 3.0, 95.78), Vector3(0, 0, -1), 1.2], [Vector3(11.0, 1.8, 61.8), Vector3(0, 0, -1), 0.8]]:
@@ -348,11 +291,11 @@ func _setup_below() -> void:
 	for k in 3:
 		c13._mist_quad(below, UL(MIST_POCKET[0] + Vector3(0, 0.3 + k * 0.7, 0)), Vector2(7.6, 7.6), 0.55 - k * 0.12)
 	# props: the controls (existing utility props), old tools
-	for c in [["A", CTRL_A, PI * 0.5, "ANC_ControlLever.glb"], ["B", CTRL_B, -PI * 0.5, "ANC_ControlLever.glb"], ["C", CTRL_C, PI, "ANC_ControlWheel.glb"]]:
-		var o := _mdl(c[3], UL(c[1]), c[2])
+	for c in [[CTRL_A, -PI * 0.5, "02_Town/Utilities/UT_JunctionBox.glb"], [CTRL_B, PI * 0.5, "02_Town/Utilities/UT_JunctionBox.glb"],
+			[CTRL_C, PI, "02_Town/Utilities/UT_ElectricalCabinet.glb"]]:
+		var o: Node3D = c12._prop(c[2], "C15_Ctrl", UL(c[0]), c[1])
 		if o:
-			ctrl_models[c[0]] = o
-			_bh(c[1] + Vector3(0, 0.6, 0), Vector3(1.1, 1.2, 1.1))
+			o.reparent(below)
 	its["ctrl_A"] = c10._spot("C15_CtrlA", UL(CTRL_A + Vector3(0.4, 1.1, 0)), Vector3(0.9, 1.4, 1.4), _control.bind("A"))
 	its["ctrl_B"] = c10._spot("C15_CtrlB", UL(CTRL_B + Vector3(-0.4, 1.1, 0)), Vector3(0.9, 1.4, 1.4), _control.bind("B"))
 	its["ctrl_C"] = c10._spot("C15_CtrlC", UL(CTRL_C + Vector3(0, 1.1, -0.5)), Vector3(1.6, 1.6, 0.8), _control.bind("C"))
@@ -365,89 +308,12 @@ func _b(p: Vector3, size: Vector3, mat: String) -> StaticBody3D:
 	return c12._box(below, "C15", UL(p), size, mat)
 
 
-## Standing places for people: for each name, the nearest spot to its anchor where the floor is clear of anything solid (the real collision: furniture, walls,
-## pedestals, pillars, the models above), not within `keep`'s radii of the player's own spot, and at least `gap` metres from the others already placed.
-## `to_world` turns a point of the anchors' frame into a world point (F for the station, UL for below, the identity in the fields). Returns name -> point in that frame.
-func _free_spots(names: Array, anchors: Dictionary, to_world: Callable, keep := [], gap := 1.5, span := 3.2) -> Dictionary:
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.36
-	cap.height = 1.5
-	q.shape = cap
-	q.collision_mask = 1
-	var out := {}
-	var taken: Array = []
-	for k in names:
-		var a: Vector3 = anchors[k]
-		var best := Vector3.INF
-		var best_d := 1e9
-		var x := -span
-		while x <= span:
-			var z := -span
-			while z <= span:
-				var pt := a + Vector3(x, 0.0, z)
-				var d := Vector2(x, z).length()
-				if d < best_d and d <= span:
-					var ok := true
-					for o in taken:
-						if Vector2(pt.x - o.x, pt.z - o.z).length() < gap:
-							ok = false
-					for kp in keep:
-						if Vector2(pt.x - kp[0].x, pt.z - kp[0].z).length() < float(kp[1]):
-							ok = false
-					if ok:
-						q.transform = Transform3D(Basis(), to_world.call(pt + Vector3(0, 0.95, 0)))
-						for h in space.intersect_shape(q, 6):
-							if not (h["collider"] is VeilSurvivorBody) and h["collider"] != player:
-								ok = false
-					if ok:
-						best = pt
-						best_d = d
-				z += 0.3
-			x += 0.3
-		if best.is_finite():
-			out[k] = best
-			taken.append(best)
-		else:
-			out[k] = a                                   # (nothing clear within reach: where it was meant to be)
-			taken.append(a)
-	report["free_spots"] = int(report.get("free_spots", 0)) + out.size()
-	return out
-
-
-const PROPS := "res://game/prototypes/story_props/"
-var ctrl_models := {}                               ## "A" / "B" / "C" -> the control's model (lever or wheel)
-
-
-## A solid that is not drawn (the model over it is): the collision stays.
-func _bh(p: Vector3, size: Vector3) -> StaticBody3D:
-	var b := _b(p, size, "stone")
-	for c in b.get_children():
-		if c is MeshInstance3D:
-			(c as MeshInstance3D).visible = false
-	return b
-
-
-## A model in the chamber (world position, yaw, scale), under `below`.
-func _mdl(file: String, at: Vector3, yaw := 0.0, sc := Vector3.ONE) -> Node3D:
-	var ps := load(PROPS + file) as PackedScene
-	if ps == null:
-		return null
-	var o := ps.instantiate() as Node3D
-	below.add_child(o)
-	o.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled(sc), at)
-	return o
-
-
 # ------------------------------------------------------------------ state from flags (fresh start and loads)
 func _apply() -> void:
 	for k in ["Eddie", "Ruth", "Sarah", "Marcus"]:
 		_node(k).visible = k in present()
 	if Game.has_flag("ch15_gap_cleared"):
 		c13.collapse_block.global_position = UL(c13.COLLAPSE + Vector3(-1.6, 0, 0))
-	if Game.has_flag("ch15_in_passage") and below != null:
-		_build_rubble_wall()
 	if not Game.has_flag("ch15_set_out"):
 		_place_refuge()
 	elif Game.has_flag("ch15_chamber_reached"):
@@ -504,71 +370,18 @@ func _back_in() -> void:
 func _place_in_chamber() -> void:
 	for f in 3:
 		await get_tree().physics_frame
-	var cn: Array = present().duplicate()
-	var ca := {}
-	var ci := 0
-	for k in cn:
-		ca[k] = GREAT + Vector3(-2.4 + 1.6 * ci, 0.0, -12.5)
-		ci += 1
-	var cs := _free_spots(cn, ca, UL, [], 1.3, 2.4)
-	for k in cn:
+	var i := 0
+	for k in present():
 		(c9.follows[k] as VeilCompanionFollow).stop()
 		c9.c5._reparent(_node(k), world)
-		world.place_survivor(_node(k), UL(cs[k]))
+		world.place_survivor(_node(k), UL(GREAT + Vector3(-2.0 + 1.4 * i, 0.0, -12.5)))
+		i += 1
 	for k in present():
 		c9._start_follow(k)
 	_slow_injured()
 
 
-## The rescued Noah (null when the storyline went on without the rescue).
-func _noah_node() -> Node3D:
-	if not Game.has_flag("ch12_noah_found") or c12 == null or c12.get("noah") == null:
-		return null
-	var n: Variant = c12.noah.get("noah")
-	return n as Node3D if n != null and is_instance_valid(n) else null
-
-
-## Noah's last lines of each ending (B5): the reunion or the grief, the way on, the knock he does not repeat.
-func _noah_end(ending: String) -> void:
-	var nn := _noah_node()
-	if nn == null:
-		return
-	var id := ""
-	match ending:
-		"A":
-			id = "c15_end_a_noah_lost" if Game.has_flag("ch9_marcus_lost") else ("c15_end_a_noah_alive" if "Marcus" in present() else "")
-		"B":
-			id = "c15_end_b_next"
-		"C":
-			id = "c15_end_c_noah"
-	if id != "":
-		await _tg(id, [nn, _node(voice())])
-
-
-## Ending C: the protagonist taps three short and one long on the stone; after a silence, three short and one long answer, faint, from beyond it.
-func _knock_motif() -> void:
-	var at := player.global_position
-	for i in 4:
-		await get_tree().create_timer(0.3 if i < 3 else 0.7).timeout
-		Sfx.play("door_close", at, 0.0, 2.0 if i < 3 else 1.1)
-	Dialogue.say("c15_knock", false, true)
-	await get_tree().create_timer(2.6).timeout
-	for i in 4:
-		await get_tree().create_timer(0.35 if i < 3 else 0.8).timeout
-		Sfx.play("door_close", UL(SEAL + Vector3(0, 1.0, 14.0)), -12.0, 1.5 if i < 3 else 0.9)
-	while Dialogue.is_busy():
-		await get_tree().process_frame
-
-
 func _place_refuge() -> void:
-	var nn := _noah_node()
-	if nn != null:
-		c9.c5._reparent(nn, world)
-		nn.visible = true
-		world.place_survivor(nn, F(REFUGE_SPOTS.get("Sarah", REFUGE_SPOTS["Eddie"]) + Vector3(0.9, 0.0, 0.5)))
-		var na = world.animators.get("Noah")
-		if na:
-			na.set_mood("calm")
 	for k in present():
 		(c9.follows[k] as VeilCompanionFollow).stop()
 		c9.c5._reparent(_node(k), world)
@@ -577,32 +390,6 @@ func _place_refuge() -> void:
 		var a = world.animators.get(k)
 		if a:
 			a.set_mood("scared" if _health(k) != "healthy" else "calm")
-	_refine_refuge.call_deferred()
-
-
-## Once the physics world knows the office (the first frames after it is built it knows nothing): each person to a clear spot near their post, spaced apart.
-func _refine_refuge() -> void:
-	for f in 3:
-		await get_tree().physics_frame
-	if Game.has_flag("ch15_set_out"):
-		return
-	var names: Array = present().duplicate()
-	var anchors := {}
-	for k in names:
-		anchors[k] = REFUGE_SPOTS[k]
-	var nn := _noah_node()
-	if nn != null:
-		names.append("Noah")
-		anchors["Noah"] = REFUGE_SPOTS.get("Sarah", REFUGE_SPOTS["Eddie"]) + Vector3(0.9, 0.0, 0.5)
-	var spots := _free_spots(names, anchors, F, [[REFUGE_PLAYER, 1.2]], 1.6, 2.6)
-	for k in names:
-		var n: Node3D = nn if k == "Noah" else _node(k)
-		if n != null:
-			world.place_survivor(n, F(spots[k]))
-			var a = world.animators.get(k)
-			if a:
-				a.face_towards(F(Vector3(0.0, 1.5, 3.0)))
-	report["refuge_spots"] = spots.size()
 
 
 func _slow_injured() -> void:
@@ -632,7 +419,7 @@ func _refresh_prompts() -> void:
 	for k in ["Eddie", "Ruth", "Sarah", "Marcus"]:
 		var on: bool = prep and k in present() and not st().get("talked", {}).get(k, false)
 		_setp("talk_" + k, ("[E] Talk to " + k) if on else "")
-	_setp("gap", "")                                         # (no prompt: crouch through the hole; review note #75)
+	_setp("gap", "[E] Squeeze Through the Rubble" if Game.has_flag("ch15_in_passage") and not Game.has_flag("ch15_gap_cleared") else "")
 	var ch := Game.has_flag("ch15_chamber_reached") and not Game.has_flag("ch15_decided")
 	var c: Dictionary = st().get("controls", {})
 	_setp("ctrl_A", "[E] Pull the Old Lever" if ch and not c.has("A") else "")
@@ -648,17 +435,6 @@ func _guide() -> void:
 	var t: Variant = null
 	var label := ""
 	var p := player.global_position
-	if Game.has_flag("ch15_decided") and _busy.get("final", false) and not Game.has_flag("ch15_ended"):
-		# after the choice there is always ONE marked thing to do (review note #86: nothing said what to do next, and the player was stuck)
-		if _busy.get("outer_open", false):
-			t = UL(OUTER_END + Vector3(0, 1.2, 0))
-			label = "SERVICE TUNNEL - GO"
-		elif _busy.get("seal_mode", false):
-			t = UL((CTRL_A if int(st().get("seal_steps", 0)) == 0 else CTRL_B) + Vector3(0, 1.2, 0))
-			label = "CONTROL - PULL IT" if int(st().get("seal_steps", 0)) == 0 else "CONTROL - TURN IT"
-		if hud.has_method("set_marker"):
-			hud.set_marker(t, label)
-		return
 	if not Game.has_flag("ch15_opening_done"):
 		pass
 	elif not Game.has_flag("ch15_plan_done"):
@@ -810,8 +586,6 @@ func _plan(_b: Node) -> void:
 		return
 	_busy["plan"] = true
 	var npcs: Array = [_node(_second()), _node(voice())]
-	if _noah_node() != null:
-		await _tg("c15_why_below", [_noah_node(), _node(voice())])        # why go back down (B5)
 	await _tg(_pick("c15_plan"), npcs)
 	if Game.has_item("ancient_rubbing"):
 		await _tg("c15_plan_evidence", [_node(voice())])
@@ -829,15 +603,10 @@ func _set_out(_b: Node) -> void:
 	await hud.fade_to(1.0, 0.5)
 	player.global_position = c12.OUTSIDE_SPOT
 	player.set_yaw_pitch(0.0, 0.0)
-	var out_names: Array = present().duplicate()
-	var out_anchors := {}
-	var oi := 0
-	for k in out_names:
-		out_anchors[k] = c12.OUTSIDE_SPOT + Vector3(-1.6 + 1.1 * oi, 0.0, 1.8 + 0.5 * (oi % 2))
-		oi += 1
-	var out_spots := _free_spots(out_names, out_anchors, func(v): return v, [[c12.OUTSIDE_SPOT, 1.4]], 1.3, 2.4)
-	for k in out_names:
-		world.place_survivor(_node(k), out_spots[k])
+	var i := 0
+	for k in present():
+		world.place_survivor(_node(k), c12.OUTSIDE_SPOT + Vector3(-1.2 + 0.9 * i, 0.0, 1.4 + 0.3 * (i % 2)))
+		i += 1
 	Game.set_flag("ch15_set_out")
 	for k in present():
 		c9._start_follow(k)
@@ -853,89 +622,6 @@ func _set_out(_b: Node) -> void:
 	_guide()
 
 
-# ------------------------------------------------------------------ stakes: a player who stops is found
-## Out on the road, the fields and the district the Colossus is looking for them. Keep moving (or take cover and move on) and it only walks the fields; stand
-## still and it turns, calls, closes in and puts its eye on them: after the last warning it takes them (the death scene, then RETRY from the last checkpoint).
-const STALL_WARN := 14.0               ## seconds without moving about: the first warning
-const STALL_COMES := 22.0              ## it starts walking at them
-const STALL_KILLS := 8.0               ## seconds from the beam to the end, unless they run
-var _stall_t := 0.0
-var _stall_pos := Vector3.ZERO
-var _stall_stage := 0
-var _beam_t := 0.0
-
-
-func _stall_tick(delta: float) -> void:
-	if player == null or not Game.has_flag("ch15_set_out") or Game.has_flag("ch15_in_passage") or Game.has_flag("ch15_ended") \
-			or not player.controls_enabled or Dialogue.is_busy() or world.conversing or _busy.get("colossus", false) or player.health <= 0.0:
-		_stall_t = 0.0
-		return
-	var p := player.global_position
-	if Vector2(p.x - _stall_pos.x, p.z - _stall_pos.z).length() > 3.0:
-		_stall_pos = p
-		if _stall_stage > 0:
-			_stall_release()
-		_stall_t = 0.0
-		return
-	_stall_t += delta
-	if _stall_stage == 0 and _stall_t > STALL_WARN:
-		_stall_stage = 1
-		report["stall_warnings"] = int(report.get("stall_warnings", 0)) + 1
-		_hint("KEEP MOVING - it has turned toward you.")
-		c12._shake(1.2, 0.03)
-		_play("deep", p + Vector3(-30, 0, 0), 6.0)
-	elif _stall_stage == 1 and _stall_t > STALL_COMES:
-		_stall_stage = 2
-		_busy["stalk"] = true
-		_spawn_colossus()
-		if colossus != null:
-			colossus.visible = true
-			var away := Vector3(-1, 0, 0.4).normalized()
-			colossus.global_position = Vector3(p.x, 0.15, p.z) + away * 70.0
-		_col_play("Walk_Heavy")
-		Sfx.play("colossus_call", p + Vector3(-40, 12, 0), 8.0, 0.75)
-		_hint("IT'S COMING - RUN!")
-	elif _stall_stage >= 2 and colossus != null and is_instance_valid(colossus):
-		var to := Vector3(p.x, 0.15, p.z)
-		var d := to - colossus.global_position
-		colossus.rotation.y = atan2(d.x, d.z)
-		colossus.global_position = colossus.global_position.move_toward(to, 5.0 * delta)
-		if _stall_stage == 2 and d.length() < 22.0:
-			_stall_stage = 3
-			_beam_t = 0.0
-			if colossus.has_meta("tripod"):
-				var tc: VeilTripodColossus = colossus.get_meta("tripod")
-				tc.eye.target = player.camera
-				tc.eye.max_angle = PI
-				tc.eye.level = 1.5
-				tc.eye.beam_on = true
-			_col_play("Attack_Heavy")
-			_hint("IT HAS FOUND YOU - MOVE!")
-		if _stall_stage == 3:
-			_beam_t += delta
-			c12._shake(0.2, 0.02 + 0.01 * _beam_t)
-			if _beam_t > STALL_KILLS or d.length() < 6.0:
-				_stall_stage = 4
-				report["stall_deaths"] = int(report.get("stall_deaths", 0)) + 1
-				player.damage(9999.0, colossus.global_position)             # the world's death scene plays; RETRY loads the last checkpoint
-
-
-## They moved: it loses them, turns back to its fields.
-func _stall_release() -> void:
-	_stall_stage = 0
-	_stall_t = 0.0
-	_hint("")
-	if _busy.get("stalk", false):
-		_busy["stalk"] = false
-		if colossus != null and is_instance_valid(colossus):
-			if colossus.has_meta("tripod"):
-				var tc: VeilTripodColossus = colossus.get_meta("tripod")
-				tc.eye.beam_on = false
-				tc.eye.level = 1.0
-			colossus.global_position = Vector3(COLOSSUS_X, 0.15, colossus.global_position.z)   # back to the fields it was crossing
-			_col_play("Walk_Heavy")
-
-
 # ------------------------------------------------------------------ the road, the Colossus
 func _road_tick(delta: float) -> void:
 	if not Game.has_flag("ch15_set_out") or Game.has_flag("ch15_crossed"):
@@ -944,7 +630,7 @@ func _road_tick(delta: float) -> void:
 	if not Game.has_flag("ch15_colossus_seen") and p.distance_to(COVERS[0]) < 5.0 and not Dialogue.is_busy() and not world.conversing \
 			and not _busy.get("colossus", false):
 		_colossus_reveal()
-	if Game.has_flag("ch15_colossus_seen") and not _busy.get("colossus", false) and not _busy.get("stalk", false):
+	if Game.has_flag("ch15_colossus_seen") and not _busy.get("colossus", false):
 		_crossing_tick(delta)
 
 
@@ -997,7 +683,6 @@ func _colossus_reveal() -> void:
 	c12._shake(2.0, 0.03)
 	Sfx.play("colossus_call", colossus.global_position + Vector3(0, 12, 0), 6.0, 0.8)
 	Sfx.play_music(Sfx.MUSIC_COLOSSUS, false, -6.0, 0.6, Sfx.MUSIC_GAMEPLAY)
-	_materialize(true)                                           # it shifts into this world out of its own (review note #72)
 	var cam: Camera3D = player.camera
 	var far0 := cam.far
 	cam.far = maxf(far0, 400.0)
@@ -1054,7 +739,6 @@ func _crossing_tick(delta: float) -> void:
 			_col_phase = "look"
 			_col_t = 5.0
 			_col_play("Alert")
-			_eye(true)                                                  # its light comes ON and sweeps the field: that is how you know it is looking (review note #73)
 			Sfx.play("colossus_step", colossus.global_position, 4.0, 0.6)
 			_hint("DOWN - it's looking!")
 	elif _col_phase == "look":
@@ -1066,7 +750,6 @@ func _crossing_tick(delta: float) -> void:
 			_col_phase = "walk"
 			_col_t = 7.0
 			colossus.rotation.y = 0.0
-			_eye(false)
 			_col_play("Walk_Heavy")
 			_hint("Now - move!")
 	if _danger_t >= 0.0:
@@ -1078,72 +761,13 @@ func _crossing_tick(delta: float) -> void:
 			_retry()
 
 
-## It does not simply appear: it SHIFTS between realities. Flickers in (a few frames visible, gone, visible, each longer, with a pulse of light and a low tone) and, leaving, flickers out.
-func _materialize(into: bool) -> void:
-	if colossus == null or not is_instance_valid(colossus):
-		return
-	var col := colossus
-	var flash := OmniLight3D.new()
-	flash.light_color = Color(0.7, 0.85, 1.0)
-	flash.omni_range = 120.0
-	flash.light_energy = 0.0
-	world.add_child(flash)
-	flash.global_position = col.global_position + Vector3(0, 30, 0)
-	var steps := [0.06, 0.1, 0.08, 0.16, 0.1, 0.26, 0.14, 0.5]
-	var vis := not into
-	Sfx.play("colossus_call", col.global_position + Vector3(0, 12, 0), 2.0, 1.5)
-	for i in steps.size():
-		vis = not vis
-		col.visible = vis if i < steps.size() - 1 else into
-		flash.light_energy = 6.0 if vis else 0.0
-		await get_tree().create_timer(float(steps[i])).timeout
-		if not is_instance_valid(col):
-			break
-	flash.queue_free()
-
-
-func _eye(on: bool) -> void:
-	if colossus != null and is_instance_valid(colossus) and colossus.has_meta("tripod"):
-		var tc: VeilTripodColossus = colossus.get_meta("tripod")
-		tc.eye.target = player.camera
-		tc.eye.max_angle = PI
-		tc.eye.level = 1.6 if on else 1.0
-		tc.eye.beam_on = on
-
-
-## Seen in the open = the end (review note #73): the light finds you, you stop, and it draws you up along the beam like in a trance, rising, until the screen goes.
-var instakill := true                          ## (tests turn it off to walk the old "back to the last cover" retry)
-
-
 func _detected() -> void:
-	if not instakill:
-		report["detections"] += 1
-		_danger_t = 3.0
-		_col_play("Attack_Heavy")
-		Sfx.play("colossus_call", colossus.global_position + Vector3(0, 12, 0), 8.0, 0.75)
-		c12._shake(1.4, 0.06)
-		_hint("IT SAW YOU - GET TO COVER!")
-		return
 	report["detections"] += 1
 	_danger_t = 3.0
-	_busy["colossus"] = true
-	_hold(true)
 	_col_play("Attack_Heavy")
-	_eye(true)
 	Sfx.play("colossus_call", colossus.global_position + Vector3(0, 12, 0), 8.0, 0.75)
 	c12._shake(1.4, 0.06)
-	_hint("IT SAW YOU.")
-	var up_to: Vector3 = player.global_position + (colossus.global_position - player.global_position) * Vector3(1, 0, 1).normalized() * 6.0 + Vector3(0, 9.0, 0)
-	player.set_physics_process(false)
-	var cam: Camera3D = player.camera
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(player, "global_position", up_to, 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_method(func(k: float): player.set_yaw_pitch(player.rotation.y, lerpf(player.head.rotation.x, 0.9, k)), 0.0, 1.0, 2.4)
-	tw.tween_property(cam, "fov", cam.fov * 0.8, 3.0)
-	await tw.finished
-	await hud.fade_to(1.0, 0.7)
-	player.set_physics_process(true)
-	player.damage(9999.0, colossus.global_position)              # the death scene; RETRY loads the last checkpoint (the cover you reached)
+	_hint("IT SAW YOU - GET TO COVER!")
 
 
 func _retry() -> void:
@@ -1171,12 +795,9 @@ func _crossed() -> void:
 	Game.set_flag("ch15_crossed")
 	_hint("")
 	_col_play("Walk_Heavy")
-	# it turns WEST, out over the empty fields, and walks away (it used to keep going north over the houses and seemed to stop on them: review note #80)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(colossus, "rotation:y", PI * 0.5, 4.0).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(colossus, "global_position", colossus.global_position + Vector3(-320.0, 0, 20.0), 110.0)
-	tw.chain().tween_callback(func(): if is_instance_valid(colossus): colossus.queue_free())    # far in the mist by then
-	get_tree().create_timer(20.0).timeout.connect(func(): _materialize(false))                   # and it shifts OUT of this world before it is lost to sight (review note #72)
+	var tw := create_tween()
+	tw.tween_property(colossus, "global_position", colossus.global_position + Vector3(0, 0, 80.0), 40.0)
+	tw.tween_callback(func(): if is_instance_valid(colossus): colossus.queue_free())    # far in the mist by then
 	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 3.0)
 	_district_pressure()
 	_guide()
@@ -1219,10 +840,10 @@ func _passage_tick() -> void:
 		return
 	var it: Interactable = c13.its.get("passage")
 	if it:
-		it.prompt_text = ""                              # no prompt: the dark mouth takes you in when you walk into it (review note #81)
-		it.collision_layer = 0
-		if player.global_position.distance_to(it.global_position) < 2.0 and player.controls_enabled:
-			_enter_passage(null)
+		it.prompt_text = "[E] Into the Passage"
+		it.collision_layer = 8
+		if not it.used.is_connected(_enter_passage):
+			it.used.connect(_enter_passage)
 
 
 func _enter_passage(_b: Node) -> void:
@@ -1238,19 +859,13 @@ func _enter_passage(_b: Node) -> void:
 	creatures.clear()
 	player.global_position = UL(c13.U_ENTRY + Vector3(0, 0, 3.4))
 	player.set_yaw_pitch(PI, 0.0)
-	var pn: Array = present().duplicate()
-	var pa := {}
-	var pi := 0
-	for k in pn:
-		pa[k] = c13.U_ENTRY + Vector3(-0.5 + 1.0 * (pi % 2), 0.0, 2.4 - 0.9 * (pi / 2))             # behind, in the corridor
-		pi += 1
-	await get_tree().physics_frame
-	var ps := _free_spots(pn, pa, UL, [[c13.U_ENTRY + Vector3(0, 0, 3.4), 0.9]], 0.95, 2.0)
-	for k in pn:
-		world.place_survivor(_node(k), UL(ps[k]))
-	c13.collapse_block.visible = false                      # the old single block is replaced by a half-collapsed wall with a low hole (review note #75)
-	c13.collapse_block.collision_layer = 0
-	_build_rubble_wall()
+	var i := 0
+	for k in present():
+		world.place_survivor(_node(k), UL(c13.U_ENTRY + Vector3(-0.55 + 1.1 * (i % 2), 0.0, 1.5 - 0.9 * (i / 2) + 0.9)))   # behind, in the corridor
+		i += 1
+	c13.collapse_block.visible = true
+	c13.collapse_block.collision_layer = 1
+	c13.collapse_block.global_position = UL(c13.COLLAPSE)
 	_set_fog(false)
 	world.save_checkpoint("chapter16_passage")
 	await get_tree().create_timer(0.4).timeout
@@ -1260,53 +875,6 @@ func _enter_passage(_b: Node) -> void:
 	await _tg(_pick("c15_entrance"), [_node(_second()), _node(voice())])
 	_refresh_prompts()
 	_guide()
-
-
-## A half-broken wall across the gallery with a hole low on the RIGHT: the player has to crouch to get through (they are held crouched inside it), no key press. Chunks of masonry and a pile
-## of rubble round the hole make it read as a collapse, not a box.
-var _rubble: Node3D
-
-
-func _build_rubble_wall() -> void:
-	if _rubble != null:
-		return
-	_rubble = Node3D.new()
-	_rubble.name = "C15_RubbleWall"
-	below.add_child(_rubble)
-	var z: float = c13.COLLAPSE.z
-	# corridor x 10.8 .. 13.2: the wall's solid left part, the low hole on the right (x 11.9 .. 13.2, 1.35 m high), a heavy lintel above it
-	var parts := [[Vector3(11.35, 1.5, z), Vector3(1.1, 3.0, 1.3)], [Vector3(12.55, 2.2, z), Vector3(1.3, 1.7, 1.3)]]
-	for p in parts:
-		c12._box(_rubble, "Rubble", UL(p[0]), p[1], "concrete")
-	# loose masonry: tilted chunks piled on both sides and in the hole's mouth (visual only)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 16:
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var pos := Vector3(rng.randf_range(10.9, 13.1), rng.randf_range(0.08, 0.45), z + side * rng.randf_range(0.8, 1.4))
-		c12._box(_rubble, "Chunk", UL(pos), Vector3(rng.randf_range(0.25, 0.6), rng.randf_range(0.15, 0.4), rng.randf_range(0.25, 0.5)), "concrete", false,
-			Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0, 3.0), rng.randf_range(-0.5, 0.5))))
-	c13._play("scrape", UL(c13.COLLAPSE), 2.0)
-
-
-func _squeeze_tick() -> void:
-	if _rubble == null or Game.has_flag("ch15_gap_cleared"):
-		if player != null:
-			player.force_crouch = false
-		return
-	var l: Vector3 = player.global_position - c13.U
-	var inside: bool = absf(l.x - 12.55) < 0.7 and absf(l.z - c13.COLLAPSE.z) < 1.35
-	player.force_crouch = inside                           # held low while in the hole: the roof of it is 1.35 m
-	if l.z > c13.COLLAPSE.z + 1.5 and absf(l.x - 12.0) < 2.0:
-		player.force_crouch = false
-		Game.set_flag("ch15_gap_cleared")
-		# the others crawl through behind (they are put just beyond it, in a row)
-		var i := 0
-		for k in present():
-			world.place_survivor(_node(k), UL(c13.COLLAPSE + Vector3(-0.5 + 0.9 * (i % 2), 0.0, 2.2 + 0.9 * (i / 2))))
-			i += 1
-		_refresh_prompts()
-		_guide()
 
 
 func _squeeze(_b: Node) -> void:
@@ -1328,7 +896,6 @@ func _squeeze(_b: Node) -> void:
 func _below_tick(delta: float) -> void:
 	if not Game.has_flag("ch15_in_passage") or Game.has_flag("ch15_ended"):
 		return
-	_squeeze_tick()
 	var l: Vector3 = player.global_position - c13.U
 	# the mist pocket: it hurts to stay in it (warned, avoidable)
 	var mp: Vector3 = MIST_POCKET[0]
@@ -1390,7 +957,7 @@ func _control(_b: Node, k: String) -> void:
 		await _horror()
 	c[k] = true
 	st()["controls"] = c
-	await _control_done_look(k)                          # the lever / wheel moves first, then the runes light, and only THEN the chamber reacts (review note #84: it used to react first)
+	_control_done_look(k)
 	Sfx.play("door_open", player.global_position, 2.0, 0.4)
 	c12._shake(0.6, 0.04)
 	_busy["ctrl"] = false
@@ -1402,35 +969,8 @@ func _control(_b: Node, k: String) -> void:
 	_guide()
 
 
-func _control_done_look(k: String) -> void:
-	var m: Node3D = ctrl_models.get(k)
-	if m == null:
-		return
-	# 1. the control moves
-	if k == "C":
-		var w0 := m.find_child("Wheel", true, false) as Node3D
-		if w0:
-			var tw0 := create_tween()
-			tw0.tween_property(w0, "rotation:z", TAU * 2.0, 1.8).set_trans(Tween.TRANS_SINE)
-			await tw0.finished
-	else:
-		var lv0 := m.find_child("Lever", true, false) as Node3D
-		if lv0:
-			var tl0 := create_tween()
-			tl0.tween_property(lv0, "rotation:x", deg_to_rad(35.0), 0.7).set_trans(Tween.TRANS_BACK)
-			await tl0.finished
-	Sfx.play("pickup", player.global_position, -4.0, 0.6)
-	# 2. its runes light
-	var lamp := StandardMaterial3D.new()
-	lamp.albedo_color = Color(0.3, 0.7, 1.0)
-	lamp.emission_enabled = true
-	lamp.emission = Color(0.4, 0.8, 1.0)
-	lamp.emission_energy_multiplier = 2.5
-	for i in 3:
-		var r := m.find_child("Rune%d" % (i + 1), true, false) as MeshInstance3D
-		if r:
-			r.material_override = lamp
-	await get_tree().create_timer(0.5).timeout           # 3. a beat, then the world answers
+func _control_done_look(_k: String) -> void:
+	pass
 
 
 ## The seal: the camera drawn toward it, the flashlight flickers, a vast shadow moves behind the stone, the chamber
@@ -1463,35 +1003,17 @@ func _horror() -> void:
 
 
 ## Falling stone while the controls are worked: a warning puff of dust, then a block lands (a fair dodge).
-var _ug_idle := 0.0
-var _ug_pos := Vector3.ZERO
-
-
 func _debris_tick(delta: float) -> void:
-	var running: bool = _busy.get("outer_open", false)                       # the way out is open (endings A and B): the barrier is failing behind them
-	if not Game.has_flag("ch15_horror") or (Game.has_flag("ch15_mechanism_done") and not _busy.get("seal_mode", false) and not running) or Game.has_flag("ch15_ended") 			or player.global_position.y > c13.U.y + 20.0:
+	if not Game.has_flag("ch15_horror") or (Game.has_flag("ch15_mechanism_done") and not _busy.get("seal_mode", false)) or Game.has_flag("ch15_ended") \
+			or player.global_position.y > c13.U.y + 20.0:
 		return
 	_debris_t -= delta
-	var pp := player.global_position
-	if Vector2(pp.x - _ug_pos.x, pp.z - _ug_pos.z).length() > 2.0:
-		_ug_pos = pp
-		_ug_idle = 0.0
-	else:
-		_ug_idle += delta
 	if _debris_t > 0.0:
 		return
-	var idle := _ug_idle > 7.0
-	if running and not idle:                                       # on the way out nothing falls on someone who keeps going
-		_debris_t = 1.0
-		return
-	_debris_t = randf_range(2.2, 3.6) if not idle else 1.1          # nobody stands still under a roof that is coming down
+	_debris_t = randf_range(2.2, 3.6)
 	var p := player.global_position
-	var at := p + Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5)) if not idle else p
+	var at := p + Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
 	at.y = p.y - 1.0
-	if idle:
-		report["debris_on_idle"] = int(report.get("debris_on_idle", 0)) + 1
-		if _ug_idle < 9.0:
-			_hint("THE ROOF IS COMING DOWN - MOVE!")
 	_drop_stone(at)
 
 
@@ -1510,14 +1032,12 @@ func _drop_stone(at: Vector3) -> void:
 	dust.global_position = Vector3(at.x, c13.U.y + 8.6, at.z)
 	dust.emitting = true
 	await get_tree().create_timer(0.9).timeout
-	var stone := Node3D.new()
-	var rk := load(PROPS + ["ANC_Rock_A.glb", "ANC_Rock_B.glb", "ANC_Rock_C.glb"][randi() % 3]) as PackedScene
-	if rk:
-		var rm := rk.instantiate() as Node3D
-		rm.position.y = -0.3
-		stone.add_child(rm)
+	var stone := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.7, 0.5, 0.6)
+	stone.mesh = bm
+	stone.material_override = c12._mat("stone")
 	world.add_child(stone)
-	stone.rotation = Vector3(randf() * TAU, randf() * TAU, 0.0)
 	stone.global_position = Vector3(at.x, c13.U.y + 8.4, at.z)
 	var tw := create_tween()
 	tw.tween_property(stone, "global_position:y", c13.U.y + 0.25, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -1525,7 +1045,7 @@ func _drop_stone(at: Vector3) -> void:
 	Sfx.play("door_close", stone.global_position, 2.0, 0.5)
 	if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() < 0.8:
 		report["debris_hits"] += 1
-		player.damage(10.0 if _ug_idle < 7.0 else 22.0, stone.global_position)
+		player.damage(10.0, stone.global_position)
 	dust.queue_free()
 	get_tree().create_timer(6.0).timeout.connect(stone.queue_free)
 
@@ -1564,14 +1084,6 @@ func _to_outer(and_player: bool) -> void:
 	else:
 		player.global_position = BEYOND + Vector3(0, 0.1, -9.0)     # Ending C: only an onlooker's view of them
 		player.set_yaw_pitch(0.0, -0.05)
-	var nn := _noah_node()
-	if nn != null:
-		nn.visible = true
-		world.place_survivor(nn, BEYOND_SPOTS["Sarah"] + Vector3(1.4, 0.0, -0.6))
-		var na = world.animators.get("Noah")
-		if na:
-			na.set_mood("calm")
-			na.face_towards(BEYOND + Vector3(0, 1.5, 40.0))
 	for k in present():
 		(c9.follows[k] as VeilCompanionFollow).stop()
 		world.place_survivor(_node(k), BEYOND_SPOTS[k])
@@ -1588,17 +1100,15 @@ func _to_outer(and_player: bool) -> void:
 func _ending_a() -> void:
 	report["ending_runs"] += 1
 	_busy["final"] = true
-	_hint("Ending A: LEAVE. Follow the marker into the service tunnel, everyone together.")
+	_hint("Into the service tunnel. Everyone together.")
 	_busy["outer_open"] = true
 	_refresh_prompts()
-	_guide()
 	for k in present():
 		c9._start_follow(k)
 	while _busy.get("outer_open", false):
 		await get_tree().process_frame
 	await _to_outer(true)
 	await _look_back("c15_end_a" + _end_suffix(), 0.0)
-	await _noah_end("A")
 	_walk_away()
 	await get_tree().create_timer(2.5).timeout
 	_mist_edge()
@@ -1610,16 +1120,11 @@ func _ending_b() -> void:
 	report["ending_runs"] += 1
 	_busy["final"] = true
 	# back to the mechanism: the chamber comes down around it; two last pulls, then run
-	var tn: Array = present().duplicate()
-	var ta := {}
-	for k in tn:
-		ta[k] = Vector3(26.5, 0.0, 66.0 + 1.5 * tn.find(k))
-	var ts := _free_spots(tn, ta, UL, [], 1.4, 2.0)
-	for k in tn:
+	for k in present():
 		var f: VeilCompanionFollow = c9.follows[k]
 		f.stop()
-		world.npc_walk(k, UL(ts[k]), 2.6)                       # by the tunnel, out of its mouth, each at a clear spot
-	_hint("Ending B: SEAL IT. Back to the controls: pull the lever, then turn the wheel (follow the marker).")
+		world.npc_walk(k, UL(Vector3(27.0, 0.0, 64.0 + 1.0 * present().find(k))), 2.6)   # by the tunnel, out of its mouth
+	_hint("Back to the mechanism - close it!")
 	st()["seal_steps"] = 0
 	var c: Dictionary = st().get("controls", {})
 	c.erase("A")
@@ -1637,16 +1142,14 @@ func _ending_b() -> void:
 	create_tween().tween_property(m, "albedo_color:a", 0.0, 2.0)
 	c12._shake(2.4, 0.06)
 	await tw.finished
-	_hint("RUN - the service tunnel! Follow the marker.")
+	_hint("RUN - the service tunnel!")
 	_busy["outer_open"] = true
 	_refresh_prompts()
-	_guide()
 	while _busy.get("outer_open", false):
 		await get_tree().process_frame
 	await _to_outer(true)
 	# the mist over Greyhaven pulls back - a little
 	await _look_back("c15_end_b" + _end_suffix(), 0.0)
-	await _noah_end("B")
 	var env := _env()
 	if env:
 		var tw2 := create_tween()
@@ -1656,7 +1159,6 @@ func _ending_b() -> void:
 
 
 func _refresh_seal_prompts() -> void:
-	_guide()
 	var s := int(st().get("seal_steps", 0))
 	_setp("ctrl_A", "[E] PULL THE LEVER" if _busy.get("seal_mode", false) and s == 0 else "")
 	_setp("ctrl_B", "[E] TURN THE WHEEL" if _busy.get("seal_mode", false) and s == 1 else "")
@@ -1689,7 +1191,7 @@ func _ending_c() -> void:
 	c.erase("B")
 	st()["controls"] = c
 	_busy["seal_mode"] = true
-	_hint("Ending C: HOLD THE PASSAGE. Stay and work the controls: pull the lever, then turn the wheel (follow the marker).")
+	_hint("Hold it. Pull the lever, turn the wheel.")
 	_refresh_seal_prompts()
 	while int(st().get("seal_steps", 0)) < 2:
 		await get_tree().process_frame
@@ -1713,8 +1215,6 @@ func _ending_c() -> void:
 	await get_tree().create_timer(2.0).timeout
 	await c8._turn_to(UL(OUTER + Vector3(0, 1.4, 0)), 2.0)
 	await get_tree().create_timer(1.0).timeout
-	if _noah_node() != null:
-		await _knock_motif()                              # the code Noah taught the whole group, answered from beyond the stone (ambiguous)
 	c13._play("voice", UL(SEAL + Vector3(0, 0, 12.0)), -2.0)
 	Dialogue.say("c15_voice", false, true)
 	while Dialogue.is_busy():
@@ -1723,7 +1223,6 @@ func _ending_c() -> void:
 	# the epilogue: the others, beyond the town (seen from a distance; the protagonist is not there)
 	await _to_outer(false)
 	await _tg("c15_end_c" + _end_suffix(), [_node(voice())])
-	await _noah_end("C")
 	_walk_away()
 	await get_tree().create_timer(3.0).timeout
 	await _finish("C")
@@ -1748,8 +1247,6 @@ func _look_back(id: String, _d: float) -> void:
 
 
 func _walk_away() -> void:
-	if _noah_node() != null:
-		world.npc_walk("Noah", BEYOND_SPOTS["Sarah"] + Vector3(1.4, 0, -14.6), 1.2)
 	for k in present():
 		world.npc_walk(k, BEYOND_SPOTS[k] + Vector3(0, 0, -14.0), 1.2)
 
@@ -1795,17 +1292,8 @@ func epilogue_lines(ending: String) -> Array:
 			"Marcus": "He looked back more than anyone."}[k]) if t >= 50 else ". " + ({"Eddie": "He did not say much on the road.", "Ruth": "She kept her distance.",
 			"Sarah": "She walked a little apart from the rest.", "Marcus": "He walked alone, a few steps behind."}[k]))
 		out.append(line)
-	# Noah (story pass, approved): found in 13.0 for every new save; older saves that went on without the rescue keep the truthful old lines
-	var marcus_missing: bool = "Marcus" in ch14s.get("missing", [])
-	if Game.has_flag("ch12_noah_found"):
-		if Game.has_flag("ch9_marcus_lost"):
-			out.append("Noah carried his father's backpack. He did not put it down.")
-		elif marcus_missing:
-			out.append("Noah stopped at every turn in the road and looked back. Nobody told him to stop.")
-		else:
-			out.append("Noah walked beside his father the whole way.")
-	elif not Game.has_flag("ch9_marcus_lost"):
-		out.append("Noah was never found." if marcus_missing else "Marcus never stopped looking for Noah.")
+	if not Game.has_flag("ch9_marcus_lost"):
+		out.append("Noah was never found.")
 	out.append({"A": "Behind them, the mist reached a little farther every night.", "B": "Over Greyhaven the mist thinned. Not gone. Quieter.",
 		"C": "Below Greyhaven, something waits behind the stone. Something else waits with it."}[ending])
 	return out
@@ -1953,7 +1441,6 @@ func _play(id: String, at: Vector3, db := 0.0) -> void:
 func _process(delta: float) -> void:
 	if world == null:
 		return
-	_stall_tick(delta)
 	_road_tick(delta)
 	_below_tick(delta)
 	_debris_tick(delta)
