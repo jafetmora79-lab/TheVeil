@@ -128,29 +128,15 @@ func emergency(talk := true) -> bool:
 		return true
 	if world.get("_encounter_running") == true or (talk and world.conversing):
 		return true
-	# a story trip with companions is under way (Chapters 6-8 followers). Once the player AND the follower are both
-	# back inside the shop the trip is over: a follower a chapter forgot to release must not lock the exit menu,
-	# the sleep offer and the supply runs for the rest of the game.
+	# a story trip with companions is under way (Chapters 6-8 followers)
 	for f in _followers():
 		if not f.has_meta("sv_companion"):              # a scavenging companion is not a story trip
-			if not (in_store() and _follower_inside(f)):
-				return true
+			return true
 	return false
 
 
-func _follower_inside(f: Node) -> bool:
-	var c5 := _c5()
-	var npc: Node3D = (f as VeilCompanionFollow).npc
-	return c5 != null and npc != null and world.market != null and c5._in_store(world.market.to_local(npc.global_position))
-
-
 func can_scavenge() -> bool:
-	return shelter() != "" and not active() and not emergency() and _c5() != null and not _after_attack()
-
-
-## Review note #122: once the break-in has happened (Chapter 9) nobody goes out again until the group has slept.
-func _after_attack() -> bool:
-	return Game.has_flag("ch8_attack_started") and not Game.has_flag("ch9_started")
+	return shelter() != "" and not active() and not emergency() and _c5() != null
 
 
 ## Things that make "active time outside" stop counting: not outside, menus, dialogue, cinematics.
@@ -183,10 +169,6 @@ func _use_exit(_b: Node) -> void:
 		_busy_menu = true                            # "before you go back out there": the handgun first
 		await sa.handover(p4.choice)
 		_busy_menu = false
-		return
-	var sd0 := story_door()
-	if sd0 != null and String(sd0.own_prompt()).begins_with("NOT YET - TALK"):
-		_hint("Talk to the others first.")          # the story needs a conversation before anyone goes out: no menu, no trip, nothing half-started
 		return
 	_busy_menu = true
 	var m := menu_options()
@@ -257,9 +239,6 @@ func menu_options() -> Dictionary:
 
 ## One supply run per in-game day (a day = one shelter night; saved in the trip state).
 func scavenge_available() -> bool:
-	var sd := story_door()
-	if sd != null and String(sd.own_prompt()).begins_with("NOT YET - TALK"):
-		return false                                 # the story's conversations come first
 	return can_scavenge() and int(st().get("scavenged_day", -1)) != _today()
 
 
@@ -326,12 +305,10 @@ func continue_story() -> void:
 			_hint(why)
 			return
 		story_departure = true
-		_story_wait = 0.0
 		_story_out = false
 		sd.used.emit(_player())
 		return
 	story_departure = true
-	_story_wait = 0.0
 	_story_out = false
 	var c5d := _c5()
 	if c5d:
@@ -340,60 +317,11 @@ func continue_story() -> void:
 var _quiet_t := 0.0                         ## active time outside with nothing about
 var story_departure := false            ## "Continue Story" was chosen: the doors may open until the player is back in
 var _story_out := false
-var _story_wait := 0.0                  ## seconds the player has stayed in (with control) since choosing "Continue Story"
-const STORY_WAIT := 15.0
-
-
-## The player chose "Continue Story" but stayed inside: the departure is called off, the doors shut again (when
-## nobody is in them) and the shelter menu comes back.
-func cancel_story_departure() -> void:
-	story_departure = false
-	_story_out = false
-	_story_wait = 0.0
-	var c5 := _c5()
-	if c5 and c5._doors_open and not active() and in_store():
-		c5._set_doors(false)
-	_refresh()
 
 
 ## Normal shelter time with the player inside: the front doors only open through "[E] Leave Shelter" (a choice in
 ## the menu), never because the player or a companion walks up to them. Whenever this holds, that prompt is offered
 ## (same condition), so nobody is shut in; coming back from outside always opens them.
-## Whatever scene or save left the front doors standing open: with no trip, no departure, nobody (player or companion) at the doors and the player inside, they are shut
-## again after a few seconds. State is read from where everyone is now, never from what was happening a while ago (a load, a skipped scene or a chapter start all land here).
-var _door_open_t := 0.0
-
-
-func _door_watchdog(dt: float) -> void:
-	var c5 := _c5()
-	var p := _player()
-	if c5 == null or p == null or not c5._doors_open or story_departure or _busy_menu or world.in_car or not _menu_allowed():
-		_door_open_t = 0.0
-		return
-	if active() and in_store():
-		_door_open_t = 0.0                           # coming back in: the end-of-hunt question decides (review notes #102 / #105)
-		return
-	var pl: Vector3 = world.market.to_local(p.global_position)
-	# on a hunt the doors are shut again once nobody is at them (review note #102: they stood open the whole trip); outside they open with [E] / when a companion comes
-	if c5._near_doors(pl) or c5._followers_near_doors() or (not in_store() and not active()):
-		_door_open_t = 0.0
-		return
-	_door_open_t += dt
-	if _door_open_t > 4.0:
-		_door_open_t = 0.0
-		c5._set_doors(false)
-
-
-## The doors are pulled open for the companions too (the supermarket's automatic doors are dead): anyone following the player who comes to the doors on a departure or a trip
-## opens them, so nobody is left behind the glass.
-func _followers_open_doors() -> void:
-	var c5 := _c5()
-	if c5 == null or c5._doors_open or not (active() or story_departure or not in_store()):
-		return
-	if c5._followers_near_doors():
-		c5._set_doors(true)
-
-
 func doors_held() -> bool:
 	return can_scavenge() and not story_departure and not _busy_menu and in_store()
 
@@ -415,8 +343,6 @@ func start(kind: String, vehicle: bool) -> void:
 	if kind == "scavenge":
 		s["scavenged_day"] = _today()                # the next one waits for tomorrow
 	s["went_out"] = false
-	_truly_out = false
-	world._clear_beacon("supplies_hint")                # the green marker at the doors was for planning the trip: the trip has begun
 	s["started_at"] = Game.play_time
 	_encounter_t = 60.0
 	_reset_director(0.0)
@@ -436,7 +362,6 @@ func start(kind: String, vehicle: bool) -> void:
 func secure() -> void:
 	if not active():
 		return
-	world._clear_beacon("supplies_hint")
 	var c5 := _c5()
 	if c5:
 		c5._set_doors(false)
@@ -448,7 +373,6 @@ func secure() -> void:
 		if d > 0:
 			got[k] = d
 	s["collected"] = got
-	_truly_out = false
 	s["active"] = false
 	if world.survivors:
 		world.survivors.end_trip(got)
@@ -466,7 +390,6 @@ func secure() -> void:
 	_hint("Deposit what you found at the shelter supplies. Tonight: %d food, %d water needed (stored %d / %d)." % [need["need"], need["need"], need["food"], need["water"]])
 	world.save()
 	_refresh()
-	_trip_summary.call_deferred(got)
 
 
 func _use_outside(_b: Node) -> void:
@@ -802,21 +725,17 @@ func _inspect_car() -> void:
 	var p4 := _p4()
 	if p4 == null or p4.choice.is_open() or _repairing:
 		return
-	if not active() and CAR_PARTS.any(func(c): return Game.has_item(String(c[0])) and not installed(String(c[0]))):
-		_hint("I'll work on the car on a supply run, once I'm done with what I'm doing.")
 	while not Game.has_flag("vehicle_repaired"):
 		var rows := checklist_rows()
 		var opts: Array = []
 		var ids: Array = []
 		for c in CAR_PARTS:
-			if not installed(c[0]) and Game.has_item(c[0]) and active():     # fitting: only on a supply run
+			if not installed(c[0]) and Game.has_item(c[0]):
 				opts.append(String(FIT_VERB[c[0]]))
 				ids.append(c[0])
-		if all_installed() and active():
+		if all_installed():
 			opts.append("Start Engine")
 			ids.append("_start")
-		elif not active():
-			rows.append("I'll work on the car on a supply run, once I'm done with what I'm doing.")
 		elif ids.is_empty():
 			rows.append("Nothing to fit yet. The parts must be out in town - look around the wrecks and the gas station.")
 		opts.append("Close")
@@ -1005,9 +924,9 @@ var quest: Node                          ## VeilCarQuest
 # ------------------------------------------------------------------ danger, encounters, warnings
 func _followers() -> Array:
 	var out := []
-	for n in get_tree().get_nodes_in_group("veil_companion_follow"):
-		if n is VeilCompanionFollow and world.is_ancestor_of(n) and (n as VeilCompanionFollow).active \
-				and (n as VeilCompanionFollow).npc and (n as VeilCompanionFollow).npc.is_visible_in_tree():
+	for n in world.find_children("*", "Node", true, false):
+		if n is VeilCompanionFollow and (n as VeilCompanionFollow).active and (n as VeilCompanionFollow).npc \
+				and (n as VeilCompanionFollow).npc.is_visible_in_tree():
 			out.append(n)
 	return out
 
@@ -1047,7 +966,6 @@ func _reset_director(el: float) -> void:
 	_next_hunt = maxf(60.0, el + 25.0)
 	_next_roam = maxf(20.0, el + 12.0)
 	_next_tent = maxf(160.0, el + 45.0)
-	_next_birds = maxf(120.0, el + 70.0)
 	_dir_t = 1.0
 
 
@@ -1074,8 +992,6 @@ var _dir_t := 1.0
 var _next_hunt := 60.0           ## expedition seconds: the next hunter may come from then on
 var _next_roam := 20.0
 var _next_tent := 160.0
-var _next_birds := 120.0         ## review note #91: the next Grimtalon dive (expedition seconds)
-var _birds: Node
 var _tentacle: Node3D = null
 var _last_out := Vector3.INF     ## the player's last position outdoors (on foot or in the car)
 const DEBUG_ARG := "--veil-threat-log"
@@ -1147,16 +1063,7 @@ func _in_shelter(p: Vector3) -> bool:
 const SAFE_R := 30.0
 
 
-## The supermarket's ward is the entrance only (not the whole building and lot): inside the store, or within 9 m of the doors. Other shelters keep SAFE_R.
-func ward_radius() -> float:
-	return 9.0 if shelter() == "supermarket" else SAFE_R
-
-
 func shelter_spot() -> Vector3:
-	if shelter() == "supermarket" and world.market != null:
-		var eo := world.market.get_node_or_null("Doorways/Entrance_Outside") as Node3D
-		if eo:
-			return eo.global_position
 	var nm = world.get("nav")
 	var sh: Array = nm.shelter() if nm and nm.has_method("shelter") else []
 	return sh[0] if not sh.is_empty() else Vector3.INF
@@ -1166,7 +1073,7 @@ func shelter_safe(p: Vector3) -> bool:
 	if _in_shelter(p):
 		return true
 	var c := shelter_spot()
-	return c.is_finite() and Vector2(p.x - c.x, p.z - c.z).length() < ward_radius()
+	return c.is_finite() and Vector2(p.x - c.x, p.z - c.z).length() < SAFE_R
 
 
 func _shelter_ward() -> void:
@@ -1179,7 +1086,7 @@ func _shelter_ward() -> void:
 		var n: Node3D = cr["node"]
 		if ai == null or not is_instance_valid(n) or not is_instance_valid(ai):
 			continue
-		var near := Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < ward_radius() + 4.0
+		var near := Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < SAFE_R + 6.0
 		var hunting := String(ai.state) in ["CHASE", "SUSPICIOUS", "SEARCH"]
 		if (player_safe and hunting) or near:
 			if String(cr.get("role", "")) == "leaving" and not near:
@@ -1187,8 +1094,7 @@ func _shelter_ward() -> void:
 			_leave(cr, "the shelter's ward")
 			var away := (n.global_position - c) * Vector3(1, 0, 1)
 			away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
-			ai.home = c + away * (ward_radius() + 55.0)         # well out past the ward, never towards the doors
-			ai.set("flee", true)
+			ai.home = c + away * (SAFE_R + 40.0)               # out past the ward, never towards the doors
 			ai.leash = 999.0
 			ai.state = "RETURN"
 
@@ -1332,31 +1238,12 @@ func _direct(lv: int) -> void:
 			_next_roam = el + _lvv("roam_cooldown_s", lv, [70, 55, 45, 40, 35])
 		else:
 			_next_roam = el + 4.0
-	# the flying monsters dive at an exposed player: crouch or be taken (review note #91)
-	if lv >= 2 and el >= _next_birds and not world.in_car:
-		if _birds == null:
-			_birds = load("res://game/world/bird_snatch.gd").new()
-			_birds.name = "BirdSnatch"
-			add_child(_birds)
-			_birds.setup(world)
-		if _birds.can_start() and _creatures_calm():
-			_next_birds = el + _lvv("birds_cooldown_s", lv, [999, 999, 150, 110, 80])
-			_birds.trigger()
-		else:
-			_next_birds = el + 6.0
 	# CRITICAL and up: the ground itself
 	if lv >= 3 and el >= _next_tent and (_tentacle == null or not is_instance_valid(_tentacle)) and not world.in_car:
 		if _spawn_tentacle():
 			_next_tent = el + _lvv("tentacle_cooldown_s", lv, [999, 999, 999, 55, 40])
 		else:
 			_next_tent = el + 5.0
-
-
-func _creatures_calm() -> bool:
-	for c in creatures:
-		if is_instance_valid(c.get("node")) and c["ai"] != null and is_instance_valid(c["ai"]) and c["ai"].get("state") != null and str(c["ai"].get("state")) in ["chase", "hunt", "attack"]:
-			return false
-	return true
 
 
 ## The chase gate: a trip creature may start hunting only if no other one is (otherwise it turns away and leaves).
@@ -1455,27 +1342,11 @@ func find_spawn(dmin: float, dmax: float, around := Vector3.INF) -> Vector3:
 	q.shape = cap
 	q.collision_mask = 1
 	var why := {}
-	# review notes #26 / the hunts: a creature never appears where the player is looking. The front 110 degrees of the view are closed at ANY distance, and the first tries are
-	# behind or beside the player (the rear arc), so it comes out of the fog at their back, never out of nothing in front of them.
-	var look := Vector3.FORWARD
-	var eye := p
-	if cam:
-		look = -cam.global_basis.z
-		look.y = 0.0
-		look = look.normalized() if look.length() > 0.01 else Vector3.FORWARD
-		eye = cam.global_position
-	var base_a := atan2(-look.z, -look.x)                  # the direction straight behind the player
-	for i in 48:
+	for i in 32:
 		var a := randf() * TAU
-		if i < 24:
-			a = base_a + randf_range(-2.0, 2.0)            # the rear arc (about 230 degrees)
-		var d := maxf(randf_range(dmin, dmax), 32.0)
+		var d := randf_range(dmin, dmax)
 		var c := p + Vector3(cos(a), 0.0, sin(a)) * d
-		var to_c := Vector3(c.x - eye.x, 0.0, c.z - eye.z)
-		if cam and to_c.length() > 0.5 and look.angle_to(to_c.normalized()) < deg_to_rad(55.0):
-			why["in_gaze"] = int(why.get("in_gaze", 0)) + 1
-			continue
-		if cam and cam.is_position_in_frustum(c + Vector3(0, 1.0, 0)) and c.distance_to(cam.global_position) < 90.0:
+		if cam and cam.is_position_in_frustum(c + Vector3(0, 1.0, 0)) and c.distance_to(cam.global_position) < 60.0:
 			why["in_view"] = int(why.get("in_view", 0)) + 1
 			continue
 		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, 20, 0), c - Vector3(0, 10, 0), 1, exl))
@@ -1507,7 +1378,7 @@ func find_spawn(dmin: float, dmax: float, around := Vector3.INF) -> Vector3:
 			why["boxed_in"] = int(why.get("boxed_in", 0)) + 1
 			continue
 		return g
-	_dbg("spawn rejected (48 tries around %s, %.0f-%.0f m): %s" % [_v(p), dmin, dmax, str(why)])
+	_dbg("spawn rejected (32 tries around %s, %.0f-%.0f m): %s" % [_v(p), dmin, dmax, str(why)])
 	return Vector3.INF
 
 
@@ -1519,7 +1390,7 @@ func _spawn_creature(kind: String, role: String, tgt: Vector3) -> bool:
 		return false
 	var ai: Node
 	if kind == "hound":
-		var h := (load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene).instantiate() as CharacterBody3D
+		var h := (load(HOUND_PATH) as PackedScene).instantiate() as CharacterBody3D
 		h.name = "EXP_Hound"
 		world.add_child(h)
 		h.global_position = at
@@ -1572,10 +1443,9 @@ func _leave(c: Dictionary, why: String) -> void:
 	if ai and is_instance_valid(ai) and is_instance_valid(b):
 		var away := (b.global_position - threat_target()) * Vector3(1, 0, 1)
 		away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
-		ai.home = b.global_position + away * 60.0
+		ai.home = b.global_position + away * 40.0
 		ai.leash = 999.0
 		ai.state = "RETURN"
-		ai.set("flee", why.contains("shelter") or why.contains("ward"))     # driven off by the shelter: it runs
 		ai.set("awareness", 0.0)
 	if why.begins_with("hunter"):                          # a breather before the next one comes
 		_next_hunt = maxf(_next_hunt, float(st().get("elapsed", 0.0)) + _lvv("encounter_cooldown_s", level(), [60, 50, 40, 30, 22]) * 0.5)
@@ -1635,7 +1505,7 @@ func _tentacle_rise(at: Vector3) -> void:
 		return
 	if world.has_method("_ground_burst"):
 		world._ground_burst(at)
-	var t := (load(VeilMeshyNpcs.monster_scene(world.TENTACLE_PATH)) as PackedScene).instantiate() as Node3D
+	var t := (load(world.TENTACLE_PATH) as PackedScene).instantiate() as Node3D
 	t.name = "EXP_Tentacle"
 	world.add_child(t)
 	t.global_position = at
@@ -1740,7 +1610,7 @@ func _spawn_hound(lv: int) -> bool:
 ## A Skitter or Shellcrawler with the Hound's AI, its own clips and pace, at `at` with a patrol and a leash (the
 ## dynamic hunters above; the car-part guard in car_quest.gd). Returns the AI (its .body is the creature) or null.
 func make_hunter(kind: String, at: Vector3, points: Array, leash: float) -> Node:
-	var ps := load(VeilMeshyNpcs.monster_scene(SKITTER_PATH if kind == "skitter" else CRAB_PATH)) as PackedScene
+	var ps := load(SKITTER_PATH if kind == "skitter" else CRAB_PATH) as PackedScene
 	if ps == null:
 		return null
 	var c := ps.instantiate() as CharacterBody3D
@@ -1815,7 +1685,7 @@ func _spawn_skitter() -> bool:
 	var at := find_spawn(22.0, 34.0)
 	if not at.is_finite():
 		return false
-	var ps := load(VeilMeshyNpcs.monster_scene(SKITTER_PATH)) as PackedScene
+	var ps := load(SKITTER_PATH) as PackedScene
 	if ps == null:
 		return false
 	var sk := ps.instantiate() as Node3D
@@ -1850,7 +1720,7 @@ func _spawn_skitter() -> bool:
 ## A scripted sighting for the story chapters: a Skitter scuttles from `from` to `to` (world, ground) and is
 ## removed only once out of view. Not counted against the dynamic budget (story encounters take priority).
 func skitter_crossing(from: Vector3, to: Vector3, speed := 7.5) -> Node3D:
-	var ps := load(VeilMeshyNpcs.monster_scene(SKITTER_PATH)) as PackedScene
+	var ps := load(SKITTER_PATH) as PackedScene
 	if ps == null:
 		return null
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
@@ -1958,7 +1828,6 @@ func _open_houses() -> void:
 		add_child(sh)
 		if sh.setup(world, h, sp, specs):
 			houses[z] = sh
-			_near_only(h, 45.0)
 		else:
 			sh.queue_free()
 	houses["_done"] = null
@@ -1970,16 +1839,8 @@ func _process(delta: float) -> void:
 	if story_departure:
 		if not in_store():
 			_story_out = true
-			_story_wait = 0.0
 		elif _story_out:
 			story_departure = false              # back inside after the story trip: the doors are held again
-			_story_wait = 0.0
-		elif _menu_allowed():
-			# "Continue Story" chosen but the player never went out: after a while they have simply stayed in. Without this
-			# the exit menu, the sleep offer and the held doors stayed gone for good and the doors hung open.
-			_story_wait += delta
-			if _story_wait > STORY_WAIT:
-				cancel_story_departure()
 	if houses.is_empty():
 		_open_houses()
 	_danger(delta)
@@ -1993,8 +1854,6 @@ func _process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = 0.25
-	_followers_open_doors()
-	_door_watchdog(0.25)
 	if not _props_placed and Game.has_flag("c5_started"):
 		_props_placed = true                             # (the wrecks: not in the ordinary town of the opening)
 		if not Game.has_flag("ch9_supermarket_lost"):
@@ -2010,54 +1869,13 @@ func _process(delta: float) -> void:
 		var c5 := _c5()
 		if not in_store():
 			st()["went_out"] = true
-		var inside := in_store()
-		if not inside and c5 != null and c5._away_from_store(world.market.to_local(_player().global_position), 6.0):
-			_truly_out = true                       # properly away from the doors (not just the vestibule): only then does coming back ask the question
-		if inside and _truly_out and not _end_asking and _menu_allowed():
-			_truly_out = false
-			_ask_end_hunt()                        # review note #105: the hunt ends when you come back in, by your answer
-		_was_inside = inside
-		if c5 and bool(st().get("went_out", false)) and inside and not c5._doors_open and not _end_asking:
+		if c5 and bool(st().get("went_out", false)) and in_store() and not c5._doors_open:
 			_closed_t += 0.25
 			if _closed_t > 3.0:
 				secure()
 		else:
 			_closed_t = 0.0
-	else:
-		_was_inside = true
 	_refresh()
-
-
-var _was_inside := true
-var _truly_out := false
-var _end_asking := false
-var summary_shown := false                   ## (tests) the last trip's summary was put up
-
-
-## Back inside on a hunt: "End the scavenging hunt?" Yes: the doors shut behind you, the companion goes back to their post, the summary of what you found, then the offer to sleep when nothing is left today.
-func _ask_end_hunt() -> void:
-	_end_asking = true
-	var p4 := _p4()
-	var i: int = await p4.choice.ask("END THE SCAVENGING HUNT?", ["Yes - secure the doors", "Not yet - back out"], _player())
-	if i == 0 and active():
-		secure()
-	_end_asking = false
-
-
-func _trip_summary(got: Dictionary) -> void:
-	var lines: Array = []
-	for k in got:
-		lines.append("%s x%d" % [Game.item_info(k).get("name", k), got[k]])
-	var text := "SCAVENGING HUNT COMPLETE\n" + ("Found:  " + ",  ".join(lines) if not lines.is_empty() else "Nothing found today.")
-	var p4 := _p4()
-	summary_shown = true
-	if p4 and not p4.choice.is_open():
-		await p4.choice.ask(text, ["Continue"], _player())
-	var rest = p4.get("rest") if p4 else null
-	if rest and sleep_available() and not scavenge_available() and not _busy_menu and p4 and not p4.choice.is_open():
-		var j: int = await p4.choice.ask("Nothing more can be done today. Go to sleep?", ["Sleep", "Not yet"], _player())
-		if j == 0:
-			rest.request()
 
 
 func _refresh() -> void:
@@ -2077,8 +1895,8 @@ func _refresh() -> void:
 		var t := ""
 		if active() and in_store():
 			t = "[E] Secure the Doors"
-		elif can_scavenge() and not (story_departure and _story_out) and _menu_allowed():
-			t = "[E] Leave Shelter"                     # (still on offer while the player has not actually gone out yet)
+		elif can_scavenge() and not story_departure and _menu_allowed():
+			t = "[E] Leave Shelter"
 		e.prompt_text = t
 		e.collision_layer = 8 if t != "" else 0
 	var o: Interactable = its.get("outside")
@@ -2120,17 +1938,3 @@ func _play(id: String, at: Vector3, db := 0.0, unit := 14.0) -> void:
 	p.global_position = at
 	p.finished.connect(p.queue_free)
 	p.play()
-
-
-
-## The furniture, fittings and finds inside an explorable house are only drawn near it (the walls hide them anyway):
-## two dozen furnished houses otherwise added ~1,100 draw calls to every frame after the first night.
-static func _near_only(h: Node3D, metres: float) -> void:
-	for g in h.find_children("*", "GeometryInstance3D", true, false):
-		var nm := String(g.name)
-		if nm.contains("Exterior") or nm.begins_with("INT_Door") or nm.begins_with("INT_GarageDoor") or nm.contains("Roof"):
-			continue
-		var gi := g as GeometryInstance3D
-		if gi.visibility_range_end <= 0.0 or gi.visibility_range_end > metres:
-			gi.visibility_range_end = metres
-			gi.visibility_range_end_margin = 4.0
