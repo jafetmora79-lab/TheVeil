@@ -15,20 +15,12 @@ var goal_l: Label
 var step_l: Label
 var obj_box: VBoxContainer
 var sub: Label
-var confirm_l: Label         ## CLICK / E - CONTINUE  ·  HOLD E - SKIP while a line is up and the player is not free
-var speaker_l: Label         ## the speaker's name above every subtitle
-var caption_l: Label         ## location caption (arrival shot)
-const SPEAKER_NAMES := {"Distant voice": "UNKNOWN VOICE", "Survivor": "DAVID"}
-var _hold := 0.0
-const SKIP_HOLD := 0.8                  ## seconds E / the mouse button is held to skip the rest of a conversation
-var skip_progress := 0.0               ## 0..1 while holding to skip (tests)
-var _hold_spent := false
+var confirm_l: Label         ## "[E] >" under a conversation line that waits for the player
 var title: Label
 var hint: Label
 var speed_l: Label
-var inv_panel: VeilInventoryPanel
-var quick: VeilQuickSlots
-var hide_quick := false                 ## the hotbar stays hidden (the opening cinematic: review note #1)
+var inv_panel: PanelContainer
+var inv_list: VBoxContainer
 var pause_panel: Control
 var settings: SettingsPanel
 var end_panel: PanelContainer
@@ -61,22 +53,13 @@ func _ready() -> void:
 	obj_box.add_child(step_l)
 	sub = _centered_label("", 21, 0.5, 0.86)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.anchor_left = 0.2                                  # long lines wrap well inside the screen, clear of the hotbar
-	sub.anchor_right = 0.8
 	sub.add_theme_color_override("font_color", Color(1, 1, 1, 1))     # white pixel text, black outline
-	speaker_l = _centered_label("", 15, 0.5, 0.80)         # who is talking, above the line
-	speaker_l.add_theme_color_override("font_color", Color(0.93, 0.83, 0.55, 1))
-	confirm_l = _centered_label("", 13, 0.5, 0.925)
-	confirm_l.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	confirm_l = _centered_label("[E]  >", 15, 0.5, 0.91)
+	confirm_l.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	confirm_l.visible = false
-	caption_l = _centered_label("", 17, 0.5, 0.74)         # small location caption (never over a sign)
-	caption_l.modulate.a = 0.0
 	title = _centered_label("", 34, 0.5, 0.42)
 	title.modulate.a = 0.0
-	chapter_l = _centered_label("", 26, 0.5, 0.17)        # chapter titles: upper screen, clear of signs and subtitles
-	chapter_l.modulate.a = 0.0
-	hint = _centered_label("", 15, 0.5, 0.965)
-	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN               # extra lines grow upward, off the bottom edge
+	hint = _centered_label("", 15, 0.5, 0.94)
 	hint.add_theme_color_override("font_color", VeilUI.MUTED)
 	speed_l = VeilUI.label("", 16, VeilUI.MUTED)
 	speed_l.anchor_left = 1.0
@@ -87,9 +70,6 @@ func _ready() -> void:
 	root.add_child(speed_l)
 	click_hint = _centered_label("Click to look around", 18, 0.5, 0.5)
 	click_hint.visible = false
-	_hold_ring = VeilHoldRing.new()                          # the "hold to use" progress ring around the crosshair
-	_hold_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_hold_ring)
 	_build_inventory()
 	_build_pause()
 	_build_end()
@@ -101,15 +81,9 @@ func _ready() -> void:
 	root.add_child(fade)
 	Game.objective_changed.connect(set_objective)
 	Game.inventory_changed.connect(_refresh_inventory)
-	Dialogue.line_started.connect(func(spk, t, d):
-		speaker_l.text = Game.player_name.to_upper() if spk == "" else String(SPEAKER_NAMES.get(spk, String(spk).to_upper()))
-		_line_time = float(d)
-		_blip_on = String(spk) != "" and Dialogue.confirm_mode          # companions and NPCs "speak"; the protagonist thinks
-		_blip_pitch = 0.9 + float(absi(String(spk).hash()) % 100) / 100.0 * 0.4      # one stable voice pitch per speaker
-		show_subtitle(t))
-	Dialogue.line_finished.connect(func():
-		speaker_l.text = ""
-		show_subtitle(""))
+	Dialogue.line_started.connect(func(_s, t, _d): show_subtitle(t))
+	Dialogue.line_finished.connect(func(): show_subtitle(""))
+	Dialogue.waiting_confirm.connect(func(on): confirm_l.visible = on)
 
 
 # ------------------------------------------------------------------ survival (health / stamina)
@@ -177,17 +151,6 @@ func damage_flash(strength := 1.0) -> void:
 	create_tween().tween_property(hurt_flash, "color:a", 0.0, 0.5)
 
 
-## A long title steps down in size until it fits its centred band (70% of the screen width); never below 14.
-func _fit(l: Label, base: int) -> void:
-	var font: Font = l.get_theme_font("font")
-	var room: float = get_viewport().get_visible_rect().size.x * 0.7 - 16.0
-	var size := base
-	while size > 14 and font and font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
-		size -= 1
-	l.add_theme_font_size_override("font_size", size)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if size <= 14 else TextServer.AUTOWRAP_OFF
-
-
 func _centered_label(text: String, size: int, ax: float, ay: float) -> Label:
 	var l := VeilUI.label(text, size)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -196,7 +159,6 @@ func _centered_label(text: String, size: int, ax: float, ay: float) -> Label:
 	l.anchor_top = ay
 	l.anchor_bottom = ay
 	l.grow_vertical = Control.GROW_DIRECTION_BOTH
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART                 # a long line wraps inside the label's width instead of running off both edges of the screen
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(l)
 	return l
@@ -205,72 +167,20 @@ func _centered_label(text: String, size: int, ax: float, ay: float) -> Label:
 var allow_pause := true
 
 
-## The continue / skip prompt is up while a line is on screen and the player is not walking around freely
-## (conversations, cinematics); then a click / E / tap advances exactly one line.
-func _dialogue_prompt_on() -> bool:
-	if not Dialogue.is_active() or is_paused() or inv_panel.visible:
-		return false
-	var w := get_parent()
-	var p: Node = w.get("player") if w else null
-	return Dialogue.confirm_mode or p == null or p.get("controls_enabled") != true
-
-
 func _unhandled_input(e: InputEvent) -> void:
-	if _dialogue_prompt_on() and ((e.is_action_pressed("interact") and not e.is_echo()) or e.is_action_pressed("ui_accept")
-			or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT)
-			or (e is InputEventScreenTouch and e.pressed)):
-		Dialogue.advance_any()
-		get_viewport().set_input_as_handled()
-		return
-	if e.is_action_pressed("pause") and modal_open():
-		# one interface at a time: Esc backs out of the inventory; a decision panel stays until something is chosen
-		if inv_panel.visible:
-			toggle_inventory()
-		get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("pause") and allow_pause and not end_panel.visible:
+	if e.is_action_pressed("pause") and allow_pause and not end_panel.visible:
 		set_paused(not is_paused())
 		get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("inventory") and not is_paused() and not _choice_open():
+	elif e.is_action_pressed("inventory") and not is_paused():
 		toggle_inventory()
-	elif e is InputEventMouseButton and e.pressed and not is_paused() and not end_panel.visible and not inv_panel.visible \
-			and not get_tree().paused and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif e is InputEventMouseButton and e.pressed and not is_paused() and not end_panel.visible \
+			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _process(_d: float) -> void:
-	_update_reveal(_d)
-	_update_marker()
-	if not _obj_pending.is_empty() and not scene_holds_objective():
-		_flush_objective()
-	# continue / skip prompt + hold-to-skip (hold E, the mouse button or a touch for 0.8 s; once per hold)
-	var on := _dialogue_prompt_on()
-	if quick:
-		# locked lines and cinematic cameras: the hotbar steps aside (it comes back with control)
-		var w := get_tree().get_first_node_in_group("veil_world")
-		var cine = w.get("_cine") if w else null
-		var held: bool = hide_quick or inv_panel.visible or on or (w != null and bool(w.get("conversing"))) or (cine != null and is_instance_valid(cine))
-		quick.modulate.a = move_toward(quick.modulate.a, 0.0 if held else 1.0, _d * 6.0)
-	confirm_l.visible = on
-	if on:
-		var touch := DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
-		confirm_l.text = "TAP  NEXT      HOLD  SKIP" if touch else "CLICK / E  NEXT      HOLD E  SKIP"
-		var held := Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		_hold = _hold + _d if held else 0.0
-		if not held:
-			_hold_spent = false
-		elif _hold > SKIP_HOLD and not _hold_spent:
-			_hold_spent = true
-			Dialogue.skip()
-		# visible skip progress while the button is held (after a short grace, so a normal press shows nothing)
-		if held and not _hold_spent and _hold > 0.15:
-			var n := clampi(int(round((_hold - 0.15) / (SKIP_HOLD - 0.15) * 10.0)), 0, 10)
-			confirm_l.text = "SKIPPING  [" + "#".repeat(n) + "-".repeat(10 - n) + "]"
-		skip_progress = clampf(_hold / SKIP_HOLD, 0.0, 1.0) if held and not _hold_spent else 0.0
-	else:
-		_hold = 0.0
-	hint.visible = not Dialogue.is_busy()                      # the hint (the shopping list) never sits over a spoken line
 	click_hint.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not is_paused() and not end_panel.visible \
-		and fade.color.a < 0.5 and not inv_panel.visible
+		and fade.color.a < 0.5
 
 
 # ------------------------------------------------------------------ basics
@@ -279,155 +189,19 @@ func set_prompt(t: String) -> void:
 	dot.color.a = 0.9 if t != "" else 0.45
 
 
-## Typewriter reveal: a line types itself out (about 48 characters a second, never slower than 60 % of the line's
-## own time so short lines still finish well before they leave), and while an NPC speaks a very quiet, pitch-varied
-## blip plays every other letter, so spoken lines have a "voice" without any recorded dialogue.
-const REVEAL_CPS := 48.0
-const REVEAL_FRACTION := 0.6
-var _reveal := -1.0                      ## characters revealed so far; -1 = not revealing
-var _reveal_cps := REVEAL_CPS
-var _line_time := 2.5
-var _blip_on := false
-var _blip_pitch := 1.0
-var _blip_count := 0
-var _blip_player: AudioStreamPlayer
-var _blip_stream: AudioStreamWAV
-
-
 func show_subtitle(t: String) -> void:
-	t = t.replace("<br>", "\n")                 # authored manual line breaks
 	sub.text = t
-	_blip_count = 0
-	if t == "" or DisplayServer.get_name() == "headless":
-		sub.visible_characters = -1
-		_reveal = -1.0
-		return
-	sub.visible_characters = 0
-	_reveal = 0.0
-	_reveal_cps = maxf(REVEAL_CPS, float(t.length()) / maxf(REVEAL_FRACTION * _line_time, 0.2))
-
-
-func _update_reveal(delta: float) -> void:
-	if _reveal < 0.0:
-		return
-	_reveal += _reveal_cps * delta
-	var total := sub.text.length()
-	var shown := mini(int(_reveal), total)
-	if shown > sub.visible_characters:
-		if _blip_on:
-			for i in range(maxi(sub.visible_characters, 0), shown):
-				var ch := sub.text.substr(i, 1)
-				if ch != " " and ch != "\n":
-					_blip_count += 1
-					if _blip_count % 2 == 0:
-						_play_blip()
-		sub.visible_characters = shown
-	if shown >= total:
-		sub.visible_characters = -1
-		_reveal = -1.0
-
-
-func _play_blip() -> void:
-	if _blip_player == null:
-		_blip_stream = _make_blip()
-		_blip_player = AudioStreamPlayer.new()
-		_blip_player.stream = _blip_stream
-		_blip_player.volume_db = -24.0
-		add_child(_blip_player)
-	_blip_player.pitch_scale = _blip_pitch * randf_range(0.93, 1.08)
-	_blip_player.play()
-
-
-## A 45 ms soft sine blip with a fast decay, generated in code.
-static func _make_blip() -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(rate * 0.045)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var t := float(i) / rate
-		var env := exp(-t * 70.0) * minf(1.0, float(i) / 40.0)
-		var v := (sin(TAU * 440.0 * t) + 0.3 * sin(TAU * 880.0 * t)) * 0.5 * env
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	return w
 
 
 func set_hint(t: String) -> void:
-	# the opening's controls line belongs to Chapter 1 only (from Cline 6a6af35)
-	if Game.chapter_number() > 1 and t == "WASD move · Mouse look · Shift sprint · Space jump · Ctrl crouch · E interact · Tab inventory · Esc pause":
-		hint.text = ""
-	else:
-		hint.text = t
-	if t != "" and not t.begins_with("WASD"):
-		# a hint never stays up for good (a line set by a scene that never cleared it was still on screen chapters later)
-		_hint_id += 1
-		var my := _hint_id
-		get_tree().create_timer(14.0).timeout.connect(func(): if my == _hint_id and is_instance_valid(hint): hint.text = "")
-
-
-var _hint_id := 0
+	hint.text = t
 
 
 func set_speed(kmh: float) -> void:
 	speed_l.text = "%d km/h" % roundi(kmh) if kmh >= 0.0 else ""
-	var w := get_tree().get_first_node_in_group("veil_world")
-	var car = w.get("sedan") if w else null
-	if kmh >= 0.0 and car and car.survival:              # the gauge, once the car counts fuel
-		speed_l.text += "   FUEL %d%%" % roundi(car.fuel * 100.0)
-
-
-## Objectives wait for the scene that unlocked them: a flag set at the start of a cinematic, a conversation, a
-## creature scene or any stretch where control is held would otherwise show the next goal while the previous scene
-## is still playing. Only the latest objective is kept (never two chapters' at once); the same one is never
-## re-announced. Skipping a scene ends the hold like finishing it; a load arrives the same way (refresh_objective).
-var _obj_pending: Array = []          ## [goal, step] waiting for the scene to end
-var _obj_shown: Array = ["", ""]
 
 
 func set_objective(goal: String, step: String) -> void:
-	if [goal, step] == _obj_shown and _obj_pending.is_empty():
-		return
-	_obj_pending = [goal, step]
-	if not scene_holds_objective():
-		_flush_objective()
-
-
-## True while a scene is playing: a locked line, a conversation, a cinematic camera, a creature scene, held control.
-func scene_holds_objective() -> bool:
-	if _dialogue_prompt_on():
-		return true
-	var w := get_tree().get_first_node_in_group("veil_world")
-	if w == null:
-		return false
-	if bool(w.get("conversing")) or w.get("_encounter_running") == true:
-		return true
-	var cine = w.get("_cine")
-	if cine != null and is_instance_valid(cine):
-		return true
-	var p = w.get("player")
-	if p and is_instance_valid(p) and p.visible and not bool(w.get("in_car")) and p.get("controls_enabled") == false:
-		return true
-	var s = w.get_node_or_null("Struggle")
-	return s != null and s.get("active") == true
-
-
-func _flush_objective() -> void:
-	if _obj_pending.is_empty():
-		return
-	var goal: String = _obj_pending[0]
-	var step: String = _obj_pending[1]
-	_obj_pending = []
-	if [goal, step] == _obj_shown:
-		return
-	_obj_shown = [goal, step]
-	_show_objective(goal, step)
-
-
-func _show_objective(goal: String, step: String) -> void:
 	if _obj_tween:
 		_obj_tween.kill()
 	_obj_tween = create_tween()
@@ -446,45 +220,8 @@ func fade_to(alpha: float, t: float) -> void:
 	await tw.finished
 
 
-## Small location caption near the bottom (the arrival shot uses it: the store's own sign is the focus).
-func location_caption(text: String, hold := 2.2) -> void:
-	caption_l.text = text
-	var tw := create_tween()
-	tw.tween_property(caption_l, "modulate:a", 1.0, 0.7)
-	tw.tween_interval(hold)
-	tw.tween_property(caption_l, "modulate:a", 0.0, 1.0)
-	await tw.finished
-
-
-## Chapter title (start) or completion card, numbered from game/data/chapters.json. A start card shows once per
-## playthrough (flag chapter_card_<n>), never again after a load.
-var chapter_l: Label
-
-
-func chapter_start(n: int, hold := 2.6) -> void:
-	if Game.has_flag("chapter_card_%d" % n):
-		return
-	Game.set_flag("chapter_card_%d" % n)
-	await _chapter_card(Game.chapter_label(n), hold)
-
-
-func chapter_complete(n: int, hold := 3.2) -> void:
-	await _chapter_card(Game.chapter_label(n, true), hold)
-
-
-func _chapter_card(text: String, hold: float) -> void:
-	chapter_l.text = text
-	_fit(chapter_l, 26)
-	var tw := create_tween()
-	tw.tween_property(chapter_l, "modulate:a", 1.0, 0.9)
-	tw.tween_interval(hold)
-	tw.tween_property(chapter_l, "modulate:a", 0.0, 1.2)
-	await tw.finished
-
-
 func title_card(text: String, hold := 2.6) -> void:
 	title.text = text
-	_fit(title, 34)
 	var tw := create_tween()
 	tw.tween_property(title, "modulate:a", 1.0, 0.9)
 	tw.tween_interval(hold)
@@ -494,228 +231,40 @@ func title_card(text: String, hold := 2.6) -> void:
 
 # ------------------------------------------------------------------ inventory
 func _build_inventory() -> void:
-	# the survival-horror inventory screen (game/ui/inventory_panel.gd); inv_panel / toggle_inventory() keep
-	# their old meaning for callers (Chapter 5 opens it to check the supplies)
-	inv_panel = VeilInventoryPanel.new()
-	inv_panel.name = "Inventory"
-	inv_panel._hud = self
+	inv_panel = PanelContainer.new()
+	inv_panel.add_theme_stylebox_override("panel", VeilUI.panel_style())
+	inv_panel.anchor_left = 0.62
+	inv_panel.anchor_right = 0.97
+	inv_panel.anchor_top = 0.12
+	inv_panel.anchor_bottom = 0.12
+	inv_panel.visible = false
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	inv_panel.add_child(v)
+	v.add_child(VeilUI.label("INVENTORY", 22))
+	inv_list = VBoxContainer.new()
+	inv_list.add_theme_constant_override("separation", 8)
+	v.add_child(inv_list)
 	root.add_child(inv_panel)
-	inv_panel.closed.connect(func(): _inventory_input(false))
-	quick = VeilQuickSlots.new()
-	quick.name = "QuickSlots"
-	root.add_child(quick)
+	_refresh_inventory()
 
 
 func _refresh_inventory() -> void:
-	if inv_panel:
-		inv_panel.refresh()
-
-
-## While the inventory is open the world gets no input (no interacting or walking behind the screen).
-var _inv_held := false
-
-
-func _inventory_input(open: bool) -> void:
-	var w := get_parent()
-	var p: Node = w.get("player") if w else null
-	if open:
-		_inv_held = p != null and p.get("controls_enabled") == true
-		if _inv_held:
-			p.set("controls_enabled", false)
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	else:
-		if _inv_held and p:
-			p.set("controls_enabled", true)
-		_inv_held = false
-		if not is_paused():
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-# ------------------------------------------------------------------ destination marker (one, reusable)
-## set_marker(target, label): target is a Node3D (followed) or a Vector3; null hides it. A small pale diamond with
-## the distance, clamped to the screen edge (pointing the way) when the target is off-screen or behind you.
-var _mk: Control
-var _mk_label: Label
-var _mk_target: Variant = null
-var _mk_name := ""
-var marker_visible := false             ## tests
-
-
-func set_marker(target: Variant, label := "") -> void:
-	_mk_target = target
-	_mk_name = label
-	if _mk == null:
-		_mk = Control.new()
-		_mk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var d := _diamond_node(7.0)                       # the objective diamond: pale yellow, a dark outline
-		_mk.add_child(d)
-		_mk_dot = d
-		_mk_arrow = Polygon2D.new()                    # off screen: a small arrow pointing the way instead
-		_mk_arrow.polygon = PackedVector2Array([Vector2(12, 0), Vector2(-6, -7), Vector2(-2, 0), Vector2(-6, 7)])
-		_mk_arrow.color = Color(0.86, 0.9, 0.86, 0.9)
-		_mk_arrow.visible = false
-		_mk.add_child(_mk_arrow)
-		_mk_label = VeilUI.label("", 13, VeilUI.MUTED)
-		_mk_label.position = Vector2(-60, 8)
-		_mk_label.size = Vector2(120, 20)
-		_mk_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_mk.add_child(_mk_label)
-		root.add_child(_mk)
-		_mk.visible = false
-
-
-var _mk_dot: Node2D
-const DIAMOND_FILL := Color(0.97, 0.93, 0.7, 0.95)
-const DIAMOND_EDGE := Color(0.08, 0.07, 0.06, 0.9)
-
-
-## A small diamond: pale-yellow fill, dark outline (readable in the fog, never a big icon).
-func _diamond_node(r: float) -> Node2D:
-	var n := Node2D.new()
-	var pts := PackedVector2Array([Vector2(0, -r), Vector2(r * 0.8, 0), Vector2(0, r), Vector2(-r * 0.8, 0)])
-	var edge := Polygon2D.new()
-	edge.polygon = PackedVector2Array([Vector2(0, -r - 2), Vector2(r * 0.8 + 2, 0), Vector2(0, r + 2), Vector2(-r * 0.8 - 2, 0)])
-	edge.color = DIAMOND_EDGE
-	n.add_child(edge)
-	var fill := Polygon2D.new()
-	fill.polygon = pts
-	fill.color = DIAMOND_FILL
-	n.add_child(fill)
-	return n
-
-
-## Where a marker sits on its target: above a person's head (not in it), just above an object's interaction point.
-static func marker_point(t: Node3D) -> Vector3:
-	if t is CharacterBody3D or t.has_meta("npc_name") or t is VeilSurvivorBody:
-		return t.global_position + Vector3(0, 2.1, 0)
-	if t is Interactable:
-		return (t as Interactable).focus_point() + Vector3(0, 0.35, 0)
-	return t.global_position
-var _mk_arrow: Polygon2D
-## When no story destination is set: a fallback (the way back to the current shelter), from game/ui/nav_map.gd.
-var marker_fallback: Callable
-## The town map's search destination (game/ui/nav_map.gd): [point, name, priority] or [].
-var marker_override: Callable
-
-
-## No marker during cinematics, creature scenes or held control (driving keeps it).
-func _marker_blocked() -> bool:
-	var w := get_tree().get_first_node_in_group("veil_world")
-	if w == null:
-		return false
-	if w.get("_cine") and is_instance_valid(w.get("_cine")):
-		return true
-	if w.get("_encounter_running") == true or w.get("conversing") == true:
-		return true
-	var p = w.get("player")
-	return p != null and not w.get("in_car") and not p.controls_enabled
-
-
-## A few extra small diamonds over the things a list objective still needs (the shopping list): key -> Node3D.
-## Hidden behind walls, far off, in cinematics, dialogue and menus.
-var world_diamonds := {}
-var _wd_nodes := {}
-
-
-func world_diamond(key: String, target: Variant) -> void:
-	if target == null:
-		world_diamonds.erase(key)
-		if _wd_nodes.has(key):
-			(_wd_nodes[key] as Node).queue_free()
-			_wd_nodes.erase(key)
-		return
-	world_diamonds[key] = target
-
-
-func _update_world_diamonds() -> void:
-	var cam := get_viewport().get_camera_3d()
-	var hide: bool = cam == null or inv_panel.visible or is_paused() or Dialogue.is_active() or _marker_blocked()
-	for key in world_diamonds.keys():
-		var t = world_diamonds[key]
-		if not (t is Node3D) or not is_instance_valid(t):
-			world_diamond(key, null)
-			continue
-		if not _wd_nodes.has(key):
-			var dn := _diamond_node(5.0)
-			root.add_child(dn)
-			_wd_nodes[key] = dn
-		var n: Node2D = _wd_nodes[key]
-		var p := marker_point(t)
-		var show := not hide and not cam.is_position_behind(p) and cam.global_position.distance_to(p) < 22.0
-		if show:
-			var hit := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, p, 1))
-			show = hit.is_empty() or (hit["position"] as Vector3).distance_to(p) < 0.6
-		n.visible = show
-		if show:
-			n.position = cam.unproject_position(p) + Vector2(0, sin(Time.get_ticks_msec() * 0.004 + n.get_instance_id()) * 2.0)
-
-
-func _update_marker() -> void:
-	_update_world_diamonds()
-	if _mk == null and marker_fallback.is_valid():
-		set_marker(null, "")
-	if _mk == null:
-		return
-	var pos: Variant = null
-	var name := _mk_name
-	# the map's search destination: [world point, name, takes priority (out scavenging)] - one diamond only: it shows
-	# when there is no story destination or while out on a supply run; otherwise it waits and comes back after
-	var ov: Array = marker_override.call() if marker_override.is_valid() else []
-	var story: bool = (_mk_target is Node3D and is_instance_valid(_mk_target)) or _mk_target is Vector3
-	if not ov.is_empty() and (bool(ov[2]) or not story):
-		pos = ov[0]
-		name = ov[1]
-	elif _mk_target is Node3D and is_instance_valid(_mk_target):
-		pos = marker_point(_mk_target as Node3D)
-	elif _mk_target is Vector3:
-		pos = _mk_target
-	elif marker_fallback.is_valid():
-		var fb: Array = marker_fallback.call()
-		if not fb.is_empty():
-			pos = fb[0]
-			name = fb[1]
-	var cam := get_viewport().get_camera_3d()
-	if pos == null or cam == null or inv_panel.visible or is_paused() or Dialogue.is_active() or _marker_blocked():
-		_mk.visible = false
-		marker_visible = false
-		return
-	var p: Vector3 = pos
-	var dist := cam.global_position.distance_to(p)
-	if dist < 1.6:
-		_mk.visible = false                       # you are there: the interaction prompt takes over
-		marker_visible = false
-		return
-	var vs := get_viewport().get_visible_rect().size
-	var sp := cam.unproject_position(p)
-	var behind := cam.is_position_behind(p)
-	if behind:
-		sp = vs - sp
-		sp.y = vs.y - 40.0
-	var m := 36.0
-	var raw := sp
-	sp = Vector2(clampf(sp.x, m, vs.x - m), clampf(sp.y, m, vs.y - m - 30.0))
-	var off := behind or raw.distance_to(sp) > 1.0
-	_mk_dot.visible = not off
-	_mk_arrow.visible = off
-	if off:
-		# the way to turn: the target's direction in the camera's own frame, flattened onto the screen
-		var local := cam.global_transform.affine_inverse() * p
-		var d2 := Vector2(local.x, -local.y)
-		if behind:
-			d2 = Vector2(signf(local.x), 0.0) if absf(local.x) > 0.05 else Vector2(0.0, 1.0)   # turn left / right / around
-		_mk_arrow.rotation = d2.angle()
-	_mk.position = sp + Vector2(0, sin(Time.get_ticks_msec() * 0.004) * 2.5 if not off else 0.0)     # a gentle bob
-	_mk_label.text = ("%s — %d m" % [name, roundi(dist)]) if name != "" else "%d m" % roundi(dist)
-	_mk.visible = true
-	marker_visible = true
+	for c in inv_list.get_children():
+		c.queue_free()
+	if Game.inventory.is_empty():
+		inv_list.add_child(VeilUI.label("Pockets are empty.", 16, VeilUI.MUTED))
+	for id in Game.inventory:
+		var info := Game.item_info(id)
+		inv_list.add_child(VeilUI.label("%s   [%s]" % [info.get("name", id), str(info.get("category", "")).to_upper()], 18))
+		var d := VeilUI.label(info.get("description", ""), 14, VeilUI.MUTED)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size = Vector2(360, 0)
+		inv_list.add_child(d)
 
 
 func toggle_inventory() -> void:
-	if inv_panel.visible:
-		inv_panel.close()
-	else:
-		inv_panel.open()
-		_inventory_input(true)
+	inv_panel.visible = not inv_panel.visible
 
 
 # ------------------------------------------------------------------ pause
@@ -733,8 +282,6 @@ func _build_pause() -> void:
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
 	v.add_child(VeilUI.label("PAUSED", 26))
-	pause_chapter_l = VeilUI.label("", 15, VeilUI.MUTED)        # the chapter the player is in
-	v.add_child(pause_chapter_l)
 	var b1 := VeilUI.button("Resume")
 	b1.pressed.connect(func(): set_paused(false))
 	var b2 := VeilUI.button("Save Game")
@@ -749,11 +296,7 @@ func _build_pause() -> void:
 	var b4 := VeilUI.button("Main Menu")
 	b4.pressed.connect(func(): quit_to_menu.emit())
 	var b5 := VeilUI.button("Quit Game")
-	b5.pressed.connect(func():
-		var w := get_tree().get_first_node_in_group("veil_world")
-		if w and w.has_method("save_if_alive"):
-			w.save_if_alive()
-		get_tree().quit())
+	b5.pressed.connect(func(): get_tree().quit())
 	b5.visible = OS.get_name() != "Web"
 	for b in [b1, b2, b3, b4, b5]:
 		v.add_child(b)
@@ -767,13 +310,8 @@ func _build_pause() -> void:
 	root.add_child(pause_panel)
 
 
-var pause_chapter_l: Label
-
-
 func set_paused(on: bool) -> void:
 	pause_panel.visible = on
-	if on and pause_chapter_l:
-		pause_chapter_l.text = Game.chapter_name(Game.chapter_number())
 	settings.visible = false
 	for c in pause_panel.get_children():
 		if c is PanelContainer and not (c is SettingsPanel):
@@ -785,33 +323,6 @@ func set_paused(on: bool) -> void:
 
 func is_paused() -> bool:
 	return pause_panel.visible
-
-
-## Alt-tabbing away (the window loses focus): in free play the pause menu opens, so nothing happens while you are not looking. During a scene that has the player
-## in hand (cinematics, conversations, the auto-park, the box shove's lead-in) nothing is paused: those scenes are sequenced with timers and tweens that would fall out
-## of step, so they simply carry on and finish by themselves.
-func _notification(what: int) -> void:
-	if what != NOTIFICATION_APPLICATION_FOCUS_OUT and what != NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		return
-	if pause_panel == null or is_paused() or not allow_pause or end_panel.visible or modal_open():
-		return
-	var w := get_tree().get_first_node_in_group("veil_world")
-	if w == null or w.get("player") == null or not w.player.controls_enabled or w.get("conversing") == true or w.get("_cine") != null 			or w.get("_encounter_running") == true:
-		return
-	set_paused(true)
-
-
-## Another full-screen interface is up (inventory, a decision / companion / supplies panel): the pause menu does
-## not open on top of it.
-func modal_open() -> bool:
-	return inv_panel.visible or _choice_open()
-
-
-func _choice_open() -> bool:
-	for c in get_tree().get_nodes_in_group("veil_choice_panel"):
-		if c.has_method("is_open") and c.is_open():
-			return true
-	return false
 
 
 # ------------------------------------------------------------------ end of the opening
@@ -852,12 +363,3 @@ func show_end(drive_seconds: float) -> void:
 	end_panel.visible = true
 	end_panel.position = -end_panel.size / 2
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
-
-## "Hold to use" progress (0..1) from the player; the ring is shown only while it is above zero.
-var _hold_ring: VeilHoldRing
-
-
-func set_hold(ratio: float) -> void:
-	if _hold_ring:
-		_hold_ring.progress = ratio

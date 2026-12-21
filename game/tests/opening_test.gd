@@ -78,8 +78,65 @@ func wait_until(cond: Callable, max_frames: int) -> bool:
 
 ## Phase 4 (Act I, first night): every step, the flashlight, the choice, the threat (once), sleep, save / load.
 ## Colossus encounter facts shared by both stagings.
-func market_hounds(mk: Node3D) -> int:
-	return mk.find_children("P4_Hound*", "", true, false).filter(func(n): return not n.is_queued_for_deletion()).size()
+func encounter_checks(r: Dictionary, staging: String) -> void:
+	ok("enc_staging_" + staging, r.get("staging", "") == staging, str(r.get("staging", "")))
+	ok("enc_camera_never_in_geometry_" + staging, r.get("cam_violations", 0) == 0 and r.get("cam_frames", 0) > 300,
+		"%d violations in %d frames %s" % [r.get("cam_violations", 0), r.get("cam_frames", 0), str(r.get("cam_violation_shots", []))])
+	ok("enc_colossus_veil_look_" + staging, r.get("veil_shader", false) and r.get("fog_cards_softened", false))
+	ok("enc_claw_tips_on_road_" + staging, absf(r.get("foot_height_m", 9.0) - 0.02) < 0.12 and r.get("foot_rest_err", 9.0) < 0.05,
+		"tips %.3f m above the road at contact (rig check %.3f)" % [r.get("foot_height_m", -1.0), r.get("foot_rest_err", -1.0)])
+	ok("enc_foot_plants_" + staging, r.get("foot_planted_drift_m", 9.0) < 0.1, "%.3f m" % r.get("foot_planted_drift_m", -1.0))
+	ok("enc_leg_anchor_sees_leg_" + staging, r.get("leg_anchor_found", false))
+	ok("enc_face_anchor_" + staging, r.get("face_anchor_found", false) and r.get("face_cam_distance_m", 0.0) > 0.9 and r.get("face_cam_distance_m", 9.0) < 1.8,
+		"%.2f m" % r.get("face_cam_distance_m", -1.0))
+	ok("colossus_body_hidden_in_mist_" + staging, r.get("body_height_m", 0.0) > r.get("ceiling_m", 99.0) + 3.0,
+		"body at %.1f m, mist ceiling from %.1f m" % [r.get("body_height_m", -1.0), r.get("ceiling_m", -1.0)])
+	ok("encounter_looks_up_" + staging, r.get("max_look_up_deg", 0.0) > 55.0, "%.0f deg" % r.get("max_look_up_deg", -1.0))
+
+
+## Second playthrough slice: the game is bought LAST, so the Veil arrives inside the game shop (the owner's case):
+## shots A-H with Eddie, regroup inside, then the standard conversation without glass in between.
+func shop_staging_tests(game, ps: PackedScene) -> void:
+	world.free()
+	game.new_game()
+	for f in ["fridge_checked", "has_keys", "left_house", "entered_car", "reached_town", "arrival_shot", "auto_parked", "parked", "groceries_done"]:
+		game.flags[f] = true
+	game.inventory = ["car_keys", "groceries", "horror_game"]
+	game.player_state = {"in_vehicle": false, "pos": [0.0, 0.0, 0.0], "yaw": 0.0}
+	game.load_requested = true
+	world = ps.instantiate()
+	root.add_child(world)
+	await frames(30)
+	var gs: Node3D = world.game_shop
+	var player = world.player
+	player.global_position = gs.global_transform * Vector3(1.0, 0.1, 6.0)
+	await frames(10)
+	var e_it = world.interactables["shop/eddie"]
+	e_it.interact(player)
+	await frames(60 * 8)
+	ok("shop2_game_bought_then_mist", game.has_flag("game_bought") and game.has_flag("p3_mist"))
+	var sd = world.interactables["shop/entrance"]
+	ok("shop2_door_shut_at_mist", not sd.is_open)
+	await frames(60 * 4)
+	player.global_position = gs.global_transform * Vector3(-3.0, 0.1, 2.0)        # walking up to the door
+	await frames(20)
+	ok("shop2_encounter_at_door", world._encounter_running and world.enc_report.get("staging", "") == "shop")
+	var waited := 0
+	while (world._encounter_running or world.conversing or not world._p3_shop_talked) and waited < 60 * 90:
+		await frames(10)
+		waited += 10
+	var r: Dictionary = world.enc_report
+	encounter_checks(r, "shop")
+	ok("shop2_A_door_opened_before_exterior", r.get("door_open_before_exterior", false))
+	ok("shop2_F_eddie_call_shot", r.get("eddie_call_anchor_found", false) and r.get("eddie_call_cam_clear", false))
+	ok("shop2_G_regroup", r.get("regroup_anchor_found", false) and r.get("regroup_inside", false) and r.get("door_closed_after_regroup", false)
+		and r.get("regroup_dist_m", 0.0) > 1.0 and r.get("regroup_dist_m", 9.0) < 2.2 and r.get("regroup_facing_deg", 180.0) < 25.0
+		and r.get("walk_snaps", 0) == 0, str(r))
+	ok("shop2_H_conversation", world._p3_shop_talked and game.has_flag("p3_in_shop") and world.talk_report["count"] >= 2
+		and world.talk_report["cam_hits"] == 0 and world.talk_report["blocked"] == 0, str(world.talk_report))
+	ok("shop2_control_back", player.controls_enabled and player.camera.current and not world._encounter_running)
+	ok("shop2_survival_and_tentacles", player.survival_active and world._tentacles.size() == 3)
+	ok("shop2_objective", game.current_step().get("id", "") == "mist_market", game.current_step().get("id", ""))
 
 
 func phase4_tests(game, ps: PackedScene) -> void:
@@ -88,8 +145,6 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	var p4 = world.phase4
 	ok("p4_started", p4 != null and game.has_flag("p4_started") and game.current_step().get("id", "") == "p4_flashlight",
 		game.current_step().get("id", ""))
-	ok("chapter5_title_lock_in", game.has_flag("chapter_card_5") and world.hud.chapter_l.text == game.chapter_label(5) and game.chapter_number() == 5,
-		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
 	var lit := 0
 	for l in mk.get_node("Lights").get_children():
 		if l is Light3D and l.visible:
@@ -113,13 +168,17 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	bp.interact(player)
 	await frames(10)
 	ok("p4_batteries", p4.flashlight.spares == 2, "spares=%d" % p4.flashlight.spares)
+	var c0: float = p4.flashlight.charge
 	await frames(240)
-	ok("p4_flashlight_infinite", p4.flashlight.charge == 1.0 and p4.flashlight.on)             # review note #30: it never runs out
+	var c1: float = p4.flashlight.charge
+	ok("p4_battery_drains", c1 < c0 and c1 > 0.95, "%.4f -> %.4f" % [c0, c1])
 	p4.flashlight.set_on(false)
-	await frames(30)
-	ok("p4_flashlight_off", not p4.flashlight.spot.visible)
-	ok("p4_no_swap", not p4.flashlight.reload())
+	await frames(120)
+	ok("p4_no_drain_when_off", absf(p4.flashlight.charge - c1) < 1e-6 and not p4.flashlight.spot.visible)
+	p4.flashlight.charge = 0.05
+	ok("p4_battery_swap", p4.flashlight.reload() and p4.flashlight.charge == 1.0 and p4.flashlight.spares == 1)
 	p4.flashlight.set_on(true)
+	ok("p4_flashlight_saved", game.world_state.get("flashlight", {}).get("spares", -1) == 1)
 	# staff door into the back room
 	var staff: Interactable = p4.its["INT_Door_Staff"]
 	ok("p4_staff_door_reach", await aim_any(player, staff, mk, [-Z], 1.3))
@@ -135,8 +194,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	ok("p4_breaker_on_wall", not wall_hit.is_empty() and mk.to_local(wall_hit.position).z > 17.2 and mk.to_local(wall_hit.position).z < 17.7,
 		"panel / wall at z %.2f" % (mk.to_local(wall_hit.position).z if not wall_hit.is_empty() else -1.0))
 	br.interact(player)
-	await wait_until(func(): return game.has_flag("p4_breaker"), 60 * 12)          # (the breaker box is a real animation now: door, lever, switch, door, lights)
-	await frames(60 * 4)                          # (the lights come up over a flicker burst)
+	await frames(60 * 4)
 	var em := 0
 	var flick := 0
 	for l in mk.get_node("Lights").get_children():
@@ -151,20 +209,10 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	ok("p4_still_dim", mk.get_node("Lights/Light_SALES_00").light_energy < 0.4)
 	# loading bay: pull the door down, then the pallets
 	var lh: Interactable = p4.its["loading"]
-	# the approach starts the loading-bay tentacle (the camera is held for its reveal): aim once control is back
-	await aim_any(player, lh, mk, [-X], 1.0)
-	for i in 60 * 10:
-		if player.controls_enabled:
-			break
-		await process_frame
 	ok("p4_loading_reach", await aim_any(player, lh, mk, [-X], 1.0))
 	lh.interact(player)
 	await frames(120)
 	ok("p4_loading_down", game.has_flag("p4_loading_down"))
-	for i in 60 * 15:                                    # the tentacle forced back out, the line, control back
-		if player.controls_enabled and game.has_flag("p4_garage_done"):
-			break
-		await process_frame
 	var lp: Interactable = p4.its["pallet_loading"]
 	ok("p4_loading_pallet_reach", await aim_any(player, lp, mk, [-X, -Z], 1.4))
 	lp.interact(player)
@@ -197,7 +245,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	p4 = world.phase4
 	mk = world.market
 	player = world.player
-	ok("p4_load_mid", p4 != null and p4.flashlight != null and p4.threat_runs == 0
+	ok("p4_load_mid", p4 != null and p4.flashlight != null and p4.flashlight.spares == 1 and p4.threat_runs == 0
 		and mk.get_node("Lights/Light_SALES_00").visible and p4._pallets["back"].position.distance_to(p4.BACK_PALLET[1]) < 0.01
 		and p4.its["fl" + "ashlight"].taken)
 	var veil: Node = world.atmos.get_node_or_null("Atmosphere") if world.atmos else null
@@ -215,54 +263,25 @@ func phase4_tests(game, ps: PackedScene) -> void:
 		and game.has_flag("p4_choice_noah") and not game.has_flag("p4_choice_wait"))
 	# something outside, once
 	ok("p4_threat_starts", await wait_until(func(): return p4.threat_runs == 1, 60 * 10))
-	# ACCEPT ("we can't leave Noah"): they step outside, a Hound charges, slams the shut doors, runs off
-	ok("p4_charge_hound", await wait_until(func(): return p4.charge_report.get("spawned", false), 60 * 12))
+	ok("p4_hound_silhouette", p4.hound != null and is_instance_valid(p4.hound))
+	# it must walk the way it faces (the model's front is +Z), not backwards
+	var h0: Vector3 = p4.hound.position
+	await frames(30)
+	var hmove: Vector3 = (p4.hound.position - h0) * Vector3(1, 0, 1)
+	var hface: Vector3 = p4.hound.transform.basis.z.normalized()
+	ok("p4_hound_walks_forward", hmove.length() > 0.2 and hmove.normalized().dot(hface) > 0.9,
+		"move=%s face=%s" % [hmove, hface])
 	ok("p4_threat_done", await wait_until(func(): return game.has_flag("p4_threat_done"), 60 * 40))
-	var cr: Dictionary = p4.charge_report
-	ok("p4_charge_slam_and_gone", cr.get("slam", false) and cr.get("gone", false) and player.controls_enabled, str(cr))
-	await frames(20)
-	ok("p4_charge_hound_freed", market_hounds(mk) == 0)
-	ok("p4_charge_is_skitter", cr.get("creature", "") == "Skitter" and cr.get("dark_surfaces", 0) > 0, str(cr))
-	# rooftop ambush: crouched on the real roof of the building left of the game store, seen through the zoom
-	ok("p4_skitter_starts_on_roof", cr.get("start", "") == "roof" and absf(cr.get("roof_feet_gap_m", 9.0)) < 0.06
-		and not cr.has("roof_error"), str(cr.get("roof_feet_gap_m", cr.get("roof_error", "?"))))
-	ok("p4_skitter_roof_zoom_sees_it", cr.get("roof_in_view", false) and cr.get("roof_line_of_sight", false)
-		and cr.get("zoom_fov", 99.0) < 60.0, "fov %.1f dist %.1f m" % [cr.get("zoom_fov", -1.0), cr.get("roof_distance_m", -1.0)])
-	ok("p4_skitter_jump_lands_on_street", cr.get("landed", false) and cr.get("air_max_dip_m", 9.0) < 0.05
-		and absf(cr.get("landing_gap_m", 9.0)) < 0.05, "dip %.3f gap %.3f" % [cr.get("air_max_dip_m", -1.0), cr.get("landing_gap_m", -1.0)])
-	ok("p4_skitter_paths_clear", cr.get("landing_found", false) and cr.get("run_clear", false) and cr.get("exit_clear", false), str(cr))
-	ok("p4_skitter_hits_shut_doors", cr.get("closed_before_hit", false) and cr.get("inside_at_hit", false)
-		and absf(cr.get("hit_gap_m", 9.0)) < 0.25, str(cr))
-	ok("p4_skitter_runs_off", cr.get("left_into_fog", false) and world.find_children("P4_Skitter_Charge", "", true, false).is_empty())
+	var sr: Dictionary = p4.strike_report
+	ok("p4_strike_contacts_door", sr.get("impact_synced", false) and absf(sr.get("snout_to_door_m", 9.0)) < 0.15, str(sr))
 	p4._run_threat()
 	await frames(5)
 	ok("p4_threat_once", p4.threat_runs == 1)
-	# the night's bed: the bedding from the piles by the office, laid out on the office floor
-	ok("p4_no_bed_yet", not p4.bed_made() and p4.rest.interactable.prompt_text == "")
-	for k in ["bed_card", "bed_soft"]:
-		var bit: Interactable = p4.its[k]
-		ok("p4_" + k + "_reach", await aim_any(player, bit, mk, [Z, -Z, X, -X], 1.3))
-		bit.interact(player)
-		await frames(20)
-	ok("p4_bedding_gathered", game.has_flag("p4_bed_gathered") and game.current_step().get("id", "") == "p4_make_bed", game.current_step().get("id", ""))
+	# sleep in the office
 	var od: Interactable = p4.its["INT_Door_Office"]
 	ok("p4_office_door_reach", await aim_any(player, od, mk, [-Z], 1.3))
 	od.interact(player)
 	await frames(40)
-	var mb: Interactable = p4.its["bed_make"]
-	ok("p4_make_bed_reach", await aim_any(player, mb, mk, [X, -X, Z, -Z], 1.2))
-	mb.interact(player)
-	ok("p4_bed_made", await wait_until(func(): return game.has_flag("p4_bed_made") and player.controls_enabled, 60 * 6))
-	var bedq := PhysicsShapeQueryParameters3D.new()
-	var bbx := BoxShape3D.new()
-	bbx.size = Vector3(p4.BED_LEN - 0.1, 0.3, p4.BED_W - 0.1)
-	bedq.shape = bbx
-	bedq.collision_mask = 1
-	bedq.exclude = [player.get_rid()]
-	bedq.transform = Transform3D(mk.global_basis, mk.global_transform * (p4.BEDROLL + Vector3(0, 0.3, 0)))
-	var bed_hits: Array = world.get_world_3d().direct_space_state.intersect_shape(bedq, 4).map(func(h): return String((h["collider"] as Node).name))
-	ok("p4_bed_on_clear_floor", bed_hits.is_empty(), str(bed_hits))
-	ok("p4_companion_beds", await wait_until(func(): return mk.get_node_or_null("P4_Bed_Eddie") != null and mk.get_node_or_null("P4_Bed_Marcus") != null, 60 * 3))
 	var rp: Interactable = p4.rest.interactable
 	ok("p4_rest_reach", await aim_any(player, rp, mk, [X, -X], 1.2))
 	rp.interact(player)
@@ -286,7 +305,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() > 0 and args[0].is_valid_float():
+	if args.size() > 0:
 		cruise = float(args[0]) / 3.6
 	_run.call_deferred()
 
@@ -297,7 +316,6 @@ func _run() -> void:
 	var interaction: Script = load("res://game/interaction/interactable.gd")
 	dlg.auto_confirm = true                      # the "player" confirms each conversation line when its time is up
 	game.new_game()
-	game.set_flag("deer_scare_done")            # (the deer scene takes the wheel for ~8 s: it has its own test, wildlife_test)
 	game.delete_save()
 	var ps: PackedScene = load("res://game/scenes/World.tscn")
 	ok("world_loads", ps != null)
@@ -330,24 +348,13 @@ func _run() -> void:
 			if not (l is DirectionalLight3D) and l.is_visible_in_tree() and l.global_position.distance_to(p) < l.distance_fade_begin + l.distance_fade_length:
 				n += 1
 		worst = maxi(worst, n)
-	ok("ground_below_lots", world.ground_dropped)
 	ok("light_budget", unfaded == 0 and worst < cap and ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object") >= 16,
 		"%d lights, %d without fade, worst spot %d in range (cap %d)" % [lights.size(), unfaded, worst, cap])
-	# ---- wake up, then the first-day wash at the bathroom sink (wait for the sequence)
-	ok("bathroom_layout_fixed", world.bathroom.report.get("layout_fixed", false) and world.bathroom.report.get("mirror", false))
-	ok("washed_face", await wait_until(func(): return game.has_flag("washed_face"), 60 * 40) and world.bathroom.report.get("reflection", false))
-	await frames(60 * 2)
-	ok("controls_after_wake", player.controls_enabled)
-	# the rest of this test starts from the bedroom with its door shut: put the player back there
-	player.global_position = (home.get_node("Markers/Spawn_WakeUp") as Node3D).global_position
-	for k in ["home/INT_Door_Bedroom", "home/INT_Door_Bathroom"]:
-		if world.interactables.has(k):
-			world.interactables[k].set_open(false, true)
-	await frames(10)
+	# ---- wake up in the bedroom (wait for the sequence)
+	await frames(60 * 9)
 	ok("player_in_bedroom", player.global_position.distance_to((home.get_node("Markers/Spawn_WakeUp") as Node3D).global_position) < 0.6)
+	ok("controls_after_wake", player.controls_enabled)
 	ok("objective_kitchen", game.current_step().get("id", "") == "check_kitchen")
-	ok("chapter1_title_on_waking", game.has_flag("chapter_card_1") and world.hud.chapter_l.text == game.chapter_label(1) and game.chapter_number() == 1,
-		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
 	# ---- collision: a closed bedroom door blocks the player
 	var bd = world.interactables.get("home/INT_Door_Bedroom")
 	ok("bedroom_door", bd != null)
@@ -550,14 +557,11 @@ func _run() -> void:
 				break
 	ok("arrival_shot_while_driving", game.has_flag("arrival_shot") and arrival_min_kmh < 7.0 and arrival_min_kmh > 1.0 and arrival_flag_before_park,
 		"slowest in front of the store %.1f km/h (target 5)" % arrival_min_kmh)
-	ok("chapter2_title_on_arrival", game.has_flag("chapter_card_2") and world.hud.chapter_l.text == game.chapter_label(2) and game.chapter_number() == 2,
-		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
 	var pr: Dictionary = world.park_report
 	ok("auto_reverse_park", game.has_flag("auto_parked") and pr.get("ok", false) and pr.get("pos_err", 9.0) < 0.35
 		and pr.get("yaw_err_deg", 99.0) < 6.0 and pr.get("max_dev", 9.0) < 0.6, str(pr))
 	ok("auto_park_camera_clear", pr.get("cam_blocked_frames", 1) == 0)
 	ok("parking_brake_on", sedan.parking_brake and absf(sedan.speed) < 0.01)
-	ok("arrival_caption_not_title", world.hud.title.modulate.a < 0.05)
 	ok("arrival_view_restored", sedan.driver_cam.current and world._cine == null and sedan.speed_cap < 0.0)
 	ok("reached_town", game.has_flag("reached_town"))
 	ok("parked", game.has_flag("parked"), "drive_time=%.1f s, autopilot_time=%.1f s, max=%.0f km/h, cruise=%.0f km/h, route_idx=%d/%d" % [world.drive_time, t, max_kmh, cruise * 3.6, st["idx"], route.size()])
@@ -595,7 +599,7 @@ func _run() -> void:
 	world.save()
 	var saved_in_car: bool = game.load_game() and game.player_state.get("in_vehicle", false)
 	ok("saved_in_car", saved_in_car)
-	if saved_in_car and not OS.get_cmdline_user_args().has("skip_reload"):         # (skip_reload: the second world of the reload check can run a small machine out of memory)
+	if saved_in_car:
 		world.free()
 		game.load_requested = true
 		world = ps.instantiate()
@@ -605,9 +609,6 @@ func _run() -> void:
 		press_interact()
 		await frames(60)
 		ok("exit_after_reload", not world.in_car and world.player.camera.current and world.player.is_on_floor())
-	elif saved_in_car:                                # skip_reload: the same car exit, in the world that is already here
-		press_interact()
-		await frames(60)
 	player = world.player
 	sedan = world.sedan
 	home = world.home
@@ -648,20 +649,16 @@ func _run() -> void:
 	var to_p: Vector3 = (player.global_position - world.eddie.global_position) * Vector3(1, 0, 1)
 	ok("eddie_looks_at_player", rad_to_deg(gaze.angle_to(to_p.normalized())) < 25.0,
 		"gaze off by %.0f deg (head yaw %.2f, body turned %s)" % [rad_to_deg(gaze.angle_to(to_p.normalized())), ea._look.x, ea.world_forward()])
-	ok("eddie_face", world.eddie_face != null and (world.eddie_face.get("_mat") != null or world.eddie_face.get("face") != null))
+	ok("eddie_face", world.eddie_face != null and world.eddie_face._mat != null)
 	ok("eddie_talk_reach", await aim_at(player, eddie_it, -gs.global_transform.basis.z, 1.75))
 	var game_it = world.interactables.get("shop/horror_game")
 	ok("game_rack_reach", await aim_at(player, game_it, gs.global_transform.basis.x, 0.9))
 	eddie_it.interact(player)
 	await frames(10)
 	ok("eddie_needs_game", not game.has_flag("game_bought"))
-	world.end_conversation()                              # (in play you cannot reach the rack while a conversation holds you)
-	await frames(8)
 	game_it.interact(player)
 	await frames(10)
 	ok("game_picked", game.has_item("horror_game"))
-	await wait_until(func(): return not world._game_pick_busy, 60 * 15)          # (the pickup scene: the case up, the zoom, a line, let go)
-	ok("pickup_scene_ends", not world._game_pick_busy and player.camera.fov > 60.0, "fov %.0f" % player.camera.fov)
 	eddie_it.interact(player)
 	var max_fore := 0.0
 	for i in 40:
@@ -674,8 +671,6 @@ func _run() -> void:
 	ok("eddie_talks", world.eddie_face._talk_left > 0.0)
 	ok("talk_camera_frames_eddie", root.get_viewport().get_camera_3d().name == "TalkCam" and not player.controls_enabled)
 	ok("conversation_confirm_mode", dlg.confirm_mode and world.conversing)
-	ok("speaker_name_shown", world.hud.speaker_l.text == "EDDIE" or world.hud.speaker_l.text == "PROTAGONIST", world.hud.speaker_l.text)
-	ok("continue_prompt_shown", world.hud.confirm_l.visible and world.hud.confirm_l.text.contains("NEXT") and world.hud.confirm_l.text.contains("SKIP"))
 	await frames(60 * 7)
 	ok("talk_camera_restores", player.camera.current and player.controls_enabled and world._talk_cam == null and not dlg.confirm_mode)
 	ok("game_bought", game.has_flag("game_bought"))
@@ -719,9 +714,8 @@ func _run() -> void:
 	# checkout refuses an empty basket
 	var pay = world.interactables.get("market/cashier")
 	ok("cashier_faces_aisle", world.animators["Cashier"].world_forward().dot(mk.global_transform.basis.x) > 0.9)
-	ok("cashier_present", world.cashier != null and world.cashier.visible and world.faces.has("Cashier") and (world.faces["Cashier"].get("_mat") != null or world.faces["Cashier"].get("face") != null))
-	var lane: Vector3 = ((mk.get_node("NavTargets/Checkout_4") as Node3D).global_position - pay.global_position) * Vector3(1, 0, 1)
-	ok("cashier_reach", await aim_at(player, pay, lane, lane.length()))     # from the lane's checkout spot, across the belt
+	ok("cashier_present", world.cashier != null and world.cashier.visible and world.faces.has("Cashier") and world.faces["Cashier"]._mat != null)
+	ok("cashier_reach", await aim_at(player, pay, ((mk.get_node("NavTargets/Checkout_4") as Node3D).global_position - pay.global_position) * Vector3(1, 0, 1), 1.6))
 	pay.interact(player)
 	await frames(5)
 	ok("checkout_needs_items", not game.has_flag("groceries_done"))
@@ -731,10 +725,11 @@ func _run() -> void:
 	var reach_fail := []
 	var mmc: Node = world.market_merch
 	var decor_its := mmc.find_children("*", "Interactable", true, false).size()
-	ok("merch_decor_not_interactive", decor_its == mmc.groups.size() + 1 and mmc.instance_count > 2000,
+	ok("merch_decor_not_interactive", decor_its == mmc.groups.size() and mmc.instance_count > 2000,
 		"%d products, %d multimeshes, %d interactables" % [mmc.instance_count, mmc.mmi_count, decor_its])
-	for id in ["chocolate_bar", "energy_snack", "water_bottle"]:
+	for id in ["canned_food", "energy_snack", "water_bottle"]:
 		var gi = world.interactables["market/" + id]
+		ok("grocery_glow_" + id, mmc.groups[id]["mmi"].material_overlay != null)
 		var outward: Vector3 = mk.global_transform.basis * mmc.groups[id]["normal"]
 		if id == "water_bottle":
 			# the water is behind the glass: the closed door blocks it, then "[E] Open Fridge" opens it
@@ -771,11 +766,11 @@ func _run() -> void:
 		await frames(15)
 		ok("take_one_" + id, game.has_item(id) and mmc.remaining(id) == before2 - 1, "%d -> %d" % [before2, mmc.remaining(id)])
 	ok("groceries_reachable", reach_fail.is_empty(), str(reach_fail))
-	ok("groceries_picked", game.has_item("chocolate_bar") and game.has_item("water_bottle") and game.has_item("energy_snack"))
+	ok("groceries_picked", game.has_item("canned_food") and game.has_item("water_bottle") and game.has_item("energy_snack"))
 	await aim_at(player, pay, ((mk.get_node("NavTargets/Checkout_4") as Node3D).global_position - pay.global_position) * Vector3(1, 0, 1), 1.6)
 	pay.interact(player)
 	await frames(10)
-	ok("checkout", game.has_flag("groceries_done") and game.has_item("groceries") and not game.has_item("chocolate_bar"))
+	ok("checkout", game.has_flag("groceries_done") and game.has_item("groceries") and not game.has_item("canned_food"))
 	ok("mist_waits_for_conversation", world.conversing and not game.has_flag("p3_mist"))
 	while world.conversing:
 		await frames(5)
@@ -783,10 +778,7 @@ func _run() -> void:
 	# ---- Phase 3: the Veil arrives while the player is still inside the supermarket (last errand done)
 	await frames(20)
 	ok("p3_mist_starts_inside", game.has_flag("p3_mist") and game.has_flag("phase2_done") and world.atmos != null and not world._outdoors())
-	ok("p3_clerk_heads_out", world._clerk_out and world.cashier.visible)       # he comes out with the player
-	ok("chapter3_title_mist", game.has_flag("chapter_card_3") and world.hud.chapter_l.text == game.chapter_label(3) and game.chapter_number() == 3,
-		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
-	ok("p3_marcus_before_colossus", world.marcus != null and world.marcus.is_visible_in_tree() and world.marcus.get_parent() == world.game_shop)
+	ok("p3_cashier_gone", not world.cashier.visible)
 	ok("p3_objective_look", game.current_step().get("id", "") == "p3_look", game.current_step().get("id", ""))
 	ok("survival_hidden_before", not world.hud.surv.visible and not player.survival_active)
 	await frames(60 * 6)
@@ -794,50 +786,17 @@ func _run() -> void:
 	await frames(10)
 	var cam_now: Camera3D = root.get_viewport().get_camera_3d()
 	ok("encounter_starts_outside", world._encounter_running and not player.controls_enabled and cam_now.name == "EncounterCam")
-	# the Colossus is the Meshy tripod: it walks out of the Veil, its eye sweeps and locks on, the view zooms into the lens, then control comes back
-	var tcr := [null]
-	var tc_start := [Vector3.ZERO]
-	await wait_until(func():
-		var n = world.get_node_or_null("Colossus_Encounter")
-		if n != null and tcr[0] == null:
-			tcr[0] = n
-			tc_start[0] = n.global_position
-		return world.enc_report.has("eye_zoom"), 60 * 60)
-	var tc = tcr[0]
+	await frames(60 * 16)
 	var r: Dictionary = world.enc_report
-	ok("colossus_is_tripod", tc != null and is_instance_valid(tc) and r.get("colossus_tripod", false) and tc.get_script().get_global_name() == "VeilTripodColossus")
-	if tc != null and is_instance_valid(tc):
-		ok("colossus_walks_in_from_out_of_frame", Vector2(tc.global_position.x - tc_start[0].x, tc.global_position.z - tc_start[0].z).length() > 8.0,
-			"%.1f m" % Vector2(tc.global_position.x - tc_start[0].x, tc.global_position.z - tc_start[0].z).length())
-		ok("colossus_height", tc.height > 60.0, "%.0f m" % tc.height)
-		var veil := 0
-		for mi in tc.find_children("*", "MeshInstance3D", true, false):
-			if (mi as MeshInstance3D).get_surface_override_material(0) is ShaderMaterial:
-				veil += 1
-		ok("colossus_veil_material", veil >= 1, str(veil))
-		var stomps = tc.get_meta("stomps", null)
-		ok("colossus_has_stomps", stomps != null)
-		ok("colossus_feet_leave_prints", stomps != null and stomps.count + stomps.blocked_count >= 1, "prints %d, on buildings %d" % [stomps.count if stomps else -1, stomps.blocked_count if stomps else -1])
-		ok("colossus_eye_locked", tc.eye.beam_on and r.get("locked_on", false))
-	ok("encounter_eye_zoom", r.get("eye_zoom", false))
-	# the street scenes that follow (the officer taken by a Grimtalon, then the crash) each take the player in hand and walk them toward the game shop: this test is
-	# about the survival rules, so they are marked done (frank_skitter_test and living_town_test cover them)
-	game.set_flag("lt_frank_done")
-	game.set_flag("lt_crash_done")
-	await wait_until(func(): return not world._encounter_running, 60 * 40)
-	await frames(60 * 4)
-	ok("colossus_audio_cleared", world._enc_sounds.is_empty())
-	ok("colossus_shot_cleared", world.living.report.has("shot_cleared"), str(world.living.report.get("shot_cleared", "?")))
-	ok("encounter_control_restored", not world._encounter_running and player.camera.current)
+	encounter_checks(r, "doorway")
+	ok("colossus_foot_lands_in_front", r.get("foot_error_m", 99.0) < 0.6 and r.get("leg_distance_m", 0.0) > 6.0 and r.get("leg_distance_m", 0.0) < 11.0,
+		"foot error %.2f m, %.1f m in front" % [r.get("foot_error_m", -1.0), r.get("leg_distance_m", -1.0)])
+	ok("colossus_other_feet_clear", r.get("other_feet_min_out_m", 0.0) > r.get("leg_distance_m", 99.0), "%.1f m out" % r.get("other_feet_min_out_m", -1.0))
+	ok("encounter_control_restored", not world._encounter_running and player.controls_enabled and player.camera.current)
 	ok("p3_objective_back", game.current_step().get("id", "") == "p3_back", game.current_step().get("text", ""))
 	ok("survival_on", player.survival_active and world.hud.surv.visible)
 	ok("p3_tentacles", world._tentacles.size() == 3 and world._tentacles[0].has_node("AI"))
-	# stamina: sprinting drains, resting recovers (after Frank's street scene, which plays as control comes back)
-	for i in 60 * 40:
-		if world.living._busy == "" and player.controls_enabled and world.get("_cine") == null:
-			break
-		await frames(1)
-	ok("controls_back_after_street_scene", player.controls_enabled and world.get("_cine") == null)
+	# stamina: sprinting drains, resting recovers
 	player.global_position = m_out + (m_out - m_in).normalized() * 3.0
 	player.set_yaw_pitch(atan2(-(m_in - m_out).x, -(m_in - m_out).z) + PI, 0.0)
 	Input.action_press("move_forward")
@@ -885,53 +844,26 @@ func _run() -> void:
 	player.global_position = mk.global_transform * Vector3(0, 0.2, 5.5)
 	await frames(20)
 	ok("p3_back_inside", game.has_flag("p3_back_inside") and game.current_step().get("id", "") == "mist_shop", game.current_step().get("id", ""))
-	ok("p3_marcus_in_shop", world.marcus != null and world.marcus.get_parent() == gs and world.faces.has("Marcus") and (world.faces["Marcus"].get("_mat") != null or world.faces["Marcus"].get("face") != null),
+	ok("p3_marcus_in_shop", world.marcus != null and world.marcus.get_parent() == gs and world.faces.has("Marcus") and world.faces["Marcus"]._mat != null,
 		"marcus=%s parent=%s faces=%s" % [world.marcus, world.marcus.get_parent().name if world.marcus else "-", world.faces.keys()])
+	ok("p3_shop_door_shut_for_eddie", not sd.is_open)
 	ok("p3_npcs_scared", world.animators["Eddie"].mood == "scared" and world.animators["Marcus"].mood == "scared")
-	var shop_in: Vector3 = gs.to_local((gs.get_node("Doorways/Entrance_Inside") as Node3D).global_position)
-	ok("p3_eddie_walks_to_door", Vector2(world.eddie.position.x - shop_in.x, world.eddie.position.z - shop_in.z).length() < 1.2, str(world.eddie.position))
-	ok("p3_market_doors_dead", game.has_flag("p3_market_doors_dead") and world.enc_report.get("clerk_fled", false)
-		and not world.cashier.visible, str(world.enc_report.get("clerk_fled", false)))
+	ok("p3_eddie_walks_to_door", world.eddie.position.distance_to(Vector3(-2.2, 0.04, 1.3)) < 0.3, str(world.eddie.position))
 	player.global_position = s_in + gs.global_transform.basis.z * 1.5
 	await frames(20)
 	ok("p3_in_shop", game.has_flag("p3_in_shop"))
 	var wt := 0
-	while not world._p3_shop_talked and wt < 60 * 180:
+	while not world._p3_shop_talked and wt < 60 * 60:           # the conversation, then Eddie heads for the back
 		await frames(10)
 		wt += 10
-	ok("p3_shop_talk_finished", world._p3_shop_talked)
-	var sr2: Dictionary = world.seated_report
-	ok("p3_seated_talk", sr2.get("seated", false) and sr2.get("time_skip", false) and sr2.get("lights_talk", false)
-		and game.has_flag("p3_two_hours_later") and player.visible and player.controls_enabled, str(sr2))
-	ok("p3_stock_room_retreat", sr2.get("fp_retreat", false) and sr2.get("door_open", false) and sr2.get("door_closed", false)
-		and sr2.get("spawned_seats", -1) == 0 and sr2.get("third_anchor", false), str(sr2))
-	ok("p3_marcus_closes_door", sr2.get("marcus_closed_door", false) and sr2.get("others_in_first", false), str(sr2))
-	ok("p3_no_seat_props", world.game_shop.find_children("Seat_*", "", true, false).is_empty())
-	ok("p3_market_looted", world.market_merch.looted)
-	ok("p3_objective_reach_market", game.current_step().get("text", "") == "Reach the supermarket", game.current_step().get("text", ""))
-	# the protagonist steps outside: Eddie and Marcus come with him (sample Eddie's stride while he follows)
-	var escape_hp: float = player.health
-	var dodge_frames := 0
-	for k in range(1, 13):                       # out of the door in steps (a trail to follow, like walking)
-		player.global_position = s_out + (s_out - s_in).normalized() * float(k)
-		await frames(6)
-		while world._encounter_running and dodge_frames < 360:
-			await frames(1)
-			dodge_frames += 1
-	ok("p3_first_person_tentacle_dodge", world.enc_report.get("tentacle_escape_shot", false)
-		and player.camera.current and player.look_enabled and player.health == escape_hp)
-	ok("p3_flee_together", world._p3_followers.size() == 2 and world._p3_followers.all(func(f): return f.active))
-	ok("chapter4_title_leaving_shop", game.has_flag("chapter_card_4") and world.hud.chapter_l.text == game.chapter_label(4) and game.chapter_number() == 4,
-		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
+	await frames(30)
 	var leg_min := 999.0
 	var leg_max := -999.0
 	for i in 12:
 		await frames(10)
 		var ea2 = world.animators["Eddie"]
 		var es: Skeleton3D = ea2.skel
-		var bl := es.find_bone("LeftLowerLeg") if es.find_bone("LeftLowerLeg") >= 0 else es.find_bone("mixamorig_LeftLeg")          # (Eddie is a Mixamo-rigged model)
-		var bu := es.find_bone("LeftUpperLeg") if es.find_bone("LeftUpperLeg") >= 0 else es.find_bone("mixamorig_LeftUpLeg")
-		var ld: Vector3 = (es.get_bone_global_pose(bl).origin - es.get_bone_global_pose(bu).origin).normalized()
+		var ld: Vector3 = (es.get_bone_global_pose(es.find_bone("LeftLowerLeg")).origin - es.get_bone_global_pose(es.find_bone("LeftUpperLeg")).origin).normalized()
 		var la: float = rad_to_deg(ld.signed_angle_to(-ea2.U, ea2.R))
 		leg_min = minf(leg_min, la)
 		leg_max = maxf(leg_max, la)
@@ -940,41 +872,16 @@ func _run() -> void:
 	await frames(60 * 4)
 	ok("p3_shop_talk_done", world._p3_shop_talked and player.controls_enabled and player.camera.current)
 	await frames(10)
+	ok("p3_npcs_to_market", world.eddie.get_parent() == mk and world.marcus.get_parent() == mk)
 	player.global_position = mk.global_transform * Vector3(0, 0.2, 5.5)
 	await frames(60)
-	ok("p3_npcs_to_market", world.eddie.get_parent() == mk and world.marcus.get_parent() == mk and world._p3_followers.is_empty())
-	# the regroup walk from the entrance goes round the vestibule wall / carts, never through them
-	var nroute: Array = world.npc_route(mk, Vector3(0, 0.04, -0.5), Vector3(1.1, 0.04, 4.7), null, true)   # walls / furniture only (Marcus stands at the end)
-	var clear := nroute.size() >= 2
-	var prev := Vector3(0, 0.04, -0.5)
-	var sp := SphereShape3D.new()
-	sp.radius = 0.22
-	var qq := PhysicsShapeQueryParameters3D.new()
-	qq.shape = sp
-	qq.collision_mask = 1
-	for wp in nroute:
-		qq.transform = Transform3D(Basis(), mk.global_transform * (prev + Vector3(0, 0.8, 0)))
-		qq.motion = mk.global_transform.basis * ((wp as Vector3) - prev)
-		var cm: PackedFloat32Array = world.get_world_3d().direct_space_state.cast_motion(qq)
-		if cm.size() == 0 or cm[0] < 1.0:
-			clear = false
-		prev = wp
-	ok("npc_route_around_obstacles", clear, str(nroute))
 	ok("p3_in_market", game.has_flag("p3_in_market") and leaf.position.distance_to(leaf0) > 1.0 and game.current_step().get("id", "") == "mist_doors")
-	# the arrival scene (walk in, the dead lanes, the lines - about half a minute) hands control back first
-	for i in 60 * 45:
-		if not world._arrival_running and player.controls_enabled:
-			break
-		await frames(1)
-	await frames(30)
-	ok("p3_arrival_control_back", not world._arrival_running and player.controls_enabled and world.arrival_report.get("done", false))
+	await frames(60 * 10)                        # the arrival conversation (talk camera) ends first
 	var shut = world.interactables["market/doors_shut"]
 	ok("p3_doors_reach", await aim_at(player, shut, mk.global_transform.basis.z, 1.6))
 	shut.interact(player)
-	var no_ctrl: bool = not player.controls_enabled
 	await frames(60 * 7)
 	ok("p3_end", game.has_flag("p3_doors_shut") and leaf.position.distance_to(leaf0) < 0.05)
-	ok("p3_doors_no_second_cinematic", player.controls_enabled and player.camera.current and world.get_node_or_null("SecureShot") == null)
 	await phase4_tests(game, ps)
 	world.save()
 	world.free()
@@ -983,6 +890,6 @@ func _run() -> void:
 	root.add_child(world)
 	await frames(30)
 	ok("p3_restored", world.atmos != null and world.marcus != null and world.marcus.get_parent() == world.market and not world.cashier.visible)
-
+	await shop_staging_tests(game, ps)
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails else 0)
