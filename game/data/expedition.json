@@ -1,53 +1,47 @@
 {
- "_comment": "THE VEIL - expedition / dynamic danger tuning (game/world/expedition.gd). Times are seconds of ACTIVE time outside the shelter (houses, inventory, searching, companions and driving all count; pause menus and story scenes do not). Levels: 0 uneasy, 1 rising, 2 high, 3 critical, 4 extreme.",
+ "_comment": "THE VEIL - expedition / dynamic danger tuning (game/world/expedition.gd). Times are seconds of ACTIVE time outside (paused, menus, dialogue and cinematics do not count). Levels: 0 low, 1 rising, 2 high, 3 critical.",
  "danger_thresholds_s": [
-  300,
-  600,
-  900,
-  1200
+  150,
+  330,
+  540
  ],
  "level_names": [
-  "UNEASY",
+  "LOW",
   "RISING",
   "HIGH",
-  "CRITICAL",
-  "EXTREME"
+  "CRITICAL"
  ],
  "max_dynamic_creatures": 2,
  "encounter_cooldown_s": [
-  60,
-  45,
-  35,
-  28,
-  20
+  9999,
+  150,
+  90,
+  50
  ],
  "encounter_chance": [
   0.0,
-  1.0,
-  1.0,
-  1.0,
-  1.0
+  0.35,
+  0.6,
+  0.85
  ],
  "hound_from_level": 2,
  "sound_interval_s": [
-  28,
-  20,
-  14,
-  10,
-  7
+  55,
+  35,
+  22,
+  14
  ],
  "spawn_distance": [
-  26,
-  40
+  34,
+  46
  ],
  "warning_cooldown_s": 75,
- "driving_time_scale": 1.0,
+ "driving_time_scale": 0.6,
  "follower_hurry": [
   1.0,
   1.1,
   1.25,
-  1.4,
-  1.5
+  1.4
  ],
  "sleep_requires_supplies_from_flag": "c5_started",
  "caches": [
@@ -220,158 +214,42 @@
     -75.4
    ],
    "label": "Ammo"
-  },
-  {
-   "id": "gas_fuel",
-   "item": "fuel_can",
-   "label": "Fuel",
-   "pos": [
-    142.0,
-    0.2,
-    -10.5
-   ]
-  },
-  {
-   "id": "gas_tape",
-   "item": "duct_tape",
-   "label": "Duct Tape",
-   "pos": [
-    156.0,
-    0.2,
-    -10.5
-   ]
-  },
-  {
-   "id": "van_fuel",
-   "item": "fuel_can",
-   "label": "Fuel",
-   "pos": [
-    17.5,
-    0.2,
-    -48.0
-   ]
   }
  ],
  "vehicle_parts": [
   {
-   "id": "fuel_can",
-   "item": "fuel_can",
-   "site": "gas_can",
-   "pos": [
-    147.3,
-    0.2,
-    -15.4
-   ],
-   "yaw": 0.35
-  },
-  {
    "id": "car_battery",
    "item": "car_battery",
-   "site": "battery",
-   "battery_local": [
-    0.35,
-    0.9,
-    -2.25
+   "pos": [
+    -56.0,
+    0.2,
+    -2.0
    ],
-   "prop": {
-    "scene": "res://THE_VEIL_ASSETS_V2/05_Vehicles/Abandoned_Variants/VEH_DeliveryVan_BrokenDown.glb",
-    "pos": [
-     14.0,
-     0.2,
-     -50.6
-    ],
-    "yaw": 1.5708
-   }
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_SpareBatteries.glb",
+   "scale": 3.0
+  },
+  {
+   "id": "fuel_can",
+   "item": "fuel_can",
+   "pos": [
+    14.0,
+    0.2,
+    -47.5
+   ],
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_WaterBottle.glb",
+   "scale": 1.6
   },
   {
    "id": "car_fuse",
    "item": "car_fuse",
-   "site": "fuse",
-   "panel_local": [
-    -0.6,
-    0.62,
-    -0.5
-   ],
-   "prop": {
-    "scene": "res://THE_VEIL_ASSETS_V2/05_Vehicles/Abandoned_Variants/VEH_Sedan_Damaged.glb",
-    "pos": [
-     -56.0,
-     0.2,
-     -4.6
-    ],
-    "yaw": 1.5708
-   }
-  },
-  {
-   "id": "starter_relay",
-   "item": "starter_relay",
-   "site": "relay",
-   "relay_local": [
-    0.45,
-    1.0,
-    -1.9
-   ],
-   "prop": {
-    "scene": "res://THE_VEIL_ASSETS_V2/05_Vehicles/Abandoned_Variants/VEH_Pickup_Abandoned.glb",
-    "pos": [
-     100.0,
-     0.2,
-     -30.0
-    ],
-    "yaw": 0.4
-   },
-   "alarm": {
-    "scene": "res://THE_VEIL_ASSETS_V2/05_Vehicles/Traffic_Variants/VEH_Sedan_Traffic_Beige.glb",
-    "pos": [
-     83.0,
-     0.2,
-     -17.0
-    ],
-    "yaw": -0.2
-   },
-   "crab_home": [
-    101.5,
+   "pos": [
+    20.0,
     0.2,
-    -25.0
+    -76.6
    ],
-   "crab_patrol": [
-    [
-     106.0,
-     0,
-     -29.0
-    ],
-    [
-     102.0,
-     0,
-     -35.5
-    ],
-    [
-     95.5,
-     0,
-     -31.0
-    ],
-    [
-     97.0,
-     0,
-     -24.5
-    ]
-   ]
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Tools/INV_PortableFuse.glb",
+   "scale": 1.0
   }
  ],
- "_comment_caches": "Supply finds restock every new day (one per day each). Handgun rounds are one-time finds, never restocked (game/world/expedition.gd).",
- "_comment_threat": "Threat director (expedition.gd _direct): 0:00-0:45 uneasy (sounds, a distant roaming Hound from 0:20); 0:45-1:30 rising (the first Hound hunts the player from 1:00); 1:30-2:30 high (Skitters, Hounds); 2:30-4:00 critical (Shellcrawlers, dynamic Tentacles); 4:00+ extreme. At most 2 creatures out, 1 hunting, 1 Tentacle.",
- "roam_cooldown_s": [
-  60,
-  50,
-  40,
-  35,
-  30
- ],
- "tentacle_cooldown_s": [
-  999,
-  999,
-  999,
-  55,
-  40
- ]
+ "_comment_caches": "Supply finds restock every new day (one per day each). Handgun rounds are one-time finds, never restocked (game/world/expedition.gd)."
 }

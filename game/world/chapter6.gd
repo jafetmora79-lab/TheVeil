@@ -25,7 +25,7 @@ const RS_HOUSE := "HOUSE_06"                          # single-storey bungalow, 
 const MARCUS_WATCH := Vector3(-2.0, 0.04, 6.9)
 const EDDIE_SHELTER := Vector3(6.2, 0.04, 4.05)
 const RUTH_SPOT := Vector3(8.6, 0.04, 6.8)
-const SARAH_SPOT := Vector3(2.5, 0.04, 3.5)             # by the front doors, just inside: she waits there to hand over the gun the morning after she is taken in
+const SARAH_SPOT := Vector3(-18.6, 0.04, 15.55)
 # HOUSE_06-local
 const RUTH_DOOR := Vector3(2.6, 0.6, 4.2)
 const SARAH_DOOR := Vector3(1.9, 0.6, 4.9)
@@ -187,8 +187,7 @@ func _apply(restoring: bool) -> void:
 	else:
 		c5._reparent(eddie, market)
 		world.place_survivor(eddie, EDDIE_SHELTER)
-		var crate_n = world.expedition.supply_chest if world.get("expedition") and world.expedition.get("supply_chest") else null
-		world.animators["Eddie"].face_towards((crate_n as Node3D).global_position if crate_n else c5.ml(c5.STASH))
+		world.animators["Eddie"].face_towards(c5.ml(c5.STASH))
 	if marcus:
 		c5._reparent(marcus, market)
 		world.place_survivor(marcus, MARCUS_WATCH)
@@ -233,7 +232,7 @@ func _refresh_prompts() -> void:
 		its["npc_Marcus"].prompt_text = "[E] Talk" if talk else ""
 	if its.has("npc_Eddie"):
 		its["npc_Eddie"].prompt_text = "[E] Talk" if Game.has_flag("ch6_marcus_briefing_complete") and not Game.has_flag("ch6_eddie_talked") else ""
-	c5.its["stash"].prompt_text = ""                    # (the supplies check is at the shelter supply crate)
+	c5.its["stash"].prompt_text = "[E] Check the Supplies" if Game.has_flag("ch6_eddie_talked") and not Game.has_flag("ch6_eddie_ready") else ""
 	c5.its["exit"].prompt_text = Interactable.key_hint() + "OPEN DOOR" if Game.has_flag("ch6_eddie_ready") and String(st().get("eddie", "")) != "following" \
 		and not Game.has_flag("ch6_returned_to_supermarket") else ""
 
@@ -264,8 +263,7 @@ func _update_marker() -> void:
 		t = eddie
 		label = "EDDIE"
 	elif not Game.has_flag("ch6_eddie_ready"):
-		var crate = world.expedition.supply_chest if world.get("expedition") and world.expedition.get("supply_chest") else null
-		t = (crate as Node3D).global_position + Vector3(0, 0.9, 0) if crate else c5.ml(c5.STASH + Vector3(0, 0.3, 0))
+		t = c5.ml(c5.STASH + Vector3(0, 0.3, 0))
 		label = "SUPPLIES"
 	elif not Game.has_flag("ch6_eddie_following"):
 		t = c5.ml(c5._door_spot())
@@ -330,8 +328,7 @@ func _check_supplies(_b: Node) -> void:
 		return
 	if not hud.inv_panel.visible:
 		hud.toggle_inventory()
-	var crate = world.expedition.supply_chest if world.get("expedition") and world.expedition.get("supply_chest") else null
-	Sfx.play("pickup", (crate as Node3D).global_position if crate else c5.ml(c5.STASH), -12.0, 0.7)
+	Sfx.play("pickup", c5.ml(c5.STASH), -12.0, 0.7)
 	Game.set_flag("ch6_eddie_ready")                  # Eddie is ready to follow once the supplies are checked
 	_refresh_prompts()
 
@@ -349,8 +346,9 @@ func _head_out(_b: Node) -> void:
 		hud.toggle_inventory()
 	c5.its["exit"].prompt_text = ""
 	c5._set_doors(true)
-	# he follows at once (the follow walks him out through the open doors): no separate walk to the door first,
-	# which left him standing there while the player was already down the street
+	var a: Node = world.animators["Eddie"]
+	world.npc_walk("Eddie", Vector3(1.5, 0.04, 4.3), 1.5)
+	await c5._wait_for(func(): return not a.is_walking(), 8.0)
 	st()["eddie"] = "following"
 	c5._reparent(eddie, world)
 	c5.eddie_follow.start()
@@ -436,7 +434,7 @@ func _voice() -> void:
 	await c5._say_wait("c6_voice")
 	await get_tree().create_timer(0.8).timeout
 	_busy["voice_reoffer"] = true
-	await c5._talk("c6_voice_eddie", eddie)
+	Dialogue.say("c6_voice_eddie", false, true)
 	_busy["voice"] = false
 
 
@@ -444,7 +442,7 @@ func _voice() -> void:
 func _spawn_hound() -> void:
 	if hound != null and is_instance_valid(hound):
 		return
-	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
+	var ps := load(HOUND_PATH) as PackedScene
 	hound = ps.instantiate() as CharacterBody3D
 	hound.name = "C6_Hound"
 	world.add_child(hound)
@@ -460,8 +458,6 @@ func _spawn_hound() -> void:
 	hound_ai.setup(hound, player, pts)
 	hound_ai.noticed.connect(_on_noticed)
 	hound_ai.bit.connect(_on_bit)
-	if investigate:
-		_hound_entrance(INVESTIGATE_HOUND)                       # it comes over the fence line at a run and leaps in (review note #37), not out of nowhere
 	_growl = AudioStreamPlayer3D.new()
 	_growl.stream = _streams["growl"]
 	_growl.volume_db = -8.0
@@ -472,133 +468,7 @@ func _spawn_hound() -> void:
 	_growl.play()
 
 
-## The Hound's entrance (review note #37): it starts well back along the alley, sprints at the player and LEAPS (an arc, forelegs reaching) over the last stretch into the place it
-## used to appear at, barking, then the AI takes over and hunts.
-func _hound_entrance(spot: Vector3) -> void:
-	var h := hound
-	hound_ai.set_physics_process(false)
-	var from := spot + Vector3(-14.0, 0, 0)
-	h.global_position = from
-	h.visible = false
-	var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
-	# wait until the player is actually near (the area was reached when this spawns, but be sure it is not in view of nothing)
-	h.visible = true
-	if ap and ap.has_animation("Run"):
-		ap.play("Run", 0.1)
-	h.rotation.y = atan2(spot.x - from.x, spot.z - from.z)
-	_play("bark", from + Vector3(0, 1.0, 0), -2.0)
-	var run_to := spot + Vector3(-3.0, 0, 0)
-	var tw := h.create_tween()
-	tw.tween_property(h, "global_position", run_to, from.distance_to(run_to) / 8.0)
-	await tw.finished
-	if not is_instance_valid(h):
-		return
-	if ap and ap.has_animation("Attack_Bite"):
-		ap.play("Attack_Bite", 0.05)
-	var t := 0.0
-	var dur := 0.6
-	while t < dur and is_instance_valid(h):
-		t += get_process_delta_time()
-		var k := clampf(t / dur, 0.0, 1.0)
-		var p := run_to.lerp(spot, k)
-		p.y = run_to.y + sin(PI * k) * 1.3
-		h.global_position = p
-		await get_tree().process_frame
-	if not is_instance_valid(h):
-		return
-	Sfx.jumpscare("hound")                                   # the leap lands: hush, boom, stinger, punch-in
-	_play("impact", spot + Vector3(0, 0.3, 0), -6.0)
-	hound_entered = true
-	if flee_enabled and scripted_chase:
-		_hound_struggle()                                     # review note #120: the chase is a click-to-run cinematic along the set escape route
-		return
-	hound_ai.set_physics_process(true)                        # (from here the AI is its own: it notices and hunts as before)
-
-
-var hound_entered := false
-var scripted_chase := true                                    ## the investigate chase is the click-to-run cinematic (off: the old free chase with the AI)
-
-
-## The Hound jumpscare as a click struggle (review note #120): the player runs the set route (the gap in the fence, the street, the supermarket) with the Hound right behind. Clicking
-## runs; too slow and it pounces: the bad-bite checkpoint (fade, the group at the edge of the encounter, the Hound back on patrol).
-func _hound_struggle() -> void:
-	var h := hound
-	var p0: Vector3 = player.global_position
-	var pts: Array = [p0]
-	for q in CHASE_ROUTE:
-		if q.x >= p0.x - 1.0 or pts.size() > 1:
-			pts.append(q)
-	if pts.size() == 1:
-		pts.append(CHASE_ROUTE[CHASE_ROUTE.size() - 1])
-	var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
-	if ap and ap.has_animation("Run"):
-		ap.play("Run", 0.1)
-	var away: Vector3 = h.global_position - p0
-	away.y = 0.0
-	var rs = load("res://game/encounters/run_struggle.gd").new()
-	add_child(rs)
-	_chase_leg = CHASE_ROUTE.size()                           # the marker is not needed: the route is the cinematic's
-	var r: Dictionary = await rs.run(world, pts, [h], {"music": "res://game/audio/library/music_hound_chase_LOOP.wav", "from_dir": away.normalized() if away.length() > 0.5 else Vector3(-1, 0, 0), "lead": maxf(away.length(), 6.0),
-		"chase_speed": 4.6, "spacing": 3.0, "seconds": 10.0, "title": "RUN!  CLICK RAPIDLY", "hint": "LEFT CLICK, AGAIN AND AGAIN  -  GET TO THE STREET",
-		"cap_index": pts.size() - 1, "cap_gap": 2.5})
-	rs.queue_free()
-	player.set_physics_process(true)
-	if bool(r.get("won", false)):
-		player.set("controls_enabled", true)
-		_complete_encounter()
-		return
-	# caught: it pounces
-	if is_instance_valid(h):
-		if ap and ap.has_animation("Attack_Bite"):
-			ap.play("Attack_Bite", 0.05)
-		h.global_position = player.global_position + (-player.global_transform.basis.z) * -1.2 + Vector3(0, 0, 0)
-		_play("bark", h.global_position + Vector3(0, 1.0, 0), -2.0)
-	Sfx.play("hurt", player.global_position, 4.0)
-	world._shake(get_viewport().get_camera_3d(), 0.45, 0.06)
-	await get_tree().create_timer(0.7).timeout
-	await _checkpoint()
-	hound_ai.set_physics_process(true)
-var flee_enabled := true                                      ## (tests turn it off: they walk a fixed route)
-var _fled := false
-
-
-## The others run for the supermarket when the Hound comes (review note #37) and wait at the doors; they join the player again once they are close or it is over.
-func _group_flees() -> void:
-	if _fled or not flee_enabled:
-		return
-	_fled = true
-	var door_out: Vector3 = (market.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-	var door_spot: Vector3 = market.to_global(c5._door_spot())
-	for f in [c5.eddie_follow, ruth_follow, sarah_follow]:
-		if f == null or not is_instance_valid(f) or not f.active:
-			continue
-		f.stop()
-		var frame: Node3D = f.npc.get_parent_node_3d()
-		if f.anim and frame:
-			f.anim.set_mood("scared")
-			# a proper running line (review note #53): along the pavement in front of the stores to the entrance (the world's A* keeps them to open ground, never across the road or through fences / cars), then in to the doors to wait
-			var body := f.npc as VeilSurvivorBody
-			var pts: Array = []
-			if body != null:
-				var rt: Array = world.npc_route(market, market.to_local(f.npc.global_position), market.to_local(door_out), body)
-				for q in rt:
-					pts.append(frame.to_local(market.to_global(q)))
-			pts.append(frame.to_local(door_out))
-			pts.append(frame.to_local(door_spot))
-			f.anim.walk_to(pts, 4.6)
-
-
-func _group_returns() -> void:
-	if not _fled:
-		return
-	_fled = false
-	for f in [c5.eddie_follow, ruth_follow, sarah_follow]:
-		if f != null and is_instance_valid(f) and f.npc != null and f.npc.visible and String(st().get("eddie", "")) == "following":
-			f.start()
-
-
 func _on_noticed() -> void:
-	_group_flees()
 	_play("bark", hound.global_position + Vector3(0, 1.0, 0), 0.0)
 	Dialogue.say("c6_hound_noticed", false, true)
 	if Game.has_flag("ch6_voice_choice_investigate") and _chase_leg < 0:
@@ -617,8 +487,6 @@ var fence_jumps := 0
 
 
 func _chase_tick() -> void:
-	if _fled and (Game.has_flag("ch6_hound_encounter_complete") or (player != null and market != null and c5._away_from_store(market.to_local(player.global_position), 3.0) == false)):
-		_group_returns()                                  # (they are back with the player: at the doors, or it is over)
 	if _chase_leg < 0 or _chase_leg >= CHASE_ROUTE.size():
 		return
 	var p := player.global_position
@@ -770,29 +638,15 @@ func _process(delta: float) -> void:
 		return                                    # Chapter 7 owns the doors and the marker from here on
 	_update_marker()
 	if not Game.has_flag("ch6_eddie_following"):
-		# the player walked out before answering "Head out with Eddie?" (review notes #35 / #36): Eddie comes along all the same
-		if Game.has_flag("ch6_eddie_ready") and not _busy.get("out", false) and c5._away_from_store(market.to_local(player.global_position), 3.0) 				and not Game.has_flag("ch6_returned_to_supermarket"):
-			_busy["out"] = true
-			c5._set_doors(true)
-			st()["eddie"] = "following"
-			c5._reparent(eddie, world)
-			c5.eddie_follow.start()
-			Game.set_flag("ch6_eddie_following")
-			_busy["out"] = false
-			_refresh_prompts()
 		return
 	var pl: Vector3 = market.to_local(player.global_position)
 	var el: Vector3 = market.to_local(eddie.global_position)
 	var rs_following := String(st().get("ruth_sarah", "")) == "following"
 	# front doors: open while anyone of the group is at them, shut when everyone is clear
-	# review note #54: once everyone is back the doors no longer open by themselves for the PLAYER (going out is a decision: the exit prompt); they still open for the group coming in / out, so nobody is
-	# left stuck outside when the player walks in well ahead of them
-	var back_in := Game.has_flag("ch6_returned_to_supermarket")
-	var near: bool = (c5._near_doors(pl) and not back_in) or c5._near_doors(el) or c5._followers_near_doors()
+	var near: bool = c5._near_doors(pl) or c5._near_doors(el)
 	if rs_following:
 		near = near or c5._near_doors(market.to_local(ruth.global_position)) or c5._near_doors(market.to_local(sarah.global_position))
-	if near != c5._doors_open and (c5._near_doors(pl) or back_in or not near) and not (world.expedition != null and world.expedition.active()) \
-			and not (near and world.expedition != null and world.expedition.doors_held()):
+	if near != c5._doors_open and (c5._near_doors(pl) or not near) and not (world.expedition != null and world.expedition.active()):
 		c5._set_doors(near)                       # (a supply run keeps them as the trip left them)
 	if not Game.has_flag("ch6_left_supermarket") and c5._away_from_store(pl, 3.0) and c5.eddie_follow.active:
 		Game.set_flag("ch6_left_supermarket")
@@ -800,7 +654,7 @@ func _process(delta: float) -> void:
 	if Game.has_flag("ch6_left_supermarket") and not Game.has_flag("ch6_walk_said") and c5._away_from_store(pl, 12.0) \
 			and not Dialogue.is_busy():
 		Game.set_flag("ch6_walk_said")
-		c5._talk("c6_walk", eddie)                 # a real conversation: the view locked on Eddie with the small zoom, nobody wanders back to the store mid-talk
+		Dialogue.say("c6_walk", false, true)
 	# the voice: once the group has left Ruth and Sarah's yard
 	if Game.has_flag("ch6_ruth_sarah_met") and not Game.has_flag("ch6_voice_heard") and not _yard.overlaps_body(player) \
 			and player.global_position.distance_to(hl(Vector3(2.6, 0.6, 3.2))) > 9.0 and not Dialogue.is_busy():
@@ -811,7 +665,7 @@ func _process(delta: float) -> void:
 	if Game.has_flag("ch6_voice_heard") and not Game.has_flag("ch6_voice_choice_made") and not _busy.get("voice", false) \
 			and not _busy.get("voice_reoffer", false) and not Dialogue.is_busy() and not p4.choice.is_open():
 		_busy["voice_reoffer"] = true
-		c5._talk("c6_voice_eddie", eddie)
+		Dialogue.say("c6_voice_eddie", false, true)
 	_branch_area_tick()
 	_chase_tick()
 	_encounter_tick()
@@ -824,7 +678,7 @@ func _process(delta: float) -> void:
 	if Game.has_flag("ch6_hound_encounter_complete") and not Game.has_flag("ch6_return_said") \
 			and not c5._away_from_store(pl, 30.0) and not Dialogue.is_busy():
 		Game.set_flag("ch6_return_said")
-		c5._talk("c6_return", eddie)               # on the way back: locked on Eddie with the zoom
+		Dialogue.say("c6_return", false, true)
 	if Game.has_flag("ch6_hound_encounter_complete") and not Game.has_flag("ch6_returned_to_supermarket"):
 		var player_in: bool = c5._in_store(pl)
 		c5.eddie_follow.gap = 1.0 if player_in else 2.4
@@ -860,13 +714,6 @@ func _report() -> void:
 	await c5._talk("c6_report_a", marcus)
 	await c5._say_wait("c6_report_" + String(st().get("ruth_sarah_choice", "leave")))
 	await c5._say_wait("c6_report_b")
-	# Ruth gives the gun right away (review note #38): no trip out first, no pulsing exit asking for one
-	var sa = world.get("sidearm")
-	if sa != null and ruth != null and String(st().get("ruth_sarah", "")) == "shelter" and not sa.has_gun() and not bool(sa.st().get("given", false)) and world.animators.has("Ruth"):
-		sa.presenter_override = "Ruth"
-		await sa.handover(p4.choice)
-		sa.presenter_override = ""
-		sa.st()["given"] = true
 	Game.set_flag("chapter_6_complete")              # Chapter 7 is NOT started here
 	_busy["report"] = false
 	_refresh_prompts()

@@ -1078,19 +1078,19 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 41, 0, -6)
 metadata/tag = "SUPERMARKET_LOT"
 
 [node name="SW_ParkingLotEdge_10m_001" parent="Static/Lots" instance=ExtResource("72_SW_ParkingLotEdge_10m")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16, -0.02, -26)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16, 0, -26)
 metadata/tag = "SUPERMARKET_LOT"
 
 [node name="SW_ParkingLotEdge_10m_002" parent="Static/Lots" instance=ExtResource("72_SW_ParkingLotEdge_10m")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 26, -0.02, -26)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 26, 0, -26)
 metadata/tag = "SUPERMARKET_LOT"
 
 [node name="SW_ParkingLotEdge_10m_003" parent="Static/Lots" instance=ExtResource("72_SW_ParkingLotEdge_10m")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36, -0.02, -26)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36, 0, -26)
 metadata/tag = "SUPERMARKET_LOT"
 
 [node name="SW_ParkingLotEdge_10m_004" parent="Static/Lots" instance=ExtResource("72_SW_ParkingLotEdge_10m")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 46, -0.02, -26)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 46, 0, -26)
 metadata/tag = "SUPERMARKET_LOT"
 
 [node name="RD_Alley_4x10m_001" parent="Static/Lots" instance=ExtResource("13_RD_Alley_4x10m")]
@@ -1761,7 +1761,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -50, 0.15, -45.3)
 metadata/tag = "LINES"
 
 [node name="UT_UtilityPole_007" parent="Static/Utilities" instance=ExtResource("120_UT_UtilityPole")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9, 0.15, -45.3)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.15, -45.3)
 metadata/tag = "POLES"
 
 [node name="UT_PowerLine_Span25m_006" parent="Static/Utilities" instance=ExtResource("114_UT_PowerLine_Span25m")]
@@ -1773,7 +1773,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -25, 0.15, -45.3)
 metadata/tag = "LINES"
 
 [node name="UT_UtilityPole_008" parent="Static/Utilities" instance=ExtResource("120_UT_UtilityPole")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 41, 0.15, -45.3)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25, 0.15, -45.3)
 metadata/tag = "POLES"
 
 [node name="UT_PowerLine_Span25m_007" parent="Static/Utilities" instance=ExtResource("114_UT_PowerLine_Span25m")]
@@ -3402,6 +3402,14 @@ metadata/tag = "ARCHIVE"
 
 [node name="FN_MetalRailing_2.5m_002" parent="Static/Fences" instance=ExtResource("6_FN_MetalRailing_2.5m")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 0.15, -6.8)
+metadata/tag = "ARCHIVE"
+
+[node name="VG_IvyPatch_001" parent="Static/Vegetation" instance=ExtResource("125_VG_IvyPatch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0.15, -6.6)
+metadata/tag = "ARCHIVE"
+
+[node name="VG_IvyPatch_002" parent="Static/Vegetation" instance=ExtResource("125_VG_IvyPatch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0.15, -6.6)
 metadata/tag = "ARCHIVE"
 
 [node name="VG_Tree_DeciduousLarge_014" parent="Static/Vegetation" instance=ExtResource("127_VG_Tree_DeciduousLarge")]

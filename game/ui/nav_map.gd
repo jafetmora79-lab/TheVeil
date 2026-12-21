@@ -26,12 +26,6 @@ const PLACES := [["Home", "Residential/Houses/PLAYER_HOME", ""], ["Video Game Sh
 	["Farmhouses", Vector2(-100, -95), "ch11_started"], ["Maintenance Station", Vector2(-80, -28), "ch12_started"],
 	["Old District", Vector2(-125, 50), "ch13_started"]]
 const INK := Color(0.2, 0.18, 0.15)
-const LIGHT := Color(0.94, 0.91, 0.82)
-## The town seen from above (orthographic captures of the real 3D town, pixelated): one per view, drawn under
-## everything else. Without one the old paper sheet is drawn.
-const MAP_TEX := {"town": "res://game/ui/map/greyhaven_town.png", "north": "res://game/ui/map/greyhaven_north.png"}
-var _tex := {}
-var ink := INK                         ## the marking colour of the sheet being drawn (light over the aerial view)
 const PAPER := Color(0.66, 0.62, 0.51)
 const ROAD := Color(0.36, 0.34, 0.3)
 const AMBER := Color(0.85, 0.55, 0.12)
@@ -45,10 +39,6 @@ var view := "town"
 var _held := {}
 var _route: Array = []
 var _roads: Array = []                 ## Rect2 (world x/z) of every road piece
-var _junctions: Array = []             ## intersection centres (world x/z)
-## street names where the town's own signs put them (the Oak / Main sign at the crossroads; Maple Ave up north)
-const STREETS := [["MAIN ST", Vector2(78.0, 0.0), "town"], ["OAK ST", Vector2(0.0, -48.0), "town"], ["MAIN ST", Vector2(-60.0, 0.0), "town"],
-	["MAPLE AVE", Vector2(110.0, 509.0), "north"]]
 var _blocks: Array = []                ## [Rect2, label] shops and other buildings
 var houses := {}                       ## zone -> {rect: Rect2, door: Vector3, node}
 var _hover := ""
@@ -77,10 +67,6 @@ func setup(w: Node) -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.visible = false
 	panel.draw.connect(_draw_map)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for k in MAP_TEX:
-		if ResourceLoader.exists(MAP_TEX[k]):
-			_tex[k] = load(MAP_TEX[k])
 	panel.gui_input.connect(_on_map_input)
 	add_child(panel)
 	_btn_mark = VeilUI.button("MARK AS DESTINATION")
@@ -99,8 +85,6 @@ func setup(w: Node) -> void:
 	dest_mark.draw.connect(_draw_dest)
 	add_child(dest_mark)
 	world.hud.marker_fallback = shelter_marker
-	world.hud.marker_override = map_dest_marker          # the search destination on the same yellow diamond
-	dest_mark.visible = false                             # (no second, separate marker)
 	Game.inventory_changed.connect(_on_inventory)
 	_collect.call_deferred()
 
@@ -118,8 +102,6 @@ func _collect() -> void:
 		var a: AABB = (n as Node3D).global_transform * Interactable.aabb_of(n as Node3D)
 		if a.size.x > 0.5 and a.size.z > 0.5:
 			_roads.append(Rect2(a.position.x, a.position.z, a.size.x, a.size.z))
-			if String(n.name).contains("Intersection"):
-				_junctions.append(Vector2(a.get_center().x, a.get_center().z))
 	var hn := world.get_node_or_null("Residential/Houses")
 	if hn:
 		for h in hn.get_children():
@@ -145,7 +127,7 @@ func _collect() -> void:
 		var a: AABB = gas.global_transform * Interactable.aabb_of(gas)
 		_blocks.append([Rect2(a.position.x, a.position.z, a.size.x, a.size.z), "Gas Station"])
 	var dz := String(Game.world_state.get("map_dest", ""))
-	if dz != "" and not dz.begins_with("part:") and (not houses.has(dz) or _state(dz).get("x", false)):
+	if dz != "" and (not houses.has(dz) or _state(dz).get("x", false)):
 		Game.world_state.erase("map_dest")          # never restore a destination that no longer makes sense
 
 
@@ -356,7 +338,7 @@ func can_open() -> bool:
 	return true
 
 
-func _input(e: InputEvent) -> void:                  # (_input, not _unhandled_input: Esc closes the map before the HUD's pause menu can take it: review note #59)
+func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	var k := (e as InputEventKey).physical_keycode
@@ -441,45 +423,7 @@ func _layout() -> void:
 	panel.queue_redraw()
 
 
-## Car search leads (game/world/expedition.gd car_leads): [key "part:...", "POSSIBLE CAR BATTERY - GAS STATION",
-## world position, the short name for the diamond], at the find's real, reachable spot.
-func part_leads() -> Array:
-	var out: Array = []
-	var ex = world.expedition
-	if ex == null:
-		return out
-	for l in ex.car_leads():
-		out.append([l[0], "%s - %s" % [l[1], _area_name(l[2])], l[2], l[1]])
-	return out
-
-
-func _lead(key: String) -> Array:
-	for l in part_leads():
-		if l[0] == key:
-			return l
-	return []
-
-
-## Where a point is, in the map's own words: a building block it lies by, else the nearest street label.
-func _area_name(at: Vector3) -> String:
-	var p := Vector2(at.x, at.z)
-	for b in _blocks:
-		if String(b[1]) != "" and (b[0] as Rect2).grow(14.0).has_point(p):
-			return String(b[1]).to_upper()
-	var best := "TOWN"
-	var bd := INF
-	for st in STREETS:
-		var d := p.distance_to(st[1])
-		if d < bd:
-			bd = d
-			best = String(st[0])
-	return best
-
-
 func _house_at(r: Rect2, at: Vector2) -> String:
-	for l in part_leads():
-		if _to_map(r, Vector2(l[2].x, l[2].z)).distance_to(at) < 12.0:
-			return String(l[0])
 	var best := ""
 	var bd := 14.0
 	for z in houses:
@@ -501,26 +445,25 @@ func _on_map_input(e: InputEvent) -> void:
 		var z := _house_at(r, (e as InputEventMouseButton).position)
 		if z != "" or r.has_point((e as InputEventMouseButton).position):
 			selected = z
-			if z != "" and status(z) != "no_way_in":
-				# a click on a house IS the destination (review note #57): no second confirmation; the same house again clears it; another replaces it
-				if String(Game.world_state.get("map_dest", "")) == z:
-					Game.world_state.erase("map_dest")
-				else:
-					Game.world_state["map_dest"] = z
 			_layout()
 
 
 func _toggle_dest() -> void:
 	if selected == "":
 		return
-	if String(Game.world_state.get("map_dest", "")) == selected:
+	var is_current := String(Game.world_state.get("map_dest", "")) == selected
+	if is_current:
 		Game.world_state.erase("map_dest")
+		if world and world.hud:
+			world.hud.set_marker(null)              # clear the HUD marker
 	else:
 		Game.world_state["map_dest"] = selected      # one search destination at a time
-		_layout()
-		close()                                      # marked: back to the game, the amber marker leads there (from Cline)
-		return
+		if world and world.hud and houses.has(selected):
+			var door: Vector3 = houses[selected]["door"]
+			var label: String = _street(selected)
+			world.hud.set_marker(door + Vector3(0, 1.6, 0), label)  # show HUD marker for destination
 	_layout()
+	close()  # close the map after selecting a destination
 
 
 func _street(z: String) -> String:
@@ -550,28 +493,19 @@ func _draw_map() -> void:
 	var r := _map_rect()
 	var font: Font = VeilUI.font()
 	panel.draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.72))
-	var aerial: Texture2D = _tex.get(view)
-	ink = LIGHT if aerial else INK
+	panel.draw_rect(r.grow(10), PAPER.darkened(0.25))
+	panel.draw_rect(r, PAPER)
+	# worn paper: a few faint fold lines
+	panel.draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), PAPER.darkened(0.08), 2.0)
+	panel.draw_line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), PAPER.darkened(0.08), 2.0)
 	var v: Rect2 = VIEWS[view]
 	var clip := func(rr: Rect2) -> bool: return v.intersects(rr)
-	if aerial:
-		panel.draw_rect(r.grow(10), Color(0.08, 0.09, 0.08))
-		panel.draw_texture_rect(aerial, r, false)
-	else:
-		panel.draw_rect(r.grow(10), PAPER.darkened(0.25))
-		panel.draw_rect(r, PAPER)
-		# worn paper: a few faint fold lines
-		panel.draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), PAPER.darkened(0.08), 2.0)
-		panel.draw_line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), PAPER.darkened(0.08), 2.0)
-	for rr in ([] if aerial else _roads):
+	for rr in _roads:
 		if clip.call(rr):
 			var a := _to_map(r, (rr as Rect2).position)
 			var b := _to_map(r, (rr as Rect2).end)
 			panel.draw_rect(Rect2(a, b - a).intersection(r), ROAD)
-	for j in ([] if aerial else _junctions):
-		if v.has_point(j):
-			panel.draw_circle(_to_map(r, j), 3.0, ROAD.darkened(0.45))
-	if Game.has_flag("ch10_started") and view == "town" and not aerial:
+	if Game.has_flag("ch10_started") and view == "town":
 		for road in WEST_ROADS:
 			var pts := []
 			for q in road:
@@ -585,62 +519,49 @@ func _draw_map() -> void:
 		var a := _to_map(r, rr.position)
 		var b := _to_map(r, rr.end)
 		var box := Rect2(a, b - a).intersection(r)
-		box = box.grow_individual(-box.size.x * 0.12, -box.size.y * 0.12, -box.size.x * 0.12, -box.size.y * 0.12)
-		if not aerial:
-			panel.draw_rect(box, PAPER.darkened(0.22))
-			panel.draw_rect(box, ink, false, 1.2)
+		panel.draw_rect(box, PAPER.darkened(0.3))
+		panel.draw_rect(box, INK, false, 1.5)
 		if String(bl[1]) != "":
-			_label(font, labels, String(bl[1]), box.get_center() + Vector2(0, -box.size.y * 0.5 - 6), ink, 13)
+			_label(font, labels, String(bl[1]), box.get_center() + Vector2(0, -box.size.y * 0.5 - 6), INK, 13)
 	# houses and their state
 	for z in houses:
 		var rr: Rect2 = houses[z]["rect"]
 		if not clip.call(rr):
 			continue
-		var c := _to_map(r, rr.get_center())
-		var hs := clampf(minf(r.size.x / 70.0, 11.0), 6.0, 11.0)     # one small, consistent house footprint
-		var box := Rect2(c - Vector2(hs, hs) * 0.5, Vector2(hs, hs))
-		var col := ink if accessible(z) else ink.lerp(PAPER if not aerial else Color(0.3, 0.3, 0.3), 0.45)
-		panel.draw_rect(box, Color(0, 0, 0, 0.45) if aerial else PAPER.darkened(0.12))
+		var a := _to_map(r, rr.position)
+		var b := _to_map(r, rr.end)
+		var box := Rect2(a, b - a)
+		var c := box.get_center()
+		var col := INK if accessible(z) else INK.lerp(PAPER, 0.45)
+		panel.draw_rect(box, PAPER.darkened(0.12))
 		panel.draw_rect(box, col, false, 1.0)
 		match status(z):
 			"looted":
-				panel.draw_polyline(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(-1, 4), c + Vector2(6, -5)]), Color(0.45, 0.85, 0.45) if aerial else Color(0.15, 0.4, 0.18), 2.5)
+				panel.draw_polyline(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(-1, 4), c + Vector2(6, -5)]), Color(0.15, 0.4, 0.18), 2.5)
 			"no_way_in":
-				var xc := Color(0.95, 0.35, 0.28) if aerial else Color(0.5, 0.15, 0.1)
-				panel.draw_line(c + Vector2(-5, -5), c + Vector2(5, 5), xc, 2.5)
-				panel.draw_line(c + Vector2(-5, 5), c + Vector2(5, -5), xc, 2.5)
+				panel.draw_line(c + Vector2(-5, -5), c + Vector2(5, 5), Color(0.5, 0.15, 0.1), 2.5)
+				panel.draw_line(c + Vector2(-5, 5), c + Vector2(5, -5), Color(0.5, 0.15, 0.1), 2.5)
 			"empty":
-				panel.draw_line(c + Vector2(-5, 0), c + Vector2(5, 0), ink, 2.0)
+				panel.draw_line(c + Vector2(-5, 0), c + Vector2(5, 0), INK, 2.0)
 		if returned(z):
 			panel.draw_circle(box.position + Vector2(box.size.x, 0), 3.5, AMBER)
 		if z == _hover or z == selected:
-			panel.draw_rect(box.grow(3), AMBER if z == selected else ink, false, 2.0)
+			panel.draw_rect(box.grow(3), AMBER if z == selected else INK, false, 2.0)
 		if String(Game.world_state.get("map_dest", "")) == z:
 			_diamond(c + Vector2(0, -12), 6.0, AMBER)
-	for st in STREETS:
-		if String(st[2]) == view and v.has_point(st[1]):
-			_label(font, labels, String(st[0]), _to_map(r, st[1]) + Vector2(0, -4), Color(0.85, 0.85, 0.8) if aerial else ROAD.darkened(0.55), 11)
-	# car-part leads (amber, "?")
-	for l in part_leads():
-		var lp: Vector3 = l[2]
-		if v.has_point(Vector2(lp.x, lp.z)):
-			var lm := _to_map(r, Vector2(lp.x, lp.z))
-			panel.draw_circle(lm, 7.0, AMBER if String(l[0]) == selected or String(Game.world_state.get("map_dest", "")) == String(l[0]) else AMBER.darkened(0.35))
-			panel.draw_string(font, lm + Vector2(-4, 5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
-			_label(font, labels, String(l[1]), lm + Vector2(0, -10), AMBER if aerial else AMBER.darkened(0.5), 11)
 	# landmarks found so far
 	for pl in places():
 		var at: Vector2 = pl[1]
 		if v.grow(-2).has_point(at) and String(pl[0]) not in ["Supermarket", "Video Game Shop"]:
 			var m := _to_map(r, at)
-			panel.draw_rect(Rect2(m - Vector2(3, 3), Vector2(6, 6)), ink)
-			_label(font, labels, String(pl[0]), m + Vector2(6, -6), ink, 12)
+			panel.draw_rect(Rect2(m - Vector2(3, 3), Vector2(6, 6)), INK)
+			_label(font, labels, String(pl[0]), m + Vector2(6, -6), INK, 12)
 	# the shelter, the story objective, the player
 	var sh := shelter()
 	if not sh.is_empty() and v.has_point(Vector2(sh[0].x, sh[0].z)):
 		var sp := _to_map(r, Vector2(sh[0].x, sh[0].z))
 		panel.draw_circle(sp, 6.0, Color(0.2, 0.42, 0.25))
-		_label(font, labels, String(sh[1]), sp + Vector2(8, 12), Color(0.55, 0.9, 0.6) if aerial else Color(0.15, 0.32, 0.18), 12)
+		_label(font, labels, String(sh[1]), sp + Vector2(8, 12), Color(0.15, 0.32, 0.18), 12)
 	var t: Variant = world.hud._mk_target
 	var tp: Variant = (t as Node3D).global_position if t is Node3D and is_instance_valid(t) else (t if t is Vector3 else null)
 	if tp != null and v.has_point(Vector2(tp.x, tp.z)):
@@ -651,26 +572,21 @@ func _draw_map() -> void:
 	if v.has_point(Vector2(pp.x, pp.z)):
 		var me := _to_map(r, Vector2(pp.x, pp.z))
 		panel.draw_colored_polygon(PackedVector2Array([me + Vector2(cos(ang), sin(ang)) * 10.0, me + Vector2(cos(ang + 2.5), sin(ang + 2.5)) * 6.0,
-			me + Vector2(cos(ang - 2.5), sin(ang - 2.5)) * 6.0]), Color(1, 1, 1) if aerial else Color(0.06, 0.08, 0.1))
-		if aerial:
-			panel.draw_circle(me, 13.0, Color(1, 1, 1, 0.9), false, 2.0)
+			me + Vector2(cos(ang - 2.5), sin(ang - 2.5)) * 6.0]), Color(0.06, 0.08, 0.1))
 	else:
 		# off this sheet: an arrow on its edge toward the player
 		var dir := (Vector2(pp.x, pp.z) - v.get_center()).normalized()
 		var e := r.get_center() + dir * minf(r.size.x * 0.48 / maxf(absf(dir.x), 0.01), r.size.y * 0.48 / maxf(absf(dir.y), 0.01))
 		panel.draw_colored_polygon(PackedVector2Array([e + dir * 9.0, e + dir.orthogonal() * 6.0, e - dir.orthogonal() * 6.0]), Color(0.06, 0.08, 0.1))
-		_label(font, labels, "YOU", e - dir * 14.0 + Vector2(-10, 4), ink, 12)
-	panel.draw_string(font, r.position + Vector2(12, 22), "GREYHAVEN" + ("  -  MAPLE AVE" if view == "north" else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
+		_label(font, labels, "YOU", e - dir * 14.0 + Vector2(-10, 4), INK, 12)
+	panel.draw_string(font, r.position + Vector2(12, 22), "GREYHAVEN" + ("  -  MAPLE AVE" if view == "north" else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, INK)
 	# the selected house and the key, under the sheet
 	var info := ""
-	if selected.begins_with("part:"):
-		var sl := _lead(selected)
-		info = String(sl[1]) if not sl.is_empty() else ""
-	elif selected != "":
+	if selected != "":
 		info = "HOUSE  -  %s     %s" % [_street(selected), status_text(selected)]
 	panel.draw_string(font, Vector2(r.position.x + 170, r.end.y + 32), info, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 440, 14, Color(0.9, 0.9, 0.86))
-	panel.draw_string(font, Vector2(r.position.x, r.end.y + 64), "Check: found supplies   X: no way in   -: empty   Amber: search   Red: story   M: close",
-		HORIZONTAL_ALIGNMENT_LEFT, r.size.x, 11, Color(0.75, 0.75, 0.7))
+	panel.draw_string(font, Vector2(r.position.x, r.end.y + 64), "Check: supplies found     X: no way in     -: nothing found     Amber: your search     Red: the story     M / Esc: close",
+		HORIZONTAL_ALIGNMENT_LEFT, r.size.x, 12, Color(0.75, 0.75, 0.7))
 
 
 func _label(font: Font, used: Array, txt: String, at: Vector2, col: Color, sz: int) -> void:
@@ -680,8 +596,6 @@ func _label(font: Font, used: Array, txt: String, at: Vector2, col: Color, sz: i
 		if (u as Rect2).intersects(box):
 			return                                   # never on top of another label
 	used.append(box)
-	if ink == LIGHT:
-		panel.draw_string_outline(font, box.position + Vector2(0, sz), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 4, Color(0, 0, 0, 0.9))
 	panel.draw_string(font, box.position + Vector2(0, sz), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
 
 
@@ -692,26 +606,7 @@ func _diamond(c: Vector2, rad: float, col: Color) -> void:
 # ------------------------------------------------------------------ the search destination, on screen
 func dest_point() -> Variant:
 	var z := String(Game.world_state.get("map_dest", ""))
-	if z.begins_with("part:"):
-		var l := _lead(z)
-		if l.is_empty():
-			Game.world_state.erase("map_dest")         # found (or the car runs): the lead is done
-			return null
-		return (l[2] as Vector3) + Vector3(0, 1.0, 0)
 	return (houses[z]["door"] as Vector3) + Vector3(0, 1.6, 0) if z != "" and houses.has(z) else null
-
-
-## The marked house for the HUD's diamond: its front entrance, "<STREET> HOUSE", and whether it leads now
-## (out on a supply run) or only when no story destination is showing.
-func map_dest_marker() -> Array:
-	var at: Variant = dest_point()
-	if at == null:
-		return []
-	var z := String(Game.world_state.get("map_dest", ""))
-	var out: bool = world.expedition != null and world.expedition.active()
-	if z.begins_with("part:"):
-		return [at, String(_lead(z)[3]) if not _lead(z).is_empty() else "CAR PART", out]
-	return [at, _street(z) + " HOUSE", out]
 
 
 func _draw_dest() -> void:

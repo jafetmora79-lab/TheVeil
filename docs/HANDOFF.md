@@ -6,9 +6,8 @@ This is for the next Claude session (or person) continuing the asset packs. Read
 
 ## 1. Repository
 
-* **Repo and branch:** `jafetmora79-lab/TheVeil`. The default branch **`claude/practical-cray-hi2y54`** holds
-  everything (all claude/codex/cline branches were merged into it on 2026-11-09). **Start with `CLAUDE.md` at the
-  repository root**: the current working guide, tests, build steps and what needs the owner's eyes.
+* **Repo and branch:** `jafetmora79-lab/TheVeil`. All work is on branch **`claude/practical-cray-hi2y54`**, which has
+  not been merged. Keep developing there unless the owner says otherwise.
 * **Asset root:** `THE_VEIL_ASSETS_V2/`. Godot paths use `res://THE_VEIL_ASSETS_V2/...`, so the repo root is meant to be
   (or sit inside) a Godot 4.x project root.
 * **Engine:** Godot 4 (validated on **4.3 stable**), **Compatibility renderer** (OpenGL). Every pack must stay
@@ -636,7 +635,7 @@ arrives inside the game shop (the owner's case).
   * Sleeping sets `ch8_rested` only. Chapter 9 is not started.
   * Ruth and Sarah (if not invited in Chapter 6) and the Chapter 5 survivor (if not helped) arrive at the
     shelter during the night before Chapter 8, so the approved script plays in every branch (`st().ruth_sarah_arrived`).
-  * Dev entry: `game/chapters/setups/dev_chapter8.gd`. Test: `game/tests/chapter8_test.gd`.
+  * Dev entry: `game/tools/dev_chapter8.gd`. Test: `game/tests/chapter8_test.gd`.
 
 ### 9.16 Chapter numbering and Chapter 10 "The Fall of the Supermarket" (branch `claude/chapter9-supermarket-fall`)
 * **Displayed chapter numbers** come from one place, `game/data/chapters.json`, via `Game.chapter_number()`,
@@ -685,7 +684,7 @@ arrives inside the game shop (the owner's case).
   * The store is lost as a shelter: no rest, supplies closed, and the communal stock left behind is recorded as
     `abandoned_stock`.
   * The next chapter is not started.
-  * Dev entry: `game/chapters/setups/dev_chapter9.gd`. Test: `game/tests/chapter9_test.gd` (also the numbering, save and menu
+  * Dev entry: `game/tools/dev_chapter9.gd`. Test: `game/tests/chapter9_test.gd` (also the numbering, save and menu
     labels).
 
 ### 9.17 Chapter 11 "No Safe Road" (branch `claude/chapter10-no-safe-road`; code `chapter10.gd`, flags `ch10_*`)
@@ -714,7 +713,7 @@ arrives inside the game shop (the owner's case).
     never `user://veil_save.json`. `Game.load_checkpoint(name)` reads one.
   * Note: the game's existing autosave on every story flag (`world._on_flag`, used by the death retry) still writes
     the main slot during normal play. That behaviour predates this chapter and is unchanged.
-* **Dev entry and test:** `game/chapters/setups/dev_chapter10.gd`; `game/tests/chapter10_test.gd`.
+* **Dev entry and test:** `game/tools/dev_chapter10.gd`; `game/tests/chapter10_test.gd`.
 
 ### 9.18 Chapter 12 "The Farm Road" (branch `claude/chapter11-farm-road`; code `chapter11.gd`, flags `ch11_*`)
 * **Numbering:** displayed as **CHAPTER 12** (the prompt's "Chapter 11" is No Safe Road under the corrected
@@ -745,42 +744,4 @@ arrives inside the game shop (the owner's case).
 * **Without Marcus:** his lines go to the protagonist, Ruth or Sarah as written in the prompt.
 * **Known:** the farmhouse stairs are narrow (0.95 m). Walking up their middle works; about 25 cm off-centre the
   player catches on the stringer. Same for the upstairs hall beside the stairwell rail.
-* **Dev entry and test:** `game/chapters/setups/dev_chapter11.gd`; `game/tests/chapter11_test.gd`.
-
-### 9.19 Audio, vehicle and survival integration (branch `claude/audio-vehicle-survival-integration`)
-Written without running Godot: nothing below has been seen working yet.
-* **Car:** parts are real finds (`game/data/expedition.json` `vehicle_parts`): battery by a wreck on the west road, fuel by a
-  delivery van behind the store, fuse at the gas station. `expedition.car_leads()` feeds the town map, which feeds the
-  yellow diamond. One fuel can is half a tank. Fuel and condition save in `Game.vehicle_state`, fitted parts in
-  `world_state.expedition.car_parts`. Out of fuel or wrecked, the car cannot reverse; `exit_spot` tries eight spots.
-* **Riders:** `survivors.board_car()` seats up to three (trip companion, then followers); after a load inside the car only
-  the trip companion is reseated.
-* **Creatures and the car:** while driving, `VeilHoundAI._tp()` is the car; bites go to `sedan.monster_hit()`.
-* **Stairs:** `game/world/stair_assist.gd` adds solid convex collision per flight from `game/data/house_stairs.json`
-  (from `plans.py`). Root cause: the houses' one-sided guard faced out of the stair. The GLBs were not rebuilt; `arch.py` has the
-  corrected normal for any later rebuild. Regenerate the JSON if a plan's stairs change.
-* **Audio:** selected library files in `game/audio/library`, listed by bank in `game/data/audio_banks.json`, played through
-  `Sfx.bank()` / `Sfx.bank_at()`. Their `.import` files were written by hand (loops forward, music and ambience QOA);
-  Godot imports them on the next editor open. `game/enemies/creature_voice.gd` is one creature's 3D voice and feet.
-  Encounter music is the director at the end of `game/autoload/sfx.gd`. The approved `skitter_hiss.wav` is unchanged and still
-  the leap screech. The old `game/audio/encounters` pack is no longer used by the struggles.
-* **Struggles:** `game/encounters/struggle.gd` now turns the view to the creature instead of moving the creature in front of
-  the view, and clears walls with a ray. No creature can be killed in the game, so no death sounds were imported.
-* **Crab:** the scene's own wide boxes (`ShellShape`, `LegSpan`, `ArmsShape`) are off, a 0.95 m capsule stands in, stride clips use
-  the real speeds from the scene metadata, it faces the player inside 4.5 m, and it looks ahead and turns round walls.
-
-### 9.20 Final outstanding repairs (branch `claude/final-outstanding-repairs`, from `claude/monster-spawn-repair` c29cc16)
-* **Shelter exit:** one menu (`expedition._use_exit` / `menu_options()`). The chapters' door interactions keep their code but
-  `Interactable.redirect` makes them show and open that menu while it is on offer; "Continue Story" fires the chapter's own
-  door action (`story_door()`), or shows its NOT YET text. One supply run per day: `world_state.expedition.scavenged_day`.
-* **Objectives:** `hud.set_objective` holds the newest objective while `scene_holds_objective()` (locked line, conversation,
-  cinematic camera, `_encounter_running`, struggle, held control) and shows it after.
-* **Threat:** `expedition._house_state()` (clocks wait while the player is in a house, the hunter walks the yard, creatures
-  near the door are alerted on exit); `VeilHoundAI.chase_gate` = `expedition._may_chase` (one hunter at a time).
-* **Handgun:** no office pickup; `sidearm.handover()` (Sarah, or Marcus if she never joins) + practice (`st().tutorial`).
-  The view model's muzzle is its -Z (REST/AIMED/MUZZLE constants).
-* **Assets edited in place:** `COM_Supermarket_Furnishing.glb` (checkout bags moved to the floor, lanes 1-3) and
-  `RES_MedicineCabinet.glb` (inner walls, rim, back). Scripts used are not in the repo; the change is small and documented
-  in the commit message (31e36a0).
-* **Tests:** `game/tests/final_repairs_test.gd` (parts: shelter objectives radio tentacle assets park).
-
+* **Dev entry and test:** `game/tools/dev_chapter11.gd`; `game/tests/chapter11_test.gd`.

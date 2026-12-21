@@ -25,7 +25,6 @@ var _join_for := 0.0
 
 
 func setup(p_npc: Node3D, p_leader: Node3D) -> void:
-	add_to_group("veil_companion_follow")
 	npc = p_npc
 	leader = p_leader
 	anim = npc.get_node_or_null("Animator")
@@ -64,12 +63,6 @@ func _physics_process(delta: float) -> void:
 	_detour_retry -= delta
 	_yield_for -= delta
 	var here := _floor(leader.global_position)
-	if not trail.is_empty() and Vector2(here.x - trail[-1].x, here.z - trail[-1].z).length() > JUMP:
-		# the leader was moved by a scene, a ride or a teleport: the old crumbs lead nowhere (one huge gap between two of them
-		# used to read as "the leader stopped" and the companion waited there for ever): start the trail again at the leader
-		trail = [here]
-		_best = INF
-		_lost_t = LOST_ROUTE
 	if trail.is_empty() or Vector2(here.x - trail[-1].x, here.z - trail[-1].z).length() >= STEP:
 		trail.append(here)
 		if trail.size() > 600:
@@ -81,8 +74,6 @@ func _physics_process(delta: float) -> void:
 	if _repath > 0.0:
 		return
 	_repath = 0.25
-	if _watchdog(here):
-		return
 	# the companion walks the trail from the point nearest to it up to `gap` metres short of the leader
 	var start := _nearest_index(npc.global_position)
 
@@ -97,14 +88,6 @@ func _physics_process(delta: float) -> void:
 	if flat.length() < PERSONAL:
 		_step_aside(flat)
 		return
-	if _queue_behind_other():
-		return
-	if end <= start and flat.length() > gap + 1.5 and not trail.is_empty():
-		# too little trail to follow (it was restarted after the leader was moved) yet he is not near: walk at the leader's last spot
-		var parent0 := npc.get_parent_node_3d()
-		if parent0:
-			anim.walk_to([parent0.to_local(trail[-1])], run_speed if flat.length() > gap + 6.0 else walk_speed)
-			return
 	if end <= start or flat.length() < gap * 0.85:
 		if anim.is_walking():
 			anim.walk_to([])                     # the leader stopped: wait, turned towards them
@@ -128,7 +111,7 @@ func _physics_process(delta: float) -> void:
 		var world := get_tree().get_first_node_in_group("veil_world")
 		var motion := (next - npc.global_position) * Vector3(1, 0, 1)
 		if body and world and parent and _detour_retry <= 0.0 and body.test_move(body.global_transform, motion):
-			_detour_retry = 0.4
+			_detour_retry = 0.8
 			for i in range(mini(pts.size(), 7) - 1, -1, -1):
 				var safe := body.nearest_safe(parent.to_global(pts[i]), 0.5)
 				if not safe.is_finite():
@@ -141,82 +124,6 @@ func _physics_process(delta: float) -> void:
 	anim.walk_to(pts, speed)
 	trail = trail.slice(maxi(0, start - 8))
 	_stuck_check(flat.length())
-
-
-## Keeping up is judged by the distance to the leader, not by the breadcrumb walk: whatever the trail says, a companion who is
-## far and not getting closer is lost. First he is sent along the world's own route to the leader (any gap in the trail, a door
-## the crumbs ran past, a leader moved by a scene); if that does not bring him back, he is put behind the leader while nobody is
-## looking (or at once when very far away). Returns true when it took over this tick.
-const JUMP := 8.0                    # a leader that moves this far between two ticks was teleported
-const LOST_ROUTE := 2.0              # seconds without closing in before he takes the world route
-const LOST_RECOVER := 6.0            # ... before he is put behind the leader (out of sight)
-const VERY_FAR := 45.0
-var _lost_t := 0.0
-var _best := INF
-var _route_at := -99.0
-var _clock := 0.0                    # seconds of watchdog ticks (0.25 s each: simulated time, not the wall clock)
-var watchdog_routes := 0             ## tests
-var last_route: Array = []           ## tests
-var watchdog_recoveries := 0         ## tests
-var allow_recover := true            ## tests: false = only the walking route may bring him back
-
-
-var _lost := false                   # in "lost" mode the watchdog owns his walking until he is back near the leader
-
-
-func _watchdog(leader_floor: Vector3) -> bool:
-	var dist := Vector2(leader.global_position.x - npc.global_position.x, leader.global_position.z - npc.global_position.z).length()
-	if dist <= gap + 5.0:
-		_lost = false
-		_lost_t = 0.0
-		_best = INF
-		return false
-	_clock += 0.25
-	if dist < _best - 1.0:
-		_best = dist                                   # getting closer: all well
-		_lost_t = 0.0
-	else:
-		_lost_t += 0.25
-	if _lost_t >= LOST_ROUTE:
-		_lost = true                                   # no headway for a while (or the leader was moved): the watchdog takes over
-	if not _lost:
-		return false
-	# no headway for long: put him behind the leader while nobody is looking (at once when very far away)
-	if _lost_t >= LOST_RECOVER or (dist > VERY_FAR and _lost_t >= LOST_ROUTE):
-		var cam := get_viewport().get_camera_3d()
-		var seen := cam != null and cam.is_position_in_frustum(npc.global_position + Vector3(0, 1.0, 0)) 			and cam.global_position.distance_to(npc.global_position) < 40.0
-		if allow_recover and (not seen or dist > VERY_FAR * 2.0):
-			recover_behind(maxf(gap, 2.4))
-			watchdog_recoveries += 1
-			recoveries += 1
-			_lost = false
-			_lost_t = 0.0
-			_best = INF
-			return true
-	# keep walking: legs of at most 22 m along the world's own route (its search is bounded), re-issued when a leg ends
-	if anim.is_walking() and _clock - _route_at < 5.0:
-		return true                                    # (the trail logic would read the reset trail as "the leader stopped" and halt him)
-	_route_at = _clock
-	var parent := npc.get_parent_node_3d()
-	var world := get_tree().get_first_node_in_group("veil_world")
-	if parent == null or world == null or not world.has_method("npc_route"):
-		return false
-	var body := npc as VeilSurvivorBody
-	var goal := leader_floor
-	var to_leader := Vector3(leader.global_position.x - npc.global_position.x, 0.0, leader.global_position.z - npc.global_position.z)
-	if to_leader.length() > 24.0:
-		goal = _floor(npc.global_position + to_leader.normalized() * 22.0)
-	if body:
-		var safe := body.nearest_safe(goal, 4.0)
-		if safe.is_finite():
-			goal = safe
-	var route: Array = world.npc_route(parent, npc.position, parent.to_local(goal), body)
-	if route.is_empty():
-		route = [parent.to_local(goal)]                  # no route known: walk at it, the body's collision and detours do the rest
-	anim.walk_to(route, run_speed)
-	last_route = route
-	watchdog_routes += 1
-	return true
 
 
 ## (QA-009) A companion that has made no headway for a while (caught on a gate post, a leaf, a fence) while the
@@ -237,10 +144,8 @@ func _stuck_check(to_leader: float) -> void:
 		_stuck_at = npc.global_position
 		return
 	_stuck_t += 0.25
-	if absf(_stuck_t - 2.0) < 0.01:
+	if absf(_stuck_t - 3.0) < 0.01:
 		_open_doors_ahead(leader.global_position)
-	if absf(_stuck_t - 3.0) < 0.01 or absf(_stuck_t - 5.0) < 0.01:
-		_world_route_to_leader()                     # the crumbs lead into something: take the world's own collision-free route to the leader instead
 	if _stuck_t < 7.0:
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -252,50 +157,6 @@ func _stuck_check(to_leader: float) -> void:
 	recoveries += 1
 	_stuck_t = 0.0
 	_stuck_at = npc.global_position
-
-
-## A route to (or towards) the leader along the world's collision-free graph: legs of at most 22 m.
-func _world_route_to_leader() -> void:
-	var parent := npc.get_parent_node_3d()
-	var world := get_tree().get_first_node_in_group("veil_world")
-	if parent == null or world == null or not world.has_method("npc_route"):
-		return
-	var body := npc as VeilSurvivorBody
-	var goal := _floor(leader.global_position)
-	var to_leader := Vector3(leader.global_position.x - npc.global_position.x, 0.0, leader.global_position.z - npc.global_position.z)
-	if to_leader.length() > 24.0:
-		goal = _floor(npc.global_position + to_leader.normalized() * 22.0)
-	if body:
-		var safe := body.nearest_safe(goal, 4.0)
-		if safe.is_finite():
-			goal = safe
-	var route: Array = world.npc_route(parent, npc.position, parent.to_local(goal), body)
-	if not route.is_empty():
-		anim.walk_to(route, run_speed)
-		_join_for = 4.0
-		watchdog_routes += 1
-
-
-## Several companions walk the same trail: one that comes within SPACING of another companion who is nearer the
-## leader waits (or steps aside when they are already touching) instead of walking into them.
-const SPACING := 0.9
-
-
-func _queue_behind_other() -> bool:
-	var mine := npc.global_position.distance_to(leader.global_position)
-	for f in get_tree().get_nodes_in_group("veil_companion_follow"):
-		var other := f as VeilCompanionFollow
-		if other == null or other == self or not other.active or other.npc == null or not other.npc.is_visible_in_tree():
-			continue
-		var d := (other.npc.global_position - npc.global_position) * Vector3(1, 0, 1)
-		if d.length() >= SPACING or other.npc.global_position.distance_to(leader.global_position) > mine:
-			continue
-		if d.length() < 0.5:
-			_step_aside(-d)
-		elif anim.is_walking():
-			anim.walk_to([])
-		return true
-	return false
 
 
 const PERSONAL := 0.95             ## closer than this to the leader and the companion steps aside
@@ -315,7 +176,7 @@ func _open_doors_ahead(next: Vector3) -> void:
 		heading = (leader.global_position - npc.global_position) * Vector3(1, 0, 1)
 	for d in npc.get_tree().get_nodes_in_group("veil_door"):
 		var door := d as Interactable
-		if door == null or door.is_open or not door.is_inside_tree() or not _may_open(door):
+		if door == null or door.is_open or not door.is_inside_tree():
 			continue
 		var to: Vector3 = (door.global_position - npc.global_position) * Vector3(1, 0, 1)
 		if to.length() < 1.6 and (heading.length() < 0.05 or to.normalized().dot(heading.normalized()) > 0.2):
@@ -335,22 +196,12 @@ func _open_doors_ahead(next: Vector3) -> void:
 			return
 		var it := n.get_node_or_null("Interact") as Interactable
 		if it and it.kind == "hinge":
-			if not it.is_open and _may_open(it):
+			if not it.is_open:
 				it.set_open(true)
 				Sfx.play("door_open", it.global_position, -2.0)
 				doors_opened += 1
 			return
 		n = n.get_parent()
-
-
-## A companion only opens a door the player could open: not a locked one (its lock check gives a reason) and not
-## one the story has made non-interactive (no interaction layer).
-func _may_open(door: Interactable) -> bool:
-	if door.collision_layer == 0:
-		return false
-	if door.lock_check.is_valid() and String(door.lock_check.call()) != "":
-		return false
-	return true
 
 
 ## Sidestep about a metre, perpendicular to the leader, onto walkable floor that no wall separates from him.
@@ -425,8 +276,3 @@ func _floor(p: Vector3) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p + Vector3(0, -2.5, 0), 1)
 	var hit := space.intersect_ray(q)
 	return (hit["position"] as Vector3) if hit else p
-
-
-
-func _enter_tree() -> void:
-	add_to_group("veil_companion_follow")            # (expedition._followers: a group lookup, not a tree walk)

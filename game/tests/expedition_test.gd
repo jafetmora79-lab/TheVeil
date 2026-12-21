@@ -7,11 +7,11 @@ extends SceneTree
 ## rule, the car repair, and that none of it advances the story.
 ## THE VEIL - Chapter 7 "A Trace of Noah" automated playthrough (headless):
 ##   godot --headless --path . --fixed-fps 60 --script res://game/tests/chapter7_test.gd
-## Starts from the developer entry (game/chapters/setups/dev_chapter7.gd = Chapter 6 complete and slept). The player WALKS
+## Starts from the developer entry (game/tools/dev_chapter7.gd = Chapter 6 complete and slept). The player WALKS
 ## every route (physics), opens the real front doors both ways, reads the note in the inventory screen, and both
 ## of Marcus's choices are played; Marcus's follow is checked every frame for jumps and wall crossings.
 
-const DEV := preload("res://game/chapters/setups/dev_chapter7.gd")
+const DEV := preload("res://game/tools/dev_chapter7.gd")
 var ex: Node
 
 var fails := 0
@@ -275,14 +275,7 @@ func _run() -> void:
 	var story0 := story_flags()
 	var step0: String = game.current_step().get("id", "")
 	ok("exp_controller", ex != null and ex.shelter() == "supermarket" and not ex.active() and ex.can_scavenge())
-	ok("exp_exit_prompt", ex.its["exit"].prompt_text == "[E] Leave Shelter")
-	# the handgun is handed over before the first trip out (Chapter 8); the menu itself follows on the next press
-	var sa0 = world.sidearm
-	if sa0.handover_pending():
-		sa0.handover(p4.choice)
-		await wait_until(func(): return p4.choice.is_open(), 60 * 30)
-		p4.choice.pick(1)
-		await frames(40)
+	ok("exp_exit_prompt", ex.its["exit"].prompt_text == "[E] Plan a Trip")
 
 	# ---- the exit menu: Story / Scavenge (no car yet) / Stay
 	ok("exp_exit_reach", await aim(ex.its["exit"], [Vector3(0, 0, 1), Vector3(0.4, 0, 1)], world.market, 1.3))
@@ -292,7 +285,7 @@ func _run() -> void:
 	for b in p4.choice._box.get_children():
 		if b is Button:
 			labels.append(String((b as Button).text).get_slice(".  ", 1) if String((b as Button).text).contains(".  ") else (b as Button).text)
-	ok("exp_menu_options", labels.size() == 3 and String(labels[0]).begins_with("Continue Story") and labels[1] == "Go Scavenging"
+	ok("exp_menu_options", labels.size() == 3 and String(labels[0]).begins_with("Continue Story") and labels[1] == "Scavenge for Supplies"
 		and labels[2] == "Stay Inside", str(labels))
 	p4.choice.pick(1)
 	await frames(5)
@@ -383,20 +376,14 @@ func _run() -> void:
 	world.enter_car()
 	await frames(5)
 	ok("exp_car_found", game.has_flag("vehicle_found") and not world.in_car and said.has("This thing might actually run."))
-	# the parts (their own step-by-step sites: car_quest_test covers each step; here they are just collected)
-	var q = ex.quest
-	for k in ["car_battery", "fuel_can", "car_fuse", "starter_relay"]:
-		ok("exp_part_site_" + k, ex.its.get("exp/part_" + k) != null)
-	for f in [q._take_gas, q._battery_inspect, q._battery_cable.bind("neg"), q._battery_cable.bind("pos"), q._fuse_inspect,
-			q._fuse_door, q._fuse_panel, q._fuse_look, q._fuse_pull, q._take_relay]:
-		f.call()
-		await wait_until(func(): return not q.busy, 60 * 8)
-		await frames(3)
-	q._acquire("car_battery")                            # (the pull meter has its own test)
-	ok("exp_parts", game.has_item("car_battery") and game.has_item("fuel_can") and game.has_item("car_fuse") and game.has_item("starter_relay"))
-	for k in ["car_battery", "fuel_can", "car_fuse", "starter_relay"]:
-		await ex._fit(k)
-	await ex.start_engine()
+	for k in ["car_battery", "fuel_can", "car_fuse"]:
+		var it: Interactable = ex.its["exp/part_" + k]
+		ok("exp_part_reach_" + k, await aim(it, [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1)], world.market, 0.9),
+			str(it.global_position))
+		it.interact(world.player)
+		await frames(5)
+	ok("exp_parts", game.has_item("car_battery") and game.has_item("fuel_can") and game.has_item("car_fuse"))
+	world.enter_car()
 	ok("exp_repaired", await wait_until(func(): return game.has_flag("vehicle_repaired") and said.has("It's running. We've got wheels again."), 60 * 6)
 		and not game.has_item("car_battery") and not game.has_item("fuel_can") and not game.has_item("car_fuse"))
 	await frames(10)

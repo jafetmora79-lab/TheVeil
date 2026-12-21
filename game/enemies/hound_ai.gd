@@ -16,7 +16,6 @@ signal lost           # CHASE / SEARCH ended without reaching the player
 signal bit(damage: float)
 
 const GRAVITY := 18.0
-const VOICE := preload("res://game/enemies/creature_voice.gd")
 
 var body: CharacterBody3D
 var player: CharacterBody3D
@@ -25,7 +24,6 @@ var patrol: Array = []              # world points
 var home := Vector3.ZERO
 var leash := 34.0
 var walk_speed := 1.4
-var flee := false                   ## driven off (the shelter's doors): it RUNS home at its chase pace, blind to the player, until it is back
 var chase_speed := 4.1              # player sprint is 4.3, walk ~2.6 (still outrunnable)
 var sight_range := 15.0
 var sight_range_crouch := 6.5
@@ -46,57 +44,7 @@ var _last_pos := Vector3.ZERO
 var _anim_cur := ""
 var _patrol_stuck := 0.0
 var _patrol_ref := Vector3.ZERO
-## Reuse for the other ground creatures (Skitter, Shellcrawler): their clip names, each clip's native stride speed,
-## where the "jaws" sit, and a body turned sideways to its travel (the Shellcrawler crawls sideways).
-var clip_map := {}
-var native := {}
-var jaw_offset := 1.15
-var bite_range := 1.9
-var face_offset := 0.0
-var turn_rate := 0.18               ## per-frame turn blend (heavier creatures turn slower, never snap)
-var burst := false                  ## chase in lunges (short fast bursts, then a heavy shuffle): the Shellcrawler
-var _burst_t := 0.0
-## A struggle may take an attack over (game/encounters/struggle.gd): return true from it to replace the bite.
-var on_attack: Callable = Callable()
-var _world: Node = null
-var sound_kind := "hound"           ## "hound", "skitter", "crab": its sounds and its chase music
-var voice: Node
-const CLOSE := 4.5                  ## metres: a sideways crawler faces the player from here in
-var body_half_width := 0.4
-var clip_cap := 2.2                 ## fastest a stride clip may run (a heavy creature's short stride needs more)
-var steer_around := false           ## look ahead and turn before reaching a wall (the wide Shellcrawler)
-var _detour_t := 0.0
-var _detour_dir := Vector3.ZERO
-var _steer_t := 0.0
-var _steer_dir := Vector3.ZERO
-var hold := false                   ## a struggle holds the creature in place (its pose is driven from outside)
-var _recover_t := 0.0
-var _recover_len := 0.0
-var _recover_mode := ""
-var _inv_at := Vector3.ZERO
-var _inv_t := 0.0
-var _inv_hunt := 0.0                ## > 0: after searching the noise's spot this long (seconds) it comes for the player wherever they are (review note #40)
-var _inv_search := 0.0
-var shots_taken := 0
 
-
-## The handgun hit it (review note #39): a Hound bolts after one shot (zigzags off, then runs home blind), a Skitter after two (the first only flinches it), a Shellcrawler is stung and
-## staggers but carries on. Nothing here kills it.
-func shot() -> void:
-	shots_taken += 1
-	if voice:
-		voice.pain()
-	if sound_kind == "crab":
-		recoil(0.7, "back")
-		return
-	if shots_taken >= (1 if sound_kind == "hound" else 2):
-		shots_taken = 0
-		flee = true
-		recoil(2.4, "flee")
-	elif state != "CHASE":
-		recoil(0.6, "back")
-	else:
-		recoil(0.8, "back")
 
 func setup(p_body: CharacterBody3D, p_player: CharacterBody3D, points: Array) -> void:
 	body = p_body
@@ -104,13 +52,11 @@ func setup(p_body: CharacterBody3D, p_player: CharacterBody3D, points: Array) ->
 	patrol = points
 	home = points[0] if points.size() > 0 else body.global_position
 	anim = body.get_node_or_null(String(body.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
-	if anim and anim.has_animation("Sniff"):
-		anim.get_animation("Sniff").loop_mode = Animation.LOOP_LINEAR      # the search loop (Detect is a one-shot that ends on the held Alert pose)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	# the scene's long body box + forward head box swing into fences when the Hound turns and wedge it there;
 	# an upright capsule (rotation-invariant) keeps the same footprint for walls without ever turning into them
-	for n in ["BodyShape", "HeadShape", "ShellShape", "LegSpan", "ArmsShape"]:
+	for n in ["BodyShape", "HeadShape"]:
 		var cs := body.get_node_or_null(n) as CollisionShape3D
 		if cs:
 			cs.disabled = true
@@ -126,11 +72,6 @@ func setup(p_body: CharacterBody3D, p_player: CharacterBody3D, points: Array) ->
 	_last_pos = body.global_position
 	_target = patrol[0] if patrol.size() > 0 else home
 	_play("Walk")
-	voice = VOICE.new()
-	voice.name = "Voice"
-	add_child(voice)
-	voice.setup(self, sound_kind)
-	add_to_group("veil_hunter")
 
 
 func reset_to_patrol(far_from: Vector3) -> void:
@@ -157,31 +98,26 @@ func reset_to_patrol(far_from: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if body == null or player == null or not body.is_inside_tree():
 		return
-	if hold:
-		body.velocity = Vector3.ZERO
-		return
-	voice.tick(delta, state, Vector2(body.velocity.x, body.velocity.z).length() > 0.2)
 	_bite_t = maxf(_bite_t - delta, 0.0)
-	var to_p := _tp() - body.global_position
+	var to_p := player.global_position - body.global_position
 	var dist := Vector2(to_p.x, to_p.z).length()
 	var sees := _can_see(dist)
 	var hears := _can_hear(dist)
 	var far_home := Vector2(body.global_position.x - home.x, body.global_position.z - home.z).length() > leash
 	match state:
 		"PATROL", "RETURN":
-			if far_home or (flee and state == "RETURN"):
-				sees = false                          # beyond its leash (or driven off) it ignores the player and heads home
+			if far_home:
+				sees = false                          # beyond its leash it ignores the player and heads home
 				hears = false
 			if sees:
 				awareness = minf(awareness + delta * lerpf(1.6, 0.45, clampf(dist / sight_range, 0.0, 1.0)), 1.0)
-				_suspect(_tp())
+				_suspect(player.global_position)
 			elif hears:
-				_suspect(_tp())
+				_suspect(player.global_position)
 			else:
 				awareness = maxf(awareness - delta * 0.25, 0.0)
 				if state == "RETURN" and _flat(body.global_position, home) < 1.5:
 					state = "PATROL"
-					flee = false
 			if state == "PATROL" or state == "RETURN":
 				var goal: Vector3 = home if state == "RETURN" else _target
 				# real progress check: under 0.5 m in 3 s means the patrol point is not reachable from here
@@ -196,10 +132,7 @@ func _physics_process(delta: float) -> void:
 				if state == "PATROL" and _flat(body.global_position, _target) < 1.3 and patrol.size() > 0:
 					_pi = (_pi + 1) % patrol.size()
 					_target = patrol[_pi]
-				if flee and state == "RETURN":
-					_move_to(goal, chase_speed * 1.1, delta, "Run")          # driven off: it bolts, it does not stroll
-				else:
-					_move_to(goal, walk_speed, delta, "Walk")
+				_move_to(goal, walk_speed, delta, "Walk")
 		"SUSPICIOUS":
 			if far_home:
 				state = "RETURN"                      # never investigates beyond its leash
@@ -207,9 +140,9 @@ func _physics_process(delta: float) -> void:
 				return
 			if sees:
 				awareness = minf(awareness + delta * lerpf(2.2, 0.7, clampf(dist / sight_range, 0.0, 1.0)), 1.0)
-				_last_seen = _tp()
+				_last_seen = player.global_position
 			elif hears:
-				_last_seen = _tp()
+				_last_seen = player.global_position
 				awareness = minf(awareness + delta * 0.35, 1.0)
 			else:
 				awareness = maxf(awareness - delta * 0.18, 0.0)
@@ -223,26 +156,18 @@ func _physics_process(delta: float) -> void:
 				_idle(delta, "Alert")
 		"CHASE":
 			if sees:
-				_last_seen = _tp()
+				_last_seen = player.global_position
 				_unseen = 0.0
 			else:
 				_unseen += delta
 			# reach is measured from the jaws: the body origin sits ~1.2 m behind the head (CRT_Hound HeadShape)
-			var jaws := body.global_position + body.global_transform.basis.z.normalized() * jaw_offset
-			var jaw_d := Vector2(_tp().x - jaws.x, _tp().z - jaws.z).length()
-			if (jaw_d < 0.95 or dist < bite_range) and sees:
+			var jaws := body.global_position + body.global_transform.basis.z.normalized() * 1.15
+			var jaw_d := Vector2(player.global_position.x - jaws.x, player.global_position.z - jaws.z).length()
+			if (jaw_d < 0.95 or dist < 1.9) and sees:
 				_idle(delta, "Attack_Bite")
 				_face(to_p)
 				if _bite_t <= 0.0:
 					_bite_t = bite_cooldown
-					var car := _car()
-					if car:
-						if absf(car.speed) < 7.0:
-							car.monster_hit(bite_damage * 0.0025)     # at the car, not the driver
-						return
-					if on_attack.is_valid() and bool(on_attack.call(self)):
-						return                        # a struggle took this attack over
-					voice.bite()
 					bit.emit(bite_damage)
 					if player.has_method("damage"):
 						# never a killing bite: the chapter's checkpoint takes over at low health
@@ -253,72 +178,7 @@ func _physics_process(delta: float) -> void:
 				state = "SEARCH"
 				_search_t = 4.5
 			else:
-				var sp := chase_speed
-				if burst:
-					var lap := _burst_t
-					_burst_t = fmod(_burst_t + delta, 2.2)
-					if _burst_t < lap:
-						voice.burst()                    # the next lunge
-					sp *= 1.35 if _burst_t < 0.9 else 0.55
-				_move_to(_last_seen if not sees else _tp(), sp, delta, "Run")
-		"RECOVER":
-			# after a struggle: "back" = stagger, shake it off, then hunt again; "flee" = a fast zigzag away, then gone
-			_recover_t -= delta
-			var away := (body.global_position - _tp()) * Vector3(1, 0, 1)
-			away = away.normalized() if away.length() > 0.01 else -body.global_transform.basis.z
-			if _recover_mode == "flee":
-				var zig := away.cross(Vector3.UP) * sin(_recover_t * 7.0) * 0.9
-				_move_to(body.global_position + (away + zig) * 3.0, chase_speed * 1.15, delta, "Run")
-				if _recover_t <= 0.0:
-					state = "RETURN"
-					awareness = 0.0
-			else:
-				# shakes it off where it stands, backs away still facing the player, gathers itself, comes again
-				var t := 1.0 - _recover_t / maxf(_recover_len, 0.01)
-				if t < 0.3:
-					_idle(delta, "Alert")
-					_face(-away)
-					if sound_kind == "hound":
-						body.rotation.y += sin(Time.get_ticks_msec() * 0.03) * 0.09      # the head shake
-				elif t < 0.72:
-					_back_off(away, walk_speed * 0.8)
-				else:
-					_idle(delta, "Alert")
-					_face(-away)
-				if _recover_t <= 0.0:
-					voice.resume()
-					state = "SUSPICIOUS"
-					_last_seen = _tp()
-					awareness = 0.99
-					_start_chase()
-		"INVESTIGATE":
-			# a noise somewhere (a car alarm): it walks over, looks about for a while, then goes home. Seeing or
-			# hearing the player on the way turns it on them as usual.
-			if sees or hears:
-				if sees:
-					awareness = minf(awareness + delta * lerpf(1.6, 0.45, clampf(dist / sight_range, 0.0, 1.0)), 1.0)
-				_suspect(_tp())
-			elif _flat(body.global_position, _inv_at) > 1.4:
-				_move_to(_inv_at, walk_speed * 1.6, delta, "Walk")
-				_patrol_stuck += delta
-				if _patrol_stuck > 3.0:
-					if _flat(body.global_position, _patrol_ref) < 0.4:
-						_inv_t = 0.0                      # cannot get any closer: look from here
-						_inv_at = body.global_position
-					_patrol_ref = body.global_position
-					_patrol_stuck = 0.0
-			else:
-				_inv_t -= delta
-				_inv_search += delta
-				_idle(delta, "Sniff")                 # looking about: short sniffing bursts, the paws planted
-				if _inv_hunt > 0.0 and _inv_search >= _inv_hunt:
-					_inv_hunt = 0.0
-					awareness = 1.0                    # the noise's spot is searched: it comes for the player, wherever they are now
-					_last_seen = _tp()
-					_start_chase()
-				elif _inv_t <= 0.0:
-					state = "RETURN"
-					awareness = 0.0
+				_move_to(_last_seen if not sees else player.global_position, chase_speed, delta, "Run")
 		"SEARCH":
 			_search_t -= delta
 			if sees and dist < sight_range * 0.8 and not far_home:
@@ -330,56 +190,19 @@ func _physics_process(delta: float) -> void:
 			elif _flat(body.global_position, _last_seen) > 1.0:
 				_move_to(_last_seen, walk_speed * 1.6, delta, "Walk")
 			else:
-				_idle(delta, "Sniff")
-
-
-## After a struggle: give the player a moment (mode "back": recover then chase; "flee": run off and leave).
-func recoil(seconds: float, mode: String) -> void:
-	hold = false
-	_anim_cur = ""
-	state = "RECOVER"
-	_recover_t = seconds
-	_recover_len = seconds
-	_recover_mode = mode
-	_bite_t = maxf(_bite_t, seconds + bite_cooldown)
-
-
-## Go and look at a noise (`at`, world), staying `linger` seconds there; ignored mid-chase or while recovering.
-func investigate(at: Vector3, linger: float, hunt_after := 0.0) -> bool:
-	if hold or state in ["CHASE", "RECOVER"]:
-		return false
-	state = "INVESTIGATE"
-	_inv_at = at
-	_inv_t = maxf(linger, hunt_after)
-	_inv_hunt = hunt_after
-	_inv_search = 0.0
-	_patrol_stuck = 0.0
-	_patrol_ref = body.global_position
-	awareness = minf(awareness, 0.3)
-	return true
-
-
-var _detect_t := 0.0                ## seconds left of the one-shot "Detect" snap (the head snaps to the target, the chest sinks) before the held Alert pose
+				_idle(delta, "Alert")
 
 
 func _suspect(at: Vector3) -> void:
 	_last_seen = at
 	if state != "SUSPICIOUS":
 		state = "SUSPICIOUS"
-		_detect_t = 0.7
 	if awareness >= 1.0:
 		_start_chase()
 
 
-## Optional gate (set by the expedition's threat director): false = another creature is already hunting the
-## player; this one turns away instead (only one hunts at a time - checked at the moment a chase would start).
-static var chase_gate: Callable = Callable()
-
-
 func _start_chase() -> void:
 	if state == "CHASE":
-		return
-	if chase_gate.is_valid() and not bool(chase_gate.call(self)):
 		return
 	state = "CHASE"
 	_unseen = 0.0
@@ -389,40 +212,22 @@ func _start_chase() -> void:
 		noticed.emit()
 
 
-## The sedan while the player is driving it (the hidden player stays where they got in), else null.
-func _car() -> Node3D:
-	if _world == null or not is_instance_valid(_world):
-		_world = get_tree().get_first_node_in_group("veil_world")
-	return _world.sedan if _world and _world.in_car else null
-
-
-## Where the player really is.
-func _tp() -> Vector3:
-	var car := _car()
-	return car.global_position if car else player.global_position
-
-
 func _can_see(dist: float) -> bool:
 	var crouch: bool = player.get("crouching") == true
 	var rng := sight_range_crouch if crouch else sight_range
 	if dist > rng:
 		return false
 	var fwd := body.global_transform.basis.z         # the model faces +Z
-	var to := (_tp() - body.global_position) * Vector3(1, 0, 1)
+	var to := (player.global_position - body.global_position) * Vector3(1, 0, 1)
 	if dist > 2.5 and rad_to_deg(Vector3(fwd.x, 0, fwd.z).normalized().angle_to(to.normalized())) > sight_half_angle:
 		return false
 	var space := body.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(body.global_position + Vector3(0, 0.9, 0), _tp() + Vector3(0, 0.6, 0), 1)
+	var q := PhysicsRayQueryParameters3D.create(body.global_position + Vector3(0, 0.9, 0), player.global_position + Vector3(0, 0.6, 0), 1)
 	q.exclude = [body.get_rid(), player.get_rid()]
-	var car := _car()
-	if car:
-		q.exclude = [body.get_rid(), player.get_rid(), car.get_rid()]
 	return space.intersect_ray(q).is_empty()
 
 
 func _can_hear(dist: float) -> bool:
-	if _car():
-		return dist < 14.0                              # an engine carries
 	var v := Vector2(player.velocity.x, player.velocity.z).length()
 	if v < 0.3:
 		return false
@@ -435,78 +240,26 @@ func _move_to(goal: Vector3, speed: float, delta: float, clip: String) -> void:
 	var d := (goal - body.global_position) * Vector3(1, 0, 1)
 	var v := Vector3.ZERO
 	if d.length() > 0.05:
-		var dir := d.normalized()
-		if _detour_t > 0.0:
-			_detour_t -= delta
-			dir = _detour_dir
-		elif steer_around:
-			dir = _steer(dir, delta)
-		v = dir * speed
-		_face(dir)
+		v = d.normalized() * speed
+		_face(d)
 	body.velocity = Vector3(v.x, 0.0, v.z)
 	body.move_and_slide()
 	_snap_floor()
-	_play("Forward" if clip_map.has("Forward") and _flat(body.global_position, _tp()) < CLOSE else clip, speed)
-	# wedged on a corner: commit to a way round for a moment instead of grinding into it
+	_play(clip, speed)
+	# wedged on a corner: sidestep along the wall instead of grinding into it
 	var moved := _flat(body.global_position, _last_pos)
 	_last_pos = body.global_position
 	_stuck_t = _stuck_t + delta if moved < speed * delta * 0.25 and speed > 0.1 else 0.0
-	if _stuck_t > 0.5 and d.length() > 0.05:
-		_detour_dir = _free_dir(d.normalized(), 2.2, [60.0, -60.0, 100.0, -100.0, 145.0, -145.0])
-		_detour_t = 1.2
+	if _stuck_t > 0.6:
+		var side := d.normalized().cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
+		body.velocity = side * speed
+		body.move_and_slide()
 		_stuck_t = 0.0
-
-
-## After a struggle: steps backwards, still facing the player, the walk clip run in reverse.
-func _back_off(away: Vector3, speed: float) -> void:
-	body.velocity = away * speed
-	body.move_and_slide()
-	_snap_floor()
-	_face(-away)
-	_play("Forward" if clip_map.has("Forward") else "Walk", speed)
-	if anim:
-		anim.speed_scale = -absf(anim.speed_scale)
-
-
-## A wall ahead (centre and both flanks of the body)?
-func _blocked(dir: Vector3, length: float) -> bool:
-	var space := body.get_world_3d().direct_space_state
-	var side := dir.cross(Vector3.UP) * body_half_width
-	var ex: Array[RID] = [body.get_rid(), player.get_rid()]
-	for off in [Vector3.ZERO, side, -side]:
-		var from: Vector3 = body.global_position + Vector3(0, 0.6, 0) + off
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * length, 1, ex)).is_empty():
-			return true
-	return false
-
-
-## The first clear heading from dir among the given turns (degrees); straight back if there is none.
-func _free_dir(dir: Vector3, length: float, turns: Array) -> Vector3:
-	for a in turns:
-		var t := dir.rotated(Vector3.UP, deg_to_rad(float(a)))
-		if not _blocked(t, length):
-			return t
-	return -dir
-
-
-## Looks a body length ahead a few times a second and bends the course round what is there.
-func _steer(dir: Vector3, delta: float) -> Vector3:
-	_steer_t -= delta
-	if _steer_t <= 0.0:
-		_steer_t = 0.15
-		_steer_dir = dir if not _blocked(dir, 1.9) else _free_dir(dir, 1.9, [35.0, -35.0, 70.0, -70.0, 105.0, -105.0])
-	return _steer_dir if _steer_dir != Vector3.ZERO else dir
 
 
 func _idle(delta: float, clip: String) -> void:
 	body.velocity = Vector3.ZERO
 	_snap_floor()
-	if clip == "Alert" and _detect_t > 0.0 and anim and anim.has_animation("Detect"):
-		_detect_t -= delta
-		_play("Detect")                         # the sniff stops mid-motion: the snap, the sink, the stiff tail, then the held Alert pose
-		return
-	if clip == "Sniff" and (anim == null or not anim.has_animation("Sniff")):
-		clip = "Alert"                          # (a creature without a search clip stands alert instead)
 	_play(clip)
 
 
@@ -524,21 +277,16 @@ func _snap_floor() -> void:
 func _face(d: Vector3) -> void:
 	d.y = 0.0
 	if d.length() > 0.01:
-		# (a sideways crawler turns its claws to the player for the last few metres, and to attack)
-		var off := 0.0 if _flat(body.global_position, _tp()) < CLOSE else face_offset
-		body.rotation.y = lerp_angle(body.rotation.y, atan2(d.x, d.z) + off, turn_rate)
+		body.rotation.y = lerp_angle(body.rotation.y, atan2(d.x, d.z), 0.18)
 
 
 func _play(clip: String, speed := 0.0) -> void:
-	var real := String(clip_map.get(clip, clip))
-	if anim == null or not anim.has_animation(real):
+	if anim == null or not anim.has_animation(clip):
 		return
-	if _anim_cur != real:
-		anim.play(real, 0.2)
-		_anim_cur = real
-	if native.has(real):
-		anim.speed_scale = clampf(speed / float(native[real]), 0.5, clip_cap) if speed > 0.05 else 1.0
-	elif clip == "Walk":
+	if _anim_cur != clip:
+		anim.play(clip, 0.2)
+		_anim_cur = clip
+	if clip == "Walk":
 		anim.speed_scale = speed / maxf(float(body.get_meta("walk_speed_mps", 0.9)) * body.scale.x, 0.1)
 	elif clip == "Run":
 		anim.speed_scale = speed / maxf(float(body.get_meta("run_speed_mps", 5.0)) * body.scale.x, 0.1)
