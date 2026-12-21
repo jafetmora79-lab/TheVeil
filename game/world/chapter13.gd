@@ -21,8 +21,8 @@ class_name VeilChapter13
 const STATE := "ch13"
 const CHAPTER := 14
 const A := "res://THE_VEIL_ASSETS_V2/"
-const SKITTER_PATH := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn"
-const CRAB_PATH := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Shellcrawler.tscn"
+const SKITTER_PATH := "res://game/creatures/skitter/CRT_Skitter_v2.tscn"
+const CRAB_PATH := "res://game/creatures/shellcrawler/CRT_Shellcrawler_v2.tscn"
 # ---- the district: district-local frame (x across, z away from the road), origin where the old road enters it
 const D_ORIGIN := Vector3(-125.0, 0.0, 30.0)
 const D_YAW := 0.0
@@ -78,8 +78,6 @@ var crab: CharacterBody3D
 var crab_anim: AnimationPlayer
 var void_shape: MeshInstance3D
 var gate: Node3D
-var gate_model: Node3D
-var hut_door: Node3D
 var collapse_block: Node3D
 var doorway_slab: Node3D
 var beam: Node3D
@@ -200,69 +198,6 @@ func _dbox(n: String, p: Vector3, size: Vector3, mat: String, collide := true) -
 	return _box(dist, n, D(p), size, mat, collide, Basis(Vector3.UP, D_YAW))
 
 
-const PROPS := "res://game/prototypes/story_props/"
-
-
-## The box stays as the collision; its own drawing is hidden (the real model is drawn over it).
-func _hide(b: StaticBody3D) -> StaticBody3D:
-	for c in b.get_children():
-		if c is MeshInstance3D:
-			(c as MeshInstance3D).visible = false
-	return b
-
-
-## A model on a spot of the district (district-local position, yaw about Y, optional scale).
-func _mdl(file: String, n: String, at: Vector3, yaw := 0.0, sc := Vector3.ONE) -> Node3D:
-	var ps := load(PROPS + file) as PackedScene
-	if ps == null:
-		return null
-	var o := ps.instantiate() as Node3D
-	o.name = n
-	dist.add_child(o)
-	o.global_transform = Transform3D(Basis(Vector3.UP, D_YAW + yaw).scaled(sc), D(at))
-	return o
-
-
-## A wall picture: a flat quad with a poster / notice board on it and a dark backing (yaw turns it to face a direction: 0 = +Z).
-func _poster(tex: String, at: Vector3, yaw: float, size: Vector2) -> void:
-	var path := PROPS + "tex/" + tex
-	if not ResourceLoader.exists(path):
-		return
-	var basis := Basis(Vector3.UP, D_YAW + yaw)
-	var bk := MeshInstance3D.new()
-	var bq := QuadMesh.new()
-	bq.size = size + Vector2(0.06, 0.06)
-	bk.mesh = bq
-	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.05, 0.045, 0.04)
-	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	bk.material_override = bm
-	bk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mi := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = size
-	mi.mesh = qm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(path)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dist.add_child(bk)
-	dist.add_child(mi)
-	bk.global_transform = Transform3D(basis, D(at) - basis * Vector3(0, 0, 0.005))
-	mi.global_transform = Transform3D(basis, D(at))
-
-
-## 4 m modules laid end to end along a line (a wall or a fence); `sy` stretches them to the wall's height, `sz` to its thickness.
-func _tile(file: String, a: Vector3, b: Vector3, yaw: float, n: String, sy := 1.0, sz := 1.0) -> void:
-	var len := a.distance_to(b)
-	var count := maxi(int(ceil(len / 4.0)), 1)
-	var step := (b - a) / float(count)
-	for i in count:
-		_mdl(file, "%s%d" % [n, i], a + step * (float(i) + 0.5), yaw, Vector3(step.length() / 4.0, sy, sz))
-
-
 func _ubox(n: String, p: Vector3, size: Vector3, mat: String, collide := true) -> StaticBody3D:
 	return _box(under, n, UL(p), size, mat, collide)
 
@@ -307,31 +242,13 @@ func _set_prompt(k: String, t: String) -> void:
 		it.collision_layer = 8 if t != "" else 0
 
 
-static var _soft_tex: GradientTexture2D
-
-
-func _soft_mist() -> Texture2D:
-	if _soft_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		_soft_tex = GradientTexture2D.new()
-		_soft_tex.gradient = g
-		_soft_tex.fill = GradientTexture2D.FILL_RADIAL
-		_soft_tex.fill_from = Vector2(0.5, 0.5)
-		_soft_tex.fill_to = Vector2(1.0, 0.5)
-		_soft_tex.width = 128
-		_soft_tex.height = 128
-	return _soft_tex
-
-
 func _mist_quad(parent: Node3D, at: Vector3, size: Vector2, alpha: float, vertical := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = size
 	mi.mesh = q
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _soft_mist()                          # (a round soft fade: the square plane edges showed as hard-edged glitchy "blocks" of fog: review notes #74 / #77)
+	m.albedo_texture = load(A + "01_Textures/Horror/T_Hor_GroundMistCorrupted.png")
 	m.albedo_color = Color(0.82, 0.84, 0.86, alpha)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -357,70 +274,44 @@ func _build_district() -> void:
 	_set_prompt("sign2", "")
 	# boundary walls (the district was closed off long ago), the checkpoint wall with its gate, the back wall
 	for side in [-1.0, 1.0]:
-		_hide(_dbox("Fence", Vector3(side * 19.5, 1.6, 40.0), Vector3(0.4, 3.2, 72.0), "grime"))
-		_tile("DST_FenceSection_4m.glb", Vector3(side * 19.5, 0.0, 4.0), Vector3(side * 19.5, 0.0, 76.0), -PI * 0.5 * side, "Fence" + ("L" if side < 0 else "R"))
-	_hide(_dbox("Wall", Vector3(-11.0, 1.75, WALL_Z), Vector3(17.0, 3.5, 0.5), "concrete"))
-	_hide(_dbox("Wall", Vector3(11.0, 1.75, WALL_Z), Vector3(17.0, 3.5, 0.5), "concrete"))
-	_tile("DST_ConcreteWall_4m.glb", Vector3(-19.5, 0.0, WALL_Z), Vector3(-2.5, 0.0, WALL_Z), PI, "CheckWallL", 1.09, 1.25)
-	_tile("DST_ConcreteWall_4m_Broken.glb", Vector3(2.5, 0.0, WALL_Z), Vector3(19.5, 0.0, WALL_Z), PI, "CheckWallR", 1.09, 1.25)
-	# the checkpoint gate: a double steel gate on hinges (the leaves swing open on the crank; the box keeps the opening shut until then)
-	gate = _hide(_dbox("Gate", Vector3(0.0, 1.6, WALL_Z), Vector3(5.0, 3.2, 0.3), "steel"))
-	gate_model = _mdl("DST_SteelGate.glb", "GateModel", Vector3(0.0, 0.0, WALL_Z), PI)
-	_hide(_dbox("BackWall", Vector3(-10.5, 2.0, 76.0), Vector3(18.0, 4.0, 0.5), "concrete"))
-	_hide(_dbox("BackWall", Vector3(10.5, 2.0, 76.0), Vector3(18.0, 4.0, 0.5), "concrete"))
-	_tile("DST_ConcreteWall_4m.glb", Vector3(-19.5, 0.0, 76.0), Vector3(-1.9, 0.0, 76.0), PI, "BackWallL", 1.25, 1.25)
-	_tile("DST_ConcreteWall_4m_Broken.glb", Vector3(1.9, 0.0, 76.0), Vector3(19.5, 0.0, 76.0), PI, "BackWallR", 1.25, 1.25)
-	# the passage hut: a concrete bunker head over the maintenance stair, its heavy steel door on hinges (the boxes are its collision)
-	for hb in [["PassageHut", Vector3(0.0, 3.0, 76.0), Vector3(3.0, 2.0, 0.5), "concrete"], ["PassageSide", Vector3(-1.45, 1.0, 77.2), Vector3(0.3, 2.0, 2.4), "concrete"],
-			["PassageSide", Vector3(1.45, 1.0, 77.2), Vector3(0.3, 2.0, 2.4), "concrete"], ["PassageBack", Vector3(0.0, 1.0, 78.4), Vector3(2.6, 2.0, 0.3), "grime"],
-			["PassageRoof", Vector3(0.0, 2.1, 77.2), Vector3(3.2, 0.2, 2.6), "concrete"]]:
-		_hide(_dbox(hb[0], hb[1], hb[2], hb[3]))
-	var hut := _mdl("DST_PassageHut.glb", "PassageHutModel", Vector3(0.0, 0.0, 75.72), PI)
-	if hut:
-		var hd := hut.find_child("Door", true, false) as Node3D
-		if hd:
-			hd.rotation.y = deg_to_rad(-75.0)                 # ajar: the way down
-			hut_door = hd
-	# the back wall carries on over the hut (the hut is lower than the wall: no gap of sky above it)
-	_mdl("DST_ConcreteWall_4m.glb", "OverHut", Vector3(0.0, 2.72, 76.0), PI, Vector3(3.9 / 4.0, 1.28 / 3.2, 1.25))
+		_dbox("Fence", Vector3(side * 19.5, 1.6, 40.0), Vector3(0.4, 3.2, 72.0), "grime")
+	_dbox("Wall", Vector3(-11.0, 1.75, WALL_Z), Vector3(17.0, 3.5, 0.5), "concrete")
+	_dbox("Wall", Vector3(11.0, 1.75, WALL_Z), Vector3(17.0, 3.5, 0.5), "concrete")
+	gate = _dbox("Gate", Vector3(0.0, 1.6, WALL_Z), Vector3(5.0, 3.2, 0.3), "steel")
+	_dbox("BackWall", Vector3(-10.5, 2.0, 76.0), Vector3(18.0, 4.0, 0.5), "concrete")
+	_dbox("BackWall", Vector3(10.5, 2.0, 76.0), Vector3(18.0, 4.0, 0.5), "concrete")
+	_dbox("PassageHut", Vector3(0.0, 3.0, 76.0), Vector3(3.0, 2.0, 0.5), "concrete")
+	_dbox("PassageSide", Vector3(-1.45, 1.0, 77.2), Vector3(0.3, 2.0, 2.4), "concrete")
+	_dbox("PassageSide", Vector3(1.45, 1.0, 77.2), Vector3(0.3, 2.0, 2.4), "concrete")
+	_dbox("PassageBack", Vector3(0.0, 1.0, 78.4), Vector3(2.6, 2.0, 0.3), "grime")
+	_dbox("PassageRoof", Vector3(0.0, 2.1, 77.2), Vector3(3.2, 0.2, 2.6), "concrete")
 	# the street: houses left in a hurry, cars, barricades, warning signs
 	for h in HOUSES:
 		_solid("03_Residential/House_Variants/%s.tscn" % h[0], "C13_" + String(h[0]), D(h[1]), D_YAW + float(h[2]))
 	for c in CARS:
 		_solid("05_Vehicles/Abandoned_Variants/%s.glb" % c[0], "C13_" + String(c[0]), D(c[1]), D_YAW + float(c[2]))
-	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_EmptyBarricade.tscn", "C13_Barricade", D(Vector3(14.5, 0.0, 35.0)), D_YAW + 0.2)
+	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_EmptyBarricade.tscn", "C13_Barricade", D(Vector3(7.0, 0.0, 38.5)), D_YAW + 0.2)
 	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_PersonalBelongings.tscn", "C13_Belongings", D(Vector3(-8.5, 0.0, 15.0)), 0.7)
 	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_RoadCones_Abandoned.tscn", "C13_Cones", D(Vector3(-1.5, 0.0, 41.0)), 0.0)
 	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_ScatteredPapers.glb", "C13_Papers", D(Vector3(2.0, 0.0, 24.0)), 1.1)
 	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_DamagedStreetlight.tscn", "C13_Lamp", D(Vector3(-1.8, 0.0, 2.0)), 0.0)
 	var lamp: OmniLight3D = c12._light(D(Vector3(-1.0, 4.2, 2.0)), 0.9, 10.0, Color(1.0, 0.8, 0.55))
 	lamp.name = "C13_ClearLamp"
-	for sg in [["DST_Sign_Restricted.glb", Vector3(-4.6, 0.0, WALL_Z - 1.4), PI], ["DST_Sign_Order.glb", Vector3(4.2, 0.0, WALL_Z - 1.4), PI],
-			["DST_Sign_Danger.glb", Vector3(-12.0, 0.0, 4.0), PI]]:
-		_mdl(sg[0], "Sign", sg[1], sg[2])
+	for i in 3:
+		var sign := Label3D.new()
+		sign.text = ["RESTRICTED AREA\nNO ENTRY", "BY ORDER OF THE\nTOWN OF GREYHAVEN", "DANGER\nKEEP OUT"][i]
+		sign.font_size = 30
+		sign.pixel_size = 0.004
+		sign.modulate = Color(0.7, 0.62, 0.45)
+		dist.add_child(sign)
+		sign.global_transform = Transform3D(Basis(Vector3.UP, D_YAW + PI), D(Vector3([-6.0, 6.0, -12.0][i], 2.2, [WALL_Z - 0.3, WALL_Z - 0.3, 4.0][i])))
 	# the checkpoint office (south of the wall): a concrete room, its door on the street side
 	var o: Vector3 = OFFICE[0]
-	_dbox("Office", o + Vector3(0, 3.1, 0.3), Vector3(6.2, 0.2, 6.8), "concrete")          # (reaches the checkpoint wall: no slit of sky between them)
-	_hide(_dbox("Office", o + Vector3(3.0, 1.5, 0), Vector3(0.25, 3.0, 6.0), "concrete"))
-	_hide(_dbox("Office", o + Vector3(0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), "concrete"))
-	_hide(_dbox("Office", o + Vector3(-3.0, 1.5, -1.9), Vector3(0.25, 3.0, 2.2), "concrete"))
-	_hide(_dbox("Office", o + Vector3(-3.0, 1.5, 1.9), Vector3(0.25, 3.0, 2.2), "concrete"))
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(3.1, 0.0, -3.0), o + Vector3(3.1, 0.0, 3.0), PI * 0.5, "OfficeE", 0.94, 0.7)
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(-3.0, 0.0, -3.1), o + Vector3(3.0, 0.0, -3.1), PI, "OfficeS", 0.94, 0.7)
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(-3.1, 0.0, -3.0), o + Vector3(-3.1, 0.0, -0.8), -PI * 0.5, "OfficeW1", 0.94, 0.7)
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(-3.1, 0.0, 0.8), o + Vector3(-3.1, 0.0, 3.0), -PI * 0.5, "OfficeW2", 0.94, 0.7)
-	var od := _mdl("PRP_SteelDoor_Hinged.glb", "OfficeDoor", o + Vector3(-3.05, 0.0, 0.0), -PI * 0.5, Vector3(1.38, 1.38, 1.4))
-	if od:
-		var odd := od.find_child("Door", true, false) as Node3D
-		if odd:
-			odd.rotation.y = deg_to_rad(70.0)                 # standing open: the way in
-	# inside: a pin board and the rota on the walls, papers on the desk and the floor
-	_poster("art_pinboard.png", o + Vector3(2.88, 1.7, -0.6), -PI * 0.5, Vector2(1.0, 0.75))
-	_poster("art_schedule.png", o + Vector3(2.88, 1.7, 1.2), -PI * 0.5, Vector2(0.7, 0.93))
-	_poster("art_safety.png", o + Vector3(-1.4, 1.7, -2.88), 0.0, Vector2(0.7, 0.93))
-	_mdl("PRP_Paper_Pile_A.glb", "C13_PaperA", Vector3(7.0, 0.93, 42.2), 0.4)
-	_mdl("PRP_Paper_Pile_B.glb", "C13_PaperB", Vector3(8.6, 0.02, 41.0), 1.9)
-	_mdl("PRP_Paper_Sheet_A.glb", "C13_PaperC", Vector3(10.2, 0.02, 38.8), 0.8)
+	_dbox("Office", o + Vector3(0, 3.1, 0), Vector3(6.2, 0.2, 6.2), "concrete")
+	_dbox("Office", o + Vector3(3.0, 1.5, 0), Vector3(0.25, 3.0, 6.0), "concrete")
+	_dbox("Office", o + Vector3(0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), "concrete")
+	_dbox("Office", o + Vector3(-3.0, 1.5, -1.9), Vector3(0.25, 3.0, 2.2), "concrete")
+	_dbox("Office", o + Vector3(-3.0, 1.5, 1.9), Vector3(0.25, 3.0, 2.2), "concrete")
 	_prop("04_Commercial/Shared_Props/COM_ReceptionDesk.glb", "C13_Desk", D(Vector3(7.0, 0.0, 42.3)), D_YAW + PI)
 	_prop("03_Residential/Interactive_Props/RES_IP_StorageChest.glb", "C13_Locker", D(CRANK_AT), D_YAW - PI * 0.5)
 	_prop("02_Town/Utilities/UT_ElectricalCabinet.glb", "C13_Release", D(RELEASE_AT - Vector3(0, 1.2, 0.35)), D_YAW + PI)
@@ -481,15 +372,6 @@ func _build_under() -> void:
 	_ubox("FarWall", Vector3(17.0, 2.5, 40.0), Vector3(6.0, 5.0, 0.4), "stone")
 	_ubox("FarWallTop", Vector3(12.0, 4.6, 40.0), Vector3(4.0, 1.2, 0.4), "stone")
 	doorway_slab = _ubox("Doorway", DOORWAY, Vector3(4.0, 4.0, 0.35), "stone")
-	for dc in doorway_slab.get_children():
-		if dc is MeshInstance3D:
-			(dc as MeshInstance3D).visible = false
-	var dm := load(PROPS + "ANC_DoorwaySlab.glb") as PackedScene
-	if dm:
-		var dn := dm.instantiate() as Node3D
-		doorway_slab.add_child(dn)                          # carried with the slab when it is moved
-		dn.position = Vector3(0, -2.0, 0)
-		dn.rotation.y = PI
 	beam = _ubox("Beam", BEAM + Vector3(0, 1.2, 0), Vector3(0.4, 0.4, 3.4), "rust")
 	beam.rotation = Vector3(0.6, 0.0, 0.0)
 	# the dark beyond the doorway; the vast shape in it (unlit, never detailed)
@@ -523,12 +405,14 @@ func _build_under() -> void:
 		c12._light(UL(p), 0.7, 8.0, Color(0.85, 0.9, 1.0))
 	for p in [[Vector3(12.0, 2.2, 39.78), Vector3(0, 0, -1), 2.0], [Vector3(19.83, 2.4, 28.0), Vector3(-1, 0, 0), 0.8],
 			[Vector3(4.17, 2.6, 37.0), Vector3(1, 0, 0), 0.6], [Vector3(10.95, 1.6, 22.0), Vector3(1, 0, 0), 0.4]]:
-		var dec: MeshInstance3D = c12._decal(UL(p[0]), p[1], p[2], Color(0.07, 0.06, 0.05, 1))
-		if absf(float(p[0].z) - 39.78) < 0.01 and doorway_slab != null:
-			dec.reparent(doorway_slab, true)                       # the symbol on the door moves WITH the door (it floated in the air once the slab sank: review note #76)
-	# the plaque: a brass plate bolted flat to the wall (it was text floating in the air: review note #83); the words come from the language table (review note #68)
-	VeilLoc.sign_quad(under, "plaque", Vector2(0.9, 0.28), Transform3D(Basis(Vector3.UP, PI * 0.5), UL(PLAQUE) + Vector3(0.04, 0, 0)))
-	_gallery_dressing()
+		c12._decal(UL(p[0]), p[1], p[2], Color(0.07, 0.06, 0.05, 1))
+	var plaque := Label3D.new()
+	plaque.text = "GREYHAVEN PUBLIC WORKS\nSERVICE GALLERY 7  -  19##\nTHIS CHAMBER IS N"
+	plaque.font_size = 22
+	plaque.pixel_size = 0.004
+	plaque.modulate = Color(0.55, 0.5, 0.42)
+	under.add_child(plaque)
+	plaque.global_transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), UL(PLAQUE))
 	for p in [Vector3(9.0, 0.15, 36.0), Vector3(15.5, 0.2, 35.0), Vector3(13.0, 0.12, 30.5)]:
 		_ubox("Fragment", p, Vector3(0.6, 0.3, 0.45), "stone")
 	_prop("02_Town/Utilities/UT_JunctionBox.glb", "C13_Winch", UL(WINCH), -PI * 0.5)
@@ -541,36 +425,6 @@ func _build_under() -> void:
 	# low mist in the gallery
 	for m in [[Vector3(0, 0.25, 6.0), Vector2(2.3, 12.0)], [Vector3(6.0, 0.25, 12.0), Vector2(12.0, 2.3)], [Vector3(12.0, 0.3, 32.0), Vector2(15.0, 15.0)]]:
 		_mist_quad(under, UL(m[0]), m[1], 0.35)
-
-
-## The empty corridors are the old Public Works SERVICE GALLERIES (the plaque says so): pipe runs and a cable tray along the ceiling, stencilled gallery / valve / no-entry signs on the walls,
-## caged lamps, a drain grate in the floor (review note #82: they were bare tunnels with no reason to exist).
-func _gallery_dressing() -> void:
-	var pipe_m: Material = c12._mat("rust")
-	for run in [[Vector3(-0.7, 2.55, 0.5), 11.0, 0.0], [Vector3(0.7, 2.45, 0.5), 11.0, 0.0], [Vector3(1.0, 2.55, 12.0), 11.0, PI * 0.5], [Vector3(2.0, 2.45, 12.0), 11.0, PI * 0.5]]:
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.07
-		cm.bottom_radius = 0.07
-		cm.height = float(run[1])
-		cm.radial_segments = 8
-		mi.mesh = cm
-		mi.material_override = pipe_m
-		under.add_child(mi)
-		mi.global_position = UL(run[0] + Vector3(0, 0, 5.0) if float(run[2]) == 0.0 else run[0] + Vector3(5.0, 0, 0))
-		mi.rotation = Vector3(PI * 0.5, 0, 0) if float(run[2]) == 0.0 else Vector3(0, 0, PI * 0.5)
-	for sg in [["gallery7", Vector2(0.7, 0.26), Vector3(-1.04, 1.7, 3.0), PI * 0.5], ["valve", Vector2(0.5, 0.25), Vector3(1.04, 1.5, 7.0), -PI * 0.5],
-			["noentry", Vector2(0.7, 0.35), Vector3(-5.5, 1.6, 6.99), 0.0], ["gallery7", Vector2(0.7, 0.26), Vector3(6.0, 1.7, 11.0), 0.0],
-			["valve", Vector2(0.5, 0.25), Vector3(13.0, 1.5, 16.0), -PI * 0.5], ["noentry", Vector2(0.7, 0.35), Vector3(12.0, 1.7, 22.7), 0.0]]:
-		VeilLoc.sign_quad(under, String(sg[0]), sg[1], Transform3D(Basis(Vector3.UP, float(sg[3])), UL(sg[2])))
-	for gp in [Vector3(0.0, 0.01, 4.0), Vector3(6.0, 0.01, 12.0), Vector3(12.0, 0.01, 17.0)]:                  # drain grates
-		var g := MeshInstance3D.new()
-		var qm := BoxMesh.new()
-		qm.size = Vector3(0.8, 0.02, 0.5)
-		g.mesh = qm
-		g.material_override = c12._mat("damp")
-		under.add_child(g)
-		g.global_position = UL(gp)
 
 
 # ------------------------------------------------------------------ Mist Exposure (this chapter's hazard)
@@ -920,7 +774,7 @@ func _roof_skitter() -> void:
 
 
 func _make_skitter(n: String, at: Vector3) -> Node3D:
-	var sk := (load(VeilMeshyNpcs.monster_scene(SKITTER_PATH)) as PackedScene).instantiate() as Node3D
+	var sk := (load(SKITTER_PATH) as PackedScene).instantiate() as Node3D
 	sk.name = n
 	world.add_child(sk)
 	if sk is CollisionObject3D:
@@ -1031,22 +885,11 @@ func _use_release(_b: Node) -> void:
 
 func _open_gate(instant: bool) -> void:
 	var to: Vector3 = D(Vector3(5.2, 1.6, WALL_Z + 0.4))
-	var l := gate_model.find_child("GateL", true, false) as Node3D if gate_model else null
-	var r := gate_model.find_child("GateR", true, false) as Node3D if gate_model else null
 	if instant:
 		gate.global_position = to
-		if l:
-			l.rotation.y = deg_to_rad(100.0)
-		if r:
-			r.rotation.y = deg_to_rad(-100.0)
 		return
-	var tw := create_tween().set_parallel(true)
-	# the leaves swing away from the street on their hinges; the opening box slides clear once they are well open
-	if l:
-		tw.tween_property(l, "rotation:y", deg_to_rad(100.0), 3.4).set_trans(Tween.TRANS_SINE)
-	if r:
-		tw.tween_property(r, "rotation:y", deg_to_rad(-100.0), 3.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(gate, "global_position", to, 0.2).set_delay(1.0)
+	var tw := create_tween()
+	tw.tween_property(gate, "global_position", to, 2.8).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 
 
@@ -1054,7 +897,7 @@ func _open_gate(instant: bool) -> void:
 func _spawn_crab(restoring: bool) -> void:
 	if crab != null:
 		return
-	crab = (load(VeilMeshyNpcs.monster_scene(CRAB_PATH)) as PackedScene).instantiate() as CharacterBody3D
+	crab = (load(CRAB_PATH) as PackedScene).instantiate() as CharacterBody3D
 	crab.name = "C13_Shellcrawler"
 	world.add_child(crab)
 	crab.collision_layer = 0
@@ -1175,8 +1018,6 @@ func _enter_passage(_b: Node) -> void:
 		_hint("Wait for %s." % companion())
 		return
 	_busy["passage"] = true
-	if hut_door:                                         # the heavy door is pushed wide as they go in
-		create_tween().tween_property(hut_door, "rotation:y", deg_to_rad(-105.0), 0.9).set_trans(Tween.TRANS_SINE)
 	# its claws strike the mouth of the passage as they squeeze in; then it gives up
 	if crab and is_instance_valid(crab) and crab.global_position.distance_to(player.global_position) < 14.0:
 		_crab_play("Attack_Grasp")
@@ -1356,7 +1197,7 @@ var veil_tentacles := 0                ## tests
 
 
 func _veil_tentacles() -> void:
-	var ps := load(VeilMeshyNpcs.monster_scene(world.TENTACLE_PATH)) as PackedScene
+	var ps := load(world.TENTACLE_PATH) as PackedScene
 	if ps == null:
 		return
 	var ts: Array = []
