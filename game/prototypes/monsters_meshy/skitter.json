@@ -1,8 +1,0 @@
-{
- "kind": "spider",
- "size_m": 1.9,
- "height_m": 0.8128820657730103,
- "facing": "+Z",
- "crawl_speed_mps": 0.472,
- "scuttle_speed_mps": 2.588
-}

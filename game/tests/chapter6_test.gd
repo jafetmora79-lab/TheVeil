@@ -1,12 +1,12 @@
 extends SceneTree
 ## THE VEIL - Chapter 6 "Voices in the Mist" automated playthrough (headless):
 ##   godot --headless --path . --fixed-fps 60 --script res://game/tests/chapter6_test.gd
-## Starts from the developer entry (game/chapters/setups/dev_chapter6.gd = Chapter 5 complete and slept), then plays the
+## Starts from the developer entry (game/tools/dev_chapter6.gd = Chapter 5 complete and slept), then plays the
 ## chapter with the real interaction / dialogue / save systems: the player WALKS every route (physics, collisions),
 ## Eddie's follow is checked every frame, the Hound's detection / chase / bite / loss run on the real AI.
 ## Main run: invite Ruth + Sarah, investigate the voice. Then, from saves: directions / leave, and the retreat branch.
 
-const DEV := preload("res://game/chapters/setups/dev_chapter6.gd")
+const DEV := preload("res://game/tools/dev_chapter6.gd")
 
 var fails := 0
 var world: Node
@@ -101,13 +101,6 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 	var still := 0.0
 	Input.action_press("move_forward")
 	while t < timeout:
-		if world._choice_open():
-			break                                      # (the scene has put a choice up: the walk is over)
-		if world.conversing:                        # a conversation holds the player (locked on the speaker): wait for it, as a player would
-			still = 0.0
-			await process_frame
-			_physics_watch()
-			continue
 		var d: Vector3 = (target - player.global_position) * Vector3(1, 0, 1)
 		if d.length() < 0.5:
 			break
@@ -157,16 +150,9 @@ func aim(it: Node3D, dirs: Array, frame: Node3D, dist := 1.2) -> bool:
 		var v := (c - eye).normalized()
 		player.set_yaw_pitch(atan2(-v.x, -v.z), asin(clampf(v.y, -1.0, 1.0)))
 		await frames(4)
-		if player._focus == it or player._focus == _redirected(it):
+		if player._focus == it:
 			return true
 	return false
-
-
-## A story door shows the shelter-exit menu while that menu is on offer (Interactable.redirect).
-func _redirected(it: Node3D) -> Node3D:
-	if it is Interactable and (it as Interactable).redirect.is_valid():
-		return (it as Interactable).redirect.call(it)
-	return null
 
 
 ## From where the player already stands (no teleport), look at the interactable's nearest face (where a player
@@ -216,8 +202,6 @@ func reload() -> void:
 	c5 = world.phase4.chapter5 if world.phase4 else null
 	p4 = world.phase4
 	c6 = c5.chapter6 if c5 else null
-	if c6:
-		c6.flee_enabled = false                         # (review note #37)
 
 
 
@@ -242,7 +226,6 @@ func restore(snap: Dictionary) -> void:
 	p4 = world.phase4
 	c5 = p4.chapter5
 	c6 = c5.chapter6
-	c6.flee_enabled = false                            # (review note #37: in play the group runs for the store; this test walks a fixed route)
 
 
 func _initialize() -> void:
@@ -258,10 +241,7 @@ const TO_RS := [Vector3(33.0, 0.2, -23.5), Vector3(57.0, 0.2, -23.5), Vector3(57
 const LEAVE_YARD := [Vector3(51.0, 0.2, -59.5), Vector3(51.0, 0.2, -56.0), Vector3(57.0, 0.2, -55.0)]
 const TO_ALLEY := [Vector3(60.0, 0.2, -56.0), Vector3(60.0, 0.2, -77.0), Vector3(50.0, 0.2, -77.0), Vector3(47.0, 0.2, -77.0)]
 const HOME_EAST := [Vector3(60.0, 0.2, -56.0), Vector3(57.0, 0.2, -40.0), Vector3(57.0, 0.2, -23.5), Vector3(32.7, 0.2, -23.5)]
-const HOME_WEST := [Vector3(51.0, 0.2, -55.0), Vector3(11.5, 0.2, -55.0), Vector3(9.0, 0.2, -54.0), Vector3(9.0, 0.2, -46.5),
-	Vector3(11.5, 0.2, -45.0), Vector3(11.5, 0.2, -23.5), Vector3(32.7, 0.2, -23.5)]
-## round the car quest's battery van (it stands in the alley behind the supermarket, x 12-17, z -52..-48)
-const ROUND_VAN := [Vector3(9.0, 0.2, -54.0), Vector3(9.0, 0.2, -46.5), Vector3(11.5, 0.2, -45.0)]
+const HOME_WEST := [Vector3(51.0, 0.2, -55.0), Vector3(11.5, 0.2, -55.0), Vector3(11.5, 0.2, -23.5), Vector3(32.7, 0.2, -23.5)]
 const INTO_STORE := [Vector3(0.3, 0.2, -2.5), Vector3(0.3, 0.2, 1.2), Vector3(1.5, 0.2, 1.8), Vector3(1.5, 0.2, 4.6), Vector3(-0.5, 0.2, 6.2)]
 
 
@@ -293,26 +273,17 @@ func _run() -> void:
 	ok("c6_eddie_reach", await aim(c6.its["npc_Eddie"], [Z, -Z, X, -X], world.market, 1.4))
 	c6.its["npc_Eddie"].interact(world.player)
 	ok("c6_eddie_talk", await wait_talk(func(): return game.has_flag("ch6_eddie_talked")) and game.current_step().get("id", "") == "c6_prepare")
-	# the supplies check is at the shelter supply crate (the old service-desk stash is gone)
-	var crate: Interactable = world.expedition.supply_chest
-	ok("c6_stash_reach", await aim(crate, [-Z, Z, X, -X, Z + X, Z - X, -Z + X, -Z - X], world.market, 1.3))
-	crate.interact(world.player)
+	ok("c6_stash_reach", await aim(c5.its["stash"], [-Z, Z, X, -X], world.market, 1.0))
+	c5.its["stash"].interact(world.player)
 	await frames(5)
 	ok("c6_prepared", game.has_flag("ch6_eddie_ready") and world.hud.inv_panel.visible and game.inventory == inv0)
 	if world.hud.inv_panel.visible:
 		world.hud.toggle_inventory()                 # the inventory screen holds the controls while it is open
 	await frames(5)
 	ok("c6_exit_reach", await aim(c5.its["exit"], [Z, -Z], world.market, 1.2))
-	var door: Interactable = world.player._focus if world.player._focus is Interactable else c5.its["exit"]
-	door.interact(world.player)
+	c5.its["exit"].interact(world.player)
 	ok("c6_exit_confirm", await wait_until(func(): return p4.choice.is_open(), 60))
-	if door != c5.its["exit"]:
-		# the shelter-exit menu: "Continue Story" (then the chapter's own confirm, if it asks)
-		p4.choice.pick(int(world.expedition.menu_options()["ids"].find("story")))
-		if await wait_until(func(): return p4.choice.is_open(), 60):
-			p4.choice.pick(0)
-	else:
-		p4.choice.pick(0)
+	p4.choice.pick(0)
 	ok("c6_eddie_following", await wait_talk(func(): return game.has_flag("ch6_eddie_following"), 30.0) and c5.eddie_follow.active)
 	await reload()
 	ok("c6_load_eddie_following", c5.eddie_follow.active and world.find_children("Eddie", "", true, false).size() == 1)
@@ -375,9 +346,8 @@ func _run() -> void:
 	_eddie_prev = c5.eddie.global_position
 	ok("c6_walk_to_alley", await walk_world([Vector3(60.0, 0.2, -77.0), Vector3(53.5, 0.2, -77.0)]), str(world.player.global_position))
 	ok("c6_not_before_area", not game.has_flag("ch6_investigation_reached") and c6.hound == null)
-	var ww: bool = await walk_world([Vector3(48.5, 0.2, -77.0)])
-	var wf: bool = await wait_until(func(): return game.has_flag("ch6_investigation_reached"), 60 * 2)
-	ok("c6_reach_investigation_area", ww and wf and c6.hound != null and c6.hound_spawns == 1 and await wait_until(func(): return not world.hud.marker_visible, 120), "walk %s flag %s hound %s spawns %d marker %s" % [ww, wf, c6.hound, c6.hound_spawns, world.hud.marker_visible])
+	ok("c6_reach_investigation_area", await walk_world([Vector3(48.5, 0.2, -77.0)]) and await wait_until(func(): return game.has_flag("ch6_investigation_reached"), 60 * 2)
+		and c6.hound != null and c6.hound_spawns == 1 and not world.hud.marker_visible)
 	ok("c6_encounter_started", await wait_until(func(): return game.has_flag("ch6_hound_encounter_started"), 60 * 25)
 		and game.current_step().get("id", "") == "c6_avoid" and await wait_until(func(): return said.has("What the hell is that?"), 60 * 2))
 	ok("c6_hound_on_floor", is_instance_valid(c6.hound) and absf(c6.hound.global_position.y - 0.15) < 0.25, str(c6.hound.global_position))
@@ -493,7 +463,7 @@ func _run() -> void:
 	await walk_world([Vector3(57.0, 0.2, -55.0), Vector3(30.0, 0.2, -55.0), Vector3(11.5, 0.2, -55.0)])
 	Input.action_release("sprint")
 	ok("c6_retreat_east_escaped", await wait_until(func(): return game.has_flag("ch6_hound_encounter_complete"), 60 * 20))
-	ok("c6_retreat_east_home", await walk_world(ROUND_VAN + [Vector3(11.5, 0.2, -23.5), Vector3(32.7, 0.2, -23.5)]) and await walk_route(INTO_STORE, world.market)
+	ok("c6_retreat_east_home", await walk_world([Vector3(11.5, 0.2, -23.5), Vector3(32.7, 0.2, -23.5)]) and await walk_route(INTO_STORE, world.market)
 		and await wait_until(func(): return game.has_flag("ch6_returned_to_supermarket"), 60 * 25))
 	c6.its["npc_Marcus"].interact(world.player)
 	ok("c6_retreat_east_complete", await wait_talk(func(): return game.has_flag("chapter_6_complete"), 120.0))

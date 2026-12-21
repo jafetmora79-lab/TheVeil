@@ -59,7 +59,7 @@
    "id": "buy_groceries",
    "flag": "groceries_done",
    "goal": "errands",
-   "text": "Buy groceries: any snack, any candy, any drink"
+   "text": "Buy groceries: soup, a snack bar, water"
   },
   {
    "id": "buy_game",
@@ -138,18 +138,6 @@
    "flag": "p4_threat_done",
    "goal": "act1_night",
    "text": "Stay quiet"
-  },
-  {
-   "id": "p4_bedding",
-   "flag": "p4_bed_gathered",
-   "goal": "act1_night",
-   "text": "Find something to sleep on"
-  },
-  {
-   "id": "p4_make_bed",
-   "flag": "p4_bed_made",
-   "goal": "act1_night",
-   "text": "Make a bed in the back office"
   },
   {
    "id": "p4_rest",
@@ -570,34 +558,6 @@
    "flag": "ch12_started",
    "goal": "act4_farm_road",
    "text": "Chapter 12 complete - The Farm Road"
-  },
-  {
-   "id": "c12n_ribbon",
-   "flag": "ch12_ribbon_read",
-   "when": "ch12_rescue_started",
-   "goal": "act5_truth",
-   "text": "Look at the ribbon Eddie found"
-  },
-  {
-   "id": "c12n_go",
-   "flag": "ch12_house19_entered",
-   "when": "ch12_rescue_started",
-   "goal": "act5_truth",
-   "text": "Go to HOUSE_19 at first light"
-  },
-  {
-   "id": "c12n_knock",
-   "flag": "ch12_noah_found",
-   "when": "ch12_rescue_started",
-   "goal": "act5_truth",
-   "text": "Knock three short, one long"
-  },
-  {
-   "id": "c12n_home",
-   "flag": "ch12_noah_home",
-   "when": "ch12_rescue_started",
-   "goal": "act5_truth",
-   "text": "Bring Noah back to the mill house"
   },
   {
    "id": "c12_talk",
