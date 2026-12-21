@@ -139,7 +139,7 @@ func _on_inventory() -> void:
 		st()["drawn"] = true
 		_equip = 0.0
 		if String(st().get("tutorial", "")) == "":
-			_hint("The manager's handgun - six rounds. Left-click or F fires, right-click aims, R reloads. Its number slot draws it, any other slot puts it away. Make every shot count.", 8.0)
+			_hint("The manager's handgun - six rounds. Left-click or F fires, right-click aims, R reloads, H holsters. Make every shot count.", 8.0)
 	for id in Game.inventory.duplicate():
 		var n := int(Game.item_info(String(id)).get("rounds", 0))
 		if n > 0 and Game.has_item(String(id)):
@@ -180,7 +180,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if not can_act():
 		return
-	if (click or k == KEY_F) and drawn():
+	if k == KEY_H:
+		set_drawn(not drawn())
+	elif click and not drawn():
+		set_drawn(true)                                 # a click with the gun away brings it up first
+	elif (click or k == KEY_F) and drawn():
 		if can_fire():
 			fire()
 	elif k == KEY_R and drawn():
@@ -249,18 +253,8 @@ func fire() -> void:
 	var target := _target(cam)
 	if target:
 		_hit(target)
-	_gunshot_noise()
 	_practice_shot(cam)
 	_hint("HANDGUN  %d  |  %d" % [mag(), reserve()], 1.4)
-
-
-## Every shot is noise (review note #40): the creatures within earshot go to where it was fired, search there, and come for the player after 20 seconds.
-func _gunshot_noise() -> void:
-	var at: Vector3 = world.player.global_position
-	for ai in get_tree().get_nodes_in_group("veil_hunter"):
-		var b = ai.get("body")
-		if b is Node3D and (b as Node3D).is_visible_in_tree() and (b as Node3D).global_position.distance_to(at) < 70.0 and ai.has_method("investigate"):
-			ai.investigate(at, 6.0, 20.0)
 
 
 ## The creature the shot would hit: close to the aim line, in range, with nothing solid in between.
@@ -306,14 +300,11 @@ func _hit(n: Node3D) -> void:
 							ap.play(was))
 				break
 	var ai: Node = n.get_node_or_null("AI")
-	if ai and ai.has_method("shot"):
-		ai.shot()                                      # (review note #39) a Hound bolts after one, a Skitter after two, a Shellcrawler is only stung
-		report["driven_off"] += 1 if ai.get("flee") else 0
-	elif ai and ai.get("voice"):
+	if ai and ai.get("voice"):
 		ai.voice.pain()                                # its own yelp / shell crack
 	else:
 		Sfx.play("hurt", n.global_position + Vector3(0, 0.6, 0), 2.0, 0.6)
-	if not (ai and ai.has_method("shot")) and String(n.name) in ROAMERS and ai and "state" in ai:
+	if String(n.name) in ROAMERS and ai and "state" in ai:
 		ai.state = "RETURN"                            # it turns back and leaves (the expedition removes it unseen)
 		if ai.get("voice"):
 			get_tree().create_timer(0.4).timeout.connect(func():
@@ -480,40 +471,11 @@ func _process(delta: float) -> void:
 	_cd = maxf(_cd - delta, 0.0)
 	_animate(delta)
 	_practice_tick(delta)
-	_auto_handover(delta)
-
-
-## The morning after Sarah (or Marcus) is taken in, whoever has the gun waits by the doors: when the player comes up to them the handover starts by itself
-## (no menu, no trip first). Checked twice a second, only when the player is free and in the shelter.
-var _auto_t := 0.0
-
-
-func _auto_handover(delta: float) -> void:
-	_auto_t -= delta
-	if _auto_t > 0.0 or _handing or world == null or world.player == null:
-		return
-	_auto_t = 0.5
-	if not handover_pending() or world.in_car or world.conversing or Dialogue.is_busy() or not world.player.controls_enabled:
-		return
-	var ex = world.get("expedition")
-	if ex != null and (ex.active() or not ex.in_store()):
-		return
-	var who := presenter()
-	var a = world.animators.get(who)
-	if a == null or not is_instance_valid(a.root) or not _in_reach(a.root):
-		return
-	if world.phase4 != null and world.phase4.get("choice") != null:
-		handover(world.phase4.choice)
 
 
 # ------------------------------------------------------------------ the handover and the practice
 ## Who gives the gun right now: "Sarah" once she lives in the shelter, "Marcus" when she never will, "" = not yet.
-var presenter_override := ""               ## who gives the gun right now, whatever the roster says (Ruth at the end of the voices chapter: review note #38)
-
-
 func presenter() -> String:
-	if presenter_override != "":
-		return presenter_override
 	if world == null or not world.has_method("shelter_roster"):
 		return ""
 	var roster: Array = world.shelter_roster()
@@ -547,34 +509,8 @@ func handover(choice: Node) -> void:
 	var who := presenter()
 	var a = world.animators.get(who)
 	var npc: Node3D = a.root if a else null
-	# the one who gives the gun must be here: if they are not at hand they come to the player first (never a scene with nobody in view), and if there is no body at all the gun is simply left for him
-	if npc == null or not is_instance_valid(npc):
-		_quiet_give(who)
-		_handing = false
-		return
-	if not _in_reach(npc):
-		_hint("%s is coming over..." % who, 6.0)
-		var par := npc.get_parent_node_3d()
-		var spot: Vector3 = world.player.global_position + world.player.global_basis.z * 1.8
-		var sb := npc as VeilSurvivorBody
-		if sb:
-			var safe := sb.nearest_safe(spot, 3.0)
-			if safe.is_finite():
-				spot = safe
-		world.npc_walk(who, par.to_local(spot) if par else spot, 2.6)
-		var t := 0.0
-		while t < 40.0 and not _in_reach(npc) and not (t > 1.0 and not a.is_walking()):
-			await get_tree().process_frame
-			t += get_process_delta_time()
-		a.walk_to([])
-		if not _in_reach(npc) and npc.global_position.distance_to(world.player.global_position) > 6.0:
-			_hint("%s could not reach you. Try the doors again in a moment." % who, 5.0)
-			_handing = false
-			return
 	var c5 = world.phase4.chapter5 if world.phase4 and world.phase4.get("chapter5") else null
 	var id := "gun_%s_intro" % who.to_lower()
-	if not Dialogue.data.has(id):
-		id = "gun_sarah_intro"
 	if c5:
 		await c5._talk(id, npc)
 	else:
@@ -593,35 +529,8 @@ func handover(choice: Node) -> void:
 	else:
 		st()["tutorial"] = "skipped"
 		Dialogue.say("gun_%s_skip" % who.to_lower(), false, true)
-		_hint("Left-click or F fires, right-click aims, R reloads. Its number slot draws it, any other slot puts it away.", 6.0)
+		_hint("Left-click or F fires, right-click aims, R reloads, H holsters.", 6.0)
 	_handing = false
-
-
-## Close enough and in plain sight of the player (the same test the talk camera uses).
-func _in_reach(npc: Node3D) -> bool:
-	if not is_instance_valid(npc) or not npc.is_visible_in_tree():
-		return false
-	var p: Node3D = world.player
-	if npc.global_position.distance_to(p.global_position) > 6.0:
-		return false
-	if world.has_method("_talk_ray"):
-		var eye: Vector3 = p.camera.global_position
-		var head := npc.global_position + Vector3(0, 1.4, 0)
-		var ex: Array[RID] = [p.get_rid()]
-		if npc is CollisionObject3D:
-			ex.append((npc as CollisionObject3D).get_rid())          # (her own body is not something in the way of seeing her)
-		var hit: Dictionary = world._talk_ray(eye, head, ex)
-		return hit.is_empty() or eye.distance_to(hit["position"]) > eye.distance_to(head) - 1.2
-	return true
-
-
-## No body for the presenter anywhere: the gun is on the counter by the doors, no scene.
-func _quiet_give(who: String) -> void:
-	st()["given"] = true
-	st()["tutorial"] = "skipped"
-	st()["from"] = who
-	Game.add_item("handgun")
-	_hint("%s left a handgun for you. Left-click or F fires, right-click aims, R reloads. Its number slot draws it, any other slot puts it away." % who, 7.0)
 
 
 func practising() -> bool:
@@ -652,7 +561,7 @@ func _find_cart() -> Node3D:
 	return best
 
 
-const PRACTICE_HINT := {"draw": "PRACTICE  -  select the handgun in its quick slot (number key or mouse wheel)", "aim": "PRACTICE  -  hold RIGHT-CLICK to aim",
+const PRACTICE_HINT := {"draw": "PRACTICE  -  H: draw the handgun", "aim": "PRACTICE  -  hold RIGHT-CLICK to aim",
 	"fire": "PRACTICE  -  LEFT-CLICK or F: shoot the overturned cart", "reload": "PRACTICE  -  R: reload"}
 
 
@@ -725,4 +634,4 @@ func _end_practice(done: bool) -> void:
 	var who := String(st().get("from", "Sarah"))
 	if done:
 		Dialogue.say("gun_%s_done" % who.to_lower(), false, true)
-	_hint("Pick another slot to put it away. Every shot is noise - out there, they hear it too.", 5.0)
+	_hint("H holsters it. Every shot is noise - out there, they hear it too.", 5.0)
