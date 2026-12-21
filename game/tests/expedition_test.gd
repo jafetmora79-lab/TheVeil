@@ -7,11 +7,11 @@ extends SceneTree
 ## rule, the car repair, and that none of it advances the story.
 ## THE VEIL - Chapter 7 "A Trace of Noah" automated playthrough (headless):
 ##   godot --headless --path . --fixed-fps 60 --script res://game/tests/chapter7_test.gd
-## Starts from the developer entry (game/chapters/setups/dev_chapter7.gd = Chapter 6 complete and slept). The player WALKS
+## Starts from the developer entry (game/tools/dev_chapter7.gd = Chapter 6 complete and slept). The player WALKS
 ## every route (physics), opens the real front doors both ways, reads the note in the inventory screen, and both
 ## of Marcus's choices are played; Marcus's follow is checked every frame for jumps and wall crossings.
 
-const DEV := preload("res://game/chapters/setups/dev_chapter7.gd")
+const DEV := preload("res://game/tools/dev_chapter7.gd")
 var ex: Node
 
 var fails := 0
@@ -276,13 +276,6 @@ func _run() -> void:
 	var step0: String = game.current_step().get("id", "")
 	ok("exp_controller", ex != null and ex.shelter() == "supermarket" and not ex.active() and ex.can_scavenge())
 	ok("exp_exit_prompt", ex.its["exit"].prompt_text == "[E] Leave Shelter")
-	# the handgun is handed over before the first trip out (Chapter 8); the menu itself follows on the next press
-	var sa0 = world.sidearm
-	if sa0.handover_pending():
-		sa0.handover(p4.choice)
-		await wait_until(func(): return p4.choice.is_open(), 60 * 30)
-		p4.choice.pick(1)
-		await frames(40)
 
 	# ---- the exit menu: Story / Scavenge (no car yet) / Stay
 	ok("exp_exit_reach", await aim(ex.its["exit"], [Vector3(0, 0, 1), Vector3(0.4, 0, 1)], world.market, 1.3))
