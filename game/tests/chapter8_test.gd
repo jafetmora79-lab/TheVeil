@@ -49,8 +49,6 @@ func wait_talk(cond: Callable, max_seconds := 90.0) -> bool:
 
 
 func walk_to(target: Vector3, timeout := 30.0) -> bool:
-	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
-		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var t := 0.0
 	var last: Vector3 = player.global_position
@@ -75,7 +73,7 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 	await frames(6)
 	var left: float = ((target - player.global_position) * Vector3(1, 0, 1)).length()
 	if left > 0.8:
-		print("  walk stuck at %s (target %s, %.1f m left) ctrl=%s conv=%s cam_cur=%s busy=%s" % [world.market.to_local(player.global_position), world.market.to_local(target), left, player.controls_enabled, world.conversing, player.camera.current, world.get("_cine")])
+		print("  walk stuck at %s (target %s, %.1f m left)" % [world.market.to_local(player.global_position), world.market.to_local(target), left])
 	return left <= 0.8
 
 
@@ -88,8 +86,6 @@ func walk_route(pts: Array) -> bool:
 
 ## Stand `dist` metres from the interactable (first clear direction) and aim at it; true if the real ray finds it.
 func aim(it: Node3D, dirs: Array, dist := 1.2) -> bool:
-	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
-		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var c: Vector3 = it.global_position
 	for cs in it.get_children():
@@ -230,7 +226,7 @@ func _run() -> void:
 	ok("dlg_eye_position", cs.get("eye_off", 9.0) < 0.03, str(cs))
 	ok("dlg_frames_speaker", cs.get("aim_deg", 99.0) < 12.0, str(cs))
 	ok("dlg_speaker_name", world.hud.speaker_l.text == "EDDIE", world.hud.speaker_l.text)
-	ok("dlg_prompt_visible", world.hud.confirm_l.visible and world.hud.confirm_l.text.contains("NEXT"), world.hud.confirm_l.text)
+	ok("dlg_prompt_visible", world.hud.confirm_l.visible and world.hud.confirm_l.text.contains("CONTINUE"), world.hud.confirm_l.text)
 	ok("dlg_waits_for_player", await wait_until(func(): return dlg.is_waiting(), 60 * 6) and said.size() > 0 and dlg.is_active())
 	var n0 := said.size()
 	var ev := InputEventAction.new()
@@ -287,7 +283,6 @@ func _run() -> void:
 
 	# ---- scene 2: the damaged barricade
 	await reload()
-	await wait_until(func(): return not world.conversing and not dlg.confirm_mode, 60 * 40)          # (a conversation can be playing as the save loads)
 	ok("c8_load_after_eddie", game.has_flag("ch8_eddie_talked") and c8.its["barricade"].prompt_text == "[E] Inspect the Barricade"
 		and root.get_viewport().get_camera_3d() == world.player.camera and world.player.controls_enabled and not dlg.confirm_mode)
 	ok("c8_barricade_damaged", c8.report.get("barricade", "") == "damaged" and p4._pallets["back"].position.distance_to(c8.BACK_PALLET_DAMAGED) < 0.05
@@ -328,7 +323,7 @@ func _run() -> void:
 	c8.its["barricade"].interact(world.player)
 	ok("c8_repaired", await wait_talk(func(): return game.has_flag("ch8_barricade_repaired"), 60.0) and said.has("I'd rather not find out.")
 		and c8._boards_up[0].visible and p4._pallets["back"].position.distance_to(c8.BACK_PALLET_BLOCK) < 0.05)
-	ok("c8_repair_consumes", not game.has_item("repair_boards") and not game.has_item("duct_tape") and not game.has_item("hammer"))
+	ok("c8_repair_consumes", not game.has_item("repair_boards") and not game.has_item("duct_tape") and game.has_item("hammer"))
 	ok("c8_power_fails", await wait_talk(func(): return game.has_flag("ch8_power_failed"), 30.0)
 		and c8.st()["power"] == "failed" and c8.report["lights_on"] <= 1 and game.current_step().get("id", "") == "c8_power")
 	ok("c8_power_lines", await wait_talk(func(): return said.has("There's a maintenance panel near the storage area."), 30.0))
@@ -361,7 +356,7 @@ func _run() -> void:
 	ok("c8_attack_no_talk_camera", await wait_until(func(): return said.has("Please tell me that's the wind."), 60 * 20)
 		and root.get_viewport().get_camera_3d() == world.player.camera)
 	ok("c8_barricade_gives_way", await wait_until(func(): return c8.st()["barricade"] == "broken", 60 * 20))
-	ok("c8_one_death", await wait_until(func(): return game.has_flag("ch8_temp_survivor_died"), 60 * 25) and c8.deaths == 1
+	ok("c8_one_death", await wait_until(func(): return game.has_flag("ch8_temp_survivor_died"), 60 * 12) and c8.deaths == 1
 		and not c8.temp.visible)
 	ok("c8_sarah_injured", game.has_flag("ch8_sarah_injured") and c8.sarah.visible and world.animators["Sarah"].seated)
 	ok("c8_named_alive", c8.eddie.visible and c8.marcus.visible and c8.ruth.visible and c8.sarah.visible)
