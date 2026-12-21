@@ -87,21 +87,7 @@ func begin(w: Node, chapter13: Node, restoring: bool) -> void:
 		Game.world_state[STATE] = {"roster": present(), "defenses": {}, "escape": "", "provisions": "", "rescue": "", "rescue_target": "",
 			"separated": "", "separation": "", "missing": [], "talked": {}, "run": ""}
 	_streams = c13._streams
-	_start_shut.call_deferred()
-	# the house is small and full of people: the player walks THROUGH them (they used to wall off the kitchen, so the back door could not be reached to barricade), and the stairs are closed
-	# (a climb over the TV onto the stairs left the player stuck upstairs)
-	player.collision_mask &= ~VeilSurvivorBody.LAYER
-	var stair := StaticBody3D.new()
-	stair.name = "C14_StairsClosed"
-	var scs := CollisionShape3D.new()
-	var sbox := BoxShape3D.new()
-	sbox.size = Vector3(1.4, 3.4, 0.3)
-	scs.shape = sbox
-	stair.add_child(scs)
-	house.add_child(stair)
-	stair.position = Vector3(-2.4, 1.7, 3.95)
 	_setup()
-	_ensure_present.call_deferred()
 	var fresh := not Game.has_flag("ch14_started")
 	if fresh:
 		Game.set_flag("ch14_started")
@@ -111,52 +97,6 @@ func begin(w: Node, chapter13: Node, restoring: bool) -> void:
 		if Game.has_flag("chapter_14_complete"):
 			_start_chapter15.call_deferred(true)
 	Game.refresh_objective()
-
-
-## The nearest bit of clear floor to `p` (house frame, up to 3 m away): a capsule check against the house's real collision.
-func _clear_floor_near(p: Vector3) -> Vector3:
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.4
-	cap.height = 1.7
-	q.shape = cap
-	q.collision_mask = 1
-	q.exclude = [player.get_rid()]
-	var best := hl(p)
-	var best_d := 1e9
-	var x := -3.0
-	while x <= 3.0:
-		var z := -3.0
-		while z <= 3.0:
-			var d := Vector2(x, z).length()
-			if d < best_d:
-				var pt := Vector3(p.x + x, p.y, p.z + z)
-				q.transform = Transform3D(Basis(), hl(pt + Vector3(0, 0.95, 0)))
-				var free := true
-				for h in space.intersect_shape(q, 6):
-					if not (h["collider"] is VeilSurvivorBody):
-						free = false
-						break
-				if free and _in_room(pt) and Vector2(pt.x, pt.z).distance_to(Vector2(FRONT_IN.x, FRONT_IN.z)) > 1.0:
-					best = hl(pt)
-					best_d = d
-			z += 0.25
-		x += 0.25
-	return best
-
-
-## Whoever is part of the group is in the house, seen and standing on clear floor, however the chapter was entered (review note #61: Ruth talked without being there when the chapter was
-## picked from the menu).
-func _ensure_present() -> void:
-	await get_tree().process_frame
-	for k in present():
-		var n := _node(k)
-		if n == null:
-			continue
-		n.visible = true
-		if n.global_position.distance_to(house.global_position) > 14.0 or n.global_position.y < -1.0:
-			world.place_survivor(n, hl(spot(k)))
 
 
 func st() -> Dictionary:
@@ -221,7 +161,6 @@ func _setup() -> void:
 			_door_collision.call_deferred(it)
 			its[n] = it
 	lamp = c12._light(hl(SAFE_LIGHT), 0.6, 7.0, Color(1.0, 0.78, 0.5))
-	_dress_house()
 	props["pickup"] = c13._solid("05_Vehicles/Abandoned_Variants/VEH_Pickup_Abandoned.glb", "C14_Pickup", PICKUP_POS, 0.4)
 	props["fence"] = c12._prop("02_Town/Fences/FN_Picket_2.5m.glb", "C14_Fence", FENCE_AT, 1.2)
 	props["supplies"] = c12._prop("03_Residential/Interactive_Props/RES_IP_StorageBin.glb", "C14_Supplies", hl(SUPPLIES), 0.0)
@@ -272,99 +211,6 @@ func _setup() -> void:
 		props["find%d" % i] = n
 
 
-## The shelter lived in: papers (the plans, Noah's log, the map) drifted over the floor and the furniture, a few more things left about.
-func _dress_house() -> void:
-	var root := Node3D.new()
-	root.name = "C14_Clutter"
-	house.add_child(root)
-	for it in [["Pile_A", Vector3(1.9, 0.62, 8.1), 0.6], ["Pile_B", Vector3(-1.1, 0.62, 6.9), 2.1], ["Pile_C", Vector3(0.9, 0.62, 9.7), 1.3],
-			["Sheet_A", Vector3(-2.3, 0.62, 5.7), 0.4], ["Sheet_A", Vector3(1.6, 0.62, 5.0), 2.8], ["Pile_A", Vector3(-0.2, 0.62, 4.4), 0.2],
-			["Pile_B", Vector3(-2.0, 0.62, 10.2), 1.7], ["Sheet_A", Vector3(2.3, 0.62, 10.8), 0.9]]:
-		_put(PROPS + "PRP_Paper_%s.glb" % it[0], root, it[1], it[2], 0.0, 0.0, "Paper")
-
-
-## Where each survivor stands in the house: spread over the living room and the kitchen (clear floor, not on the bed, the supplies, the table or a door),
-## each near their own post, never closer than ~2 m to one another. Worked out once from the house's real collision.
-const CROWD_ANCHORS := {"Eddie": Vector3(-2.2, 0.61, 4.5), "Sarah": Vector3(2.2, 0.61, 4.7), "Ruth": Vector3(2.3, 0.61, 9.0),
-	"Marcus": Vector3(-1.0, 0.61, 8.4), "Noah": Vector3(-0.4, 0.61, 7.0)}
-var _spots := {}
-
-
-func spot(k: String) -> Vector3:
-	if _spots.is_empty():
-		_compute_spots()
-	return _spots.get(k, c10.SPOTS.get(k, Vector3(0.0, 0.61, 7.0)))
-
-
-func _in_room(p: Vector3) -> bool:
-	var half: Vector3 = c10.ROOM[1] * 0.5
-	return absf(p.x - c10.ROOM[0].x) <= half.x - 0.45 and absf(p.z - c10.ROOM[0].z) <= half.z - 0.45
-
-
-func _compute_spots() -> void:
-	var keep := [[BED, 1.2], [SUPPLIES, 1.0], [TABLE, 1.2], [FRONT_IN, 1.5], [BACK_IN, 2.2], [Vector3(-1.6, 0.61, 9.8), 1.4], [Vector3(-2.0, 0.61, 8.6), 1.2], [Vector3(c10.WINDOW.x, 0.61, c10.WINDOW.z + 0.9), 0.9]]
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.36
-	cap.height = 1.5
-	q.shape = cap
-	q.collision_mask = 1
-	var cand: Array = []
-	var x := -2.8
-	while x <= 2.8:
-		var z := 3.9
-		while z <= 11.2:
-			var pt := Vector3(x, 0.61, z)
-			var ok := _in_room(pt)                                   # (inside the room's real walls: some spots were outside it, so people stood in the wall, unseen)
-			for kp in keep:
-				if Vector2(pt.x - kp[0].x, pt.z - kp[0].z).length() < float(kp[1]):
-					ok = false
-			if ok:
-				q.transform = Transform3D(Basis(), hl(pt + Vector3(0, 0.95, 0)))
-				for h in space.intersect_shape(q, 6):
-					if not (h["collider"] is VeilSurvivorBody) and h["collider"] != player:
-						ok = false
-			if ok:
-				cand.append(pt)
-			z += 0.35
-		x += 0.35
-	var chosen: Array = []
-	for k in ["Eddie", "Marcus", "Sarah", "Ruth", "Noah"]:
-		var anchor: Vector3 = CROWD_ANCHORS[k]
-		var best := Vector3.INF
-		var best_d := 1e9
-		for c in cand:
-			var far := true
-			for o in chosen:
-				if Vector2(c.x - o.x, c.z - o.z).length() < 2.0:
-					far = false
-			if not far:
-				continue
-			var d := Vector2(c.x - anchor.x, c.z - anchor.z).length()
-			if d < best_d:
-				best_d = d
-				best = c
-		if best.is_finite():
-			_spots[k] = best
-			chosen.append(best)
-	report["crowd_spots"] = _spots.size()
-
-
-func _spread() -> void:
-	for k in present():
-		var n := _node(k)
-		if n == null:
-			continue
-		world.place_survivor(n, hl(spot(k)))
-		var a = world.animators.get(k)
-		if a:
-			a.face_towards(hl(Vector3(0.0, 1.5, 6.5)))
-	var nn := _noah_node()
-	if nn != null and _spots.has("Noah"):
-		nn.global_position = hl(spot("Noah"))
-
-
 ## An open door does not block (the same rule as the farmhouse); a closed one does.
 func _door_collision(it: Interactable) -> void:
 	c12.c11._door_collision(it)
@@ -389,7 +235,6 @@ func _apply() -> void:
 		_start_evac(true)
 	else:
 		c10._place_inside()
-		_spread()
 		for k in st().get("missing", []):
 			_node(k).visible = false
 		if Game.has_flag("ch14_run_started") and not Game.has_flag("ch14_run_done"):
@@ -420,11 +265,6 @@ func _refresh_prompts() -> void:
 	_setp("brace", "[E] BRACE THE WINDOW" if _busy.get("brace_open", false) else "")
 	_setp("shove", "[E] SHOVE THE TABLE ACROSS" if _rescue_left > 0.0 else "")
 	_setp("force", "[E] FORCE THE BACK DOOR OPEN" if _busy.get("force_open", false) else "")
-	# a barricaded door is not a door any more (review note #60: it could be opened straight through the planks and furniture)
-	for pair in [["front", c10.its.get("door")], ["back", its.get("INT_Door_Back")]]:
-		var dit = pair[1]
-		if dit != null and is_instance_valid(dit) and d.has(pair[0]) and not (dit as Interactable).is_open:
-			(dit as Interactable).collision_layer = 0
 	for k in ["Ruth", "Sarah", "Marcus", "Eddie"]:
 		var on: bool = prep and k in present() and _prep_done() and not st().get("talked", {}).get(k, false) and Dialogue.data.has(_talk_id(k))
 		_setp("talk_" + k, ("[E] Talk to " + k) if on else "")
@@ -484,11 +324,8 @@ func _opening() -> void:
 	_hold(true)
 	await hud.fade_to(1.0, 0.6)
 	c10._place_inside()
-	_spread()
-	for k in present():
-		_node(k).visible = true                                      # (everyone in the group is seen: Ruth was missing when the chapter was started from the menu)
 	_node("Marcus").visible = alive()
-	player.global_position = _clear_floor_near(BED) + Vector3(0, 0.1, 0)      # on clear floor, not on whatever stands where the bed was (the player appeared on top of a table)
+	player.global_position = hl(BED + Vector3(0, 0.1, 0))
 	player.velocity = Vector3.ZERO
 	player.set_yaw_pitch(0.0, -0.9)                  # lying down, looking at the ceiling
 	lamp.light_energy = 0.15
@@ -503,7 +340,7 @@ func _opening() -> void:
 	tw.tween_method(func(p): player.set_yaw_pitch(0.0, p), -0.9, 0.0, 1.6).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	lamp.light_energy = 0.6
-	Dialogue.say("c14_wake_noah" if _noah_node() != null else "c14_wake", false, true)       # Noah wakes you when he is in the house (story pass B5)
+	Dialogue.say("c14_wake", false, true)
 	while Dialogue.is_busy():
 		await get_tree().process_frame
 	_hold(false)
@@ -525,7 +362,7 @@ func _window_scene() -> void:
 	_busy["window"] = true
 	_hold(true)
 	Game.set_flag("ch14_window_seen")
-	_set_fog(true, 0.2)                                              # (thin: there has to be something to SEE through the glass: review note #61)
+	_set_fog(true, 0.5)
 	# the window is small (0.8 m): the player is eased square behind it and the shape is put straight out through it,
 	# so the whole pass reads through the glass instead of past the frame
 	var view := hl(c10.WINDOW + Vector3(0.0, 0.0, 1.15))
@@ -544,24 +381,12 @@ func _window_scene() -> void:
 	var tz := create_tween()
 	tz.tween_property(cam, "fov", fov0 * 0.7, 1.4)
 	var m := shape.material_override as StandardMaterial3D
-	# pairs of pale eyes low in the fog and a flash of light behind the shape, so the street clearly holds something
-	var eyes := []
-	for i in 5:
-		var e := OmniLight3D.new()
-		e.light_color = Color(0.9, 0.95, 1.0)
-		e.light_energy = 1.4
-		e.omni_range = 5.0
-		world.add_child(e)
-		e.global_position = hl(c10.WINDOW + Vector3(-6.0 + i * 3.0, -0.2 + 0.4 * (i % 2), -9.0 - i * 2.0))
-		eyes.append(e)
 	var ts := create_tween()
-	ts.tween_property(m, "albedo_color:a", 0.85, 1.4)
+	ts.tween_property(m, "albedo_color:a", 0.55, 1.4)
 	ts.tween_property(shape, "global_position", shape.global_position + across, 3.0)
 	ts.parallel().tween_property(m, "albedo_color:a", 0.0, 3.0)
 	_play("deep", shape.global_position, 8.0)
 	await ts.finished
-	for e in eyes:
-		(e as Node).queue_free()
 	var tb := create_tween()
 	tb.tween_property(cam, "fov", fov0, 0.8)
 	await tb.finished
@@ -591,34 +416,10 @@ func _meeting() -> void:
 	var r := _recall_line()
 	if r != "":
 		await c9._talk_group(r, npcs)
-	await _noah_meeting()
 	Game.set_flag("ch14_meeting_done")
 	_busy["meeting"] = false
 	_refresh_prompts()
 	_guide()
-
-
-## The rescued Noah (null when the storyline went on without the rescue): the watch log, and his evacuation partner and the route (story pass B5).
-func _noah_node() -> Node3D:
-	if not Game.has_flag("ch12_noah_found") or c12 == null or c12.get("noah") == null:
-		return null
-	var n: Variant = c12.noah.get("noah")
-	return n as Node3D if n != null and is_instance_valid(n) else null
-
-
-func _noah_meeting() -> void:
-	var nn := _noah_node()
-	if nn == null:
-		return
-	await c9._talk_group("c14_noah_log", [nn, _node("Eddie")])
-	var partner := "Ruth"
-	if "Marcus" in present() and _health("Marcus") != "serious":
-		partner = "Marcus"
-	elif not ("Ruth" in present()):
-		partner = "Sarah"
-	st()["noah_partner"] = partner
-	if Dialogue.data.has("c14_partner_" + partner) and partner in present():
-		await c9._talk_group("c14_partner_" + partner, [_node(partner), nn])
 
 
 ## A line that remembers what happened before (Chapter 14's choice, injuries, the trip back from the station).
@@ -723,105 +524,18 @@ func _defend(_b: Node, k: String) -> void:
 	_check_prep_done()
 
 
-## The defence itself: nailed planks (Blender models, game/prototypes/story_props) across the opening, with real furniture from the packs shoved
-## in front of it (a dresser and a chair at the front door, a tall bookshelf and a chair at the back, a chair and boards at the window).
-## Built in the house's own frame, so it sits right wherever the house stands.
-const PROPS := "res://game/prototypes/story_props/"
-const FURN := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/"
-
-
-func _put(path: String, parent: Node3D, pos: Vector3, yaw := 0.0, roll := 0.0, pitch := 0.0, nm := "") -> Node3D:
-	var ps := load(path) as PackedScene
-	if ps == null:
-		return null
-	var o := ps.instantiate() as Node3D
-	if nm != "":
-		o.name = nm
-	parent.add_child(o)
-	o.transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, roll)), pos)
-	return o
-
-
-## Where a door sits, in the house's frame (from the door node's own geometry).
-func _door_local(n: String, fallback: Vector3) -> Vector3:
-	var d := house.find_child(n, true, false) as Node3D
-	if d == null:
-		return fallback
-	var box := AABB()
-	var first := true
-	for mi in d.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.mesh == null:
-			continue
-		var a := m.global_transform * m.get_aabb()
-		box = a if first else box.merge(a)
-		first = false
-	if first:
-		return fallback
-	var c := house.to_local(box.get_center())
-	return Vector3(c.x, fallback.y, c.z)
-
-
-## `dirz` is +1 when the room is on the +Z side of the wall (front door, window), -1 when it is on the -Z side (the back door).
-func _barricade(kind: String, wall: Vector3, dirz: float, _width: float, bottom: float, height: float) -> Node3D:
-	var root := Node3D.new()
-	root.name = "C14_Barricade_" + kind
-	house.add_child(root)
-	var yaw := 0.0 if dirz > 0.0 else PI
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(kind)
-	var models := ["PRP_Plank_1.4.glb", "PRP_Plank_1.0_Broken.glb", "PRP_Plank_1.6_Dark.glb", "PRP_Plank_1.4.glb", "PRP_Plank_1.6_Dark.glb"]
-	var n := 5 if height > 1.8 else 4
-	for i in n:
-		var y := bottom + 0.22 + (height - 0.44) * float(i) / float(n - 1)
-		var path: String = PROPS + String(models[i % models.size()])
-		_put(path, root, Vector3(wall.x + rng.randf_range(-0.07, 0.07), y, wall.z + dirz * (0.1 + 0.012 * float(i % 2))), yaw, rng.randf_range(-0.06, 0.06), 0.0, "Plank%d" % i)
-	for sgn in [-1.0, 1.0]:                                           # two diagonal braces across the boards
-		_put(PROPS + "PRP_Plank_1.6_Dark.glb", root, Vector3(wall.x, bottom + height * 0.5, wall.z + dirz * 0.16), yaw, deg_to_rad(40.0) * sgn * dirz, 0.0, "Brace")
-	match kind:
-		"front":
-			_put(FURN + "RES_Dresser.glb", root, Vector3(wall.x, 0.61, wall.z + dirz * 0.5), yaw, 0.0, 0.0, "Dresser")
-			_put(FURN + "RES_DiningChair_Wood.glb", root, Vector3(wall.x + 0.75, 0.61, wall.z + dirz * 0.55), yaw + 0.5, 0.0, 0.0, "Chair")
-			_put(FURN + "RES_DiningChair_Wood.glb", root, Vector3(wall.x - 0.7, 0.61 + 0.24, wall.z + dirz * 0.9), yaw - 0.4, 1.35, 0.0, "ChairOver")
-		"back":
-			_put(FURN + "RES_Bookshelf_Tall.glb", root, Vector3(wall.x, 0.61, wall.z + dirz * 0.35), yaw, 0.0, 0.0, "Shelf")
-			_put(FURN + "RES_DiningChair_Wood.glb", root, Vector3(wall.x + 0.8, 0.61, wall.z + dirz * 0.6), yaw - 0.3, 0.0, 0.0, "Chair")
-		"window":
-			_put(FURN + "RES_DiningChair_Wood.glb", root, Vector3(wall.x - 0.3, 0.61, wall.z + dirz * 0.7), yaw + 0.25, 0.0, 0.0, "Chair")
-	return root
-
-
-## When the chapter starts the entrances are shut (nobody wanders out through an open door before it is barricaded: review note #87).
-func _start_shut() -> void:
-	await get_tree().process_frame
-	if Game.has_flag("ch14_evac_started") or Game.has_flag("chapter_14_complete") or Game.has_flag("ch14_run_started") and not Game.has_flag("ch14_run_done"):
-		return
-	_shut_door("front")
-	_shut_door("back")
-
-
-## A door is SHUT before it is barricaded (review note #87: it could be left standing open behind its planks).
-func _shut_door(k: String) -> void:
-	var it: Interactable = c10.its.get("door") if k == "front" else (its.get("INT_Door_Back") if k == "back" else null)
-	if it != null and is_instance_valid(it) and it.is_open:
-		it.set_open(false, true)
-		_door_collision.call_deferred(it)
-
-
+## The defence itself: furniture and boards from the existing packs, placed against that opening.
 func _place_defense(k: String, _instant: bool) -> void:
 	if props.has("def_" + k):
 		return
-	_shut_door(k)
 	var n: Node3D
 	match k:
 		"front":
-			var d := _door_local("INT_Door_Front", Vector3(0.85, 0.61, 3.3))
-			n = _barricade("front", Vector3(d.x, 0.61, d.z), 1.0, 0.95, 0.61, 2.1)
+			n = c12._prop("09_Horror_Atmosphere/Abandoned_Props/ABN_EmptyBarricade.tscn", "C14_FrontBarricade", hl(FRONT_IN + Vector3(0, 0, 0.3)), 0.0)
 		"window":
-			n = _barricade("window", Vector3(c10.WINDOW.x, 0.61, c10.WINDOW.z + 0.04), 1.0, 1.15, c10.WINDOW.y - 0.62, 1.25)
+			n = c12._box(world, "C14_WindowBoards", hl(c10.WINDOW + Vector3(0, 0, 0.12)), Vector3(1.5, 1.1, 0.06), "rust", false)
 		"back":
-			var b := _door_local("INT_Door_Back", Vector3(BACK_IN.x, 0.61, 11.6))
-			n = _barricade("back", Vector3(b.x, 0.61, b.z), -1.0, 0.95, 0.61, 2.1)
+			n = c12._box(world, "C14_BackWedge", hl(BACK_IN + Vector3(0.0, 0.5, 0.5)), Vector3(0.9, 1.0, 0.25), "rust", false)
 	props["def_" + k] = n
 
 
@@ -896,7 +610,7 @@ func _spawn_run_hound() -> void:
 	var back := player.global_transform.basis.z * Vector3(1, 0, 1)
 	var at := p + back.normalized() * 30.0
 	at.y = c10._floor(at)
-	run_hound = (load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene).instantiate() as Node3D
+	run_hound = (load(HOUND_PATH) as PackedScene).instantiate() as Node3D
 	run_hound.name = "C14_RunHound"
 	world.add_child(run_hound)
 	run_hound.global_position = at
@@ -919,7 +633,7 @@ func _end_run() -> void:
 		run_hound = null
 	if "Eddie" in present():
 		(c9.follows["Eddie"] as VeilCompanionFollow).stop()
-		world.npc_walk("Eddie", hl(spot("Eddie")), 1.4)
+		world.npc_walk("Eddie", hl(c10.SPOTS["Eddie"]), 1.4)
 	_set_fog(false)
 	_refresh_prompts()
 	_guide()
@@ -1064,48 +778,13 @@ func _skitters() -> void:
 	Game.set_flag("ch14_skitters_done")
 
 
-var _mash_on := false
-var _mash_count := 0
-
-
-func _input(e: InputEvent) -> void:
-	if _mash_on and ((e.is_action_pressed("interact") and not e.is_echo()) or (e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)):
-		_mash_count += 1
-		c12._shake(0.12, 0.012)
-		Sfx.play("door_close", player.global_position + Vector3(0, 1.0, 0), -8.0, randf_range(0.5, 0.8))
-		get_viewport().set_input_as_handled()
-
-
-## A struggle you can SEE the effect of: press E / click repeatedly, `need` presses in `secs` seconds, with the count on screen. Returns whether it was won.
-func _mash(label: String, need: int, secs: float) -> bool:
-	_mash_on = true
-	_mash_count = 0
-	var t := secs
-	while t > 0.0 and _mash_count < need:
-		_hint("%s   [%s%s]   E / CLICK, FAST   %d" % [label, "#".repeat(_mash_count), "-".repeat(maxi(need - _mash_count, 0)), ceili(t)])
-		await get_tree().process_frame
-		t -= get_process_delta_time()
-	_mash_on = false
-	_hint("")
-	return _mash_count >= need
-
-
 func _brace_window(_b: Node) -> void:
-	if not _busy.get("brace_open", false) or _busy.get("bracing", false):
+	if not _busy.get("brace_open", false):
 		return
-	_busy["bracing"] = true
-	# hold the window: the plank goes across as you press (review note #63: a click used to do nothing at all)
+	_busy["brace_open"] = false
 	Sfx.play("door_close", hl(c10.WINDOW), 2.0, 0.6)
-	var ok := await _mash("BRACE THE WINDOW", 8, 7.0)
-	_busy["bracing"] = false
-	if ok:
-		_busy["brace_open"] = false
-		if not props.has("def_window"):
-			_place_defense("window", true)
-		Sfx.play("door_close", hl(c10.WINDOW), 6.0, 0.5)
-		c12._shake(0.3, 0.03)
-		_hint("It holds.")
-		get_tree().create_timer(2.0).timeout.connect(func(): _hint(""))
+	if not props.has("def_window"):
+		_place_defense("window", true)
 	_refresh_prompts()
 
 
@@ -1140,7 +819,7 @@ func _hounds() -> void:
 	_play("clank", hl(Vector3(0, 1, -20)), 2.0)
 	await get_tree().create_timer(1.5).timeout
 	for i in 2:
-		var h := _make(VeilMeshyNpcs.monster_scene(HOUND_PATH), "C14_Hound%d" % i, HOUND_FROM[i])
+		var h := _make(HOUND_PATH, "C14_Hound%d" % i, HOUND_FROM[i])
 		hounds.append(h)
 		_anim(h, "run")
 	_hold(true)
@@ -1179,41 +858,22 @@ func _hounds() -> void:
 	Game.set_flag("ch14_hounds_done")
 
 
-## Ten seconds from the moment control is back: shove the table across the doorway. The Hound is on the survivor, the survivor is shaken about; press E / click fast to heave the table
-## across (review note #64: there was no button, failing showed nothing).
+## Ten seconds from the moment control is back: shove the table across the doorway.
 func _rescue(in_pt: Vector3, out_pt: Vector3) -> void:
 	report["rescue_runs"] += 1
 	var target := rescue_target()
 	_rescue_left = 10.0
-	_busy["shoved"] = false
+	(its["shove"] as Node3D).global_position = (player.global_position + in_pt) * 0.5 + Vector3(0, 0.9, 0)
 	_refresh_prompts()
-	var tn := _node(target)
-	var a0 = world.animators.get(target)
-	if a0:
-		a0.set_mood("scared")
-	var drag := create_tween().set_loops()
-	drag.tween_property(tn, "rotation:z", 0.25, 0.18)
-	drag.tween_property(tn, "rotation:z", -0.25, 0.18)
-	var won := await _mash("SAVE %s - HEAVE THE TABLE" % target.to_upper(), 12, 10.0)
-	drag.kill()
-	tn.rotation.z = 0.0
-	_busy["shoved"] = won
-	if won:
-		Sfx.play("door_close", player.global_position, 6.0, 0.5)
-		c12._shake(0.3, 0.04)
-		if hounds.size() > 0:
-			var pushed := create_tween()
-			pushed.tween_property(hounds[0], "global_position", hounds[0].global_position + (out_pt - in_pt).normalized() * 1.5, 0.3)
-	else:
-		_play("claw", in_pt, 8.0)                             # too slow: the Hound drags them down before it is driven off (hurt, never killed)
-		Sfx.play("hurt", tn.global_position + Vector3(0, 1, 0), 2.0)
-		var fall := create_tween()
-		fall.tween_property(tn, "rotation:x", -1.35, 0.35)
-		c12._shake(0.6, 0.06)
-		await get_tree().create_timer(1.2).timeout
-		tn.rotation.x = 0.0
-	_rescue_left = -1.0
+	while _rescue_left > 0.0:
+		_hint("SAVE %s  -  %d" % [target.to_upper(), ceili(_rescue_left)])
+		await get_tree().process_frame
+		_rescue_left -= get_process_delta_time()
+		if randf() < 0.03:
+			_play("claw", in_pt, 4.0)
+	_hint("")
 	var saved: bool = _busy.get("shoved", false)
+	_rescue_left = -1.0
 	_refresh_prompts()
 	if saved:
 		st()["rescue"] = "saved"
@@ -1236,7 +896,7 @@ func _rescue(in_pt: Vector3, out_pt: Vector3) -> void:
 		_move(h, [h.global_position + (h.global_position - house.global_position).normalized() * 25.0], 6.0)
 	await get_tree().create_timer(4.0).timeout
 	_free_unseen(hounds)
-	world.npc_walk(target, hl(spot(target)), 1.0 if not saved else 1.5)
+	world.npc_walk(target, hl(c10.SPOTS[target]), 1.0 if not saved else 1.5)
 	await c9._talk_group("c14_after_" + ("saved" if saved else "hurt"), [_node(target), _node("Eddie")])
 
 
@@ -1254,7 +914,7 @@ func _crab() -> void:
 	_play("deep", hl(BACK_OUT + Vector3(0, 0, 4)), 8.0)
 	c12._shake(1.0, 0.05)
 	await c9._talk_group("c14_impact", [_node("Ruth")])
-	crab = (load(VeilMeshyNpcs.monster_scene(CRAB_PATH)) as PackedScene).instantiate() as CharacterBody3D
+	crab = (load(CRAB_PATH) as PackedScene).instantiate() as CharacterBody3D
 	crab.name = "C14_Shellcrawler"
 	world.add_child(crab)
 	crab.collision_layer = 0
@@ -1324,8 +984,6 @@ func _start_evac(restoring: bool) -> void:
 			else:
 				Game.flags.erase("ch14_separation")
 				st().erase("separated")
-	if not restoring:
-		_spread()                                                      # (review note #65: after the attack everyone stood in one kitchen corner, inside each other)
 	for k in present():
 		var f: VeilCompanionFollow = c9.follows[k]
 		c9._start_follow(k)
@@ -1338,11 +996,6 @@ func _start_evac(restoring: bool) -> void:
 				f.run_speed = 3.4
 		if restoring:
 			c12._rejoin.call_deferred(k)
-	var nn := _noah_node()
-	if nn != null:                                                  # Noah goes with the group (he is never the one caught at the door or the fence)
-		nn.visible = true
-		if not c12.noah.noah_follow.active:
-			c12.noah.noah_follow.start()
 	if not restoring:
 		await c9._talk_group(_pick("c14_go"), [_node("Eddie")])
 	_set_fog(true, 0.7)
@@ -1382,70 +1035,6 @@ func _evac_tick() -> void:
 			st()["left_pending"] = ""
 
 
-## Two Hounds and a Skitter come out of the fog and close in on the one caught behind the fence: the ring tightens, they snap and lunge, the survivor backs against the fence.
-var _chasers: Array = []
-
-
-func _surround(k: String) -> void:
-	_hold(true)
-	var n := _node(k)
-	var c: Vector3 = n.global_position
-	await c8._turn_to(c + Vector3(0, 1.2, 0), 0.8)
-	var specs := [[HOUND_PATH, Vector3(9.0, 0, -4.0)], [HOUND_PATH, Vector3(-8.0, 0, -6.0)], [SKITTER_PATH, Vector3(1.0, 0, 10.0)]]
-	for i in specs.size():
-		var h := _make(VeilMeshyNpcs.monster_scene(String(specs[i][0])), "C14_Chaser%d" % i, c + specs[i][1])
-		_chasers.append(h)
-		_anim(h, "run" if i < 2 else "scuttle")
-		var ring: Vector3 = c + Vector3(cos(TAU * i / 3.0 + 0.6), 0, sin(TAU * i / 3.0 + 0.6)) * 1.5
-		_move(h, [ring], 6.5)
-	_play("claw", c, 4.0)
-	await get_tree().create_timer(1.6).timeout
-	for h in _chasers:
-		_anim(h, "attack")
-		h.look_at(Vector3(c.x, h.global_position.y, c.z), Vector3.UP)
-	var a = world.animators.get(k)
-	if a:
-		a.set_mood("scared")
-	c12._shake(0.8, 0.03)
-	_play("claw", c, 6.0)
-	await get_tree().create_timer(1.2).timeout
-	_hold(false)
-
-
-func _tragedy(k: String) -> void:
-	_hold(true)
-	var n := _node(k)
-	var c: Vector3 = n.global_position
-	# the player turns away from them and runs: the camera swings round, the screams carry on behind
-	var away := (player.global_position - c) * Vector3(1, 0, 1)
-	away = away.normalized() if away.length() > 0.1 else Vector3.BACK
-	await c8._turn_to(player.global_position + away * 8.0 + Vector3(0, 1.4, 0), 1.0)
-	for h in _chasers:
-		_anim(h, "attack")
-	var run_to: Vector3 = player.global_position + away * 7.0
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", run_to, 2.4).set_trans(Tween.TRANS_SINE)
-	for i in 4:
-		_play("claw", c, 6.0 - i)
-		Sfx.play("hurt", c + Vector3(0, 1, 0), 3.0 - i, 0.8)
-		c12._shake(0.5, 0.03)
-		await get_tree().create_timer(0.6).timeout
-	await tw.finished
-	var cam := world.get_viewport().get_camera_3d()
-	var blk := StaticBody3D.new()                                   # no going back for them: the way is shut behind the player
-	blk.name = "C14_NoGoingBack"
-	var cs := CollisionShape3D.new()
-	var bx := BoxShape3D.new()
-	bx.size = Vector3(14.0, 4.0, 0.8)
-	cs.shape = bx
-	blk.add_child(cs)
-	world.add_child(blk)
-	blk.global_position = FENCE_AT + Vector3(0, 2.0, 0)
-	_hint("There is nothing you can do for them now.")
-	get_tree().create_timer(4.0).timeout.connect(func(): _hint(""))
-	_hold(false)
-
-
 func _separation() -> void:
 	var k := separation_target()
 	Game.set_flag("ch14_separation")
@@ -1467,7 +1056,6 @@ func _separation() -> void:
 	if a:
 		a.walk_to([])
 		a.set_mood("scared")
-	await _surround(k)                                              # review note #66: first SEE why they are left: monsters close in round them behind the fence
 	await c9._talk_group("c14_trapped_" + k, [_node(k)])
 	var i := -1
 	while i < 0 and is_inside_tree():
@@ -1487,7 +1075,6 @@ func _separation() -> void:
 		await c9._talk_group("c14_went_back", [_node(k)])
 	else:
 		st()["separation"] = "left"
-		await _tragedy(k)                                           # you turn your back and run; they are overwhelmed; and there is no going back
 		var miss: Array = st().get("missing", [])
 		if not (k in miss):
 			miss.append(k)
@@ -1516,8 +1103,6 @@ func _ending() -> void:
 		await get_tree().create_timer(0.25).timeout
 		t += 0.25
 	_hold(true)
-	if _noah_node() != null:
-		c12.noah.noah_follow.stop()
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
 	await c8._turn_to(house.global_position + Vector3(0, 3.0, 0), 1.6)
@@ -1613,8 +1198,6 @@ func _set_fog(thick: bool, amount := 1.0) -> void:
 
 
 func _exit_tree() -> void:
-	if player != null and is_instance_valid(player):
-		player.collision_mask |= VeilSurvivorBody.LAYER
 	_set_fog(false)
 
 
