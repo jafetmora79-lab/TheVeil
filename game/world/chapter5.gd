@@ -171,14 +171,6 @@ func _setup_market() -> void:
 	its["exit"] = _spot("C5_HeadOut", market, _door_spot(), Vector3(2.5, 2.2, 0.3), "", _head_out)
 
 
-## Eddie's way out of the store (world points): through the right-hand opening of the vestibule wall, across the vestibule, through the doors and a
-## few metres into the street. He says his line while the player may already be leaving; with no route he would walk the straight line to wherever the
-## player is by then, through the walls, and get stuck inside.
-func _eddie_exit_route() -> Array:
-	var dz := _door_spot().z
-	return [ml(Vector3(1.5, 0.04, 3.0)), ml(Vector3(1.1, 0.04, 1.4)), ml(Vector3(0.0, 0.04, dz)), ml(Vector3(0.0, 0.04, OUTSIDE_Z - 1.2))]
-
-
 ## Market-local centre of the front door pair, just on the inside of the leaves.
 func _door_spot() -> Vector3:
 	var zs := 0.0
@@ -475,27 +467,8 @@ func _talk_marcus(_b: Node) -> void:
 
 func _after_talk() -> void:
 	if Game.has_flag("c5_eddie_talked") and Game.has_flag("c5_marcus_talked"):
-		var first := not Game.has_flag("c5_talked_both")
 		Game.set_flag("c5_talked_both")
-		if first:
-			await _marcus_gives_map()
 	_refresh_prompts()
-
-
-## The morning talks are over: Marcus hands the player the old town map on the spot (no waiting around next to Eddie for it).
-func _marcus_gives_map() -> void:
-	var nav = world.get("nav")
-	if nav == null or Game.has_flag("map_acquired") or marcus == null:
-		return
-	nav._giving = true
-	await get_tree().create_timer(0.4).timeout
-	var ok: bool = await world.converse(["map_intro_marcus"], [marcus]) if world.has_method("converse") else false
-	if not ok:
-		Dialogue.say("map_intro_marcus", false, true)
-	while Dialogue.is_busy() or world.conversing:
-		await get_tree().process_frame
-	nav._acquired("")
-	nav._giving = false
 
 
 # ------------------------------------------------------------------ scene 2: prepare (closest existing storage UI: the inventory panel)
@@ -530,7 +503,7 @@ func _head_out(_b: Node) -> void:
 	_set_doors(true)
 	st()["eddie"] = "following"
 	_reparent(eddie, world)
-	eddie_follow.start(_eddie_exit_route())      # out through the doors first: the player may already be outside by now
+	eddie_follow.start()
 	Game.set_flag("c5_prepared")                 # saves (flags auto-save) with Eddie following
 	world._beacon("c5", hl(Vector3(-1.6, 2.8, 3.0)), Color(0.8, 0.9, 1.0))
 	_busy["out"] = false
@@ -570,8 +543,6 @@ func _use_radio(_b: Node) -> void:
 	await get_tree().create_timer(1.2).timeout      # the transmission stops: silence
 	await _talk("c5_radio_eddie", eddie)
 	Game.set_flag("c5_radio_done")
-	hud.set_hint("Someone was on the radio. Check the houses nearby for survivors.")
-	get_tree().create_timer(9.0).timeout.connect(func(): if is_instance_valid(hud) and hud.hint.text.begins_with("Someone was on the radio"): hud.set_hint(""))
 	world._beacon("c5", ml(Vector3(0, 3.0, -1.5)), Color(0.8, 0.9, 1.0))
 	_refresh_prompts()
 
@@ -585,12 +556,6 @@ func _on_line(speaker: String, text: String, _d: float) -> void:
 ## While the survivor can still be found: lamp on, movement sounds. Also re-checks the yard, so standing in it
 ## after the house was reached (or after a load) starts the encounter.
 func _survivor_cues() -> void:
-	# review note #49: the survivor's door is not the player's to open: it stays shut until the survivor opens it in the scene (a diamond on it, after the radio, says where to look)
-	var sdoor: Interactable = its.get("c5/%s/INT_Door_Front" % SURVIVOR_HOUSE)
-	if sdoor != null and is_instance_valid(sdoor):
-		sdoor.collision_layer = 8 if (_survivor_met() or sdoor.is_open or Game.has_flag("c5_returned")) else 0
-		var look := Game.has_flag("c5_radio_done") and not Game.has_flag("c5_house_reached") and not _survivor_met() and not Game.has_flag("c5_returned")
-		hud.world_diamond("c5_surv_house", sdoor if look else null)
 	var findable := Game.has_flag("c5_house_reached") and not Game.has_flag("c5_returned") and not _survivor_met()
 	_surv_lamp.light_energy = 0.9 if findable or (_survivor_met() and not Game.has_flag("c5_survivor_helped")) else 0.0
 	if findable and not _surv_sound.playing:
@@ -661,7 +626,7 @@ func _process(delta: float) -> void:
 	var el := market.to_local(eddie.global_position)
 	var following := String(st().get("eddie", "")) == "following"
 	# the front doors (unpowered since Chapter 3) are pulled open while someone is at them, shut when all are clear
-	var near := _near_doors(pl) or _near_doors(el) or _followers_near_doors()
+	var near := _near_doors(pl) or _near_doors(el)
 	if survivor.visible:
 		near = near or _near_doors(market.to_local(survivor.global_position))
 	if Game.has_flag("ch6_started") or (world.expedition != null and world.expedition.active()):
@@ -703,14 +668,6 @@ func _away_from_store(l: Vector3, m: float) -> bool:
 	var dx := maxf(absf(l.x) - 20.0, 0.0)
 	var dz := maxf(maxf(-l.z, l.z - 17.6), 0.0)
 	return Vector2(dx, dz).length() > m
-
-
-## Any companion who is following the player (Eddie, Marcus, Ruth, Sarah, a rescued survivor, a scavenging partner) is at the doors: they open for them too, and stay open until they are through.
-func _followers_near_doors() -> bool:
-	for f in get_tree().get_nodes_in_group("veil_companion_follow"):
-		if f.get("active") == true and is_instance_valid(f.npc) and _near_doors(market.to_local((f.npc as Node3D).global_position)):
-			return true
-	return false
 
 
 func _near_doors(l: Vector3) -> bool:
@@ -779,9 +736,6 @@ func _on_rest(_id: String) -> void:
 # ------------------------------------------------------------------ helpers
 func _set_doors(open: bool) -> void:
 	if open == _doors_open:
-		return
-	# the doors stay SHUT while something has to happen inside first (the gun handover): nobody inside gets out until it is done (a player outside can always come in)
-	if open and world.get("sidearm") != null and world.sidearm.handover_pending() and _in_store(market.to_local(world.player.global_position)):
 		return
 	_doors_open = open
 	for tw in _door_tweens:
