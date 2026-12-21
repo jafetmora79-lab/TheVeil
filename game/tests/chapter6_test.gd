@@ -1,12 +1,12 @@
 extends SceneTree
 ## THE VEIL - Chapter 6 "Voices in the Mist" automated playthrough (headless):
 ##   godot --headless --path . --fixed-fps 60 --script res://game/tests/chapter6_test.gd
-## Starts from the developer entry (game/chapters/setups/dev_chapter6.gd = Chapter 5 complete and slept), then plays the
+## Starts from the developer entry (game/tools/dev_chapter6.gd = Chapter 5 complete and slept), then plays the
 ## chapter with the real interaction / dialogue / save systems: the player WALKS every route (physics, collisions),
 ## Eddie's follow is checked every frame, the Hound's detection / chase / bite / loss run on the real AI.
 ## Main run: invite Ruth + Sarah, investigate the voice. Then, from saves: directions / leave, and the retreat branch.
 
-const DEV := preload("res://game/chapters/setups/dev_chapter6.gd")
+const DEV := preload("res://game/tools/dev_chapter6.gd")
 
 var fails := 0
 var world: Node
@@ -101,13 +101,6 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 	var still := 0.0
 	Input.action_press("move_forward")
 	while t < timeout:
-		if world._choice_open():
-			break                                      # (the scene has put a choice up: the walk is over)
-		if world.conversing:                        # a conversation holds the player (locked on the speaker): wait for it, as a player would
-			still = 0.0
-			await process_frame
-			_physics_watch()
-			continue
 		var d: Vector3 = (target - player.global_position) * Vector3(1, 0, 1)
 		if d.length() < 0.5:
 			break
@@ -216,8 +209,6 @@ func reload() -> void:
 	c5 = world.phase4.chapter5 if world.phase4 else null
 	p4 = world.phase4
 	c6 = c5.chapter6 if c5 else null
-	if c6:
-		c6.flee_enabled = false                         # (review note #37)
 
 
 
@@ -242,7 +233,6 @@ func restore(snap: Dictionary) -> void:
 	p4 = world.phase4
 	c5 = p4.chapter5
 	c6 = c5.chapter6
-	c6.flee_enabled = false                            # (review note #37: in play the group runs for the store; this test walks a fixed route)
 
 
 func _initialize() -> void:
@@ -375,9 +365,8 @@ func _run() -> void:
 	_eddie_prev = c5.eddie.global_position
 	ok("c6_walk_to_alley", await walk_world([Vector3(60.0, 0.2, -77.0), Vector3(53.5, 0.2, -77.0)]), str(world.player.global_position))
 	ok("c6_not_before_area", not game.has_flag("ch6_investigation_reached") and c6.hound == null)
-	var ww: bool = await walk_world([Vector3(48.5, 0.2, -77.0)])
-	var wf: bool = await wait_until(func(): return game.has_flag("ch6_investigation_reached"), 60 * 2)
-	ok("c6_reach_investigation_area", ww and wf and c6.hound != null and c6.hound_spawns == 1 and await wait_until(func(): return not world.hud.marker_visible, 120), "walk %s flag %s hound %s spawns %d marker %s" % [ww, wf, c6.hound, c6.hound_spawns, world.hud.marker_visible])
+	ok("c6_reach_investigation_area", await walk_world([Vector3(48.5, 0.2, -77.0)]) and await wait_until(func(): return game.has_flag("ch6_investigation_reached"), 60 * 2)
+		and c6.hound != null and c6.hound_spawns == 1 and not world.hud.marker_visible)
 	ok("c6_encounter_started", await wait_until(func(): return game.has_flag("ch6_hound_encounter_started"), 60 * 25)
 		and game.current_step().get("id", "") == "c6_avoid" and await wait_until(func(): return said.has("What the hell is that?"), 60 * 2))
 	ok("c6_hound_on_floor", is_instance_valid(c6.hound) and absf(c6.hound.global_position.y - 0.15) < 0.25, str(c6.hound.global_position))
