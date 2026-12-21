@@ -113,13 +113,17 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	bp.interact(player)
 	await frames(10)
 	ok("p4_batteries", p4.flashlight.spares == 2, "spares=%d" % p4.flashlight.spares)
+	var c0: float = p4.flashlight.charge
 	await frames(240)
-	ok("p4_flashlight_infinite", p4.flashlight.charge == 1.0 and p4.flashlight.on)             # review note #30: it never runs out
+	var c1: float = p4.flashlight.charge
+	ok("p4_battery_drains", c1 < c0 and c1 > 0.95, "%.4f -> %.4f" % [c0, c1])
 	p4.flashlight.set_on(false)
-	await frames(30)
-	ok("p4_flashlight_off", not p4.flashlight.spot.visible)
-	ok("p4_no_swap", not p4.flashlight.reload())
+	await frames(120)
+	ok("p4_no_drain_when_off", absf(p4.flashlight.charge - c1) < 1e-6 and not p4.flashlight.spot.visible)
+	p4.flashlight.charge = 0.05
+	ok("p4_battery_swap", p4.flashlight.reload() and p4.flashlight.charge == 1.0 and p4.flashlight.spares == 1)
 	p4.flashlight.set_on(true)
+	ok("p4_flashlight_saved", game.world_state.get("flashlight", {}).get("spares", -1) == 1)
 	# staff door into the back room
 	var staff: Interactable = p4.its["INT_Door_Staff"]
 	ok("p4_staff_door_reach", await aim_any(player, staff, mk, [-Z], 1.3))
@@ -135,8 +139,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	ok("p4_breaker_on_wall", not wall_hit.is_empty() and mk.to_local(wall_hit.position).z > 17.2 and mk.to_local(wall_hit.position).z < 17.7,
 		"panel / wall at z %.2f" % (mk.to_local(wall_hit.position).z if not wall_hit.is_empty() else -1.0))
 	br.interact(player)
-	await wait_until(func(): return game.has_flag("p4_breaker"), 60 * 12)          # (the breaker box is a real animation now: door, lever, switch, door, lights)
-	await frames(60 * 4)                          # (the lights come up over a flicker burst)
+	await frames(60 * 4)
 	var em := 0
 	var flick := 0
 	for l in mk.get_node("Lights").get_children():
@@ -197,7 +200,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	p4 = world.phase4
 	mk = world.market
 	player = world.player
-	ok("p4_load_mid", p4 != null and p4.flashlight != null and p4.threat_runs == 0
+	ok("p4_load_mid", p4 != null and p4.flashlight != null and p4.flashlight.spares == 1 and p4.threat_runs == 0
 		and mk.get_node("Lights/Light_SALES_00").visible and p4._pallets["back"].position.distance_to(p4.BACK_PALLET[1]) < 0.01
 		and p4.its["fl" + "ashlight"].taken)
 	var veil: Node = world.atmos.get_node_or_null("Atmosphere") if world.atmos else null
@@ -286,7 +289,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() > 0 and args[0].is_valid_float():
+	if args.size() > 0:
 		cruise = float(args[0]) / 3.6
 	_run.call_deferred()
 
@@ -297,7 +300,6 @@ func _run() -> void:
 	var interaction: Script = load("res://game/interaction/interactable.gd")
 	dlg.auto_confirm = true                      # the "player" confirms each conversation line when its time is up
 	game.new_game()
-	game.set_flag("deer_scare_done")            # (the deer scene takes the wheel for ~8 s: it has its own test, wildlife_test)
 	game.delete_save()
 	var ps: PackedScene = load("res://game/scenes/World.tscn")
 	ok("world_loads", ps != null)
@@ -595,7 +597,7 @@ func _run() -> void:
 	world.save()
 	var saved_in_car: bool = game.load_game() and game.player_state.get("in_vehicle", false)
 	ok("saved_in_car", saved_in_car)
-	if saved_in_car and not OS.get_cmdline_user_args().has("skip_reload"):         # (skip_reload: the second world of the reload check can run a small machine out of memory)
+	if saved_in_car:
 		world.free()
 		game.load_requested = true
 		world = ps.instantiate()
@@ -605,9 +607,6 @@ func _run() -> void:
 		press_interact()
 		await frames(60)
 		ok("exit_after_reload", not world.in_car and world.player.camera.current and world.player.is_on_floor())
-	elif saved_in_car:                                # skip_reload: the same car exit, in the world that is already here
-		press_interact()
-		await frames(60)
 	player = world.player
 	sedan = world.sedan
 	home = world.home
@@ -648,20 +647,16 @@ func _run() -> void:
 	var to_p: Vector3 = (player.global_position - world.eddie.global_position) * Vector3(1, 0, 1)
 	ok("eddie_looks_at_player", rad_to_deg(gaze.angle_to(to_p.normalized())) < 25.0,
 		"gaze off by %.0f deg (head yaw %.2f, body turned %s)" % [rad_to_deg(gaze.angle_to(to_p.normalized())), ea._look.x, ea.world_forward()])
-	ok("eddie_face", world.eddie_face != null and (world.eddie_face.get("_mat") != null or world.eddie_face.get("face") != null))
+	ok("eddie_face", world.eddie_face != null and world.eddie_face._mat != null)
 	ok("eddie_talk_reach", await aim_at(player, eddie_it, -gs.global_transform.basis.z, 1.75))
 	var game_it = world.interactables.get("shop/horror_game")
 	ok("game_rack_reach", await aim_at(player, game_it, gs.global_transform.basis.x, 0.9))
 	eddie_it.interact(player)
 	await frames(10)
 	ok("eddie_needs_game", not game.has_flag("game_bought"))
-	world.end_conversation()                              # (in play you cannot reach the rack while a conversation holds you)
-	await frames(8)
 	game_it.interact(player)
 	await frames(10)
 	ok("game_picked", game.has_item("horror_game"))
-	await wait_until(func(): return not world._game_pick_busy, 60 * 15)          # (the pickup scene: the case up, the zoom, a line, let go)
-	ok("pickup_scene_ends", not world._game_pick_busy and player.camera.fov > 60.0, "fov %.0f" % player.camera.fov)
 	eddie_it.interact(player)
 	var max_fore := 0.0
 	for i in 40:
@@ -675,7 +670,7 @@ func _run() -> void:
 	ok("talk_camera_frames_eddie", root.get_viewport().get_camera_3d().name == "TalkCam" and not player.controls_enabled)
 	ok("conversation_confirm_mode", dlg.confirm_mode and world.conversing)
 	ok("speaker_name_shown", world.hud.speaker_l.text == "EDDIE" or world.hud.speaker_l.text == "PROTAGONIST", world.hud.speaker_l.text)
-	ok("continue_prompt_shown", world.hud.confirm_l.visible and world.hud.confirm_l.text.contains("NEXT") and world.hud.confirm_l.text.contains("SKIP"))
+	ok("continue_prompt_shown", world.hud.confirm_l.visible and world.hud.confirm_l.text.contains("CONTINUE") and world.hud.confirm_l.text.contains("SKIP"))
 	await frames(60 * 7)
 	ok("talk_camera_restores", player.camera.current and player.controls_enabled and world._talk_cam == null and not dlg.confirm_mode)
 	ok("game_bought", game.has_flag("game_bought"))
@@ -719,7 +714,7 @@ func _run() -> void:
 	# checkout refuses an empty basket
 	var pay = world.interactables.get("market/cashier")
 	ok("cashier_faces_aisle", world.animators["Cashier"].world_forward().dot(mk.global_transform.basis.x) > 0.9)
-	ok("cashier_present", world.cashier != null and world.cashier.visible and world.faces.has("Cashier") and (world.faces["Cashier"].get("_mat") != null or world.faces["Cashier"].get("face") != null))
+	ok("cashier_present", world.cashier != null and world.cashier.visible and world.faces.has("Cashier") and world.faces["Cashier"]._mat != null)
 	var lane: Vector3 = ((mk.get_node("NavTargets/Checkout_4") as Node3D).global_position - pay.global_position) * Vector3(1, 0, 1)
 	ok("cashier_reach", await aim_at(player, pay, lane, lane.length()))     # from the lane's checkout spot, across the belt
 	pay.interact(player)
@@ -731,10 +726,11 @@ func _run() -> void:
 	var reach_fail := []
 	var mmc: Node = world.market_merch
 	var decor_its := mmc.find_children("*", "Interactable", true, false).size()
-	ok("merch_decor_not_interactive", decor_its == mmc.groups.size() + 1 and mmc.instance_count > 2000,
+	ok("merch_decor_not_interactive", decor_its == mmc.groups.size() and mmc.instance_count > 2000,
 		"%d products, %d multimeshes, %d interactables" % [mmc.instance_count, mmc.mmi_count, decor_its])
-	for id in ["chocolate_bar", "energy_snack", "water_bottle"]:
+	for id in ["canned_food", "energy_snack", "water_bottle"]:
 		var gi = world.interactables["market/" + id]
+		ok("grocery_glow_" + id, mmc.groups[id]["mmi"].material_overlay != null)
 		var outward: Vector3 = mk.global_transform.basis * mmc.groups[id]["normal"]
 		if id == "water_bottle":
 			# the water is behind the glass: the closed door blocks it, then "[E] Open Fridge" opens it
@@ -771,11 +767,11 @@ func _run() -> void:
 		await frames(15)
 		ok("take_one_" + id, game.has_item(id) and mmc.remaining(id) == before2 - 1, "%d -> %d" % [before2, mmc.remaining(id)])
 	ok("groceries_reachable", reach_fail.is_empty(), str(reach_fail))
-	ok("groceries_picked", game.has_item("chocolate_bar") and game.has_item("water_bottle") and game.has_item("energy_snack"))
+	ok("groceries_picked", game.has_item("canned_food") and game.has_item("water_bottle") and game.has_item("energy_snack"))
 	await aim_at(player, pay, ((mk.get_node("NavTargets/Checkout_4") as Node3D).global_position - pay.global_position) * Vector3(1, 0, 1), 1.6)
 	pay.interact(player)
 	await frames(10)
-	ok("checkout", game.has_flag("groceries_done") and game.has_item("groceries") and not game.has_item("chocolate_bar"))
+	ok("checkout", game.has_flag("groceries_done") and game.has_item("groceries") and not game.has_item("canned_food"))
 	ok("mist_waits_for_conversation", world.conversing and not game.has_flag("p3_mist"))
 	while world.conversing:
 		await frames(5)
@@ -794,41 +790,31 @@ func _run() -> void:
 	await frames(10)
 	var cam_now: Camera3D = root.get_viewport().get_camera_3d()
 	ok("encounter_starts_outside", world._encounter_running and not player.controls_enabled and cam_now.name == "EncounterCam")
-	# the Colossus is the Meshy tripod: it walks out of the Veil, its eye sweeps and locks on, the view zooms into the lens, then control comes back
-	var tcr := [null]
-	var tc_start := [Vector3.ZERO]
-	await wait_until(func():
-		var n = world.get_node_or_null("Colossus_Encounter")
-		if n != null and tcr[0] == null:
-			tcr[0] = n
-			tc_start[0] = n.global_position
-		return world.enc_report.has("eye_zoom"), 60 * 60)
-	var tc = tcr[0]
+	await wait_until(func(): return world.enc_report.has("foot_error_m"), 60 * 40)
+	await frames(60 * 15)                    # the rest of the encounter after the touch-down (as before)
 	var r: Dictionary = world.enc_report
-	ok("colossus_is_tripod", tc != null and is_instance_valid(tc) and r.get("colossus_tripod", false) and tc.get_script().get_global_name() == "VeilTripodColossus")
-	if tc != null and is_instance_valid(tc):
-		ok("colossus_walks_in_from_out_of_frame", Vector2(tc.global_position.x - tc_start[0].x, tc.global_position.z - tc_start[0].z).length() > 8.0,
-			"%.1f m" % Vector2(tc.global_position.x - tc_start[0].x, tc.global_position.z - tc_start[0].z).length())
-		ok("colossus_height", tc.height > 60.0, "%.0f m" % tc.height)
-		var veil := 0
-		for mi in tc.find_children("*", "MeshInstance3D", true, false):
-			if (mi as MeshInstance3D).get_surface_override_material(0) is ShaderMaterial:
-				veil += 1
-		ok("colossus_veil_material", veil >= 1, str(veil))
-		var stomps = tc.get_meta("stomps", null)
-		ok("colossus_has_stomps", stomps != null)
-		ok("colossus_feet_leave_prints", stomps != null and stomps.count + stomps.blocked_count >= 1, "prints %d, on buildings %d" % [stomps.count if stomps else -1, stomps.blocked_count if stomps else -1])
-		ok("colossus_eye_locked", tc.eye.beam_on and r.get("locked_on", false))
-	ok("encounter_eye_zoom", r.get("eye_zoom", false))
-	# the street scenes that follow (the officer taken by a Grimtalon, then the crash) each take the player in hand and walk them toward the game shop: this test is
-	# about the survival rules, so they are marked done (frank_skitter_test and living_town_test cover them)
-	game.set_flag("lt_frank_done")
-	game.set_flag("lt_crash_done")
-	await wait_until(func(): return not world._encounter_running, 60 * 40)
-	await frames(60 * 4)
+
+	ok("colossus_foot_lands_in_front", r.get("foot_error_m", 99.0) < 0.6 and r.get("leg_distance_m", 0.0) > 12.0 and r.get("leg_distance_m", 0.0) < 18.0,
+		"foot error %.2f m, %.1f m in front" % [r.get("foot_error_m", -1.0), r.get("leg_distance_m", -1.0)])
+	ok("colossus_walks_in_from_out_of_frame", r.get("walk_in_m", 0.0) > 8.0, "%.1f m" % r.get("walk_in_m", -1.0))
+	ok("colossus_single_leg_event", r.get("walkin_extra_seen", 9) == 0, str(r.get("walkin_touchdowns", [])))
+	ok("colossus_leg_descends_from_above", r.get("apex_height_m", 0.0) > 6.0, "%.1f m" % r.get("apex_height_m", -1.0))
+	ok("colossus_other_feet_clear", r.get("other_feet_min_out_m", 0.0) > r.get("leg_distance_m", 99.0), "%.1f m out" % r.get("other_feet_min_out_m", -1.0))
+	ok("colossus_body_hidden_in_mist", r.get("body_height_m", 0.0) > r.get("ceiling_m", 99.0) + 3.0,
+		"body at %.1f m, mist ceiling from %.1f m" % [r.get("body_height_m", -1.0), r.get("ceiling_m", -1.0)])
+	ok("encounter_face_shot", r.get("face_cam_distance_m", 0.0) > 0.6 and r.get("face_cam_distance_m", 9.0) < 1.6)
+	ok("encounter_looks_up", r.get("max_look_up_deg", 0.0) > 55.0, "%.0f deg" % r.get("max_look_up_deg", -1.0))
+	ok("colossus_veil_material", r.get("veil_surfaces", 0) >= 3, str(r.get("veil_surfaces", 0)))
+	ok("colossus_claws_on_road", absf(r.get("foot_height_m", 9.0) - 0.02) < 0.1, "%.3f m" % r.get("foot_height_m", -1.0))
+	ok("colossus_foot_planted", r.get("foot_planted_drift_m", 9.0) < 0.05, "%.3f m" % r.get("foot_planted_drift_m", -1.0))
 	ok("colossus_audio_cleared", world._enc_sounds.is_empty())
+	ok("colossus_lamp_broken", String(r.get("lamp_crushed", "")) != "" and r.get("lamp_light_off", false) and r.get("lamp_post_down", false)
+		and String(game.world_state.get("colossus_lamp", "")) != "", "lamp %s at %.1f m, off %s, down %s" % [r.get("lamp_crushed", ""),
+		float(r.get("lamp_distance_m", -1.0)), str(r.get("lamp_light_off", false)), str(r.get("lamp_post_down", false))])
+	ok("colossus_lamp_hit_by_leg", float(r.get("lamp_hit_k", 2.0)) < 0.999 and float(r.get("lamp_hit_height_m", -1.0)) > 2.0,
+		"hit at %.0f%% of the fall, %.1f m up" % [float(r.get("lamp_hit_k", 2.0)) * 100.0, float(r.get("lamp_hit_height_m", -1.0))])
 	ok("colossus_shot_cleared", world.living.report.has("shot_cleared"), str(world.living.report.get("shot_cleared", "?")))
-	ok("encounter_control_restored", not world._encounter_running and player.camera.current)
+	ok("encounter_control_restored", not world._encounter_running and player.controls_enabled and player.camera.current)
 	ok("p3_objective_back", game.current_step().get("id", "") == "p3_back", game.current_step().get("text", ""))
 	ok("survival_on", player.survival_active and world.hud.surv.visible)
 	ok("p3_tentacles", world._tentacles.size() == 3 and world._tentacles[0].has_node("AI"))
@@ -837,7 +823,6 @@ func _run() -> void:
 		if world.living._busy == "" and player.controls_enabled and world.get("_cine") == null:
 			break
 		await frames(1)
-	ok("controls_back_after_street_scene", player.controls_enabled and world.get("_cine") == null)
 	player.global_position = m_out + (m_out - m_in).normalized() * 3.0
 	player.set_yaw_pitch(atan2(-(m_in - m_out).x, -(m_in - m_out).z) + PI, 0.0)
 	Input.action_press("move_forward")
@@ -885,13 +870,14 @@ func _run() -> void:
 	player.global_position = mk.global_transform * Vector3(0, 0.2, 5.5)
 	await frames(20)
 	ok("p3_back_inside", game.has_flag("p3_back_inside") and game.current_step().get("id", "") == "mist_shop", game.current_step().get("id", ""))
-	ok("p3_marcus_in_shop", world.marcus != null and world.marcus.get_parent() == gs and world.faces.has("Marcus") and (world.faces["Marcus"].get("_mat") != null or world.faces["Marcus"].get("face") != null),
+	ok("p3_marcus_in_shop", world.marcus != null and world.marcus.get_parent() == gs and world.faces.has("Marcus") and world.faces["Marcus"]._mat != null,
 		"marcus=%s parent=%s faces=%s" % [world.marcus, world.marcus.get_parent().name if world.marcus else "-", world.faces.keys()])
 	ok("p3_npcs_scared", world.animators["Eddie"].mood == "scared" and world.animators["Marcus"].mood == "scared")
 	var shop_in: Vector3 = gs.to_local((gs.get_node("Doorways/Entrance_Inside") as Node3D).global_position)
 	ok("p3_eddie_walks_to_door", Vector2(world.eddie.position.x - shop_in.x, world.eddie.position.z - shop_in.z).length() < 1.2, str(world.eddie.position))
 	ok("p3_market_doors_dead", game.has_flag("p3_market_doors_dead") and world.enc_report.get("clerk_fled", false)
-		and not world.cashier.visible, str(world.enc_report.get("clerk_fled", false)))
+		and not world.cashier.visible and float(world.enc_report.get("route_clearance_m", -1.0)) >= 8.5,
+		"clearance %.1f m" % float(world.enc_report.get("route_clearance_m", -1.0)))
 	player.global_position = s_in + gs.global_transform.basis.z * 1.5
 	await frames(20)
 	ok("p3_in_shop", game.has_flag("p3_in_shop"))
@@ -905,7 +891,6 @@ func _run() -> void:
 		and game.has_flag("p3_two_hours_later") and player.visible and player.controls_enabled, str(sr2))
 	ok("p3_stock_room_retreat", sr2.get("fp_retreat", false) and sr2.get("door_open", false) and sr2.get("door_closed", false)
 		and sr2.get("spawned_seats", -1) == 0 and sr2.get("third_anchor", false), str(sr2))
-	ok("p3_marcus_closes_door", sr2.get("marcus_closed_door", false) and sr2.get("others_in_first", false), str(sr2))
 	ok("p3_no_seat_props", world.game_shop.find_children("Seat_*", "", true, false).is_empty())
 	ok("p3_market_looted", world.market_merch.looted)
 	ok("p3_objective_reach_market", game.current_step().get("text", "") == "Reach the supermarket", game.current_step().get("text", ""))
@@ -929,9 +914,7 @@ func _run() -> void:
 		await frames(10)
 		var ea2 = world.animators["Eddie"]
 		var es: Skeleton3D = ea2.skel
-		var bl := es.find_bone("LeftLowerLeg") if es.find_bone("LeftLowerLeg") >= 0 else es.find_bone("mixamorig_LeftLeg")          # (Eddie is a Mixamo-rigged model)
-		var bu := es.find_bone("LeftUpperLeg") if es.find_bone("LeftUpperLeg") >= 0 else es.find_bone("mixamorig_LeftUpLeg")
-		var ld: Vector3 = (es.get_bone_global_pose(bl).origin - es.get_bone_global_pose(bu).origin).normalized()
+		var ld: Vector3 = (es.get_bone_global_pose(es.find_bone("LeftLowerLeg")).origin - es.get_bone_global_pose(es.find_bone("LeftUpperLeg")).origin).normalized()
 		var la: float = rad_to_deg(ld.signed_angle_to(-ea2.U, ea2.R))
 		leg_min = minf(leg_min, la)
 		leg_max = maxf(leg_max, la)
