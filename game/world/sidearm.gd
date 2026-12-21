@@ -27,9 +27,9 @@ const EQUIP_TIME := 0.3
 const KICK_TIME := 0.25
 const ROAMERS := ["EXP_Hound", "C14_RunHound", "C15_Hound"]    # free-roaming Hounds: a hit drives them off
 ## The model's muzzle is on its -Z, sights on top (+Y), the grip at the back: it points down the view as it is.
-const REST := Vector3(0.062, -0.158, -0.42)            # low and a little right of centre, both hands in view, arms from the bottom
-const AIMED := Vector3(0.0, -0.1235, -0.345)           # sights just under the crosshair
-const REST_YAW := 0.04
+const REST := Vector3(0.16, -0.2, -0.36)               # lower right, angled a touch in towards the crosshair
+const AIMED := Vector3(0.0, -0.128, -0.30)             # sights just under the crosshair
+const REST_YAW := 0.06
 const MUZZLE := Vector3(0.0, 0.104, -0.1)              # model-local: the end of the barrel
 const PRACTICE_ROUNDS := 3
 
@@ -45,17 +45,6 @@ var _kick := 0.0                                        # 1 at the shot, back to
 var _reload_t := -1.0                                   # >= 0 while reloading (seconds in)
 var _aim := 0.0                                         # 0..1 toward the aimed pose
 var _time := 0.0
-var _hands: VeilViewHands
-var _wall := 0.0                                        # 0..1: how far a close wall pushes the gun back and down
-var _sprint := 0.0                                      # 0..1: the carried-while-running pose
-var _fov_base := 0.0                                    # the camera's own field of view while aim zoom is applied
-const AIM_FOV := 0.86                                   # aiming narrows the view a little, like looking down the sights
-const WALL_CLEAR := 0.40                                # closer than this to a wall and the gun is pulled in
-const SPRINT_SPEED := 3.6
-var force_sprint := false                               # tests / screenshots
-var _lag := Vector2.ZERO                                # smoothed look-turn lag (yaw, pitch)
-var _last_yaw := 0.0
-var _last_pitch := 0.0
 
 
 func setup(w: Node) -> void:
@@ -139,7 +128,7 @@ func _on_inventory() -> void:
 		st()["drawn"] = true
 		_equip = 0.0
 		if String(st().get("tutorial", "")) == "":
-			_hint("The manager's handgun - six rounds. Left-click or F fires, right-click aims, R reloads. Its number slot draws it, any other slot puts it away. Make every shot count.", 8.0)
+			_hint("The manager's handgun - six rounds. Left-click or F fires, right-click aims, R reloads, H holsters. Make every shot count.", 8.0)
 	for id in Game.inventory.duplicate():
 		var n := int(Game.item_info(String(id)).get("rounds", 0))
 		if n > 0 and Game.has_item(String(id)):
@@ -169,18 +158,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	var k := (e as InputEventKey).physical_keycode if e is InputEventKey else KEY_NONE
 	var click: bool = e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
-	if k == KEY_F10 and OS.is_debug_build():
-		# developer shortcut (never in an exported release): take the handgun and twelve spare rounds without the handover scene
-		if not has_gun():
-			Game.add_item("handgun")
-		st()["reserve"] = reserve() + 12
-		set_drawn(true)
-		_hint("DEV: handgun + 12 spare rounds", 3.0)
-		get_viewport().set_input_as_handled()
-		return
 	if not can_act():
 		return
-	if (click or k == KEY_F) and drawn():
+	if k == KEY_H:
+		set_drawn(not drawn())
+	elif click and not drawn():
+		set_drawn(true)                                 # a click with the gun away brings it up first
+	elif (click or k == KEY_F) and drawn():
 		if can_fire():
 			fire()
 	elif k == KEY_R and drawn():
@@ -249,18 +233,8 @@ func fire() -> void:
 	var target := _target(cam)
 	if target:
 		_hit(target)
-	_gunshot_noise()
 	_practice_shot(cam)
 	_hint("HANDGUN  %d  |  %d" % [mag(), reserve()], 1.4)
-
-
-## Every shot is noise (review note #40): the creatures within earshot go to where it was fired, search there, and come for the player after 20 seconds.
-func _gunshot_noise() -> void:
-	var at: Vector3 = world.player.global_position
-	for ai in get_tree().get_nodes_in_group("veil_hunter"):
-		var b = ai.get("body")
-		if b is Node3D and (b as Node3D).is_visible_in_tree() and (b as Node3D).global_position.distance_to(at) < 70.0 and ai.has_method("investigate"):
-			ai.investigate(at, 6.0, 20.0)
 
 
 ## The creature the shot would hit: close to the aim line, in range, with nothing solid in between.
@@ -306,14 +280,11 @@ func _hit(n: Node3D) -> void:
 							ap.play(was))
 				break
 	var ai: Node = n.get_node_or_null("AI")
-	if ai and ai.has_method("shot"):
-		ai.shot()                                      # (review note #39) a Hound bolts after one, a Skitter after two, a Shellcrawler is only stung
-		report["driven_off"] += 1 if ai.get("flee") else 0
-	elif ai and ai.get("voice"):
+	if ai and ai.get("voice"):
 		ai.voice.pain()                                # its own yelp / shell crack
 	else:
 		Sfx.play("hurt", n.global_position + Vector3(0, 0.6, 0), 2.0, 0.6)
-	if not (ai and ai.has_method("shot")) and String(n.name) in ROAMERS and ai and "state" in ai:
+	if String(n.name) in ROAMERS and ai and "state" in ai:
 		ai.state = "RETURN"                            # it turns back and leaves (the expedition removes it unseen)
 		if ai.get("voice"):
 			get_tree().create_timer(0.4).timeout.connect(func():
@@ -332,15 +303,12 @@ func _ensure_view() -> void:
 	var cam: Camera3D = world.player.camera
 	_view = ps.instantiate() as Node3D
 	_view.name = "SidearmView"
-	VeilViewHands.strip_physics(_view)                  # the model's pickup collision body must not push the player
 	cam.add_child(_view)
 	_view.position = REST
 	_view.basis = Basis(Vector3.UP, REST_YAW)
 	_view.visible = false
 	for gi in _view.find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_hands = VeilViewHands.new()
-	_hands.build(_view)                                 # both hands on the grip, forearms running off the bottom corners
 	_flash = MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.09, 0.09)
@@ -370,11 +338,6 @@ func _animate(delta: float) -> void:
 		_equip = 0.0
 		_reload_t = -1.0
 		_aim = 0.0
-		_wall = 0.0
-		_sprint = 0.0
-		if _fov_base != 0.0 and world.player and world.player.camera:
-			world.player.camera.fov = _fov_base          # holstered or taken away mid-aim: the view widens back
-			_fov_base = 0.0
 		return
 	_ensure_view()
 	if _view == null:
@@ -383,63 +346,27 @@ func _animate(delta: float) -> void:
 	_time += delta
 	_equip = minf(_equip + delta / EQUIP_TIME, 1.0)
 	_kick = maxf(_kick - delta / KICK_TIME, 0.0)
-	# running drops the gun to its rest pose by itself: aiming is let go the moment the player sprints
-	var running: bool = force_sprint or (bool(world.player.get("controls_enabled")) and Input.is_action_pressed("sprint") \
-		and Vector2(world.player.velocity.x, world.player.velocity.z).length() > 1.0)
-	var want_aim := 1.0 if can_act() and not reloading() and not running and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else 0.0
-	_aim = move_toward(_aim, want_aim, delta / (0.12 if running else 0.18))
+	var want_aim := 1.0 if can_act() and not reloading() and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else 0.0
+	_aim = move_toward(_aim, want_aim, delta / 0.18)
 	var aim_e := smoothstep(0.0, 1.0, _aim)
 	var pos := REST.lerp(AIMED, aim_e)
 	var v: Vector3 = world.player.velocity * Vector3(1, 0, 1)
 	var walk := clampf(v.length() / 4.0, 0.0, 1.0)
 	var sway := 1.0 - 0.7 * aim_e
 	pos += Vector3(sin(_time * 4.2) * 0.010 * walk, absf(sin(_time * 8.4)) * -0.008 * walk + sin(_time * 1.6) * 0.003, 0.0) * sway
-	var pitch := -0.09 * (1.0 - aim_e)                  # low ready: the muzzle a touch down, so the gun does not read as pointing up
+	var pitch := 0.0
 	var roll := 0.0
-	var yaw_extra := 0.0
 	var k := _kick * _kick                              # sharp at the shot, settling smoothly
 	pos.z += 0.07 * k
 	pos.y += 0.02 * k
 	pitch += 0.32 * k
-	# carried while running: the gun drops to the hip and turns in, bouncing with the stride
-	var hspeed: float = v.length()
-	var want_sprint := 1.0 if (hspeed > SPRINT_SPEED or running) and aim_e < 0.35 and not reloading() else 0.0
-	_sprint = move_toward(_sprint, want_sprint, delta / 0.22)
-	var sp := smoothstep(0.0, 1.0, _sprint)
-	pos += Vector3(0.0, -0.06, 0.04) * sp
-	pos.y += absf(sin(_time * 9.0)) * 0.010 * sp
-	pitch += -0.16 * sp
-	# a close wall: pull the gun back and down and tip the muzzle up, so it never pokes through
-	var cam: Camera3D = world.player.camera
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position - cam.global_transform.basis.z * (WALL_CLEAR + 0.12), 1, [world.player.get_rid()])
-	var wh := space.intersect_ray(q)
-	var want_wall := 0.0
-	if not wh.is_empty():
-		want_wall = clampf(1.0 - (cam.global_position.distance_to(wh["position"]) - 0.12) / WALL_CLEAR, 0.0, 1.0)
-	_wall = lerpf(_wall, want_wall, clampf(delta * 14.0, 0.0, 1.0))
-	pos += Vector3(0.02, -0.05, 0.07) * _wall
-	pitch += 0.30 * _wall
-	# aiming narrows the field of view a touch
-	if aim_e > 0.002:
-		if _fov_base == 0.0:
-			_fov_base = cam.fov
-		cam.fov = lerpf(_fov_base, _fov_base * AIM_FOV, aim_e)
-	elif _fov_base != 0.0:
-		cam.fov = _fov_base
-		_fov_base = 0.0
-	var drop := 0.0
 	if reloading():
 		_reload_t += delta
 		var ph := clampf(_reload_t / RELOAD_TIME, 0.0, 1.0)
 		var dip := sin(ph * PI)
-		# the gun tips toward the player and the support hand drops to the magazine base, pulls it, and slaps a fresh one home
-		pos += Vector3(-0.03, -0.07, 0.04) * dip
-		roll += 0.35 * dip
-		pitch += 0.30 * dip
-		drop = smoothstep(0.0, 0.25, ph) * (1.0 - smoothstep(0.62, 0.8, ph))
-		if ph > 0.3 and ph < 0.5:
-			drop += 0.25 * sin((ph - 0.3) / 0.2 * PI)       # the old magazine is pulled free
+		pos += Vector3(-0.04, -0.12, 0.05) * dip
+		roll += 0.7 * dip
+		pitch += 0.25 * dip
 		if ph > 0.55 and ph < 0.7:                      # the magazine slapped home
 			pos.y += 0.015 * sin((ph - 0.55) / 0.15 * PI)
 		if ph >= 0.55 and _reload_t - delta < RELOAD_TIME * 0.55:
@@ -447,20 +374,8 @@ func _animate(delta: float) -> void:
 		if _reload_t >= RELOAD_TIME:
 			_finish_reload()
 	pos.y -= 0.28 * (1.0 - smoothstep(0.0, 1.0, _equip))
-	# look-turn lag: the gun trails the view when the player turns and catches up (less while aimed, so sights hold)
-	var yaw_now: float = world.player.rotation.y
-	var pitch_now: float = float(world.player.get("_pitch"))
-	_lag += Vector2(wrapf(yaw_now - _last_yaw, -PI, PI), pitch_now - _last_pitch) * 0.5
-	_last_yaw = yaw_now
-	_last_pitch = pitch_now
-	_lag = _lag.lerp(Vector2.ZERO, clampf(delta * 9.0, 0.0, 1.0)).clamp(Vector2(-0.2, -0.2), Vector2(0.2, 0.2))
-	var lag_k := 1.0 - 0.75 * aim_e
-	pos += Vector3(_lag.x * 0.2, -_lag.y * 0.13, 0.0) * lag_k
-	pitch += _lag.y * 0.5 * lag_k
 	_view.position = pos
-	_view.basis = Basis(Vector3.FORWARD, roll) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.UP, REST_YAW * (1.0 - aim_e) + _lag.x * 0.7 * lag_k + yaw_extra)
-	if _hands:
-		_hands.set_support(drop)
+	_view.basis = Basis(Vector3.FORWARD, roll) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.UP, REST_YAW * (1.0 - aim_e))
 	if _flash:
 		_flash.position = pos + _view.basis * MUZZLE      # at the end of the barrel, wherever the gun is
 
@@ -480,40 +395,11 @@ func _process(delta: float) -> void:
 	_cd = maxf(_cd - delta, 0.0)
 	_animate(delta)
 	_practice_tick(delta)
-	_auto_handover(delta)
-
-
-## The morning after Sarah (or Marcus) is taken in, whoever has the gun waits by the doors: when the player comes up to them the handover starts by itself
-## (no menu, no trip first). Checked twice a second, only when the player is free and in the shelter.
-var _auto_t := 0.0
-
-
-func _auto_handover(delta: float) -> void:
-	_auto_t -= delta
-	if _auto_t > 0.0 or _handing or world == null or world.player == null:
-		return
-	_auto_t = 0.5
-	if not handover_pending() or world.in_car or world.conversing or Dialogue.is_busy() or not world.player.controls_enabled:
-		return
-	var ex = world.get("expedition")
-	if ex != null and (ex.active() or not ex.in_store()):
-		return
-	var who := presenter()
-	var a = world.animators.get(who)
-	if a == null or not is_instance_valid(a.root) or not _in_reach(a.root):
-		return
-	if world.phase4 != null and world.phase4.get("choice") != null:
-		handover(world.phase4.choice)
 
 
 # ------------------------------------------------------------------ the handover and the practice
 ## Who gives the gun right now: "Sarah" once she lives in the shelter, "Marcus" when she never will, "" = not yet.
-var presenter_override := ""               ## who gives the gun right now, whatever the roster says (Ruth at the end of the voices chapter: review note #38)
-
-
 func presenter() -> String:
-	if presenter_override != "":
-		return presenter_override
 	if world == null or not world.has_method("shelter_roster"):
 		return ""
 	var roster: Array = world.shelter_roster()
@@ -547,34 +433,8 @@ func handover(choice: Node) -> void:
 	var who := presenter()
 	var a = world.animators.get(who)
 	var npc: Node3D = a.root if a else null
-	# the one who gives the gun must be here: if they are not at hand they come to the player first (never a scene with nobody in view), and if there is no body at all the gun is simply left for him
-	if npc == null or not is_instance_valid(npc):
-		_quiet_give(who)
-		_handing = false
-		return
-	if not _in_reach(npc):
-		_hint("%s is coming over..." % who, 6.0)
-		var par := npc.get_parent_node_3d()
-		var spot: Vector3 = world.player.global_position + world.player.global_basis.z * 1.8
-		var sb := npc as VeilSurvivorBody
-		if sb:
-			var safe := sb.nearest_safe(spot, 3.0)
-			if safe.is_finite():
-				spot = safe
-		world.npc_walk(who, par.to_local(spot) if par else spot, 2.6)
-		var t := 0.0
-		while t < 40.0 and not _in_reach(npc) and not (t > 1.0 and not a.is_walking()):
-			await get_tree().process_frame
-			t += get_process_delta_time()
-		a.walk_to([])
-		if not _in_reach(npc) and npc.global_position.distance_to(world.player.global_position) > 6.0:
-			_hint("%s could not reach you. Try the doors again in a moment." % who, 5.0)
-			_handing = false
-			return
 	var c5 = world.phase4.chapter5 if world.phase4 and world.phase4.get("chapter5") else null
 	var id := "gun_%s_intro" % who.to_lower()
-	if not Dialogue.data.has(id):
-		id = "gun_sarah_intro"
 	if c5:
 		await c5._talk(id, npc)
 	else:
@@ -593,35 +453,8 @@ func handover(choice: Node) -> void:
 	else:
 		st()["tutorial"] = "skipped"
 		Dialogue.say("gun_%s_skip" % who.to_lower(), false, true)
-		_hint("Left-click or F fires, right-click aims, R reloads. Its number slot draws it, any other slot puts it away.", 6.0)
+		_hint("Left-click or F fires, right-click aims, R reloads, H holsters.", 6.0)
 	_handing = false
-
-
-## Close enough and in plain sight of the player (the same test the talk camera uses).
-func _in_reach(npc: Node3D) -> bool:
-	if not is_instance_valid(npc) or not npc.is_visible_in_tree():
-		return false
-	var p: Node3D = world.player
-	if npc.global_position.distance_to(p.global_position) > 6.0:
-		return false
-	if world.has_method("_talk_ray"):
-		var eye: Vector3 = p.camera.global_position
-		var head := npc.global_position + Vector3(0, 1.4, 0)
-		var ex: Array[RID] = [p.get_rid()]
-		if npc is CollisionObject3D:
-			ex.append((npc as CollisionObject3D).get_rid())          # (her own body is not something in the way of seeing her)
-		var hit: Dictionary = world._talk_ray(eye, head, ex)
-		return hit.is_empty() or eye.distance_to(hit["position"]) > eye.distance_to(head) - 1.2
-	return true
-
-
-## No body for the presenter anywhere: the gun is on the counter by the doors, no scene.
-func _quiet_give(who: String) -> void:
-	st()["given"] = true
-	st()["tutorial"] = "skipped"
-	st()["from"] = who
-	Game.add_item("handgun")
-	_hint("%s left a handgun for you. Left-click or F fires, right-click aims, R reloads. Its number slot draws it, any other slot puts it away." % who, 7.0)
 
 
 func practising() -> bool:
@@ -652,7 +485,7 @@ func _find_cart() -> Node3D:
 	return best
 
 
-const PRACTICE_HINT := {"draw": "PRACTICE  -  select the handgun in its quick slot (number key or mouse wheel)", "aim": "PRACTICE  -  hold RIGHT-CLICK to aim",
+const PRACTICE_HINT := {"draw": "PRACTICE  -  H: draw the handgun", "aim": "PRACTICE  -  hold RIGHT-CLICK to aim",
 	"fire": "PRACTICE  -  LEFT-CLICK or F: shoot the overturned cart", "reload": "PRACTICE  -  R: reload"}
 
 
@@ -725,4 +558,4 @@ func _end_practice(done: bool) -> void:
 	var who := String(st().get("from", "Sarah"))
 	if done:
 		Dialogue.say("gun_%s_done" % who.to_lower(), false, true)
-	_hint("Pick another slot to put it away. Every shot is noise - out there, they hear it too.", 5.0)
+	_hint("H holsters it. Every shot is noise - out there, they hear it too.", 5.0)
