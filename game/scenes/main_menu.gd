@@ -18,7 +18,7 @@ func _ready() -> void:
 	Game.no_save = false                                      # (never left off by an interrupted trailer run)
 	if Game.has_meta("trailer_run") and get_tree().root.get_node_or_null("TrailerDirector") == null:
 		Game.remove_meta("trailer_run")
-	Sfx.play_music(Sfx.MUSIC_MENU, true, -14.0, 2.0)          # main menu theme (loops)
+	Sfx.play_music(Sfx.MUSIC_MENU, true, -8.0, 1.5)          # main menu theme (loops)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -98,17 +98,14 @@ func _ready() -> void:
 	var b_quit := VeilUI.button("Quit")
 	b_quit.pressed.connect(func(): get_tree().quit())
 	b_quit.visible = OS.get_name() != "Web"
-	var demo: bool = load("res://game/demo/demo.gd").active()           # DEMO build: no preview, chapters or trailer
-	var buttons: Array = [b_new, b_cont, b_set, b_quit] if demo else [b_new, b_cont, b_preview, b_set, b_quit]
-	if demo:
-		b_preview.queue_free()
-	if CHAPTER_SELECT.unlocked() and not demo:
+	var buttons: Array = [b_new, b_cont, b_preview, b_set, b_quit]
+	if CHAPTER_SELECT.unlocked():
 		var b_ch := VeilUI.button("Chapters")
 		b_ch.name = "ChaptersButton"
 		b_ch.pressed.connect(_show_chapters)
 		buttons.insert(2, b_ch)
 	var trailer_script = load("res://game/trailer/trailer_mode.gd")
-	if trailer_script.wanted() and not demo:
+	if trailer_script.wanted():
 		# trailer mode (TheVeil_TrailerMode.bat): the trailer straight from here - start recording, then click it (or T)
 		trailer_script.ensure(get_tree())
 		var b_tr := VeilUI.button("PLAY TRAILER")

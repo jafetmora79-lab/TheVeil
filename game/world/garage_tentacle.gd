@@ -14,7 +14,6 @@ const TENTACLE := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_MistTe
 const ROOT := Vector3(20.3, 0.35, 15.9)              # market frame: just outside the roll-up door's plane (x 20.05)
 const GAP_LOOK := Vector3(19.6, 0.45, 15.9)
 const ESCAPE_S := 10.0
-const THIN := 1.0            ## thickness of the limbs under the door relative to their length scale (base ~0.6 m across: it fits the 0.9 m gap)
 ## Not lying flat along the floor (it read as a tube slid in on its side): it rises from the gap at about 20 degrees,
 ## at the player, its base out of sight outside the door (0.25 m in, it is 9 cm higher: still under the 0.9 m gap).
 const LIFT := PI * 0.5 - 0.35
@@ -90,18 +89,18 @@ func _reveal() -> void:
 	# 2. the three, one beat at a time
 	_spawn_trio()
 	world._shake(cam, 0.3, 0.04)
-	await p4._fp_face(cam, p4.ml(GAP_LOOK + Vector3(-0.8, 0.3, 0)), 0.25)
-	# one big one: it shoves in, feels about, lashes across where the player stands, again and again
-	_beat("A", "push", 0.35)
-	await get_tree().create_timer(0.45).timeout
-	await p4._fp_face(cam, p4.ml(Vector3(19.4, 0.5, float(trio["A"]["root"].z))), 0.2)
-	world._shake(cam, 0.3, 0.05)
-	await get_tree().create_timer(0.5).timeout
-	_beat("A", "sweep", 0.55)
+	await p4._fp_face(cam, p4.ml(GAP_LOOK + Vector3(-0.8, 0.3, 0)), 0.3)
+	await _beat("A", "push")
+	await _beat("A", "sense")
+	await _beat("A", "sweep")
 	Sfx.play("hurt", player.global_position, -10.0, 1.4)            # a gasp: it missed, just
-	await p4._fp_face(cam, p4.ml(Vector3(19.4, 0.45, float(trio["A"]["root"].z) - 0.4)), 0.2)
-	await get_tree().create_timer(0.5).timeout
-	report["revealed"] = trio.size() == 1
+	world._shake(cam, 0.25, 0.05)
+	await p4._fp_face(cam, p4.ml(Vector3(19.4, 0.5, float(trio["B"]["root"].z))), 0.25)
+	await _beat("B", "reach")
+	await p4._fp_face(cam, p4.ml(Vector3(19.4, 0.45, float(trio["C"]["root"].z) - 0.4)), 0.2)
+	_beat("C", "lash")
+	await get_tree().create_timer(0.3).timeout
+	report["revealed"] = trio.size() == 3
 	report["through_gap"] = _through_gap()
 	report["clearance_hits"] = _clearance()
 	# control back (move + look), then the timer
@@ -179,13 +178,14 @@ func _spawn_trio() -> void:
 	# all three come in UNDER the door, through the gap (as the player sees it from the bay): A in the middle, B along
 	# the floor at the left of the gap, C at the right edge by the boxes. Low enough to clear the door's bottom edge
 	# with their thickness; roots well outside, in the dark beyond the door.
-	var low := clampf(gap_top * 0.27, 0.1, 0.25)
+	var low := clampf(gap_top * 0.38, 0.12, 0.3)
 	var left := span.x + 0.45                          # (from the bay, looking at the door: -z is the left)
 	var right := span.y - 0.45
 	# [root (market frame, outside), aim (into the bay), scale]
-	# review note #29: ONE big tentacle, writhing and feeling about for the player (three quick ones were not fast enough to read): it comes in under the door in the middle of the gap
 	var spec := {
-		"A": [Vector3(22.6, low, zc), Vector3(-1.0, 0.02, 0.0), 0.62],
+		"A": [Vector3(22.6, low, zc), Vector3(-1.0, 0.02, 0.0), 0.75],
+		"B": [Vector3(22.4, low * 0.85, left), Vector3(-1.0, 0.02, 0.25), 0.66],
+		"C": [Vector3(22.4, low, right), Vector3(-1.0, 0.02, -0.3), 0.66],
 	}
 	for k in spec:
 		var t := (load(VeilMeshyNpcs.monster_scene(TENTACLE)) as PackedScene).instantiate() as Node3D
@@ -205,13 +205,8 @@ func _spawn_trio() -> void:
 		if po:
 			po.straight = true                         # flat along its aim, under the door - not the rest pose's rear-up
 			po.apply()
-		var wg := VeilTentacleWiggle.attach(t)           # it never lies still: a continuous writhe along its length, feeling for the player
-		if wg:
-			wg.intensity = 1.1
-			wg.speed = 2.6
-			wg.amp = 0.07                                # (small enough that it stays inside the gap and off the door frame / walls)
 		trio[k] = {"node": t, "poser": po, "root": spec[k][0], "dir": (spec[k][1] as Vector3).normalized(),
-			"scale": float(spec[k][2]), "thick": 0.62, "slide": -1.6, "yaw": 0.0, "busy": false, "fix": Basis()}
+			"scale": float(spec[k][2]), "slide": -1.6, "yaw": 0.0, "busy": false, "fix": Basis()}
 		_apply(k)
 		# the model's chain is not along its own +Y (its root bone tilts it up into a rear): measure the straight
 		# chain's real axis in the model and turn the model so that axis lies along the aim
@@ -227,16 +222,14 @@ func _spawn_trio() -> void:
 	report["tentacles"] = trio.size()
 
 
-## `s` is the limb's length scale, `w` its thickness relative to that: the Meshy tentacle is a fat 2 m-wide tube, which does not fit through a 0.9 m gap at
-## full thickness, so these limbs are slimmed (same length, so the reach is unchanged).
-func _aim(dir: Vector3, s: float, w := 1.0) -> Basis:
+func _aim(dir: Vector3, s: float) -> Basis:
 	var y := dir.normalized()
 	var x := y.cross(Vector3.UP)
 	if x.length() < 0.05:
 		x = Vector3.RIGHT
 	x = x.normalized()
 	var z := x.cross(y).normalized()
-	return Basis(x * s * w, y * s, z * s * w)
+	return Basis(x, y, z).scaled(Vector3.ONE * s)
 
 
 func _apply(k: String) -> void:
@@ -245,18 +238,14 @@ func _apply(k: String) -> void:
 	if not is_instance_valid(t):
 		return
 	var dir: Vector3 = (d["dir"] as Vector3).rotated(Vector3.UP, float(d["yaw"]))
-	t.transform = Transform3D(_aim(dir, float(d["scale"]), float(d.get("thick", 1.0))) * (d.get("fix", Basis()) as Basis), (d["root"] as Vector3) + dir * float(d["slide"]))
+	t.transform = Transform3D(_aim(dir, float(d["scale"])) * (d.get("fix", Basis()) as Basis), (d["root"] as Vector3) + dir * float(d["slide"]))
 
 
 ## Bend only the inside part (bones from `from` on): `lean` up / down (about the bone X), `curl` sideways.
 func _pose(k: String, from: int, lean: float, curl := 0.0) -> void:
 	var po: VeilTentaclePoser = trio[k]["poser"]
-	if po and not trio[k].has("grab"):                        # a limb that is grabbing is posed by its VeilTentacleGrab alone
+	if po:
 		po.set_split(from, 0.0, 0.0, curl, lean)
-		# the limb stays low as it feeds under the door; once its tip has cleared the threshold (it has slid in past the sill) the last three bones hook up
-		var hook := clampf((float(trio[k]["slide"]) + 0.9) / 0.9, 0.0, 1.0)
-		for i in range(maxi(po.lean.size() - 3, 0), po.lean.size()):
-			po.lean[i] += 0.16 * hook
 		po.apply()
 
 
@@ -323,8 +312,8 @@ func _trio_tick(dt: float) -> void:
 	if _beat_t > 0.0:
 		return
 	var k := 1.0 - clampf(time_left / ESCAPE_S, 0.0, 1.0)
-	_beat_t = lerpf(0.5, 0.15, k)                      # fast: it is on them without a pause
-	var order := [["A", "sweep_back"], ["A", "reach"], ["A", "sweep"], ["A", "lash"]]
+	_beat_t = lerpf(2.2, 0.9, k)
+	var order := [["A", "sweep_back"], ["B", "reach"], ["C", "lash"], ["A", "sweep"]]
 	var step: Array = order[_beat_next % order.size()]
 	_beat_next += 1
 	_beat(step[0], step[1], lerpf(1.0, 0.7, k))
@@ -406,17 +395,6 @@ func _survived() -> void:
 	running = false
 
 
-var ankle_hold := Vector3.ZERO
-
-
-## The grab's phases in a quick lash: load, uncoil and reach, wrap, brief squeeze (the drag then pulls).
-func _grab_seq(g: VeilTentacleGrab) -> void:
-	await g.ease_to("load_k", 1.0, 0.12)
-	await g.ease_to("open_k", 1.0, 0.2)
-	await g.ease_to("wrap_k", 1.0, 0.3)
-	await g.ease_to("squeeze", 1.0, 0.2)
-
-
 # ------------------------------------------------------------------ failure: dragged out
 func _taken() -> void:
 	report["taken"] = true
@@ -436,24 +414,11 @@ func _taken() -> void:
 		if trio.has(k):
 			trio[k]["busy"] = false
 			_beat(k, "retract")
-	var grab: VeilTentacleGrab = null
-	var ideal := 3.6
 	if trio.has("A"):
 		var lf: Vector3 = p4.market.to_local(feet) - (trio["A"]["root"] as Vector3)
 		trio["A"]["dir"] = Vector3(lf.x, 0.0, lf.z).normalized()
 		trio["A"]["yaw"] = 0.0
-		var ta: Node3D = trio["A"]["node"]
-		var pa: VeilTentaclePoser = trio["A"]["poser"]
-		if pa != null:
-			# load, reach, wrap round his ankle (VeilTentacleGrab owns the pose: the old whole-limb lean no longer runs on A)
-			trio["A"]["grab"] = true
-			grab = VeilTentacleGrab.attach(ta, pa)
-			ankle_hold = feet + Vector3(0, 0.2, 0)
-			grab.begin(func(): return ankle_hold, 0.16, 0.0)
-			ideal = float(grab.report.get("s_t", 4.8)) * float(trio["A"]["scale"])
-		_move("A", maxf(lf.length() - ideal, -1.5), 0.0, -0.05, 0.25, Tween.TRANS_EXPO)   # its C closes on his ankle
-		if grab:
-			_grab_seq(grab)
+		_move("A", maxf(lf.length() - 3.6, 0.0), 0.0, -0.05, 0.25, Tween.TRANS_EXPO)   # its tip at his ankle
 	Sfx.play("hurt", feet, -2.0, 0.7)
 	await p4._fp_face(cam, feet + Vector3(0, 0.1, 0) - out_dir * 0.15, 0.3)   # looks down: it has his leg
 	await get_tree().create_timer(0.45).timeout
@@ -477,10 +442,7 @@ func _taken() -> void:
 		cam.global_basis = Basis(cam.global_basis.get_rotation_quaternion().slerp(back.get_rotation_quaternion(), minf(get_process_delta_time() * 4.0, 1.0)))
 		if trio.has("A") and is_instance_valid(trio["A"]["node"]):
 			var lc: Vector3 = p4.market.to_local(cam.global_position) - (trio["A"]["root"] as Vector3)
-			trio["A"]["slide"] = maxf(Vector2(lc.x, lc.z).length() - ideal, -1.5)   # it keeps hold, pulling him to the gap
-			if grab:
-				ankle_hold = Vector3(cam.global_position.x, 0.2, cam.global_position.z)
-				grab.pull_k = clampf(k * 1.4, 0.0, 1.0)
+			trio["A"]["slide"] = maxf(Vector2(lc.x, lc.z).length() - 3.6, -1.5)   # it keeps hold, pulling him to the gap
 			_apply("A")
 		await get_tree().process_frame
 	p4._play("slither", gap, 6.0)

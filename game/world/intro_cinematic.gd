@@ -35,7 +35,6 @@ func play(w: Node) -> void:
 	hud.allow_pause = false
 	world.player.set("controls_enabled", false)
 	world.player.set("look_enabled", false)
-	hud.hide_quick = true
 	if hud.get("quick"):
 		hud.quick.modulate.a = 0.0
 	hud.fade.color.a = 1.0                                   # black from the very first frame
@@ -47,16 +46,6 @@ func play(w: Node) -> void:
 	cam.global_transform = Transform3D(Basis.looking_at(Vector3(10, 0, -12) - Vector3(-30, 26, 30), Vector3.UP), Vector3(-30, 26, 30))
 	cam.current = true                                       # parked outside already: the home is never on screen
 	_note_on_fridge()
-	for slug in VeilMeshyNpcs.EXTRAS:                                 # the town's people are loaded on a thread now, not in the middle of a shot
-		var kind := "Mixamo" if VeilMeshyNpcs.MIXAMO.has(slug) else "Meshy"
-		ResourceLoader.load_threaded_request("res://game/prototypes/npc_meshy/CHR_%s_%s.glb" % [slug, kind])
-	_warm_colossus()
-	_build_veil_wall(Vector3(-10, 0, 0), Vector3(0.6, 0, 0.8))       # (the first draw of the mist shader hitched in the last shot)
-	world.get_tree().create_timer(1.6).timeout.connect(func():
-		if not _colossus_placed:
-			for wl in _wall:
-				if is_instance_valid(wl):
-					wl.visible = false)
 	# 0: black, the radio
 	if ResourceLoader.exists(RADIO):
 		_radio = AudioStreamPlayer.new()
@@ -103,21 +92,20 @@ func play(w: Node) -> void:
 	# 7: the driveway and the car; the rise over the roofs; the Veil coming up with the Colossus in it; the title
 	var car: Node3D = world.sedan
 	if car:
+		var low: Vector3 = car.global_transform * Vector3(1.8, 1.0, 5.5)
 		var dir := (Vector3(30, 0, -20) - car.global_position) * Vector3(1, 0, 1)
 		dir = dir.normalized()
 		var wall_at := car.global_position + dir * 190.0
 		_build_veil_wall(wall_at, dir)
 		_place_colossus(car.global_position + dir * 235.0)      # inside the wall: a huge shape, barely there
-		# the camera starts ON THE ROOF of the player's house (not in the car) and looks out over the town at the Veil, then rises
-		var roof := _roof_point(dir)
-		var haze := wall_at + Vector3(0, 28, 0)
-		await _shot(roof, roof + Vector3(0, 0.5, 0), haze, haze, 2.6, 50.0, 0.015)
+		await _shot(low, low + Vector3(0, 0.6, 0), car.global_position + Vector3(0, 0.8, 0), car.global_position + Vector3(0, 0.8, 0), 2.6, 50.0, 0.015)
 		if not skipped:
-			Sfx.play_music(Sfx.MUSIC_COLOSSUS, false, -10.0, 1.5)    # the ominous turn, as the camera rises
+			Sfx.play_music(Sfx.MUSIC_COLOSSUS, false, -4.0, 1.5)    # the ominous turn, as the camera rises
 			Sfx.play("veil_rumble", car.global_position + dir * 60.0 + Vector3(0, 10, 0), 0.0)
-		await _shot(roof + Vector3(0, 0.5, 0), roof + Vector3(0, 24, 0) - dir * 6.0, haze, wall_at + Vector3(0, 30, 0), 6.5, 50.0, 0.0)
+		await _shot(low + Vector3(0, 0.6, 0), car.global_position + Vector3(0, 24, 0) - dir * 6.0, car.global_position + Vector3(0, 0.8, 0),
+			wall_at + Vector3(0, 30, 0), 6.5, 50.0, 0.0)
 		_creep_wall(dir, 30.0, 8.0)                             # it keeps coming
-		await _shot(roof + Vector3(0, 24, 0) - dir * 6.0, roof + Vector3(0, 21, 0) - dir * 10.0,
+		await _shot(car.global_position + Vector3(0, 24, 0) - dir * 6.0, car.global_position + Vector3(0, 21, 0) - dir * 10.0,
 			wall_at + Vector3(0, 30, 0), wall_at + Vector3(0, 26, 0) - dir * 30.0, 5.0, 32.0, 0.0)      # a long lens: it looms
 		if not skipped:
 			Sfx.play("colossus_call", wall_at + Vector3(0, 30, 0), -1.0, 0.55)
@@ -180,13 +168,9 @@ func _end() -> void:
 		_radio.queue_free()
 	if is_instance_valid(_colossus):
 		_colossus.queue_free()
-	for b in _birds:
-		if is_instance_valid(b):
-			b.queue_free()
 	if is_instance_valid(cam):
 		cam.queue_free()
 	world.player.camera.current = true
-	hud.hide_quick = false
 	if hud.get("quick"):
 		hud.quick.modulate.a = 1.0
 	Game.set_flag("intro_seen")
@@ -228,23 +212,12 @@ func _clear(p: Vector3, look: Vector3) -> Vector3:
 	if d > 30.0 or d < 0.8 or not is_instance_valid(world):
 		return p
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	# only real walls and big solid things count: not the people, parking meters, lamp posts or signs (a camera pulled up against one of them, at the far end of a
-	# dolly, jumped right up to it for a few frames: the "glitch close to the wall")
-	var skip: Array[RID] = []
-	for i in 4:
-		var q := PhysicsRayQueryParameters3D.create(look, p)
-		q.collide_with_areas = false
-		q.exclude = skip
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
-			return p
-		var col := hit["collider"] as Node
-		var nm := String(col.name)
-		if col is CharacterBody3D or col is RigidBody3D or nm.begins_with("SP_") or nm.begins_with("Civilian") or nm.begins_with("LT_") or nm.contains("Lamp") or nm.contains("Sign"):
-			skip.append(hit["rid"])
-			continue
-		return (hit["position"] as Vector3) + (look - p).normalized() * 0.35
-	return p
+	var q := PhysicsRayQueryParameters3D.create(look, p)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return p
+	return (hit["position"] as Vector3) + (look - p).normalized() * 0.35
 
 
 func _wait(secs: float) -> void:
@@ -325,15 +298,7 @@ func _build_veil_wall(at: Vector3, dir: Vector3) -> void:
 		return
 	var face := Basis.looking_at(dir, Vector3.UP)              # its face toward the town (and the camera)
 	var layers := [[-20.0, 0.8, 150.0], [0.0, 0.9, 160.0], [18.0, 0.95, 180.0], [34.0, 0.9, 200.0], [80.0, 0.98, 220.0]]   # thick: the Colossus stands behind the first four
-	var k := 0
 	for L in layers:
-		if k < _wall.size() and is_instance_valid(_wall[k]):            # drawn once already, hidden, while the screen was black: only moved and shown now
-			var old: MeshInstance3D = _wall[k]
-			old.visible = true
-			old.global_transform = Transform3D(face, at + dir * float(L[0]) + Vector3(0, float(L[2]) * 0.5 - 2.0, 0))
-			k += 1
-			continue
-		k += 1
 		var mi := MeshInstance3D.new()
 		mi.name = "Intro_VeilWall"
 		var qm := QuadMesh.new()
@@ -355,22 +320,6 @@ func _build_veil_wall(at: Vector3, dir: Vector3) -> void:
 	report["veil_wall"] = layers.size()
 
 
-## The top of the player's house (its highest point, a little toward the Veil), a metre above the roof.
-func _roof_point(dir: Vector3) -> Vector3:
-	var top := -1e9
-	var box := AABB()
-	var first := true
-	for m in world.home.find_children("*", "MeshInstance3D", true, false):
-		var bb: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
-		box = bb if first else box.merge(bb)
-		first = false
-	if first:
-		return world.sedan.global_position + Vector3(0, 8, 0)
-	top = box.end.y
-	var c := box.get_center()
-	return Vector3(c.x, top + 1.2, c.z) + dir * minf(box.size.x, box.size.z) * 0.25
-
-
 ## The wall (and what walks in it) rolls toward the town.
 func _creep_wall(dir: Vector3, metres: float, secs: float) -> void:
 	for n in _wall:
@@ -381,48 +330,12 @@ func _creep_wall(dir: Vector3, metres: float, secs: float) -> void:
 
 ## Far off in the haze, the Colossus: the Meshy tripod, huge, walking toward the town very slowly - the two front legs first, then the rear one.
 ## It is not carried along with the mist: it moves only as fast as its own legs walk (ground_speed), so its feet do not slide.
-## The Colossus is built, and drawn once, while the screen is still black at the start (the first time it is drawn its mesh and shaders are uploaded, which
-## was a visible hitch in the last shot); it is then hidden until its shot.
-func _warm_colossus() -> void:
+func _place_colossus(at: Vector3) -> void:
 	var tc := VeilTripodColossus.new()
 	tc.name = "Intro_Colossus"
 	world.add_child(tc)
-	var ground: float = world.sedan.global_position.y if world.get("sedan") else 0.0
-	tc.build(COLOSSUS_H, ground)
-	tc.global_position = Vector3(10, ground, -12)
+	tc.build(COLOSSUS_H, at.y)
 	_colossus = tc
-	if VeilMeshyNpcs.monsters_enabled():
-		# its Grimtalons: a swarm wheeling round it in the haze (drawn once under the black opening, like the tripod, then hidden until its shot)
-		_birds = VeilGrimtalon.flock(world, 10, tc.global_position, tc, Vector2(24.0, 95.0), Vector2(16.0, 80.0), Vector2(8.0, 13.0))
-		for b in _birds:
-			(b as Node3D).visible = false
-	world.get_tree().create_timer(1.6).timeout.connect(func():
-		if is_instance_valid(tc) and not _colossus_placed:
-			tc.visible = false
-		for b in _birds:
-			if is_instance_valid(b) and not _colossus_placed:
-				(b as Node3D).visible = false)
-
-
-var _colossus_placed := false
-var _birds: Array = []
-
-
-func _place_colossus(at: Vector3) -> void:
-	var tc: VeilTripodColossus = _colossus as VeilTripodColossus
-	if tc == null or not is_instance_valid(tc):
-		tc = VeilTripodColossus.new()
-		tc.name = "Intro_Colossus"
-		world.add_child(tc)
-		tc.build(COLOSSUS_H, at.y)
-		_colossus = tc
-	if not tc.has_meta("stomps"):
-		tc.enable_stomps()                         # (only now, when it is really on the ground in its shot)
-	_colossus_placed = true
-	tc.visible = true
-	for b in _birds:
-		if is_instance_valid(b):
-			(b as Node3D).visible = true
 	tc.global_position = at
 	var toward: Vector3 = ((world.sedan.global_position if world.get("sedan") else Vector3.ZERO) - at) * Vector3(1, 0, 1)
 	toward = toward.normalized()

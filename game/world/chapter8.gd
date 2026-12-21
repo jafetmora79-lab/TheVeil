@@ -54,13 +54,12 @@ const CAUGHT_AT := Vector3(8.3, 0.04, 12.9)
 const ATTACK_TRIGGER_Z := 11.2                                # back down the aisle toward the front
 const HOUND_OUT := Vector3(8.0, 0.0, 19.4)
 const HOUND_GUARD := Vector3(8.4, 0.0, 15.6)
-const SECURE_START := Vector3(9.5, 0.0, 10.0)                 # the supermarket aisle (gondola) beside the rear doorway, long side along z
-const SECURE_BLOCK := Vector3(8.8, 0.0, 13.62)               # across the rear doorway, long side along x (4.2 m: over the 1.6 m opening)
-const SECURE_SCALE := Vector3.ONE
+const SECURE_START := Vector3(11.1, 0.04, 13.0)
+const SECURE_BLOCK := Vector3(8.4, 0.04, 13.62)              # 1.74 m wide (scaled stack) over the 1.6 m opening
+const SECURE_SCALE := Vector3(1.45, 1.0, 1.0)
 const PUSHER := Vector3(12.85, 0.04, 13.0)
 const POST_MARCUS := Vector3(13.4, 0.04, 11.6)
 const INJURED_BOX := Vector3(4.95, 0.04, 12.95)
-const TEMP_SAVED := Vector3(3.6, 0.04, 12.9)                  ## where the rescued cashier sits (beside the injured box)
 const RUTH_BY_SARAH := Vector3(5.95, 0.04, 12.8)
 # the aftermath (front of the store, by the customer-service counter)
 const FRONT_BOX := Vector3(2.4, 0.04, 6.4)
@@ -134,7 +133,7 @@ func begin(w: Node, chapter7: Node, restoring: bool) -> void:
 	if fresh:
 		_title.call_deferred()
 	# an attack cut off by a load before the death plays again from its start; a finished one never does
-	if Game.has_flag("ch8_attack_started") and not _resolved():
+	if Game.has_flag("ch8_attack_started") and not Game.has_flag("ch8_temp_survivor_died"):
 		_run_attack.call_deferred()
 
 
@@ -312,8 +311,12 @@ func _setup_panel() -> void:
 
 func _setup_attack_props() -> void:
 	# the pallet stack the player pushes across the back doorway (starts in the aisle by the doorway)
-	_secure_pallet = load("res://game/world/gondola_aisle.gd").detach(market, SECURE_START, 90.0)      # the real aisle next to the door, cut out of the building
-	var it := Interactable.attach(_secure_pallet, {"kind": "custom", "label": "Shelves", "prompt_text": ""})
+	_secure_pallet = PALLET.instantiate() as Node3D
+	_secure_pallet.name = "C8_SecurePallet"
+	market.add_child(_secure_pallet)
+	_secure_pallet.position = SECURE_START
+	_secure_pallet.scale = SECURE_SCALE
+	var it := Interactable.attach(_secure_pallet, {"kind": "custom", "label": "Pallets", "prompt_text": ""})
 	it.used.connect(_push_secure)
 	its["secure"] = it
 	# while the Hound guards the opening, nobody walks into the back corridor through it
@@ -351,17 +354,15 @@ func _apply() -> void:
 	_place_npcs()
 	_apply_barricade()
 	_apply_lights()
-	var attack_open := _resolved() and not Game.has_flag("ch8_entrance_secured")
+	var attack_open := Game.has_flag("ch8_temp_survivor_died") and not Game.has_flag("ch8_entrance_secured")
 	_set_blocker(attack_open)
-	_secure_pallet.visible = true                                   # it is the store's own aisle: always there
-	var moved := Game.has_flag("ch8_entrance_secured")
-	_secure_pallet.position = SECURE_BLOCK if moved else SECURE_START
-	_secure_pallet.rotation.y = 0.0 if moved else deg_to_rad(90.0)
-	_set_collision(_secure_pallet, true)
-	_injured_box.visible = false                                    # the hurt lie on the floor now (no seats)
-	_set_collision(_injured_box, false)
-	_front_box.visible = false
-	_set_collision(_front_box, false)
+	_secure_pallet.visible = Game.has_flag("ch8_attack_started") or Game.has_flag("ch8_entrance_secured")
+	_secure_pallet.position = SECURE_BLOCK if Game.has_flag("ch8_entrance_secured") else SECURE_START
+	_set_collision(_secure_pallet, _secure_pallet.visible)
+	_injured_box.visible = Game.has_flag("ch8_sarah_injured") and not Game.has_flag("ch8_survivor_helped")
+	_set_collision(_injured_box, _injured_box.visible)
+	_front_box.visible = Game.has_flag("ch8_survivor_helped")
+	_set_collision(_front_box, _front_box.visible)
 	var staff: Interactable = p4.its.get("INT_Door_Staff")
 	if staff:
 		staff.collision_layer = 0 if attack_open else 8
@@ -396,7 +397,6 @@ func _show(n: Node3D, at: Vector3, toward: Vector3) -> void:
 	var a = world.animators.get(String(n.name))
 	if a:
 		a.set_seated(false)
-		a.set_downed("")
 		a.turn_to_face = true
 	world.place_survivor(n, at)
 	if a:
@@ -407,10 +407,9 @@ func _show(n: Node3D, at: Vector3, toward: Vector3) -> void:
 ## barricade when the lights go) walks to his spot instead of being placed there.
 func _place_npcs(walk_marcus := false) -> void:
 	var died := Game.has_flag("ch8_temp_survivor_died")
-	var saved := Game.has_flag("ch8_temp_survivor_saved")
 	if Game.has_flag("ch8_survivor_helped"):
 		_gather_positions()
-	elif died or saved:
+	elif died:
 		_show(eddie, PRE_EDDIE, DOORWAY)
 		_show(marcus, POST_MARCUS, DOORWAY)
 		_show(ruth, RUTH_BY_SARAH, INJURED_BOX)
@@ -430,12 +429,6 @@ func _place_npcs(walk_marcus := false) -> void:
 		_show(ruth, RUTH_SPOT, Vector3(2.0, 1.5, 4.0))
 		_show(sarah, SARAH_SPOT, Vector3(8.6, 1.5, 6.8))
 		_show(temp, TEMP_SPOT, Vector3(0.0, 1.5, 4.0))
-	if saved:
-		_show(temp, TEMP_SAVED, INJURED_BOX)          # pulled free: hurt, shaken, lying out of the way
-		var ts = world.animators.get("Survivor")
-		if ts:
-			ts.set_mood("scared")
-			ts.set_downed("side")
 	if died:
 		temp.visible = false                          # caught in the attack: gone (no body, no gore)
 	for n in [eddie, marcus, ruth, sarah, temp]:
@@ -445,8 +438,6 @@ func _place_npcs(walk_marcus := false) -> void:
 
 
 func _gather_positions() -> void:
-	if Game.has_flag("ch8_temp_survivor_saved"):
-		_show(temp, GATHER_CENTRE + Vector3(-1.6, 0, 0.6), GATHER_CENTRE)
 	for k in GATHER:
 		var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Marcus": marcus}[k]
 		_show(n, GATHER[k], FRONT_BOX)
@@ -463,11 +454,18 @@ func _seat_on(n: Node3D, box: Node3D, at: Vector3, toward: Vector3) -> void:
 		return
 	var to2 := toward - at
 	to2.y = 0.0
+	var top := 0.42
+	if box:
+		var bb := Interactable.aabb_of(box)
+		top = bb.end.y * box.scale.y
 	a.walk_to([])
-	world.place_survivor(n, at)
+	_set_collision(box, false)                      # the seat's own collider would refuse the body on top of it
+	if not world.place_survivor(n, at + to2.normalized() * 0.18):
+		world.place_survivor(n, at + to2.normalized() * 0.6)
+	_set_collision(box, box.visible)
 	a.turn_to_face = false
 	n.rotate_y(a.world_forward().signed_angle_to((market.global_transform.basis * to2).normalized(), Vector3.UP))
-	a.set_downed("side")                            # hurt on the floor, not on a chair
+	a.set_seated(true, top)
 	a.set_mood("scared")
 
 
@@ -552,7 +550,7 @@ func _refresh_prompts() -> void:
 		if Game.has_flag("ch8_power_failed") and not Game.has_flag("ch8_power_restored"):
 			p = "[E] Reseat the Loose Cable" if Game.has_flag("ch8_panel_inspected") else "[E] Inspect the Panel"
 		its["panel"].prompt_text = p
-	var secure_on := _resolved() and not Game.has_flag("ch8_entrance_secured")
+	var secure_on := Game.has_flag("ch8_temp_survivor_died") and not Game.has_flag("ch8_entrance_secured")
 	its["secure"].prompt_text = "[E] Push the Pallets Across the Doorway" if secure_on else ""
 	its["secure"].collision_layer = 8 if secure_on else 0
 	var help_on := Game.has_flag("ch8_entrance_secured") and not Game.has_flag("ch8_survivor_helped")
@@ -604,7 +602,7 @@ func _guide() -> void:
 	elif Game.has_flag("ch8_power_restored") and not Game.has_flag("ch8_attack_started"):
 		t = ml(Vector3(8.2, 1.4, 10.0))
 		label = "THE OTHERS"
-	elif _resolved() and not Game.has_flag("ch8_entrance_secured") and not _busy.get("secure", false):
+	elif Game.has_flag("ch8_temp_survivor_died") and not Game.has_flag("ch8_entrance_secured") and not _busy.get("secure", false):
 		t = _secure_pallet.global_position + Vector3(0, 1.3, 0)
 		label = "PALLETS"
 	elif Game.has_flag("ch8_entrance_secured") and not Game.has_flag("ch8_survivor_helped"):
@@ -720,8 +718,7 @@ func _repair() -> void:
 			await get_tree().create_timer(0.28).timeout
 		await get_tree().create_timer(0.2).timeout
 	Game.remove_item("repair_boards")
-	Game.remove_item("duct_tape")                     # tools are temporary: the hammer goes too once the job is done (review note #106)
-	Game.remove_item("hammer")
+	Game.remove_item("duct_tape")                     # the hammer stays in the inventory
 	st()["barricade"] = "repaired"
 	_apply_barricade()
 	_hold(false)
@@ -769,10 +766,6 @@ func _use_panel(_b: Node) -> void:
 	_hold(true)
 	await _turn_to(ml(PANEL), 0.5)
 	if not Game.has_flag("ch8_panel_inspected"):
-		p4._bx_lever.rotation.x = deg_to_rad(-70.0)                              # it has TRIPPED: lever and main switch are back down (chapter 4 left them thrown up)
-		p4._bx_switch.rotation.x = deg_to_rad(-45.0)
-		Sfx.play("door_open", ml(PANEL), -2.0, 1.3)               # review note #108: the panel is opened properly (the Chapter 4 box: door, lever, switch)
-		await p4._bx_tween(p4._bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
 		_play("hum", ml(PANEL), -10.0)
 		if hud.has_method("set_hint"):
 			hud.set_hint("The main breaker has tripped. A cable has worked loose from its terminal.")
@@ -791,21 +784,9 @@ func _use_panel(_b: Node) -> void:
 		sp.position = PANEL + Vector3(0, 0.1, -0.12)
 		get_tree().create_timer(1.2).timeout.connect(sp.queue_free)
 	_play("spark", ml(PANEL), -2.0)
-	if absf(p4._bx_door.rotation.y) < 0.1:                         # (a load between the look and the fix: the door is shut again)
-		Sfx.play("door_open", ml(PANEL), -2.0, 1.3)
-		await p4._bx_tween(p4._bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
-	await get_tree().create_timer(0.6).timeout                     # the cable pushed back onto its terminal
-	Sfx.play("click", ml(PANEL), -2.0)
-	await get_tree().create_timer(0.4).timeout
-	Sfx.play("door_close", ml(PANEL), 3.0, 1.9)                    # the breaker lever thrown up: a hard clunk
-	await p4._bx_tween(p4._bx_lever, "rotation:x", deg_to_rad(10.0), 0.55, Tween.TRANS_BACK)
-	await get_tree().create_timer(0.35).timeout
-	await p4._bx_tween(p4._bx_switch, "rotation:x", deg_to_rad(30.0), 0.25)   # the main switch flipped
-	Sfx.play("pickup", ml(PANEL), 0.0, 1.5)
-	await get_tree().create_timer(0.4).timeout
-	await p4._bx_tween(p4._bx_door, "rotation:y", 0.0, 0.6)         # and the door shut
-	Sfx.play("door_close", ml(PANEL), 0.0, 1.1)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.7).timeout
+	Sfx.play("door_close", ml(PANEL), 2.0, 0.5)       # the breaker thrown back (Chapter 4's clunk)
+	await get_tree().create_timer(0.5).timeout
 	Game.set_flag("ch8_power_restored")
 	_lights("partial")
 	p4._flicker_burst(0.8)
@@ -827,7 +808,7 @@ func _attack_tick() -> void:
 
 
 func _run_attack() -> void:
-	if _busy.get("attack", false) or _resolved():
+	if _busy.get("attack", false) or Game.has_flag("ch8_temp_survivor_died"):
 		return
 	_busy["attack"] = true
 	attack_runs += 1
@@ -846,7 +827,6 @@ func _run_attack() -> void:
 	await _impact(0.6)
 	await get_tree().create_timer(2.4).timeout
 	Dialogue.say("c8_impact", false, true)
-	Sfx.play_music("res://game/audio/library/music_hound_chase_LOOP.wav", true, -6.0, 1.5)      # the music turns frantic from here until the entrance holds
 	# 2. another one
 	await get_tree().create_timer(1.6).timeout
 	await _impact(0.8)
@@ -858,7 +838,6 @@ func _run_attack() -> void:
 	await get_tree().create_timer(0.8).timeout
 	# 3. the third: the barricade partly gives way (pallets shoved aside, boards down, the leaf forced open)
 	await _impact(1.0)
-	_secure_pallet.visible = true                              # (the stack is in the aisle before the Hound comes: it never pops in later)
 	_give_way()
 	# the others back away toward the front of the store
 	world.npc_walk("Eddie", PRE_EDDIE + Vector3(-0.8, 0, -1.0), 1.6)
@@ -934,94 +913,31 @@ func _hound_burst() -> void:
 	var ta = world.animators.get("Survivor")
 	if ta:
 		ta.set_mood("scared")
-	Sfx.jumpscare("hound")
-	Engine.time_scale = 0.35                                   # the bite lands in slow motion (a beat, then back)
-	await get_tree().create_timer(0.2, true, false, true).timeout
-	Engine.time_scale = 1.0
-	# no cut to black. She goes down and the Hound DRAGS her slowly towards the breach, in plain sight. For a few seconds the player's hands are free: reach her and pull her out of its jaws, or watch.
-	if ta:
-		ta.walk_to([])
-		ta.set_downed("back")                                  # on her back, clawing at the floor, being dragged
-	Sfx.play("hurt", ml(CAUGHT_AT + Vector3(0, 1.4, 0)), 4.0, 1.25)
+	await get_tree().create_timer(0.35).timeout
+	# a hard cut to black: the temporary survivor is dragged back through the doorway (no gore on screen)
+	await hud.fade_to(1.0, 0.18)
 	p4._play("scrape", ml(Vector3(8.2, 0.4, 15.5)), 4.0)
-	Dialogue.say("c8_cashier_dragged", false, true)
-	var out_at := Vector3(8.2, 0.0, 17.6)
-	var drag := create_tween().set_parallel(true)
-	if is_instance_valid(h):
-		drag.tween_property(h, "position", Vector3(out_at.x, h.position.y, out_at.z), 7.0)
-	drag.tween_property(temp, "position", Vector3(out_at.x, temp.position.y, out_at.z - 1.0), 7.0)
-	_hold(false)
-	hud.set_hint("SHE IS BEING DRAGGED OUT - RUN TO HER!")
-	var reached := false
-	var win_t := 0.0
-	while win_t < 6.6 and drag.is_running():
-		await get_tree().process_frame
-		win_t += get_process_delta_time()
-		if player.global_position.distance_to(temp.global_position) < 2.3:
-			reached = true
-			break
-	hud.set_hint("")
-	var saved := false
-	if reached:
-		drag.pause()
-		_hold(true)
-		await _turn_to(temp.global_position + Vector3(0, 0.6, 0), 0.25)
-		var sg = world.get_node_or_null("Struggle")
-		if sg == null:
-			sg = load("res://game/encounters/struggle.gd").new()
-			sg.name = "Struggle"
-			world.add_child(sg)
-			sg.setup(world)
-		saved = await sg.rescue("CLICK RAPIDLY  -  PULL HER FREE!", "LEFT CLICK, AGAIN AND AGAIN", 7.0)
-		if not saved:
-			drag.play()
-			await get_tree().create_timer(maxf(7.0 - win_t, 1.2)).timeout
-	else:
-		await drag.finished
-	st()["cashier_tried"] = reached
-	if saved:
-		drag.kill()
-		if is_instance_valid(h):
-			_hplay(h, "Hit_React", 0.0)
-			Sfx.bank_at("hound_yelp", h.global_position + Vector3.UP * 0.6, 2.0, 8.0)
-		p4._play("impact", temp.global_position + Vector3(0, 0.6, 0), 2.0)
-		world._shake(get_viewport().get_camera_3d(), 0.25, 0.04)
-		Game.set_flag("ch8_temp_survivor_saved")
-		st()["casualty"] = ""
-		st()["temp_saved"] = true
-		if ta:
-			ta.set_mood("scared")
-			ta.set_downed("")
-		Dialogue.say("c8_cashier_saved", false, true)
-		world.npc_walk("Survivor", TEMP_SAVED, 0.9)           # she gets up and limps to a spot out of the way, then lies down hurt
-		get_tree().create_timer(5.0).timeout.connect(func():
-			var tb = world.animators.get("Survivor")
-			if tb and Game.has_flag("ch8_temp_survivor_saved"):
-				tb.set_downed("side"))
-	else:
-		_kill_temp()
-		if not reached:
-			Game.set_flag("ch8_cashier_abandoned")             # nobody even tried: the others saw it
-	_hold(true)
+	_kill_temp()
+	# Sarah was knocked down in the panic: she ends up on a crate by the coolers, hurt
 	Game.set_flag("ch8_sarah_injured")
 	st()["injured"] = "sarah"
+	_injured_box.visible = true
+	_set_collision(_injured_box, true)
+	_place_npcs()
+	if is_instance_valid(h):
+		h.position = HOUND_GUARD
+		h.rotation.y = PI
+		_hplay(h, "Alert", 0.0)
 	_set_blocker(true)
+	_secure_pallet.visible = true
 	_set_collision(_secure_pallet, true)
 	var staff: Interactable = p4.its.get("INT_Door_Staff")
 	if staff:
 		staff.collision_layer = 0
 		if staff.is_open:
 			staff.set_open(false, true)
-	# the others fall back where they will stand next (they walk there) while the Hound comes back in for whoever is nearest: Sarah, backing away from the breach
-	world.npc_walk("Marcus", POST_MARCUS, 1.6)
-	world.npc_walk("Ruth", RUTH_BY_SARAH, 1.6)
-	if is_instance_valid(h):
-		_hplay(h, "Run", 6.0)
-		await _hound_run(h, [HOUND_GUARD], 6.0)
-		_hplay(h, "Alert", 0.0)
-	if not saved:
-		Dialogue.say("c8_cashier_lost" if reached else "c8_cashier_abandoned", false, true)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(1.1).timeout
+	await hud.fade_to(0.0, 0.7)
 	await _sarah_bite()                                # the Hound comes for Sarah: bite, rescue, barricade
 	_hold(false)
 	_refresh_prompts()
@@ -1072,13 +988,10 @@ func _sarah_bite() -> void:
 	var sa = world.animators.get("Sarah")
 	if sarah.get_parent() != market:
 		c5._reparent(sarah, market)
+	world.place_survivor(sarah, BITE_SARAH_AT)
 	if sa:
 		sa.set_seated(false)
 		sa.set_mood("scared")
-	if sarah.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.8:
-		world.npc_walk("Sarah", BITE_SARAH_AT, 1.4)           # she backs into the Hound's path on her own feet (never placed)
-		await get_tree().create_timer(1.5).timeout
-	if sa:
 		sa.face_towards(h.global_position)
 	await _turn_to(ml(BITE_SARAH_AT + Vector3(0, 1.0, 0)), 0.4)
 	# A. the lunge: straight at her, jaws onto her forearm
@@ -1095,7 +1008,7 @@ func _sarah_bite() -> void:
 	Sfx.play("hurt", sarah.global_position + Vector3(0, 1.5, 0), 4.0, 1.45)   # her scream
 	Dialogue.say("c8_sarah_bitten", false, true)
 	if sa:
-		sa.set_downed("side")                            # down on the floor, hurt
+		sa.set_seated(true, 0.06)                        # down on the floor
 	Game.set_flag("ch8_sarah_bitten")
 	# the bite held: its head kept on her arm (the body follows the head), a pull and a shake
 	var holding := [true]
@@ -1149,9 +1062,11 @@ func _sarah_bite() -> void:
 	_hold(false)
 	await _push_secure(null)
 	_hold(true)
-	# Sarah lying hurt on the floor as the chapter goes on
+	# Sarah on her crate, hurt, as the chapter goes on
 	if sa:
-		sa.set_downed("")
+		sa.set_seated(false)
+	_injured_box.visible = true
+	_set_collision(_injured_box, true)
 	_place_npcs()
 	bite_report["done"] = true
 
@@ -1241,7 +1156,7 @@ func _spawn_hound_guard() -> void:
 func _guard_tick(delta: float) -> void:
 	if hound == null or not is_instance_valid(hound) or _busy.get("secure", false) or _busy.get("attack", false):
 		return
-	if Game.has_flag("ch8_entrance_secured") or not _resolved():
+	if Game.has_flag("ch8_entrance_secured") or not Game.has_flag("ch8_temp_survivor_died"):
 		return
 	_bite_t = maxf(_bite_t - delta, 0.0)
 	_lunge_t -= delta
@@ -1274,101 +1189,9 @@ func _lunge() -> void:
 	_busy["lunge"] = false
 
 
-## SHOVE THE AISLE across the rear doorway: the supermarket's own shelf aisle beside the door (cut out of the building: gondola_aisle.gd) is pushed over it as a click struggle, with Eddie
-## beside the player. The more they click the further it goes; let go and it creeps back. Failing the time slides it a little back and the Hound hits it: the bar starts again.
-var _push_won := false
-var _push_over := false
-
-
-func _shove_go(sg: Node, title: String, hint: String, seconds: float, per_click: float) -> void:
-	_push_won = await sg.rescue(title, hint, seconds, "hs_hold", per_click)
-	_push_over = true
-
-
-func _aisle_pose(k: float, from_k: float, to_k: float) -> void:
-	# k: 0..1 along the move (smoothed); the aisle slides from its place beside the door (long side along z) to across the doorway (long side along x)
-	var e := smoothstep(0.0, 1.0, k)
-	var c0 := SECURE_START
-	var c1 := SECURE_BLOCK
-	var t := lerpf(from_k, to_k, e)
-	_secure_pallet.position = c0.lerp(c1, t)
-	_secure_pallet.rotation.y = lerp_angle(deg_to_rad(90.0), 0.0, t)
-
-
-## Where the pusher stands for aisle progress t: just behind the aisle on its south side, shoulder to it.
-func _pusher_spot(t: float, off_x: float) -> Vector3:
-	var c := SECURE_START.lerp(SECURE_BLOCK, smoothstep(0.0, 1.0, t))
-	var th := lerp_angle(deg_to_rad(90.0), 0.0, smoothstep(0.0, 1.0, t))
-	var half_z := absf(sin(th)) * 2.12 + absf(cos(th)) * 0.5
-	return Vector3(c.x + off_x, 0.04, c.z - half_z - 0.65)
-
-
-## The shove itself, either way: the aisle goes from t = from_t to t = to_t (0 = beside the door, 1 = across the doorway) while the player and Eddie click it along.
-func _shove_aisle(from_t: float, to_t: float, title: String, hint: String) -> void:
-	var sg = world.get_node_or_null("Struggle")
-	if sg == null:
-		sg = load("res://game/encounters/struggle.gd").new()
-		sg.name = "Struggle"
-		world.add_child(sg)
-		sg.setup(world)
-	var ea = world.animators.get("Eddie")
-	if ea:
-		ea.free_walk = true
-		ea.set_mood("scared")
-	var pal := _secure_pallet
-	var pos_t := from_t
-	# the pair gets in position (player first, Eddie beside), turning to the aisle
-	await _fp_move(_pusher_spot(from_t, 0.9), 0.5)
-	await _turn_to(pal.global_position + Vector3(0, 0.9, 0), 0.35)
-	if ea:
-		world.place_survivor(eddie, _pusher_spot(from_t, -0.9))
-		ea.face_towards(pal.global_position)
-	var won := false
-	while not won:
-		_push_over = false
-		_push_won = false
-		var base := pos_t
-		_shove_go(sg, title, hint, 11.0, 0.075)
-		var t := 0.0
-		while not _push_over:
-			await get_tree().process_frame
-			var dt := get_process_delta_time()
-			t += dt
-			var pr: float = sg.rescue_progress()
-			var want := base + (to_t - base) * pr
-			pos_t = lerpf(pos_t, want, 1.0 - exp(-6.0 * dt))
-			if absf(to_t - from_t) > 0.0 and (to_t > from_t) == (want > pos_t):
-				pass
-			_aisle_pose(1.0, 0.0, pos_t)
-			var ps := _pusher_spot(pos_t, 0.9)
-			player.global_position = ml(ps)
-			player.velocity = Vector3.ZERO
-			var dirv: Vector3 = pal.global_position - player.global_position
-			dirv.y = 0.0
-			player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-dirv.x, -dirv.z), minf(1.0, 8.0 * dt)), -0.12)
-			if ea:
-				eddie.global_position = ml(_pusher_spot(pos_t, -0.9))
-				ea.face_towards(pal.global_position)
-			if int(t * 2.0) != int((t - dt) * 2.0):
-				p4._play("scrape", ml(pal.position), -6.0 + 3.0 * pr)
-				world._shake(get_viewport().get_camera_3d(), 0.12, 0.012)
-		won = _push_won
-		if not won:
-			# it gives a little: something hits the other side and the shelves slide back
-			p4._play("impact", ml(SECURE_BLOCK + Vector3(0, 0.8, 0.5)), 5.0)
-			world._shake(get_viewport().get_camera_3d(), 0.4, 0.05)
-			var back_to := pos_t + (from_t - pos_t) * 0.25
-			var back := create_tween()
-			back.tween_method(func(v: float): _aisle_pose(1.0, 0.0, v), pos_t, back_to, 0.5)
-			await back.finished
-			pos_t = back_to
-	_aisle_pose(1.0, 0.0, to_t)
-	if ea:
-		ea.free_walk = false
-
-
+## Push the pallet stack across the doorway: three shoves (Chapter 4's pallet push), first person.
 func _push_secure(_b: Node) -> void:
-	if not _resolved() or Game.has_flag("ch8_entrance_secured") or _busy.get("secure", false):
+	if not Game.has_flag("ch8_temp_survivor_died") or Game.has_flag("ch8_entrance_secured") or _busy.get("secure", false):
 		return
 	_busy["secure"] = true
 	its["secure"].prompt_text = ""
@@ -1376,12 +1199,28 @@ func _push_secure(_b: Node) -> void:
 	hud.set_marker(null, "")
 	while _busy.get("lunge", false):
 		await get_tree().process_frame
-	await _shove_aisle(0.0, 1.0, "CLICK RAPIDLY  -  SHOVE THE SHELVES ACROSS THE DOORWAY!", "LEFT CLICK, AGAIN AND AGAIN  -  EDDIE PUSHES WITH YOU")
+	# the protagonist gets behind the stack (a short step, never through it), shoulder to it
+	await _fp_move(PUSHER, 0.45)
+	await _turn_to(ml(Vector3(SECURE_BLOCK.x, 0.9, 13.2)), 0.35)
 	var pal := _secure_pallet
+	var path := [SECURE_START, SECURE_START.lerp(Vector3(SECURE_BLOCK.x, 0.04, SECURE_START.z), 0.5),
+		Vector3(SECURE_BLOCK.x, 0.04, SECURE_START.z), SECURE_BLOCK]
+	for i in 3:
+		var a: Vector3 = path[i]
+		var b: Vector3 = path[i + 1]
+		p4._play("scrape", ml(a), -4.0 - 2.0 * i)
+		var tw := create_tween()
+		tw.tween_property(pal, "position", b, [0.6, 0.55, 0.45][i]).from(a).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(pal, "rotation:y", deg_to_rad([1.5, -1.0, 0.0][i]), 0.4)
+		await tw.finished
+		# the player follows the stack (one step behind it)
+		if i < 2:
+			await _fp_move(b + Vector3(1.75, 0, 0), 0.25)
+		await get_tree().create_timer(0.2).timeout
 	pal.position = SECURE_BLOCK
 	pal.rotation.y = 0.0
 	Sfx.play("door_close", ml(SECURE_BLOCK), -2.0, 0.55)
-	# it hits the shelves once from the other side, then gives up and goes back out into the mist
+	# it hits the stack once from the other side, then gives up and goes back out into the mist
 	var h := hound
 	if h and is_instance_valid(h):
 		_hplay(h, "Attack_Bite", 0.0)
@@ -1404,7 +1243,6 @@ func _push_secure(_b: Node) -> void:
 	if staff:
 		staff.collision_layer = 8
 	Game.set_flag("ch8_entrance_secured")
-	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 3.0)         # the frantic music gives way: the entrance holds
 	_hold(false)
 	_busy["secure"] = false
 	_refresh_prompts()
@@ -1482,13 +1320,8 @@ func _gather_tick() -> void:
 func _aftermath() -> void:
 	_busy["final"] = true
 	var speakers := [marcus, eddie, ruth]
-	# what the group says first depends on what the player did for the cashier (rescued / tried and failed / never moved)
-	var first := "c8_after_saved" if Game.has_flag("ch8_temp_survivor_saved") else ("c8_after_abandoned" if Game.has_flag("ch8_cashier_abandoned") else "c8_after_lost")
-	var ok: bool = await world.converse([first, "c8_aftermath"], speakers)
+	var ok: bool = await world.converse(["c8_aftermath"], speakers)
 	if not ok:
-		Dialogue.say(first, false, true)
-		while Dialogue.is_busy():
-			await get_tree().process_frame
 		Dialogue.say("c8_aftermath", false, true)
 	await get_tree().process_frame
 	while Dialogue.is_busy() or world.conversing:
@@ -1522,11 +1355,6 @@ func _on_rest(_id: String) -> void:
 
 
 # ------------------------------------------------------------------ first-person helpers
-## The temporary survivor's fate is settled: she died (not rescued) or was pulled free. Everything that waited for "the attack is over" waits for this.
-func _resolved() -> bool:
-	return Game.has_flag("ch8_temp_survivor_died") or Game.has_flag("ch8_temp_survivor_saved")
-
-
 func _hold(on: bool) -> void:
 	player.set("controls_enabled", not on)
 	player.velocity = Vector3.ZERO
@@ -1554,7 +1382,6 @@ func _fp_move(to_local: Vector3, seconds: float) -> void:
 	var from: Vector3 = player.global_position
 	var to := ml(to_local)
 	to.y = from.y
-	seconds = maxf(seconds, from.distance_to(to) / 3.2)        # a real run, never a jump (review note #109)
 	player.set_physics_process(false)
 	var t := 0.0
 	while t < seconds:

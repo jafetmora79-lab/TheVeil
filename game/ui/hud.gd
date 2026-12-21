@@ -28,7 +28,6 @@ var hint: Label
 var speed_l: Label
 var inv_panel: VeilInventoryPanel
 var quick: VeilQuickSlots
-var hide_quick := false                 ## the hotbar stays hidden (the opening cinematic: review note #1)
 var pause_panel: Control
 var settings: SettingsPanel
 var end_panel: PanelContainer
@@ -76,7 +75,6 @@ func _ready() -> void:
 	chapter_l = _centered_label("", 26, 0.5, 0.17)        # chapter titles: upper screen, clear of signs and subtitles
 	chapter_l.modulate.a = 0.0
 	hint = _centered_label("", 15, 0.5, 0.965)
-	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN               # extra lines grow upward, off the bottom edge
 	hint.add_theme_color_override("font_color", VeilUI.MUTED)
 	speed_l = VeilUI.label("", 16, VeilUI.MUTED)
 	speed_l.anchor_left = 1.0
@@ -196,7 +194,6 @@ func _centered_label(text: String, size: int, ax: float, ay: float) -> Label:
 	l.anchor_top = ay
 	l.anchor_bottom = ay
 	l.grow_vertical = Control.GROW_DIRECTION_BOTH
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART                 # a long line wraps inside the label's width instead of running off both edges of the screen
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(l)
 	return l
@@ -233,7 +230,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("inventory") and not is_paused() and not _choice_open():
 		toggle_inventory()
 	elif e is InputEventMouseButton and e.pressed and not is_paused() and not end_panel.visible and not inv_panel.visible \
-			and not get_tree().paused and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -248,12 +245,12 @@ func _process(_d: float) -> void:
 		# locked lines and cinematic cameras: the hotbar steps aside (it comes back with control)
 		var w := get_tree().get_first_node_in_group("veil_world")
 		var cine = w.get("_cine") if w else null
-		var held: bool = hide_quick or inv_panel.visible or on or (w != null and bool(w.get("conversing"))) or (cine != null and is_instance_valid(cine))
+		var held: bool = on or (w != null and bool(w.get("conversing"))) or (cine != null and is_instance_valid(cine))
 		quick.modulate.a = move_toward(quick.modulate.a, 0.0 if held else 1.0, _d * 6.0)
 	confirm_l.visible = on
 	if on:
 		var touch := DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
-		confirm_l.text = "TAP  NEXT      HOLD  SKIP" if touch else "CLICK / E  NEXT      HOLD E  SKIP"
+		confirm_l.text = "TAP - CONTINUE      HOLD - SKIP" if touch else "CLICK / E - CONTINUE      HOLD E - SKIP"
 		var held := Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		_hold = _hold + _d if held else 0.0
 		if not held:
@@ -268,7 +265,6 @@ func _process(_d: float) -> void:
 		skip_progress = clampf(_hold / SKIP_HOLD, 0.0, 1.0) if held and not _hold_spent else 0.0
 	else:
 		_hold = 0.0
-	hint.visible = not Dialogue.is_busy()                      # the hint (the shopping list) never sits over a spoken line
 	click_hint.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not is_paused() and not end_panel.visible \
 		and fade.color.a < 0.5 and not inv_panel.visible
 
@@ -362,14 +358,6 @@ func set_hint(t: String) -> void:
 		hint.text = ""
 	else:
 		hint.text = t
-	if t != "" and not t.begins_with("WASD"):
-		# a hint never stays up for good (a line set by a scene that never cleared it was still on screen chapters later)
-		_hint_id += 1
-		var my := _hint_id
-		get_tree().create_timer(14.0).timeout.connect(func(): if my == _hint_id and is_instance_valid(hint): hint.text = "")
-
-
-var _hint_id := 0
 
 
 func set_speed(kmh: float) -> void:
@@ -785,20 +773,6 @@ func set_paused(on: bool) -> void:
 
 func is_paused() -> bool:
 	return pause_panel.visible
-
-
-## Alt-tabbing away (the window loses focus): in free play the pause menu opens, so nothing happens while you are not looking. During a scene that has the player
-## in hand (cinematics, conversations, the auto-park, the box shove's lead-in) nothing is paused: those scenes are sequenced with timers and tweens that would fall out
-## of step, so they simply carry on and finish by themselves.
-func _notification(what: int) -> void:
-	if what != NOTIFICATION_APPLICATION_FOCUS_OUT and what != NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		return
-	if pause_panel == null or is_paused() or not allow_pause or end_panel.visible or modal_open():
-		return
-	var w := get_tree().get_first_node_in_group("veil_world")
-	if w == null or w.get("player") == null or not w.player.controls_enabled or w.get("conversing") == true or w.get("_cine") != null 			or w.get("_encounter_running") == true:
-		return
-	set_paused(true)
 
 
 ## Another full-screen interface is up (inventory, a decision / companion / supplies panel): the pause menu does
