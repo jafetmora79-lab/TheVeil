@@ -41,23 +41,10 @@ const BACKDOOR_HANDLE := Vector3(8.0, 1.05, 17.0)          # covers the ajar lea
 const LOADING_PALLET := [Vector3(17.9, 0.04, 16.8), Vector3(19.52, 0.04, 15.9), PI * 0.5]
 const BACK_PALLET := [Vector3(10.4, 0.04, 15.9), Vector3(8.0, 0.04, 16.917), 0.0]
 const BACKDOOR_OUTSIDE_Z := 17.613                                 # rear exit leaf outer face
-const BEDROLL := Vector3(-17.95, 0.04, 15.35)             # office floor, the clear patch between the drawers and the desk
-## The night's bed is made, not found: flattened cardboard and a blanket + pillow taken from the piles by the office,
-## laid out on the office floor ("[E] Make a Bed"), then "[E] Sleep". Eddie and Marcus fetch theirs from the same
-## piles and lay them in clear spots outside the office. Saved: p4_bed_card, p4_bed_soft, p4_bed_made.
-const BED_PILE_CARD := Vector3(-15.6, 0.04, 12.6)
-const BED_PILE_SOFT := Vector3(-17.0, 0.04, 12.6)
-const BED_LEN := 1.6
-const BED_W := 0.8
-const CARDBOARD_MAT := "res://THE_VEIL_ASSETS_V2/Materials_Godot/Furniture/M_Furn_Cardboard.tres"
-const CARD_STACK := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_CardboardBox_Stack.glb"
-## Eddie's and Marcus's beds go INSIDE the office / the back rooms with the player's own (review note #51: the second candidates were out in the open sales floor and a lone bed stood outside the office door).
-## Candidates are tried in order; the first clear patch of floor wins; none = no bed rather than one in the hall.
-const COMPANION_BEDS := {"Eddie": [Vector3(-14.5, 0.04, 16.0), Vector3(-15.5, 0.04, 16.0), Vector3(-17.5, 0.04, 17.4), Vector3(-15.2, 0.04, 17.6), Vector3(-18.0, 0.04, 18.4), Vector3(-14.8, 0.04, 18.4)],
-	"Marcus": [Vector3(-16.0, 0.04, 15.6), Vector3(-16.5, 0.04, 17.0), Vector3(-14.5, 0.04, 17.2), Vector3(-17.8, 0.04, 17.0), Vector3(-16.0, 0.04, 18.4), Vector3(-18.4, 0.04, 16.4)]}
+const BEDROLL := Vector3(-18.4, 0.04, 15.75)              # office floor, between the drawers and the desk
 const EDDIE_POS := Vector3(6.2, 0.04, 4.05)
 const MARCUS_POS := Vector3(-2.0, 0.04, 6.9)
-const LOADING_GAP := 0.65                                   # metres the roll-up door is left open
+const LOADING_GAP := 0.9                                   # metres the roll-up door is left open
 
 var world: Node
 var market: Node3D
@@ -106,13 +93,12 @@ func begin(w: Node, restoring: bool) -> void:
 	Dialogue.choices_offered.connect(_on_choices)
 	if Game.has_item("flashlight"):
 		_attach_flashlight()
-		if not Game.has_flag("p4_flashlight"):
-			Game.set_flag("p4_flashlight")           # already carried: that step is done, no second flashlight
 	if not Game.has_flag("p4_started"):
 		Game.set_flag("p4_started")
 		hud.chapter_start(5)
 		_apply()
 		Dialogue.say("p4_start", false, true)
+		world._beacon("p4", market.global_transform * (SERVICE_FLASHLIGHT + Vector3(0, 0.8, 0)), Color(0.8, 0.9, 1.0))
 	else:
 		_apply()
 		if Game.has_flag("p4_talk_done") and not Game.has_flag("p4_threat_done"):
@@ -145,7 +131,7 @@ func _take_over_npcs(restoring: bool) -> void:
 		if restoring:
 			world.place_survivor(n, pair[2])
 		else:
-			world.npc_walk(pair[1], pair[2], 3.8)             # still running: the fear has not gone (review note #28)
+			world.npc_walk(pair[1], pair[2])
 		var it := Interactable.attach(n, {"kind": "custom", "label": pair[1], "prompt_text": "[E] Talk"})
 		it.used.connect(_talk)
 		its["npc_" + pair[1]] = it
@@ -216,9 +202,7 @@ func _setup_pickups() -> void:
 	fl.position = SERVICE_FLASHLIGHT
 	fl.rotation.y = 0.4
 	var fl_it := Interactable.attach(fl, {"kind": "pickup", "label": "Flashlight", "item_id": "flashlight",
-		"state_key": "p4/flashlight", "prompt_text": Interactable.key_hint() + "Pick Up Flashlight"})
-	if Game.has_item("flashlight") and not fl_it.taken:
-		fl_it._take(true)                             # carried already: no second one on the counter
+		"state_key": "p4/flashlight"})
 	fl_it.used.connect(func(_b): _got_flashlight())
 	its["flashlight"] = fl_it
 	var bp := BATTERY_PACK.instantiate() as Node3D
@@ -229,6 +213,8 @@ func _setup_pickups() -> void:
 		"state_key": "p4/batteries"})
 	bp_it.used.connect(func(_b): _got_batteries(int(cfg.get("flashlight", {}).get("spares_in_pack", 2))))
 	its["batteries"] = bp_it
+	if not fl_it.taken:
+		world._glow(fl, true)
 	_settle_items.call_deferred()
 
 
@@ -263,7 +249,6 @@ func _settle_items() -> void:
 func _setup_back_room() -> void:
 	var br := _spot("P4_Breaker", BREAKER_BOX[0], BREAKER_BOX[1], "[E] Throw the Breaker", _throw_breaker)
 	its["breaker"] = br
-	_build_breaker_box()
 	for pair in [["loading", LOADING_PALLET], ["back", BACK_PALLET]]:
 		var p := PALLET.instantiate() as Node3D
 		p.name = "P4_Pallet_" + pair[0]
@@ -290,251 +275,22 @@ func _setup_rest() -> void:
 	bed.name = "P4_Bedroll"
 	market.add_child(bed)
 	bed.position = BEDROLL
-	bed.rotation.y = PI * 0.5                          # its length along the office's clear patch
-	var made := _bedroll(bed, "Made")
-	made.visible = bed_made()
+	var bl := BLANKET.instantiate() as Node3D
+	bl.scale = Vector3(1.6, 1.0, 2.6)                  # unfolded into a makeshift bedroll
+	bed.add_child(bl)
+	var pl := PILLOW.instantiate() as Node3D
+	pl.position = Vector3(-0.55, 0.0, 0.0)
+	bed.add_child(pl)
 	rest = REST_SCRIPT.new()
 	rest.name = "RestPoint"
 	rest.shelter_id = "supermarket_office"
 	rest.prompt = "[E] Sleep"
 	bed.add_child(rest)
-	rest.setup(Vector3(1.0, 0.6, BED_LEN), choice, hud, player)
-	rest.can_rest = func() -> bool: return Game.has_flag("p4_threat_done") and bed_made()
+	rest.setup(Vector3(1.6, 0.6, 1.0), choice, hud, player)
+	rest.can_rest = func() -> bool: return Game.has_flag("p4_threat_done")
 	rest.refused.connect(func(_id): Dialogue.say("p4_not_tired", false, true))
 	rest.slept.connect(_on_slept)
 	bed.visible = Game.has_flag("p4_threat_done")
-	# the bedding piles outside the office, and the spot the bed is made
-	var card := Node3D.new()
-	card.name = "P4_BedPile_Card"
-	market.add_child(card)
-	card.position = BED_PILE_CARD
-	if ResourceLoader.exists(CARD_STACK):
-		card.add_child((load(CARD_STACK) as PackedScene).instantiate())
-	its["bed_card"] = Interactable.attach(card, {"kind": "custom", "label": "Cardboard", "prompt_text": "[E] Take Flattened Cardboard"})
-	its["bed_card"].used.connect(func(_b): _take_bedding("card"))
-	var soft := Node3D.new()
-	soft.name = "P4_BedPile_Soft"
-	market.add_child(soft)
-	soft.position = BED_PILE_SOFT
-	soft.add_child(BLANKET.instantiate())
-	var pil := PILLOW.instantiate() as Node3D
-	pil.position = Vector3(0.0, 0.12, 0.05)
-	soft.add_child(pil)
-	its["bed_soft"] = Interactable.attach(soft, {"kind": "custom", "label": "Blanket", "prompt_text": "[E] Take Blanket and Pillow"})
-	its["bed_soft"].used.connect(func(_b): _take_bedding("soft"))
-	var mk := Node3D.new()
-	mk.name = "P4_MakeBed"
-	bed.add_child(mk)
-	mk.position = Vector3(0, 0.3, 0)
-	its["bed_make"] = Interactable.attach(mk, {"kind": "custom", "label": "Bed", "prompt_text": ""})
-	var cs := its["bed_make"].get_child(0) as CollisionShape3D
-	if cs and cs.shape is BoxShape3D:
-		(cs.shape as BoxShape3D).size = Vector3(BED_W + 0.3, 0.6, BED_LEN)
-	its["bed_make"].used.connect(func(_b): _make_bed())
-	_bed_state()
-
-
-func bed_made() -> bool:
-	return Game.has_flag("p4_bed_made") or Game.has_flag("p4_slept")
-
-
-## A makeshift bed: two sheets of flattened cardboard, a blanket over most of it, a pillow at the head (local -Z).
-func _bedroll(parent: Node3D, nm: String) -> Node3D:
-	var root := Node3D.new()
-	root.name = nm
-	parent.add_child(root)
-	var cmat: Material = load(CARDBOARD_MAT) if ResourceLoader.exists(CARDBOARD_MAT) else null
-	for k in 2:
-		var sheet := MeshInstance3D.new()
-		sheet.name = "Card_%d" % k
-		var bm := BoxMesh.new()
-		bm.size = Vector3(BED_W, 0.012, BED_LEN * 0.5 + 0.02)
-		bm.material = cmat
-		sheet.mesh = bm
-		sheet.position = Vector3(0.02 * (1 - 2 * k), 0.006, (k - 0.5) * BED_LEN * 0.5)
-		sheet.rotation.y = 0.03 * (1 - 2 * k)
-		root.add_child(sheet)
-	var bl := MeshInstance3D.new()
-	bl.name = "Blanket"
-	var bb := BoxMesh.new()
-	bb.size = Vector3(BED_W - 0.06, 0.03, BED_LEN * 0.72)
-	bb.material = _blanket_mat()
-	bl.mesh = bb
-	bl.position = Vector3(0.0, 0.027, BED_LEN * 0.14)
-	root.add_child(bl)
-	var pil := PILLOW.instantiate() as Node3D
-	pil.name = "Pillow"
-	pil.position = Vector3(0.0, 0.012, -BED_LEN * 0.36)
-	root.add_child(pil)
-	return root
-
-
-func _blanket_mat() -> Material:
-	var b := BLANKET.instantiate()
-	var mat: Material = null
-	for mi in b.find_children("*", "MeshInstance3D", true, false):
-		var m: Mesh = (mi as MeshInstance3D).mesh
-		if m and m.get_surface_count() > 0:
-			mat = m.surface_get_material(0)
-			break
-	b.free()
-	return mat
-
-
-func _take_bedding(which: String) -> void:
-	var it: Interactable = its["bed_card" if which == "card" else "bed_soft"]
-	if not Game.has_flag("p4_threat_done") or Game.has_flag("p4_bed_" + which):
-		return
-	Game.set_flag("p4_bed_" + which)
-	Sfx.play("pickup", (it as Node3D).global_position, -6.0, 0.9)
-	(it.target if it.target != null else it.get_parent() as Node3D).visible = false
-	_bed_state()
-	if Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft"):
-		Game.set_flag("p4_bed_gathered")
-		Dialogue.say("p4_bed_gathered", false, true)
-	_rest_beacon()
-
-
-## [E] Make a Bed: down on the office floor, the cardboard laid out sheet by sheet, the blanket shaken out over it,
-## the pillow dropped at the head. Then the bed is there to sleep in.
-func _make_bed() -> void:
-	if bed_made() or not (Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft")) or _bed_busy:
-		return
-	_bed_busy = true
-	its["bed_make"].prompt_text = ""
-	player.set("controls_enabled", false)
-	player.set("look_enabled", false)
-	player.set("velocity", Vector3.ZERO)
-	var bed := rest.get_parent() as Node3D
-	var made := bed.get_node("Made") as Node3D
-	var to: Vector3 = bed.global_position
-	var eye: Vector3 = player.camera.global_position
-	var v := (to - eye).normalized()
-	player.set_yaw_pitch(atan2(-v.x, -v.z), clampf(asin(clampf(v.y, -1.0, 1.0)), -1.1, 0.2))
-	made.visible = true
-	var parts: Array = [made.get_node("Card_0"), made.get_node("Card_1"), made.get_node("Blanket"), made.get_node("Pillow")]
-	for p in parts:
-		(p as Node3D).visible = false
-	for i in parts.size():
-		var n: Node3D = parts[i]
-		var end := n.position
-		n.position = end + Vector3(0, 0.55, 0.15)
-		n.visible = true
-		if n.name == "Blanket":
-			n.scale = Vector3(1.0, 1.0, 0.25)             # folded, then shaken out
-		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(n, "position", end, 0.45)
-		if n.name == "Blanket":
-			tw.parallel().tween_property(n, "scale", Vector3.ONE, 0.55)
-		Sfx.play("pickup", n.global_position, -10.0, 0.6 + 0.1 * i)
-		await tw.finished
-	Game.set_flag("p4_bed_made")
-	_bed_busy = false
-	player.set("controls_enabled", true)
-	player.set("look_enabled", true)
-	_bed_state()
-	_rest_beacon()
-	_companion_beds(false)
-
-
-var _bed_busy := false
-
-
-## What shows: the piles until taken, the make-bed prompt once both are in hand, then the bed and [E] Sleep.
-func _bed_state() -> void:
-	var threat := Game.has_flag("p4_threat_done")
-	if Game.has_flag("p4_slept"):
-		for f in ["p4_bed_card", "p4_bed_soft", "p4_bed_gathered", "p4_bed_made"]:
-			Game.flags[f] = true                         # (older saves: they slept, so the bed was made)
-	for k in ["card", "soft"]:
-		var it: Interactable = its.get("bed_" + k)
-		if it == null:
-			continue
-		var taken := Game.has_flag("p4_bed_" + k)
-		var pile: Node3D = it.target if it.target != null else (it.get_parent() as Node3D)         # the pile itself (the Interactable is only its child): it disappears once taken
-		pile.visible = threat and not taken
-		it.prompt_text = "" if taken or not threat else ("[E] Take Flattened Cardboard" if k == "card" else "[E] Take Blanket and Pillow")
-		it.collision_layer = 8 if threat and not taken else 0
-	var ready := threat and Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft") and not bed_made()
-	if its.has("bed_make"):
-		its["bed_make"].prompt_text = "[E] Make a Bed" if ready else ""
-		its["bed_make"].collision_layer = 8 if ready else 0
-	if rest:
-		var made := (rest.get_parent() as Node3D).get_node_or_null("Made") as Node3D
-		if made:
-			made.visible = bed_made()
-		rest.interactable.prompt_text = "[E] Sleep" if bed_made() and not Game.has_flag("p4_slept") else ""
-		rest.interactable.collision_layer = 8 if bed_made() else 0
-	if bed_made():
-		_companion_beds(true)
-
-
-## Where the night's objective points: the bedding piles, then the office floor, then the bed.
-func _rest_beacon() -> void:
-	if not Game.has_flag("p4_threat_done") or Game.has_flag("p4_slept"):
-		return
-	if not Game.has_flag("p4_bed_card"):
-		world._beacon("p4_rest", ml(BED_PILE_CARD + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
-	elif not Game.has_flag("p4_bed_soft"):
-		world._beacon("p4_rest", ml(BED_PILE_SOFT + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
-	else:
-		world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
-
-
-## Eddie and Marcus make theirs: each walks to the piles, then to a clear spot outside the office, where his bed
-## is laid (instant: after a load, the beds are simply there).
-func _companion_beds(instant: bool) -> void:
-	for nm in COMPANION_BEDS:
-		if market.get_node_or_null("P4_Bed_" + nm) != null:
-			continue
-		var spot: Vector3 = _clear_bed_spot(COMPANION_BEDS[nm])
-		if not spot.is_finite():
-			continue
-		var holder := Node3D.new()
-		holder.name = "P4_Bed_" + nm
-		market.add_child(holder)
-		holder.position = spot
-		holder.rotation.y = PI * 0.5
-		var bedr := _bedroll(holder, "Made")
-		bedr.visible = instant
-		if not instant and world.animators.has(nm):
-			_lay_companion_bed(nm, spot, bedr)
-		else:
-			bedr.visible = true
-
-
-func _lay_companion_bed(nm: String, spot: Vector3, bedr: Node3D) -> void:
-	world.npc_walk(nm, BED_PILE_CARD + Vector3(0.6, 0, -0.6), 1.6)
-	var a = world.animators[nm]
-	var t := 0.0
-	while t < 9.0 and a.is_walking():
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	await get_tree().create_timer(0.6).timeout              # (picking it up)
-	world.npc_walk(nm, spot + Vector3(0.0, 0, 0.9), 1.4)
-	t = 0.0
-	while t < 12.0 and a.is_walking():
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	if is_instance_valid(bedr):
-		bedr.visible = true
-		Sfx.play("pickup", bedr.global_position, -12.0, 0.7)
-
-
-## The first candidate with a clear bed-sized patch of floor (nothing solid there but the floor itself).
-func _clear_bed_spot(cands: Array) -> Vector3:
-	var space: PhysicsDirectSpaceState3D = (world.get_world_3d() as World3D).direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
-	var bx := BoxShape3D.new()
-	bx.size = Vector3(BED_LEN, 0.35, BED_W)
-	q.shape = bx
-	q.collision_mask = 1
-	q.exclude = [player.get_rid()]
-	for c in cands:
-		q.transform = Transform3D(market.global_basis, ml(c + Vector3(0, 0.3, 0)))
-		if space.intersect_shape(q, 1).is_empty():
-			return c
-	return Vector3.INF
 
 
 # ------------------------------------------------------------------ state from flags (fresh start and loads)
@@ -555,42 +311,14 @@ func _apply() -> void:
 	its["breaker"].prompt_text = "" if Game.has_flag("p4_breaker") else "[E] Throw the Breaker"
 	its["loading"].prompt_text = "" if Game.has_flag("p4_loading_down") else "[E] Pull the Loading Door Down"
 	its["backdoor"].prompt_text = "" if Game.has_flag("p4_backexit_closed") else "[E] Close the Back Door"
-	_guide_diamonds()
 	for k in ["npc_Eddie", "npc_Marcus"]:
 		if its.has(k):
 			its[k].prompt_text = "" if Game.has_flag("p4_talk_done") else "[E] Talk"
 	if rest:
 		rest.get_parent().visible = Game.has_flag("p4_threat_done")
-		_bed_state()
-	# the flashlight on the service desk: the game's ordinary pickup diamond until it is taken (no white glow / light)
-	if its.has("flashlight"):
-		var fl_on: bool = not Game.has_flag("p4_flashlight") and not (its["flashlight"] as Interactable).taken
-		hud.world_diamond("p4_flashlight", its["flashlight"] if fl_on else null)
-	world._clear_beacon("p4")
-
-
-## A diamond on the thing the night's next step needs: the flashlight, the breaker, the loading door handle, its pallets, the back door and its pallets, then Eddie (review note #28:
-## "proper pointers towards the light ... and towards the back"). One at a time; gone when the step is done.
-func _guide_diamonds() -> void:
-	var want := ""
-	if not Game.has_flag("p4_flashlight"):
-		want = "flashlight"
-	elif not Game.has_flag("p4_breaker"):
-		want = "breaker"
-	elif not Game.has_flag("p4_loading_down"):
-		want = "loading"
-	elif not Game.has_flag("p4_loading_secured"):
-		want = "pallet_loading"
-	elif not Game.has_flag("p4_backexit_closed"):
-		want = "backdoor"
-	elif not Game.has_flag("p4_backexit_secured"):
-		want = "pallet_back"
-	elif not Game.has_flag("p4_talk_done"):
-		want = "npc_Eddie"
-	for k in ["flashlight", "breaker", "loading", "pallet_loading", "backdoor", "pallet_back", "npc_Eddie"]:
-		var it = its.get(k)
-		var on: bool = k == want and it != null and is_instance_valid(it) and not bool(it.get("taken"))
-		hud.world_diamond("p4_" + k, it if on else null)
+		rest.interactable.prompt_text = "" if Game.has_flag("p4_slept") else "[E] Sleep"
+	if Game.has_flag("p4_flashlight"):
+		world._clear_beacon("p4")
 
 
 func _set_power(on: bool) -> void:
@@ -625,13 +353,11 @@ func _atmo_preset(instant: bool) -> void:
 # ------------------------------------------------------------------ story steps
 func _got_flashlight() -> void:
 	Game.set_flag("p4_flashlight")
-	hud.world_diamond("p4_flashlight", null)
+	world._glow(its["flashlight"].target, false)
 	world._clear_beacon("p4")
 	_attach_flashlight()
 	flashlight.set_on(true)
 	Dialogue.say("p4_flashlight", false, true)
-	hud.set_hint("Flashlight: F turns it on / off  ·  Tab: inventory")
-	get_tree().create_timer(6.0).timeout.connect(func(): if is_instance_valid(hud): hud.set_hint(""))
 
 
 func _got_batteries(n: int) -> void:
@@ -649,137 +375,16 @@ func _attach_flashlight() -> void:
 	flashlight.setup(player, cfg.get("flashlight", {}))
 
 
-## The night's work (breaker, back door, pallets) waits for the flashlight: it is pitch dark back there.
-func _need_light() -> bool:
-	if Game.has_flag("p4_flashlight") or Game.has_item("flashlight"):
-		return false
-	hud.set_hint("Too dark to work back here. Find a flashlight first - the customer service desk.")
-	get_tree().create_timer(4.0).timeout.connect(func(): if is_instance_valid(hud): hud.set_hint(""))
-	return true
-
-
-# ------------------------------------------------------------------ the breaker box
-## A real box on the back wall (over the wall's panel): grey metal, a door on the left hinge, inside two columns of breakers, a big lever and a main switch.
-## [E] opens it, the lever is thrown, the main switch flipped, the door shut - and only then do the lights come back.
-var _bx: Node3D
-var _bx_door: Node3D
-var _bx_lever: Node3D
-var _bx_switch: Node3D
-var _bx_busy := false
-
-
-func _metal(c: Color, rough := 0.6) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	m.metallic = 0.3
-	return m
-
-
-func _bx_part(parent: Node3D, size: Vector3, at: Vector3, mat: Material, nm := "") -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	bm.material = mat
-	mi.mesh = bm
-	mi.position = at
-	if nm != "":
-		mi.name = nm
-	parent.add_child(mi)
-	return mi
-
-
-func _build_breaker_box() -> void:
-	_bx = Node3D.new()
-	_bx.name = "P4_BreakerBox"
-	market.add_child(_bx)
-	_bx.position = Vector3(BREAKER.x, BREAKER.y, BREAKER.z - 0.07)      # its back against the wall; the front faces the room (-z)
-	var grey := _metal(Color(0.34, 0.36, 0.37))
-	var dark := _metal(Color(0.05, 0.05, 0.055), 0.9)
-	# back plate and rim (open front)
-	_bx_part(_bx, Vector3(0.62, 0.74, 0.02), Vector3(0, 0, 0.05), dark)
-	for e in [[Vector3(0.62, 0.03, 0.1), Vector3(0, 0.355, 0)], [Vector3(0.62, 0.03, 0.1), Vector3(0, -0.355, 0)], [Vector3(0.03, 0.74, 0.1), Vector3(0.295, 0, 0)], [Vector3(0.03, 0.74, 0.1), Vector3(-0.295, 0, 0)]]:
-		_bx_part(_bx, e[0], e[1], grey)
-	# the breakers: two columns of six small switches
-	for col in 2:
-		for row in 6:
-			_bx_part(_bx, Vector3(0.07, 0.07, 0.04), Vector3(0.14 - col * 0.2 + 0.0, 0.25 - row * 0.085, 0.015), _metal(Color(0.1, 0.1, 0.11)))
-			var tog := _bx_part(_bx, Vector3(0.02, 0.035, 0.03), Vector3(0.14 - col * 0.2, 0.25 - row * 0.085 + (0.012 if row % 3 else -0.012), -0.012), _metal(Color(0.8, 0.8, 0.78)))
-			tog.name = "Tog_%d_%d" % [col, row]
-	# the main lever (a pivot at its foot; down = off, up = on) and the main switch (red, beside it)
-	_bx_lever = Node3D.new()
-	_bx_lever.name = "Lever"
-	_bx.add_child(_bx_lever)
-	_bx_lever.position = Vector3(-0.03, -0.28, -0.015)
-	_bx_part(_bx_lever, Vector3(0.05, 0.16, 0.03), Vector3(0, 0.08, 0), _metal(Color(0.85, 0.15, 0.1)))
-	_bx_part(_bx_lever, Vector3(0.09, 0.03, 0.04), Vector3(0, 0.17, 0), _metal(Color(0.9, 0.9, 0.9)))
-	_bx_switch = Node3D.new()
-	_bx_switch.name = "MainSwitch"
-	_bx.add_child(_bx_switch)
-	_bx_switch.position = Vector3(0.2, -0.28, -0.015)
-	_bx_part(_bx_switch, Vector3(0.05, 0.1, 0.04), Vector3(0, 0.0, 0), _metal(Color(0.15, 0.15, 0.16)))
-	_bx_part(_bx_switch, Vector3(0.025, 0.07, 0.035), Vector3(0, 0.05, 0), _metal(Color(0.9, 0.75, 0.1)))
-	# the door: hinged at the left edge as you face the wall (+x in market space), swinging out into the room
-	_bx_door = Node3D.new()
-	_bx_door.name = "Door"
-	_bx.add_child(_bx_door)
-	_bx_door.position = Vector3(0.31, 0, -0.065)
-	_bx_part(_bx_door, Vector3(0.62, 0.74, 0.015), Vector3(-0.31, 0, 0), grey)
-	_bx_part(_bx_door, Vector3(0.04, 0.1, 0.03), Vector3(-0.55, 0, -0.012), _metal(Color(0.1, 0.1, 0.1)))      # the handle
-	_bx_lever.rotation.x = deg_to_rad(-70.0)                  # down (off)
-	_bx_switch.rotation.x = deg_to_rad(-45.0)
-	if Game.has_flag("p4_breaker"):
-		_bx_lever.rotation.x = deg_to_rad(10.0)
-		_bx_switch.rotation.x = deg_to_rad(30.0)
-
-
-func _bx_tween(n: Node3D, prop: String, to: float, secs: float, trans := Tween.TRANS_SINE) -> void:
-	var tw := create_tween().set_trans(trans).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(n, prop, to, secs)
-	await tw.finished
-
-
 func _throw_breaker(_b: Node) -> void:
-	if _need_light():
-		return
 	if Game.has_flag("p4_breaker"):
 		Dialogue.say("p4_breaker_again", false, true)
 		return
-	if _bx_busy:
-		return
-	_bx_busy = true
-	player.set("controls_enabled", false)
-	player.set("look_enabled", false)
-	player.set("velocity", Vector3.ZERO)
-	var face: Vector3 = _bx.global_position + Vector3(0, 0.05, 0)
-	var v: Vector3 = (face - player.camera.global_position).normalized()
-	player.set_yaw_pitch(atan2(-v.x, -v.z), clampf(asin(clampf(v.y, -1.0, 1.0)), -0.5, 0.5))
+	Sfx.play("door_close", ml(BREAKER), 2.0, 0.5)
 	Dialogue.say("p4_breaker", false, true)
-	await get_tree().create_timer(0.5).timeout
-	# 1. the door: the latch, then it swings open
-	Sfx.play("door_open", face, -2.0, 1.3)
-	await _bx_tween(_bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
-	await get_tree().create_timer(0.35).timeout
-	# 2. the breakers: the lever thrown up with both hands' weight - a hard clunk
-	Sfx.play("door_close", face, 3.0, 1.9)
-	await _bx_tween(_bx_lever, "rotation:x", deg_to_rad(10.0), 0.55, Tween.TRANS_BACK)
-	Sfx.play("pickup", face, 0.0, 0.6)
-	await get_tree().create_timer(0.4).timeout
-	# 3. the main switch, flipped
-	await _bx_tween(_bx_switch, "rotation:x", deg_to_rad(30.0), 0.25)
-	Sfx.play("pickup", face, 0.0, 1.5)
-	await get_tree().create_timer(0.45).timeout
-	# 4. the door shut
-	await _bx_tween(_bx_door, "rotation:y", 0.0, 0.6)
-	Sfx.play("door_close", face, 0.0, 1.1)
-	await get_tree().create_timer(0.5).timeout
-	# 5. only now: the hum, and the lights come back
+	await get_tree().create_timer(1.2).timeout
 	Game.set_flag("p4_breaker")
 	_apply()
 	_flicker_burst(1.2)
-	_bx_busy = false
-	player.set("controls_enabled", true)
-	player.set("look_enabled", true)
 
 
 func _pull_loading(_b: Node) -> void:
@@ -799,8 +404,6 @@ func _pull_loading(_b: Node) -> void:
 
 
 func _close_back(_b: Node) -> void:
-	if _need_light():
-		return
 	if Game.has_flag("p4_backexit_closed"):
 		return
 	its["backdoor"].prompt_text = ""
@@ -814,8 +417,6 @@ func _close_back(_b: Node) -> void:
 
 
 func _push_pallet(_b: Node, which: String) -> void:
-	if _need_light():
-		return
 	var need := "p4_loading_down" if which == "loading" else "p4_backexit_closed"
 	var done_flag := "p4_loading_secured" if which == "loading" else "p4_backexit_secured"
 	if Game.has_flag(done_flag):
@@ -839,13 +440,13 @@ func _push_pallet(_b: Node, which: String) -> void:
 		var a: Vector3 = p0.lerp(p1, [0.0, 0.42, 0.78][i])
 		var b: Vector3 = p0.lerp(p1, [0.42, 0.78, 1.0][i])
 		var wob: float = deg_to_rad([1.6, -1.1, 0.0][i])
-		tw.tween_callback(_play.bind("drag", ml(a), -2.0 - 1.5 * i))   # wood on concrete, one per shove
+		tw.tween_callback(_play.bind("scrape", ml(a), -6.0 - 2.0 * i))
 		tw.tween_property(pal, "position", b, float([0.55, 0.5, 0.42][i])).from(a).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.parallel().tween_property(pal, "rotation:y", yaw0 + wob, 0.45).set_trans(Tween.TRANS_SINE)
 		tw.tween_interval(0.22 if i < 2 else 0.0)
 	tw.tween_property(pal, "rotation:y", yaw0, 0.18)
+	Sfx.play("door_close", ml(p1), -4.0, 0.55)
 	await tw.finished
-	_play("thud", ml(p1), 0.0)                        # home against the door: one solid thud
 	pal.position = p1
 	pal.rotation.y = yaw0
 	player.controls_enabled = true
@@ -908,9 +509,8 @@ func _run_threat() -> void:
 		Game.set_flag("p4_threat_done")
 		_threat_running = false
 		_apply()
-		Dialogue.say("p4_bed_hint", false, true)
-		_bed_state()
-		_rest_beacon()
+		Dialogue.say("p4_rest_hint", false, true)
+		world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
 		return
 	if Game.has_flag("p4_choice_noah"):
 		await _hound_charge()
@@ -923,9 +523,8 @@ func _run_threat() -> void:
 		Game.set_flag("p4_threat_done")
 		_threat_running = false
 		_apply()
-		Dialogue.say("p4_bed_hint", false, true)
-		_bed_state()
-		_rest_beacon()
+		Dialogue.say("p4_rest_hint", false, true)
+		world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
 		return
 	# 1. scraping along the outside wall, lights stutter
 	_play("scrape", ml(Vector3(-12.0, 1.2, -1.0)), 2.0)
@@ -953,9 +552,8 @@ func _run_threat() -> void:
 	Game.set_flag("p4_threat_done")
 	_threat_running = false
 	_apply()
-	Dialogue.say("p4_bed_hint", false, true)
-	_bed_state()
-	_rest_beacon()
+	Dialogue.say("p4_rest_hint", false, true)
+	world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
 
 
 ## ACCEPT: first person throughout. The protagonist and Marcus step out of the front doors; a moment of quiet; a
@@ -1083,7 +681,7 @@ func _run_clear(a: Vector3, b: Vector3) -> bool:
 ## line until it creeps forward); picks a landing on the road and checks the jump, the run to the doors and the
 ## run away against the world's collision. Returns [skitter, animation player] or [].
 func _spawn_roof_skitter(doors_z: float) -> Array:
-	var ps := load(VeilMeshyNpcs.skitter_scene(SKITTER_PATH)) as PackedScene        # the Meshy Skitter by default (`-- old_monsters` for the old one)
+	var ps := load(SKITTER_PATH) as PackedScene
 	var bld := world.find_child(ROOF_BUILDING, true, false) as MeshInstance3D
 	if ps == null or bld == null:
 		charge_report["roof_error"] = "missing Skitter or %s" % ROOF_BUILDING
@@ -1437,7 +1035,7 @@ var night_bangs := 0
 
 
 func _spawn_hound() -> void:
-	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
+	var ps := load(HOUND_PATH) as PackedScene
 	if ps == null:
 		return
 	hound = ps.instantiate() as Node3D
@@ -1477,7 +1075,7 @@ var strike_report := {}
 ## swing at empty air, no clipping through. Everything inside reacts on that exact frame.
 func _door_strike() -> void:
 	var bd: Node3D = its["back_door"]
-	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
+	var ps := load(HOUND_PATH) as PackedScene
 	var h: Node3D = ps.instantiate() as Node3D if ps else null
 	var t_hit := 0.55
 	if h:
@@ -1563,22 +1161,6 @@ func _flicker_burst(seconds: float) -> void:
 var _supplies_open := false
 
 func _open_supplies() -> void:
-	if _supplies_open or choice.is_open():
-		return
-	if not world.get("use_text_supplies"):
-		_supplies_open = true                   # the two-grid chest screen (review note #99)
-		var pn := VeilStoragePanel.new()
-		add_child(pn)
-		pn.setup(world, self)
-		var group: bool = await pn.closed
-		_supplies_open = false
-		if group and world.survivors:
-			await world.survivors.open_panel(choice)
-		return
-	await _open_supplies_text()
-
-
-func _open_supplies_text() -> void:
 	if _supplies_open or choice.is_open():
 		return
 	_supplies_open = true
@@ -1683,9 +1265,8 @@ func record_night(transition: String) -> Dictionary:
 	return Game.record_shelter_night(transition, world.shelter_roster(), cfg.get("shelter_consumption", {}), extra)
 
 func _supply_report(report: Dictionary) -> String:
-	# one line per resource: what is left, and what the night cost (it used to print "used" and "remaining" as four separate numbers)
-	var text := "OVERNIGHT SUPPLIES
-Food: %d left  (-%d)   |   Water: %d left  (-%d)" % [report.food_left, report.food_used, report.water_left, report.water_used]
+	var text := "OVERNIGHT SUPPLY REPORT\nFood used: %d  |  Water used: %d\nFood remaining: %d  |  Water remaining: %d" % [
+		report.food_used, report.water_used, report.food_left, report.water_left]
 	if report.food_used < report.food_needed or report.water_used < report.water_needed:
 		text += "\nSupplies ran short overnight"
 	return text
@@ -1730,8 +1311,6 @@ func _start_chapter5(restoring: bool) -> void:
 # ------------------------------------------------------------------ sounds (synthesised, original)
 func _make_sounds() -> void:
 	_streams["scrape"] = Sfx._make(2.6, _scrape_wave)
-	_streams["drag"] = Sfx._make(0.65, _drag_wave)
-	_streams["thud"] = Sfx._make(0.45, _thud_wave)
 	_streams["impact"] = Sfx._make(1.2, _impact_wave)
 	_streams["rattle"] = Sfx._make(1.4, _rattle_wave)
 	_streams["scuttle"] = Sfx._make(1.2, _scuttle_wave, true)
@@ -1765,38 +1344,9 @@ func _slither_wave(t: float, i: int) -> float:
 	return Sfx._noise(i) * 0.4 * env * (0.45 + 0.55 * absf(sin(t * 5.3 + sin(t * 1.7) * 2.0))) + sin(TAU * 62.0 * t) * 0.08 * env
 
 
-## A wooden pallet stack dragged over concrete: low, grainy friction (coarse noise, no tone) that catches and slips,
-## under a dull body rumble. One shove's worth (0.65 s).
-func _drag_wave(t: float, i: int) -> float:
-	return _heavy_drag(t, i, 0.65)
-
-
-## Something heavy shoved over concrete: a low body rumble (a few sines between 45 and 250 Hz, no tone you could hum) that catches and slips in uneven pulses, with the odd dull knock of an edge.
-## Everything sits under ~400 Hz: no squeal, no hiss.
-func _heavy_drag(t: float, i: int, length: float) -> float:
-	var env := sin(PI * clampf(t / length, 0.0, 1.0))
-	var ph := t * 6.5 + 0.9 * sin(t * 2.3) + 0.6 * sin(t * 5.1 + 1.0)                   # a jittered stick-slip rate
-	var pulse := pow(maxf(0.0, sin(PI * fposmod(ph, 1.0))), 1.6)
-	var body := 0.0
-	var fr := [47.0, 63.0, 82.0, 109.0, 147.0, 191.0, 243.0]
-	for k in 7:
-		body += sin(TAU * fr[k] * t + float(k) * 1.9) * (0.5 + 0.5 * sin(TAU * (0.7 + 0.37 * k) * t + float(k))) * (0.22 - 0.02 * k)
-	var grit := Sfx._lp_noise(i, 14) * 0.18 * (0.3 + 0.7 * pulse)                       # the fine grain of the floor, kept dark
-	var knock := 0.0
-	for kt in [0.12, 0.47, 0.83, 1.31, 1.72, 2.2]:
-		var d: float = t - kt * length / 2.6
-		if d > 0.0 and d < 0.25:
-			knock += sin(TAU * 78.0 * d) * exp(-d * 26.0) * 0.5
-	return (body * (0.35 + 0.65 * pulse) + grit + knock) * env * 0.5          # (low sounds read louder than they measure: kept well under the old squeal)
-
-
-## The stack lands against the door: one short solid thud.
-func _thud_wave(t: float, i: int) -> float:
-	return (sin(TAU * 62.0 * t) * 0.9 + Sfx._noise(i / 4) * 0.5) * exp(-t * 14.0)
-
-
 func _scrape_wave(t: float, i: int) -> float:
-	return _heavy_drag(t, i, 2.6)
+	var env := sin(PI * clampf(t / 2.6, 0.0, 1.0))
+	return Sfx._noise(i) * 0.45 * env * (0.6 + 0.4 * sin(t * 37.0)) + sin(TAU * 140.0 * t + sin(t * 9.0) * 3.0) * 0.08 * env
 
 
 func _impact_wave(t: float, i: int) -> float:
@@ -1819,7 +1369,7 @@ func _play(id: String, at: Vector3, db := 0.0) -> void:
 	p.stream = _streams[id]
 	p.volume_db = db
 	if id == "scrape":
-		p.pitch_scale = 1.0                           # (the heavy drag is already low: no pitch-down needed)
+		p.pitch_scale = 0.55                          # a heavy object dragged, not a squeal
 	elif id == "sting":
 		p.volume_db = db - 8.0                         # the sample is much louder than the old synthesized sting
 	p.unit_size = 8.0

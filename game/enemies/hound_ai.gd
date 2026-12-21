@@ -25,7 +25,6 @@ var patrol: Array = []              # world points
 var home := Vector3.ZERO
 var leash := 34.0
 var walk_speed := 1.4
-var flee := false                   ## driven off (the shelter's doors): it RUNS home at its chase pace, blind to the player, until it is back
 var chase_speed := 4.1              # player sprint is 4.3, walk ~2.6 (still outrunnable)
 var sight_range := 15.0
 var sight_range_crouch := 6.5
@@ -73,30 +72,7 @@ var hold := false                   ## a struggle holds the creature in place (i
 var _recover_t := 0.0
 var _recover_len := 0.0
 var _recover_mode := ""
-var _inv_at := Vector3.ZERO
-var _inv_t := 0.0
-var _inv_hunt := 0.0                ## > 0: after searching the noise's spot this long (seconds) it comes for the player wherever they are (review note #40)
-var _inv_search := 0.0
-var shots_taken := 0
 
-
-## The handgun hit it (review note #39): a Hound bolts after one shot (zigzags off, then runs home blind), a Skitter after two (the first only flinches it), a Shellcrawler is stung and
-## staggers but carries on. Nothing here kills it.
-func shot() -> void:
-	shots_taken += 1
-	if voice:
-		voice.pain()
-	if sound_kind == "crab":
-		recoil(0.7, "back")
-		return
-	if shots_taken >= (1 if sound_kind == "hound" else 2):
-		shots_taken = 0
-		flee = true
-		recoil(2.4, "flee")
-	elif state != "CHASE":
-		recoil(0.6, "back")
-	else:
-		recoil(0.8, "back")
 
 func setup(p_body: CharacterBody3D, p_player: CharacterBody3D, points: Array) -> void:
 	body = p_body
@@ -104,8 +80,6 @@ func setup(p_body: CharacterBody3D, p_player: CharacterBody3D, points: Array) ->
 	patrol = points
 	home = points[0] if points.size() > 0 else body.global_position
 	anim = body.get_node_or_null(String(body.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
-	if anim and anim.has_animation("Sniff"):
-		anim.get_animation("Sniff").loop_mode = Animation.LOOP_LINEAR      # the search loop (Detect is a one-shot that ends on the held Alert pose)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	# the scene's long body box + forward head box swing into fences when the Hound turns and wedge it there;
@@ -169,8 +143,8 @@ func _physics_process(delta: float) -> void:
 	var far_home := Vector2(body.global_position.x - home.x, body.global_position.z - home.z).length() > leash
 	match state:
 		"PATROL", "RETURN":
-			if far_home or (flee and state == "RETURN"):
-				sees = false                          # beyond its leash (or driven off) it ignores the player and heads home
+			if far_home:
+				sees = false                          # beyond its leash it ignores the player and heads home
 				hears = false
 			if sees:
 				awareness = minf(awareness + delta * lerpf(1.6, 0.45, clampf(dist / sight_range, 0.0, 1.0)), 1.0)
@@ -181,7 +155,6 @@ func _physics_process(delta: float) -> void:
 				awareness = maxf(awareness - delta * 0.25, 0.0)
 				if state == "RETURN" and _flat(body.global_position, home) < 1.5:
 					state = "PATROL"
-					flee = false
 			if state == "PATROL" or state == "RETURN":
 				var goal: Vector3 = home if state == "RETURN" else _target
 				# real progress check: under 0.5 m in 3 s means the patrol point is not reachable from here
@@ -196,10 +169,7 @@ func _physics_process(delta: float) -> void:
 				if state == "PATROL" and _flat(body.global_position, _target) < 1.3 and patrol.size() > 0:
 					_pi = (_pi + 1) % patrol.size()
 					_target = patrol[_pi]
-				if flee and state == "RETURN":
-					_move_to(goal, chase_speed * 1.1, delta, "Run")          # driven off: it bolts, it does not stroll
-				else:
-					_move_to(goal, walk_speed, delta, "Walk")
+				_move_to(goal, walk_speed, delta, "Walk")
 		"SUSPICIOUS":
 			if far_home:
 				state = "RETURN"                      # never investigates beyond its leash
@@ -291,34 +261,6 @@ func _physics_process(delta: float) -> void:
 					_last_seen = _tp()
 					awareness = 0.99
 					_start_chase()
-		"INVESTIGATE":
-			# a noise somewhere (a car alarm): it walks over, looks about for a while, then goes home. Seeing or
-			# hearing the player on the way turns it on them as usual.
-			if sees or hears:
-				if sees:
-					awareness = minf(awareness + delta * lerpf(1.6, 0.45, clampf(dist / sight_range, 0.0, 1.0)), 1.0)
-				_suspect(_tp())
-			elif _flat(body.global_position, _inv_at) > 1.4:
-				_move_to(_inv_at, walk_speed * 1.6, delta, "Walk")
-				_patrol_stuck += delta
-				if _patrol_stuck > 3.0:
-					if _flat(body.global_position, _patrol_ref) < 0.4:
-						_inv_t = 0.0                      # cannot get any closer: look from here
-						_inv_at = body.global_position
-					_patrol_ref = body.global_position
-					_patrol_stuck = 0.0
-			else:
-				_inv_t -= delta
-				_inv_search += delta
-				_idle(delta, "Sniff")                 # looking about: short sniffing bursts, the paws planted
-				if _inv_hunt > 0.0 and _inv_search >= _inv_hunt:
-					_inv_hunt = 0.0
-					awareness = 1.0                    # the noise's spot is searched: it comes for the player, wherever they are now
-					_last_seen = _tp()
-					_start_chase()
-				elif _inv_t <= 0.0:
-					state = "RETURN"
-					awareness = 0.0
 		"SEARCH":
 			_search_t -= delta
 			if sees and dist < sight_range * 0.8 and not far_home:
@@ -330,7 +272,7 @@ func _physics_process(delta: float) -> void:
 			elif _flat(body.global_position, _last_seen) > 1.0:
 				_move_to(_last_seen, walk_speed * 1.6, delta, "Walk")
 			else:
-				_idle(delta, "Sniff")
+				_idle(delta, "Alert")
 
 
 ## After a struggle: give the player a moment (mode "back": recover then chase; "flee": run off and leave).
@@ -344,42 +286,16 @@ func recoil(seconds: float, mode: String) -> void:
 	_bite_t = maxf(_bite_t, seconds + bite_cooldown)
 
 
-## Go and look at a noise (`at`, world), staying `linger` seconds there; ignored mid-chase or while recovering.
-func investigate(at: Vector3, linger: float, hunt_after := 0.0) -> bool:
-	if hold or state in ["CHASE", "RECOVER"]:
-		return false
-	state = "INVESTIGATE"
-	_inv_at = at
-	_inv_t = maxf(linger, hunt_after)
-	_inv_hunt = hunt_after
-	_inv_search = 0.0
-	_patrol_stuck = 0.0
-	_patrol_ref = body.global_position
-	awareness = minf(awareness, 0.3)
-	return true
-
-
-var _detect_t := 0.0                ## seconds left of the one-shot "Detect" snap (the head snaps to the target, the chest sinks) before the held Alert pose
-
-
 func _suspect(at: Vector3) -> void:
 	_last_seen = at
 	if state != "SUSPICIOUS":
 		state = "SUSPICIOUS"
-		_detect_t = 0.7
 	if awareness >= 1.0:
 		_start_chase()
 
 
-## Optional gate (set by the expedition's threat director): false = another creature is already hunting the
-## player; this one turns away instead (only one hunts at a time - checked at the moment a chase would start).
-static var chase_gate: Callable = Callable()
-
-
 func _start_chase() -> void:
 	if state == "CHASE":
-		return
-	if chase_gate.is_valid() and not bool(chase_gate.call(self)):
 		return
 	state = "CHASE"
 	_unseen = 0.0
@@ -501,12 +417,6 @@ func _steer(dir: Vector3, delta: float) -> Vector3:
 func _idle(delta: float, clip: String) -> void:
 	body.velocity = Vector3.ZERO
 	_snap_floor()
-	if clip == "Alert" and _detect_t > 0.0 and anim and anim.has_animation("Detect"):
-		_detect_t -= delta
-		_play("Detect")                         # the sniff stops mid-motion: the snap, the sink, the stiff tail, then the held Alert pose
-		return
-	if clip == "Sniff" and (anim == null or not anim.has_animation("Sniff")):
-		clip = "Alert"                          # (a creature without a search clip stands alert instead)
 	_play(clip)
 
 

@@ -43,13 +43,6 @@
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_EnergySnack.glb",
    "weight": 0.1
   },
-  "shopping_list": {
-   "name": "Shopping List",
-   "category": "note",
-   "description": "Any snack, any candy, any drink.",
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_FoldedNote.glb",
-   "weight": 0.0
-  },
   "groceries": {
    "name": "Groceries",
    "category": "food",
@@ -157,22 +150,22 @@
    "name": "Car Battery",
    "category": "tool",
    "weight": 12.0,
-   "model": "res://game/props/car_parts/CarBattery.tscn",
-   "description": "A car battery pulled from the delivery van behind the supermarket. Heavy, but it should still work."
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_SpareBatteries.glb",
+   "description": "A car battery out of the wreck on the west road. It still holds a charge."
   },
   "fuel_can": {
-   "name": "Gas Canister",
+   "name": "Fuel",
    "category": "tool",
    "weight": 4.0,
-   "model": "res://game/props/car_parts/GasCanister.tscn",
-   "description": "A red gas canister, mostly full. Enough fuel to get a car running - or to keep it running a while longer."
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_WaterBottle.glb",
+   "description": "A big plastic bottle of petrol, siphoned from a delivery van behind the supermarket."
   },
   "car_fuse": {
    "name": "Fuse",
    "category": "tool",
    "weight": 0.1,
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Tools/INV_PortableFuse.glb",
-   "description": "An intact fuse from the wrecked sedan's fuse panel. The car's main fuse burned out when the mist came."
+   "description": "A replacement fuse from the gas station. The car's main fuse burned out when the mist came."
   },
   "utility_map": {
    "name": "Utility Map",
@@ -235,7 +228,7 @@
    "category": "weapon",
    "weight": 0.9,
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Weapons/INV_Handgun.glb",
-   "description": "The store manager's handgun, from the office desk. Its quick slot draws it (number key or mouse wheel); any other slot puts it away. Drawn: left-click (or F) fires, right-click aims, R reloads from the rounds you carry. A hit makes things flinch and buys time; roaming creatures may back off. It will not kill anything. Bullets are rare."
+   "description": "The store manager's handgun, from the office desk. H draws or holsters it. Drawn: left-click (or F) fires, right-click aims, R reloads from the rounds you carry. A hit makes things flinch and buys time; roaming creatures may back off. It will not kill anything. Bullets are rare."
   },
   "handgun_ammo": {
    "name": "Handgun Ammo",
@@ -260,27 +253,6 @@
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Weapons/INV_AmmoBox.glb",
    "description": "One round for the handgun.",
    "rounds": 1
-  },
-  "starter_relay": {
-   "name": "Starter Relay",
-   "category": "tool",
-   "weight": 0.2,
-   "model": "res://game/props/car_parts/StarterRelay.tscn",
-   "description": "A small starter relay from the pickup past the parking lot. Without it the car won't turn over."
-  },
-  "noahs_ribbon": {
-   "name": "Noah's Ribbon",
-   "category": "note",
-   "weight": 0.01,
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_FoldedNote.glb",
-   "description": "A strip of red cloth, knotted twice.\nIn pencil, small: the mark.\nUnder it, in a child's handwriting:\n\"STILL HERE. COME WHEN ITS LIGHT. KNOCK 3 + 1.\""
-  },
-  "farmers_journal": {
-   "name": "Farmer's Journal",
-   "category": "note",
-   "weight": 0.2,
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_Notebook.glb",
-   "description": "A boy at the fence tonight. Eyes like a rabbit. Fed him. Told him the rules: lamp low, no road after dark.\n\nShowed him the mark the old men used to scratch on the pump-house door. Said the fog sits thinner there. Don't ask me why. They never said.\n\nThe lamp oil's going. The county put that maintenance place on the road after the trouble in '71 and again after '94 and I'd as soon never go near it. But there's fuel there, they say, and a road under it nobody uses. Going at first light. The boy stays. He's to knock three and one for anyone he wants to let in. Nobody else.\n\nNot back by dark. If this is read: the boy is good. Take him under the pump house. The old men never went down. They went across. I don't know what that means."
   }
  },
  "carry_capacity_kg": 15.0,

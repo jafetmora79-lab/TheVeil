@@ -22,16 +22,15 @@ const STYLE := {
 		"start": [[0.0, SCREECH], [0.0, "ss_rush"], [0.3, "ss_impact"]], "hold": "ss_hold",
 		"win": [[0.0, "ss_thrown"], [0.0, "pl_push"]],
 		"damage": 16.0, "recover": 3.2, "anim": "Attack_Lunge", "react": "Hit_React", "reach": 0.4, "pitch": -0.18},
-	"crab": {"title": "BREAK FREE!", "hint": "CLICK REPEATEDLY — BREAK FREE", "time": 5.5,
+	"crab": {"title": "BREAK FREE!", "hint": "[LEFT CLICK REPEATEDLY]  ESCAPE ITS GRIP", "time": 5.5,
 		"start": [[0.0, "cs_snap"], [0.2, "cs_grab"]], "hold": "cs_hold",
 		"win": [[0.0, "cs_forced"], [0.0, "pl_escape"], [0.35, "cs_release"], [0.6, "cs_back"]],
 		"damage": 28.0, "recover": 3.0, "anim": "Attack_Grasp", "react": "Defend", "reach": 1.7, "pitch": -0.8},
 }
 const CHANCE := 0.35            ## of an eligible attack
 const COOLDOWN := 40.0          ## seconds between struggles (any creature)
-const FORCED_COOLDOWN := 9.0    ## a creature that always grabs: this long after the last struggle
-const PER_CLICK := 0.11         ## ~2.5 clicks a second wins in the allowed time; held buttons count once
-const DECAY := 0.08             ## per second
+const PER_CLICK := 0.085        ## ~12 clicks in the allowed time; held buttons count once
+const DECAY := 0.10             ## per second
 const INTRO := 0.32             ## the creature closes the last stretch; nothing jumps into place
 const GRASP_FREEZE := 0.55      ## the Crab's claws stay shut at this point of Attack_Grasp
 
@@ -59,7 +58,6 @@ var _seq := 0                   ## sounds still queued from an earlier moment ar
 var _effort_t := 0.0
 var _hiss_t := 1.0
 var _relax := 0.0
-var _since := 999.0               ## seconds since the last struggle ended
 
 
 func setup(w: Node) -> void:
@@ -73,82 +71,8 @@ func _exit_tree() -> void:
 		Sfx.struggle_end(false)                   # a scene change mid-struggle: nothing keeps playing
 
 
-## Rescue mode: the same bar, prompt, click input and decay, for pulling a creature off SOMEONE ELSE (a story
-## scene owns the creature and the camera). Awaitable: true = done in time. `PER_CLICK` / `DECAY` as for the
-## player's own struggles, with a fair window; nothing is posed or thrown here.
-const RESCUE_PER_CLICK := 0.1           ## a fair rescue: ~2 clicks a second fill it in about 7 s
-const RESCUE_DECAY := 0.06
-var _rescue := false
-var _rescue_click := RESCUE_PER_CLICK
-var _rescue_won := false
-var rescue_clicks := 0                  ## (tests)
-
-
-func rescue(title: String, hint: String, seconds: float, hold_id := "hs_hold", per_click := RESCUE_PER_CLICK) -> bool:
-	if active:
-		return false
-	_rescue_click = per_click
-	_rescue = true
-	_rescue_won = false
-	rescue_clicks = 0
-	active = true
-	_prog = 0.0
-	_t = seconds
-	_title.text = title
-	_hint.text = hint
-	_ui.visible = true
-	_loop.stream = Sfx.bank(hold_id)
-	_loop.pitch_scale = 1.0
-	_loop.play()
-	_grip.stream = Sfx.bank("pl_grip")
-	_grip.play()
-	while active:
-		await get_tree().process_frame
-	return _rescue_won
-
-
-## The click bar's fill (0-1) during a rescue(); the run along a set path (run_struggle.gd) reads it.
-func rescue_progress() -> float:
-	return _prog
-
-
-## Ends a running rescue() as a failure (the run was caught up).
-func abort_rescue() -> void:
-	if _rescue and active:
-		_rescue_won = false
-		active = false
-		_rescue = false
-		_ui.visible = false
-		_loop.stop()
-		_grip.stop()
-
-
-var rescue_peak := 0.0                  ## (tests)
-
-
-func _rescue_tick(delta: float) -> void:
-	rescue_peak = maxf(rescue_peak, _prog)
-	var full := _prog >= 1.0                  # (checked before this frame's decay: a full bar wins)
-	_t -= delta
-	_effort_t -= delta
-	_prog = maxf(_prog - RESCUE_DECAY * delta, 0.0)
-	_bar.size.x = 260.0 * _prog
-	_loop.pitch_scale = lerpf(1.0, 1.06, _prog)
-	if full or _t <= 0.0:
-		_rescue_won = full
-		active = false
-		_rescue = false
-		_ui.visible = false
-		_loop.stop()
-		_grip.stop()
-
-
 func _process(delta: float) -> void:
-	if _rescue:
-		_rescue_tick(delta)
-		return
 	_cool = maxf(_cool - delta, 0.0)
-	_since += delta
 	if _relax > 0.0:
 		_relax -= delta
 		_aim(player.rotation.y, 0.0, delta * 2.0)
@@ -160,7 +84,6 @@ func _process(delta: float) -> void:
 	if _ai == null or not is_instance_valid(_ai) or not is_instance_valid(_ai.body) or player.get("health") <= 0.0:
 		_finish(false, true)                       # the creature is gone or the player died: let go cleanly
 		return
-	var full := _prog >= 1.0                  # (a bar filled by a click this frame wins before it decays)
 	_t -= delta
 	_age += delta
 	_effort_t -= delta
@@ -173,7 +96,7 @@ func _process(delta: float) -> void:
 			_hiss_t = randf_range(0.9, 1.7)
 			_one("ss_hiss", -4.0)
 	_pose(delta)
-	if full or _prog >= 1.0:
+	if _prog >= 1.0:
 		_finish(true)
 	elif _t <= 0.0:
 		_finish(false)
@@ -181,8 +104,7 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if active and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		_prog = minf(_prog + (_rescue_click if _rescue else PER_CLICK), 1.0)   # a press, never a held button
-		rescue_clicks += 1
+		_prog = minf(_prog + PER_CLICK, 1.0)          # a press, never a held button (no echo for mouse buttons)
 		if _effort_t <= 0.0:
 			_effort_t = 0.22
 			_one("pl_effort", -6.0)
@@ -191,8 +113,7 @@ func _input(e: InputEvent) -> void:
 
 ## Called by the creature AI at the moment it would bite. True = this attack is a struggle now.
 func try_start(ai: Node) -> bool:
-	var forced := bool(ai.get_meta("struggle_force", false))   # (the car-part guard: a grab is always a struggle)
-	if active or get_tree().paused or ((_since < FORCED_COOLDOWN) if forced else (_cool > 0.0)) or (not forced and randf() > CHANCE):
+	if active or _cool > 0.0 or randf() > CHANCE or get_tree().paused:
 		return false
 	var kind := String(ai.get_meta("struggle_kind", ""))
 	if not STYLE.has(kind) or not _player_free() or float(player.get("health")) < 30.0:
@@ -209,7 +130,6 @@ func try_start(ai: Node) -> bool:
 	ai.hold = true
 	ai.body.velocity = Vector3.ZERO
 	ai.voice.quiet()
-	Sfx.jumpscare(kind)                                       # the hush, the boom, the stinger, the screech, the punch-in (veil_score.gd)
 	player.set("controls_enabled", false)
 	player.set("look_enabled", false)
 	player.set("velocity", Vector3.ZERO)
@@ -303,14 +223,9 @@ func _aim(yaw: float, pitch: float, delta: float) -> void:
 	player.set_yaw_pitch(lerp_angle(player.rotation.y, yaw, k), lerpf(p0, pitch, k))
 
 
-var last_won := false                   ## (tests) how the last struggle ended
-
-
 func _finish(won: bool, cancelled := false) -> void:
-	last_won = won and not cancelled
 	active = false
 	_cool = COOLDOWN + randf_range(0.0, 20.0)
-	_since = 0.0
 	_ui.visible = false
 	_loop.stop()
 	_grip.stop()
