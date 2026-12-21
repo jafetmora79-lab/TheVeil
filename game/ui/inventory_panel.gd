@@ -68,7 +68,7 @@ func _ready() -> void:
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
-	var center := Control.new()                      # (not a container: a Container resets its child's scale, so the fit-to-window scale did nothing: review notes #33 / #34)
+	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := PanelContainer.new()
@@ -104,7 +104,6 @@ func _ready() -> void:
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 16)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.custom_minimum_size = Vector2(0, 160)           # the picture (150 px + its highlight) is never squeezed by the weight line (review note #95)
 	col.add_child(body)
 	var pv := Button.new()                         # the picture: click it to inspect the item
 	pv.custom_minimum_size = Vector2(150, 150)
@@ -161,9 +160,6 @@ func _ready() -> void:
 	_quick = HBoxContainer.new()
 	_quick.add_theme_constant_override("separation", 4)
 	det.add_child(_quick)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 8)
-	col.add_child(gap)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 10)
 	col.add_child(foot)
@@ -233,10 +229,7 @@ func _make_slot(i: int) -> Button:
 	b.add_child(q)
 	var n := VeilUI.label("", 10, VeilUI.MUTED)
 	n.name = "Letter"
-	n.position = Vector2(5, 4)
-	n.size = Vector2(SLOT - 10, SLOT - 24)                  # a slot with no picture writes its name INSIDE the box, wrapped (review note #33)
-	n.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	n.clip_text = true
+	n.position = Vector2(6, 4)
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(n)
 	b.pressed.connect(func(): select(i))
@@ -262,21 +255,13 @@ static func _flashlight() -> VeilFlashlight:
 static func carried_weight() -> float:
 	var w := 0.0
 	for id in Game.inventory:
-		if id in SHOPPING_ONLY and Game.has_flag("p3_mist"):
-			continue
 		w += float(Game.item_info(id).get("weight", 0.0)) * quantity(id) / maxi(1, Game.inventory.count(id))
 	return w
 
 
 ## Shown in the inventory: only items the player can actually use (key / story items without a use are carried
 ## but not listed; groceries still to be paid for are not the player's yet).
-## Items that stop mattering once the Veil has come (the shopping trip is over): never listed, never in a slot (the owner: "the Hollow Hill game and the supplies are no longer relevant").
-const SHOPPING_ONLY := ["horror_game", "groceries", "shopping_list"]
-
-
 static func usable(id: String) -> bool:
-	if id in SHOPPING_ONLY and Game.has_flag("p3_mist"):
-		return false
 	# every carried item is listed (tools, keys, car parts, the handgun included): items that were carried but never
 	# shown read as "lost" after a load. Groceries still to be paid for are the only exception.
 	match String(Game.item_info(id).get("category", "")):
@@ -385,10 +370,8 @@ func actions_for(id: String) -> Array:
 	elif id == "handgun" and world and world.get("sidearm"):
 		var sa = world.sidearm
 		out.append(["HOLSTER" if sa.drawn() else "DRAW", func(): sa.set_drawn(not sa.drawn())])
-	elif id == "noahs_backpack" and (Game.has_item("noahs_note") or not Game.has_flag("noah_clue_backpack")):
-		out.append(["OPEN THE BACKPACK", func(): _open_backpack()])
 	elif cat == "note":
-		out.append(["READ", func(): _read_note(id)])
+		out.append(["READ", func(): inspect()])
 	return out
 
 
@@ -408,27 +391,12 @@ func how_to(id: String) -> String:
 
 func _consume(id: String, health: float, refill_stamina: bool) -> void:
 	var pl = get_tree().current_scene.get("player") if get_tree().current_scene else null
-	var apply := func():
-		if pl is VeilPlayer:
-			(pl as VeilPlayer).heal(health)
-			if refill_stamina:
-				pl.stamina = VeilPlayer.MAX_STAMINA
-				pl.stamina_changed.emit(pl.stamina, VeilPlayer.MAX_STAMINA)
-		Game.remove_item(id)
-	if not pl is VeilPlayer:
-		apply.call()
-		return
-	# the item comes up into the player's hand, is used, and the effect lands at the peak of the motion
-	var held := (pl as Node).get_node_or_null("HeldItem") as VeilHeldItem
-	if held == null:
-		held = VeilHeldItem.new()
-		held.name = "HeldItem"
-		held.player = pl
-		(pl as Node).add_child(held)
-	if held.is_busy():
-		return                                       # one item at a time
-	var kind := "drink" if id in DRINKS else ("take" if String(Game.item_info(id).get("category", "")) == "medical" else "eat")
-	held.use_item(String(Game.item_info(id).get("model", "")), kind, apply)
+	if pl is VeilPlayer:
+		(pl as VeilPlayer).heal(health)
+		if refill_stamina:
+			pl.stamina = VeilPlayer.MAX_STAMINA
+			pl.stamina_changed.emit(pl.stamina, VeilPlayer.MAX_STAMINA)
+	Game.remove_item(id)
 
 
 # ------------------------------------------------------------------ icons: the item's own 3D model, rendered once
@@ -537,39 +505,7 @@ func _build_inspect() -> void:
 	col.add_child(VeilUI.label("Click BACK (or press Esc) to return", 12, VeilUI.MUTED))
 
 
-## The paper shopping list, ticked off as the things are taken (review note #25).
-static func _list_text() -> String:
-	var world := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("veil_world")
-	var lines := ["FRIDAY ERRANDS", ""]
-	if world != null and world.get("GROCERIES") != null:
-		for k in world.GROCERIES:
-			lines.append(("[x]  " if world._have_grocery(k) else "[  ]  ") + String(world.GROCERIES[k]))
-	lines.append("")
-	lines.append("then pay the cashier at lane 4")
-	return "
-".join(lines)
-
-
 ## Open the large view of the selected item: its model turns slowly; name and full description below.
-## Chapter 8 (review notes #94 / #96): the backpack is opened from the inventory, which shows Noah's note; reading it is what moves the story on (set here, not by a timer: the tree is paused while
-## this panel is open, so a delta timer in the chapter never ran and the objective stayed stuck).
-func _open_backpack() -> void:
-	if not Game.has_item("noahs_note"):
-		Game.add_item("noahs_note")                       # review note #119: the note is only found once the backpack is opened
-		refresh()
-	var i := _ids.find("noahs_note")
-	if i >= 0:
-		_sel = i
-		refresh()
-		_read_note("noahs_note")
-
-
-func _read_note(id: String) -> void:
-	inspect()
-	if id == "noahs_note":
-		Game.set_flag("ch7_note_read")
-
-
 func inspect() -> void:
 	if _sel >= _ids.size():
 		return
@@ -577,8 +513,6 @@ func inspect() -> void:
 	var info := Game.item_info(id)
 	_insp_name.text = String(info.get("name", id)).to_upper()
 	_insp_desc.text = String(info.get("description", ""))
-	if id == "shopping_list":
-		_insp_desc.text = _list_text()
 	for c in _insp_vp.get_children():
 		c.queue_free()
 	_insp_pivot = null
@@ -647,9 +581,6 @@ func _fit() -> void:
 	_main.custom_minimum_size = Vector2(side, side)
 	var vp := get_viewport_rect().size
 	var k := minf(1.0, minf(vp.x * 0.94 / side, vp.y * 0.94 / side))
-	_main.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_main.size = Vector2(side, side)
-	_main.position = (vp - Vector2(side, side)) * 0.5
 	_main.pivot_offset = Vector2(side, side) * 0.5
 	_main.scale = Vector2.ONE * k
 
@@ -694,9 +625,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			close_inspect()
 			get_viewport().set_input_as_handled()
 		return
-	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("pause"):
+	if e.is_action_pressed("ui_cancel"):
 		close()
-		get_viewport().set_input_as_handled()                  # Esc closes the inventory and that is all (it used to close it AND open the pause menu: review note #59)
 	elif e.is_action_pressed("ui_right") or e.is_action_pressed("move_right"):
 		select(mini(_sel + 1, maxi(_ids.size() - 1, 0)))
 	elif e.is_action_pressed("ui_left") or e.is_action_pressed("move_left"):
