@@ -7,64 +7,15 @@ const RATE := 22050
 
 var _streams := {}
 var _ambience: AudioStreamPlayer
-var _score: Node
-
-
-## A creature lands on the player (or a door bursts): the hush, the boom + stinger + screech, the punch-in, the flash, the muffled world, the thundering heartbeat (game/audio/veil_score.gd).
-func jumpscare(kind := "generic") -> void:
-	if _score != null:
-		_score.jumpscare(kind)
-
-
-## A one-shot of a given stream at a point (a synthesised or loaded stream), low-passed with distance like everything in the fog.
-func play_stream_at(stream: AudioStream, at: Vector3, volume_db := 0.0, pitch := 1.0, unit := 6.0) -> AudioStreamPlayer3D:
-	var tree := get_tree()
-	if stream == null or tree.current_scene == null:
-		return null
-	var p := AudioStreamPlayer3D.new()
-	p.stream = stream
-	p.volume_db = volume_db
-	p.pitch_scale = pitch
-	p.unit_size = unit
-	p.attenuation_filter_db = -18.0
-	p.attenuation_filter_cutoff_hz = 3000.0
-	tree.current_scene.add_child(p)
-	p.global_position = at
-	p.finished.connect(p.queue_free)
-	p.play()
-	return p
-
-
-## All the game's music (menu, intro, gameplay) goes through this bus: the top end is rolled off hard (the menu theme and the intro were reported as loud and high-pitched) and it sits lower.
-func _music_bus() -> void:
-	if AudioServer.get_bus_index("Music") >= 0:
-		return
-	var idx := AudioServer.bus_count
-	AudioServer.add_bus()
-	AudioServer.set_bus_name(idx, "Music")
-	AudioServer.set_bus_send(idx, "Master")
-	AudioServer.set_bus_volume_db(idx, -5.0)
-	var lp := AudioEffectLowPassFilter.new()
-	lp.cutoff_hz = 3000.0
-	AudioServer.add_bus_effect(idx, lp)
-	var eq := AudioEffectEQ10.new()
-	eq.set_band_gain_db(5, -2.0)            # 1 kHz
-	eq.set_band_gain_db(6, -5.0)            # 2 kHz
-	eq.set_band_gain_db(7, -9.0)            # 4 kHz
-	eq.set_band_gain_db(8, -14.0)           # 8 kHz
-	eq.set_band_gain_db(9, -20.0)           # 16 kHz
-	AudioServer.add_bus_effect(idx, eq)
 
 
 func _ready() -> void:
-	_music_bus()
 	# a shoe on a hard floor: a dull heel thud, then the sole rolling down (a short gritty scuff ~45 ms later)
 	_streams["step"] = _make(0.2, func(t, i): return _step_wave(t, i, 1.0))
 	_streams["step_soft"] = _make(0.18, func(t, i): return _step_wave(t, i, 0.45))
-	# interaction sounds, LOW and soft (the old ones sat at 200 - 2200 Hz and were reported as shrill): a worn wooden door creaking open, a door thudding shut with a dull latch, a pickup that is a rustle and a soft tock
-	_streams["door_open"] = _make(0.75, func(t, i): return 0.8 * (sin(TAU * (88.0 + 26.0 * sin(t * 5.5) + 22.0 * t) * t) * 0.24 + _lp_noise(i, 12) * 0.13 * (0.5 + 0.5 * sin(t * 33.0))) * sin(PI * clampf(t / 0.75, 0.0, 1.0)) + sin(TAU * 70.0 * t) * 0.3 * exp(-t * 40.0))
-	_streams["door_close"] = _make(0.32, func(t, i): return 0.55 * (_lp_noise(i, 8) * 0.5 + sin(TAU * 62.0 * t) * 0.7) * exp(-t * 20.0) + (sin(TAU * 170.0 * (t - 0.07)) * exp(-(t - 0.07) * 55.0) * 0.28 if t > 0.07 else 0.0))
-	_streams["pickup"] = _make(0.2, func(t, i): return (_lp_noise(i, 7) * 0.34 * exp(-t * 26.0) + sin(TAU * 290.0 * t) * 0.3 * exp(-t * 24.0) + sin(TAU * 435.0 * t) * 0.1 * exp(-t * 30.0)))
+	_streams["door_open"] = _make(0.55, func(t, i): return sin(TAU * (210.0 + 90.0 * sin(t * 9.0)) * t) * 0.18 * exp(-t * 3.0) * (0.6 + 0.4 * sin(t * 140.0)) + _noise(i) * 0.05 * exp(-t * 6.0))
+	_streams["door_close"] = _make(0.25, func(t, i): return (_noise(i) * 0.5 + sin(TAU * 95.0 * t) * 0.6) * exp(-t * 28.0))
+	_streams["pickup"] = _make(0.18, func(t, i): return (sin(TAU * 1450.0 * t) + sin(TAU * 2210.0 * t) * 0.6) * exp(-t * 22.0) * 0.25)
 	_streams["fridge_hum"] = _make(1.0, _hum, true)
 	_streams["ambience"] = _make(3.0, _amb, true)
 	# once the Veil is here: the same wind without the high cricket chirps (they read as a shrill tense tone
@@ -81,10 +32,6 @@ func _ready() -> void:
 	_streams["colossus_step"] = _make(2.6, func(t, i): return (sin(TAU * 26.0 * t) * 0.9 + sin(TAU * 41.0 * t) * 0.5 + _noise(i) * 0.5 * exp(-t * 9.0)) * exp(-t * 1.6) * minf(t * 60.0, 1.0))
 	_streams["water_run"] = _make(2.2, func(t, i): return _noise(i) * 0.22 * (0.75 + 0.25 * sin(t * 37.0)) * minf(t * 8.0, 1.0) * minf((2.2 - t) * 4.0, 1.0))
 	_streams["splash"] = _make(0.45, func(t, i): return (_noise(i) * 0.5 + sin(TAU * 320.0 * t) * 0.08) * exp(-t * 9.0))
-	var score: Node = load("res://game/audio/veil_score.gd").new()
-	score.name = "Score"
-	add_child(score)
-	_score = score
 	_streams["hurt"] = _make(0.35, func(t, i): return (_noise(i) * 0.4 + sin(TAU * (140.0 - 120.0 * t) * t) * 0.5) * exp(-t * 9.0))
 
 
@@ -239,7 +186,6 @@ func play_music(path: String, loop := true, db := -10.0, fade := 1.2, then_loop 
 	if _music == null:
 		_music = AudioStreamPlayer.new()
 		_music.name = "Music"
-		_music.bus = "Music"
 		add_child(_music)
 		_music.finished.connect(func(): if _music_then != "": play_music(_music_then, true, _music_db, 2.0))
 	if _music.playing and _music.has_meta("path") and _music.get_meta("path") == path:
@@ -259,16 +205,6 @@ func play_music(path: String, loop := true, db := -10.0, fade := 1.2, then_loop 
 		_music.volume_db = -50.0
 		_music.play())
 	_music_tw.tween_property(_music, "volume_db", db + _music_duck, fade * 0.5)
-
-
-var _music_trim := 0.0
-
-
-## A temporary level offset for the music (dB), e.g. under essential speech; 0 = back to normal. Does not touch the duck or the track.
-func trim_music(db: float) -> void:
-	_music_trim = db
-	if _music != null and _music.playing:
-		create_tween().tween_property(_music, "volume_db", _music_db + _music_duck + db, 0.25)
 
 
 func stop_music(fade := 1.0) -> void:
