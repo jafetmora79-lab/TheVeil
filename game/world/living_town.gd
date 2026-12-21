@@ -90,24 +90,13 @@ func _player_near(p: Vector3, d: float) -> bool:
 
 
 ## Where the player is: the car while driving or seated in it (their body is left where they got in), else the body.
-var focus_override := Vector3.INF             ## (the intro cinematic: the town lives round its camera)
-
-
 func focus() -> Vector3:
-	if focus_override.is_finite():
-		return focus_override
 	return world.sedan.global_position if world.in_car and world.sedan else world.player.global_position
 
 
 func _story_busy() -> bool:
 	return world.get("_encounter_running") == true or world.get("conversing") == true or world.get("_cine") != null \
-		or _struggling() or not world.player.visible and not world.in_car
-
-
-## A struggle actually under way (the controller node itself stays in the world once made).
-func _struggling() -> bool:
-	var s := world.get_node_or_null("Struggle")
-	return s != null and s.get("active") == true
+		or world.get_node_or_null("Struggle") != null or not world.player.visible and not world.in_car
 
 
 func _say(id: String) -> void:
@@ -197,46 +186,9 @@ func _person(nm: String, model: String, face: String, at: Vector3, tint := Color
 	return body
 
 
-## Every house's footprint (the protagonist's home first), grown a little: no townsperson stands or walks in one.
-## (Roofs have no collision, so "under a roof" alone let a spot inside the home pass for outdoors.)
-var _house_rects: Array = []
-
-
-func house_rects() -> Array:
-	if _house_rects.is_empty():
-		var nodes: Array = []
-		var h = world.get("home")
-		if h is Node3D:
-			nodes.append(h)
-		var hn := world.get_node_or_null("Residential/Houses")
-		if hn:
-			nodes.append_array(hn.get_children())
-		for n in nodes:
-			if not (n is Node3D) or not (n as Node3D).visible:
-				continue
-			var a: AABB = (n as Node3D).global_transform * Interactable.aabb_of(n as Node3D)
-			if a.size.x > 3.0 and a.size.z > 3.0 and a.size.x < 40.0 and a.size.z < 40.0:
-				_house_rects.append(Rect2(a.position.x, a.position.z, a.size.x, a.size.z).grow(0.6))
-	return _house_rects
-
-
-func in_house(p: Vector3) -> bool:
-	var v := Vector2(p.x, p.z)
-	return house_rects().any(func(r): return (r as Rect2).has_point(v))
-
-
-## A straight walk from a to b that would cut through a house (sampled every half metre).
-func _through_house(a: Vector3, b: Vector3) -> bool:
-	var n := maxi(1, ceili(a.distance_to(b) / 0.5))
-	for i in n + 1:
-		if in_house(a.lerp(b, float(i) / n)):
-			return true
-	return false
-
-
 ## The nearest spot to `p` a person can stand on: not on the road, nothing solid there (a parked car, a bin, a
-## wall), never inside a house. Tries the spot itself, then rings round it out to 2.5 m. INF = none.
-func safe_point(p: Vector3, outdoors_only := false) -> Vector3:
+## wall). Tries the spot itself, then rings round it out to 2.5 m. INF = none.
+func safe_point(p: Vector3) -> Vector3:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.32
@@ -248,10 +200,8 @@ func safe_point(p: Vector3, outdoors_only := false) -> Vector3:
 		for k in (1 if r == 0.0 else 8):
 			var a := TAU * k / 8.0
 			var c: Vector3 = _ground(p + Vector3(cos(a), 0, sin(a)) * r)
-			if _on_road(c) or in_house(c):
+			if _on_road(c):
 				continue
-			if outdoors_only and world.has_method("point_outdoors") and not world.point_outdoors(c, 0.8):
-				continue                                 # (review note #22b: people moved out of a shot were put behind the camera: inside the shop)
 			q.transform = Transform3D(Basis(), c + Vector3.UP * 0.95)
 			var clear := true
 			for h in _space().intersect_shape(q, 4):
@@ -274,11 +224,6 @@ func _walk_leg(p: Dictionary, to: Vector3, speed: float) -> bool:
 		if not _segment_clear(body.global_position, goal):
 			return false
 		path = [goal]
-	var from: Vector3 = body.global_position
-	for wp in path:
-		if _through_house(from, wp):
-			return false                                # never through a house (doors, the home): they stay put
-		from = wp
 	p["anim"].walk_to(path, speed)
 	return true
 
@@ -312,22 +257,17 @@ func _talk(nm: String) -> void:
 	var p: Dictionary = people[nm]
 	var veil := Game.has_flag("p3_mist")
 	var key := String(nm).to_lower()
-	var phase := "post" if veil else "pre"
-	var n := int(p.get("talk_n", 0))                  # three lines of their own, one after the other (then round again)
-	p["talk_n"] = n + 1
-	var id := "lt_talk_%s_%s_%d" % [key, phase, n % 3 + 1]
-	if not Dialogue.data.has(id):                       # (no lines of their own for this moment: the older single line)
-		var old_key := "resident" if key.begins_with("res_") else ("civilian" if key.begins_with("civilian") else key)
-		id = "lt_talk_%s_%s" % [old_key, phase]
-		if not Dialogue.data.has(id):
-			id = "lt_talk_civilian_%s" % phase
+	if key.begins_with("res_"):
+		key = "resident"
+	elif key.begins_with("civilian"):
+		key = "civilian"
+	var id := "lt_talk_%s_%s" % [key, "post" if veil else "pre"]
+	if not Dialogue.data.has(id):
+		id = "lt_talk_civilian_%s" % ("post" if veil else "pre")
 	p["anim"].walk_to([], 0.0)
 	p["anim"].face_towards(world.player.global_position)
 	p["wait"] = 4.0
-	if world.has_method("converse_extern"):
-		world.converse_extern([id], nm, p["anim"])        # the gaze and the small zoom, like every conversation
-	else:
-		Dialogue.say(id, false, true)
+	Dialogue.say(id, false, true)
 	report["talks"] = int(report.get("talks", 0)) + 1
 
 
@@ -347,21 +287,10 @@ func _spawn_people() -> void:
 	people["Frank"]["route"] = [Vector3(8.0, 0.2, sw), Vector3(21.0, 0.2, sw)]
 	_person("Civilian_A", CASHIER, "T_Face_Cashier.png", Vector3(30.0, 0.2, sw), Color(0.9, 0.9, 0.9))
 	people["Civilian_A"]["route"] = [Vector3(30.0, 0.2, sw), Vector3(48.0, 0.2, sw)]
-	# the woman who used to pace the car park is shopping inside the supermarket: she browses the aisles (market-local; measured with a sphere sweep of the shop floor: the racks run north-south in pairs, the aisles between them are 1 m wide at x -4 and x 2, the free cross-aisles are z 7-7.5 at the front and z 12.5-13 at the back, the back wall's fridges start at z 13.5)
-	var mk := world.get("market") as Node3D
-	var shop: Array = [Vector3(24.0, 0.2, -25.4), Vector3(29.0, 0.2, -25.4)] if mk == null else [
-		mk.to_global(Vector3(-8.0, 0.04, 7.0)), mk.to_global(Vector3(-2.5, 0.04, 7.0)), mk.to_global(Vector3(-2.5, 0.04, 10.3)), mk.to_global(Vector3(-2.5, 0.04, 7.0)),
-		mk.to_global(Vector3(3.5, 0.04, 7.0)), mk.to_global(Vector3(3.5, 0.04, 10.3)), mk.to_global(Vector3(3.5, 0.04, 7.0)),
-		mk.to_global(Vector3(9.5, 0.04, 7.0)), mk.to_global(Vector3(9.5, 0.04, 10.3)), mk.to_global(Vector3(9.5, 0.04, 7.0)), mk.to_global(Vector3(13.0, 0.04, 7.0))]
-	if mk != null:                                   # the shopper stands in the first aisle, facing the shelf: she has her eye on something (review note #17)
-		shop = [mk.to_global(Vector3(2.0, 0.04, 9.5))]
-	_person("Civilian_B", FRANK, "T_Face_Frank.png", shop[0], Color(0.85, 0.75, 0.7))
-	people["Civilian_B"]["route"] = shop
-	if mk != null:
-		people["Civilian_B"]["browse"] = mk.to_global(Vector3(3.4, 1.2, 9.5))
+	_person("Civilian_B", FRANK, "T_Face_Frank.png", Vector3(24.0, 0.2, -25.4), Color(0.85, 0.75, 0.7))
+	people["Civilian_B"]["route"] = [Vector3(24.0, 0.2, -25.4), Vector3(29.0, 0.2, -25.4)]   # the store front, clear of the lot
 	_person("Officer", POLICE, "T_Face_Police_Officer.png", Vector3(60.0, 0.2, sw))
-	people["Officer"]["route"] = []                # (stands at the corner, watching the traffic: now only once the Colossus scene stages him, review note #9)
-	(people["Officer"]["body"] as Node3D).visible = false
+	people["Officer"]["route"] = []                # stands at the corner, watching the traffic
 	_person("Joan", CASHIER, "T_Face_Cashier.png", Vector3(147.0, 0.2, -24.5), Color(1.0, 0.85, 0.85))
 	people["Joan"]["route"] = [Vector3(147.0, 0.2, -24.5), Vector3(152.0, 0.2, -24.8)]
 	for k in people:
@@ -395,8 +324,6 @@ func _spawn_neighbours() -> void:
 			if not _space().intersect_ray(PhysicsRayQueryParameters3D.create(g + Vector3.UP, g + Vector3.UP * 12.0, 1)).is_empty():
 				continue
 			var s := safe_point(g)
-			if s.is_finite() and s.distance_to(world.player.global_position) < 3.0:
-				continue                            # never on the player's own start spot
 			if s.is_finite() and s.distance_to(g) < 0.3 and not [Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5), Vector3(0, 0, -1.5)].any(func(o): return _on_road(s + o)):
 				spots.append(s)                     # (a clear metre and a half from any kerb)
 	report["home_spots"] = spots.size()
@@ -409,8 +336,6 @@ func _spawn_neighbours() -> void:
 			if near.is_finite() and (s.distance_to(near) < dmin or s.distance_to(near) > dmax or not _segment_clear(near, s)):
 				continue
 			if used.any(func(u): return (u as Vector3).distance_to(s) < 3.0):
-				continue
-			if near.is_finite() and _through_house(near, s):
 				continue
 			used.append(s)
 			return s
@@ -435,8 +360,6 @@ func _spawn_neighbours() -> void:
 	var c0: Vector3 = pick.call(Vector3.INF, 0.0, 0.0)
 	if c0.is_finite():
 		var c1: Vector3 = safe_point(parked + (c0 - parked).normalized() * 2.2) if parked.is_finite() else pick.call(c0, 6.0, 12.0)
-		if c1.is_finite() and _through_house(c0, c1):
-			c1 = pick.call(c0, 6.0, 12.0)
 		if c1.is_finite():
 			_person("Res_Driveway", CASHIER, "T_Face_Cashier.png", c0, Color(0.95, 0.85, 0.7))
 			people["Res_Driveway"]["route"] = [c0, c1]
@@ -458,10 +381,6 @@ func _restore_after_veil() -> void:
 func _routine(nm: String, p: Dictionary, delta: float) -> void:
 	var a = p["anim"]
 	var route: Array = p["route"]
-	if p.has("browse"):                              # the shopper: one aisle, one shelf, a hand to the chin, deciding what to buy (review note #17)
-		a.pondering = true
-		a.face_towards(p["browse"])
-		return
 	if route.is_empty():
 		var c := Vector3(60.0, 0.0, road_z)
 		a.face_towards(c + Vector3(-8.0 if fmod(Time.get_ticks_msec() / 7000.0, 2.0) < 1.0 else 8.0, 0, 0))
@@ -483,7 +402,7 @@ func _routine(nm: String, p: Dictionary, delta: float) -> void:
 func _panic(delta: float) -> void:
 	_panic_t += delta
 	var plan := {"Civilian_A": [1.5, "building", Vector3(37.5, 0.2, 6.6)], "Joan": [3.0, "building", Vector3(152.0, 0.2, -26.6)],
-		"Civilian_B": [7.0, "hide", Vector3.ZERO], "Frank": [0.5, "freeze", Vector3.ZERO],
+		"Civilian_B": [7.0, "fog", Vector3(70.0, 0.2, -23.0)], "Frank": [0.5, "freeze", Vector3.ZERO],
 		"Officer": [0.0, "stay", Vector3.ZERO], "Res_Walker": [2.0, "hide", Vector3.ZERO],
 		"Res_Neighbour": [4.0, "hide", Vector3.ZERO], "Res_Driveway": [6.0, "hide", Vector3.ZERO]}
 	for nm in plan:
@@ -540,9 +459,8 @@ func _add_driver(car: Node3D) -> Node3D:
 		(body as CollisionObject3D).collision_layer = 0
 		(body as CollisionObject3D).collision_mask = 0
 	body.reparent(seat, false)
-	body.global_transform = Transform3D(car.global_basis, seat.global_position - Vector3(0, SEAT_DROP, 0))
+	body.global_transform = Transform3D(car.global_basis * Basis(Vector3.UP, PI), seat.global_position - Vector3(0, SEAT_DROP, 0))
 	var an = world.animators[nm]
-	preload("res://game/world/survivors.gd").face_forward(body, an, car)   # the windscreen, whatever the rig
 	an.walk_to([])
 	an.hold_facing = true
 	an.set_seated(true, 0.45)
@@ -958,15 +876,11 @@ func _lying(feet: Vector3, head_dir: Vector3) -> Transform3D:
 func _frank() -> void:
 	if _busy != "":
 		return
-	# the one taken: the officer, if the Colossus scene stood him across the street (he watched it with them); else Frank
-	var victim := "Officer" if (people.has("Officer") and people["Officer"].get("keep_in_shot", false) and is_instance_valid(people["Officer"]["body"])) else "Frank"
-	if not people.has(victim) or not is_instance_valid(people[victim]["body"]):
+	if not people.has("Frank") or not is_instance_valid(people["Frank"]["body"]):
 		Game.set_flag("lt_frank_done")
 		return
 	_begin("frank")
-	world.player.controls_enabled = false                  # nobody wanders off mid-scene (the view stays free)
-	world.player.velocity = Vector3.ZERO
-	var p: Dictionary = people[victim]
+	var p: Dictionary = people["Frank"]
 	var body: Node3D = p["body"]
 	var a = p["anim"]
 	# --- staging, from where the player is looking: the street ahead, ~11 m out
@@ -975,24 +889,12 @@ func _frank() -> void:
 	var fwd: Vector3 = (-cam.global_basis.z if cam else Vector3.FORWARD) * Vector3(1, 0, 1)
 	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3.FORWARD
 	var side := fwd.cross(Vector3.UP).normalized()
-	# (review note #21: at a shop door the street ahead used to be the shop's inside: Frank was staged in the game store. The scene happens on the street: turn to a direction that is open.)
-	if world.has_method("point_outdoors"):
-		for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, PI]:
-			var f2: Vector3 = fwd.rotated(Vector3.UP, turn)
-			var probe: Vector3 = world.player.global_position + f2 * 11.0
-			if world.point_outdoors(probe, 2.0) and world.point_outdoors(world.player.global_position + f2 * 5.0, 1.0) and world.point_outdoors(world.player.global_position + f2 * 17.0, 1.0):
-				fwd = f2
-				side = fwd.cross(Vector3.UP).normalized()
-				break
-	var pin := safe_point(_ground(world.player.global_position + fwd * 11.0), true)
+	var pin := safe_point(_ground(world.player.global_position + fwd * 11.0))
 	if not pin.is_finite():
 		pin = _ground(world.player.global_position + fwd * 11.0)
 	var start := _ground(pin + side * 13.0)
 	var mid := _ground(pin + side * 5.0)
 	frank_report["pin"] = pin
-	if victim == "Officer" and VeilMeshyNpcs.monsters_enabled():
-		await _frank_taken_by_grimtalon(p, body, a, pin, fwd, side, true)
-		return
 	# --- run: across the view, a look back, a stumble
 	_fstate("run")
 	body.visible = true
@@ -1008,14 +910,11 @@ func _frank() -> void:
 	a.face_towards(start)                              # a look back over his shoulder
 	await get_tree().create_timer(0.3).timeout
 	a.walk_to([pin], 3.2)                              # the stumble: he loses his pace
-	if VeilMeshyNpcs.monsters_enabled():
-		await _frank_taken_by_grimtalon(p, body, a, pin, fwd, side)
-		return
 	# --- hunt: from cover, a fast scuttle and a hiss
 	var cover := _cover_near(pin)
 	if cover.distance_to(eye) < 6.0:
 		cover = _ground(pin + fwd * 9.0 - side * 3.0)
-	var sk := (load(VeilMeshyNpcs.monster_scene(SKITTER)) as PackedScene).instantiate() as Node3D
+	var sk := (load(SKITTER) as PackedScene).instantiate() as Node3D
 	sk.name = "LT_Skitter"
 	world.add_child(sk)
 	VeilCreatureLook.apply_skitter(sk, cover.y)        # its approved look (not the pale raw atlas)
@@ -1054,7 +953,7 @@ func _frank() -> void:
 	var leap := create_tween()
 	leap.tween_method(func(k: float):
 		if is_instance_valid(sk):
-			sk.global_position = from.lerp(land, k) + Vector3.UP * (sin(k * PI) * 1.0)
+			sk.global_position = from.lerp(land, k) + Vector3.UP * (sin(k * PI) * 1.0 + 0.3 * k)
 			sk.rotation.x = lerpf(-0.35, 0.25, k), 0.0, 1.0, 0.36)
 	await leap.finished
 	# impact: both together, now
@@ -1066,8 +965,9 @@ func _frank() -> void:
 	Sfx.play("hurt", chest + Vector3.UP * 0.4, 4.0, 0.85)    # his cry, on the hit
 	await down.finished
 	sk.rotation.x = 0.0
-	sk.global_position = land                                # its legs are on the ground, astride him: body over his chest
-
+	sk.global_position = land + Vector3.UP * 0.3
+	if world.has_method("_shake") and cam:
+		world._shake(cam, 0.2, 0.02)
 	frank_report["skitter_to_chest_m"] = Vector2(sk.global_position.x - chest.x, sk.global_position.z - chest.z).length()
 	frank_report["frank_root_above_ground_m"] = body.global_position.y - _ground(feet).y
 	# --- pin: ~1.5 s, both moving
@@ -1081,7 +981,7 @@ func _frank() -> void:
 		var dt := get_process_delta_time()
 		t += dt
 		body.global_transform = Transform3D(lie.basis.rotated(d, sin(t * 21.0) * 0.09), lie.origin)
-		sk.global_position = land + Vector3.UP * (absf(sin(t * 13.0)) * 0.05)
+		sk.global_position = land + Vector3.UP * (0.3 + absf(sin(t * 13.0)) * 0.06)
 		if fmod(t, 0.45) < dt:
 			VeilCreatureLook.skitter_anim(sk, "attack", 0.0, 0.05)    # it tears at him again
 		if t >= next_scream:
@@ -1101,28 +1001,21 @@ func _frank() -> void:
 	var head_gap := 0.55                               # its rear legs at his shoulders
 	var max_sep := 0.0
 	var span := 0.0
-	var sdir := d.cross(Vector3.UP).normalized()       # it crawls round to his side...
-	var grip := _ground(feet + d * 1.7)                # ...to his shoulders, where it takes hold
-	var lie0 := _lying(feet, d)
 	while travelled < 60.0:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
-		var kb := clampf(span / 1.0, 0.0, 1.0)
-		kb = kb * kb * (3.0 - 2.0 * kb)
-		speed = minf(speed + 5.5 * dt * kb, 8.0) if kb >= 1.0 else 0.0   # it only runs once it has hold of him
+		speed = minf(speed + 5.5 * dt, 8.0)             # it accelerates away
 		travelled += speed * dt
 		span += dt
-		var lead := _ground(land.lerp(grip, kb) + sdir * 0.8 * sin(kb * PI) + away * travelled)
-		sk.global_position = lead
-		_face(sk, away.lerp(d, 1.0 - kb).normalized())
-		VeilCreatureLook.skitter_anim(sk, "crawl" if kb < 1.0 else "scuttle", maxf(speed, 0.6))
+		var lead := _ground(land + away * travelled)
+		sk.global_position = lead + Vector3.UP * 0.05
 		if move_snd and is_instance_valid(move_snd):
 			move_snd.global_position = lead + Vector3.UP * 0.4     # the scuttle goes with it
+		VeilCreatureLook.skitter_anim(sk, "scuttle", speed)
 		var head := lead - away * head_gap
 		var f := head - away * 1.75
 		var lying := _lying(_ground(f), away)
-		var end_t := Transform3D(lying.basis.rotated(away, sin(span * 9.0) * 0.06), lying.origin)
-		body.global_transform = lie0.interpolate_with(end_t, kb)
+		body.global_transform = Transform3D(lying.basis.rotated(away, sin(span * 9.0) * 0.06), lying.origin)
 		var sep := Vector2(sk.global_position.x - head.x, sk.global_position.z - head.z).length()
 		max_sep = maxf(max_sep, absf(sep - head_gap))
 		var gone_far := lead.distance_to(world.player.global_position) > 32.0
@@ -1139,84 +1032,7 @@ func _frank() -> void:
 	_unregister(body)
 	sk.queue_free()
 	report["frank_pin"] = pin
-	await _retreat_player()
 	_end("frank")
-
-
-## The Grimtalon version: after the Colossus a winged thing drops out of the mist onto the stumbling man, takes him by the shoulders and climbs into the sky with him.
-func _frank_taken_by_grimtalon(p: Dictionary, body: Node3D, a, pin: Vector3, fwd: Vector3, side: Vector3, officer := false) -> void:
-	var t := 0.0
-	if officer:
-		# he walks from where he watched, across the street, to the spot - at the Walking clip's own pace (no sliding) - looking up at the sky
-		p["state"] = "event"
-		a.set_mood("scared")
-		a.walk_to([pin], 3.4)                              # review note #132: at a jog - the taking is immediate once the Colossus is in view
-	while a.is_walking() and t < (5.0 if officer else 4.0):
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	a.walk_to([], 0.0)
-	_fstate("hunt")
-	var approach := (fwd * 0.75 + side * 0.65).normalized()
-	var exit_dir := (fwd * 0.45 - side * 0.9).normalized()
-	var bird := VeilGrimtalon.spawn(world, pin + approach * 75.0 + Vector3(0, 48.0, 0), 0.0)
-	Sfx.play("colossus_call", pin + approach * 45.0 + Vector3(0, 40.0, 0), 4.0, 1.9)          # a screech from the sky
-	a.face_towards(pin + approach * 30.0 + Vector3(0, 30.0, 0))
-	a.set_mood("scared")
-	_say("lt_officer_help" if officer else "lt_frank_help")
-	if world.has_method("focus_shot"):
-		world.focus_shot(pin + Vector3(0, 6.0, 0), 46.0, 0.9, 5.5)
-	var state_cb := func(s: String):
-		_fstate(s)
-		if s == "grab":
-			a.set_process(false)
-			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 4.0, 0.9)
-			Sfx.play("colossus_call", body.global_position + Vector3(0, 3.0, 0), 2.0, 2.0)
-		elif s == "carry":
-			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 2.0, 1.2)
-			_say("lt_eddie_officer" if officer else "lt_eddie_frank")
-	await bird.abduct(body, exit_dir, state_cb, approach)
-	frank_report["carried_to_m"] = body.global_position.y
-	if is_instance_valid(bird):
-		bird.queue_free()
-	body.visible = false
-	body.rotation.x = 0.0
-	body.rotation.z = 0.0
-	p["state"] = "taken"
-	_unregister(body)
-	report["frank_pin"] = pin
-	await _retreat_player()
-	_end("frank")
-
-
-## After Frank is taken the protagonist backs away on his own, straight to the nearest open store door and inside (the supermarket's doors are dead
-## by then, so the game shop): he has no chance to wander off, and control returns only once he is under cover.
-func _retreat_player() -> void:
-	var pl = world.player
-	var store: Node3D = world.game_shop
-	if not Game.has_flag("p3_market_doors_dead"):
-		var m: Node3D = world.market
-		if pl.global_position.distance_to(m.global_position) < pl.global_position.distance_to(world.game_shop.global_position):
-			store = m
-	var d_out := (store.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-	var d_in := (store.get_node("Doorways/Entrance_Inside") as Node3D).global_position
-	frank_report["retreat_to"] = store.name
-	pl.controls_enabled = false
-	for wp in [d_out, d_in]:
-		var guard := 0.0
-		while is_instance_valid(pl) and guard < 12.0:
-			await get_tree().process_frame
-			var dt := get_process_delta_time()
-			guard += dt
-			var to: Vector3 = (wp - pl.global_position) * Vector3(1, 0, 1)
-			if to.length() < 0.35:
-				break
-			var step := minf(3.8 * dt, to.length())
-			pl.velocity = Vector3.ZERO
-			pl.global_position += to.normalized() * step
-			pl.global_position.y = lerpf(pl.global_position.y, wp.y, minf(dt * 6.0, 1.0))
-			pl.set_yaw_pitch(lerp_angle(pl.rotation.y, atan2(-to.x, -to.z), minf(dt * 4.0, 1.0)), 0.0)
-	frank_report["retreated"] = true
-	pl.controls_enabled = true
 
 
 ## Somewhere to hide behind near `at` on the far side of the street from the player: a parked vehicle if any.
@@ -1356,52 +1172,6 @@ func _police() -> void:
 	_end("police")
 
 
-## The cinematic camera for Joan's scene: on the forecourt, looking at the gas station door, then following her (smoothed) while it creeps closer; the player's own view returns afterwards.
-func _joan_camera(door: Vector3, target: Node3D, on: Array) -> Camera3D:
-	var pl = world.player
-	if pl == null or world.in_car or not pl.controls_enabled:
-		return null
-	var cine := Camera3D.new()
-	cine.name = "LT_JoanCam"
-	world.add_child(cine)
-	cine.fov = 58.0
-	cine.global_position = door + Vector3(-9.0, 1.7, 9.0)
-	cine.look_at(door + Vector3(0, 1.4, 0), Vector3.UP)
-	cine.make_current()
-	pl.controls_enabled = false
-	pl.set("look_enabled", false)
-	pl.velocity = Vector3.ZERO
-	var aim := [door + Vector3(0, 1.4, 0)]
-	var run := func() -> void:
-		while on[0] and is_instance_valid(cine):
-			await get_tree().process_frame
-			var dt := get_process_delta_time()
-			if is_instance_valid(target) and target.visible:
-				aim[0] = (aim[0] as Vector3).lerp(target.global_position + Vector3(0, 1.2, 0), clampf(dt * 3.5, 0.0, 1.0))
-				var to: Vector3 = target.global_position + Vector3(0, 1.7, 0) + (cine.global_position - target.global_position).normalized() * 9.0
-				cine.global_position = cine.global_position.move_toward(Vector3(to.x, 1.7, to.z), 1.2 * dt)
-			cine.look_at(aim[0], Vector3.UP)
-	run.call()
-	return cine
-
-
-func _joan_camera_end(cine: Camera3D, on: Array) -> void:
-	on[0] = false
-	if cine == null:
-		return
-	var pl = world.player
-	if world.hud:
-		await world.hud.fade_to(1.0, 0.3)
-	if is_instance_valid(cine):
-		cine.queue_free()
-	if pl != null and pl.camera != null:
-		pl.camera.make_current()
-		pl.controls_enabled = true
-		pl.set("look_enabled", true)
-	if world.hud:
-		await world.hud.fade_to(0.0, 0.5)
-
-
 # ------------------------------------------------------------------ 4. Joan and the Hound
 func _joan() -> void:
 	if _busy != "":
@@ -1413,14 +1183,11 @@ func _joan() -> void:
 	var jb: Node3D = p["body"]
 	var ja = p["anim"]
 	var door := _ground(Vector3(152.0, 0.2, -25.7))
-	var cam_on := [true]                                           # review note #101: a proper cinematic - the view is taken from the player and cut to a camera on the forecourt that follows the action
-	var cine := _joan_camera(door, jb, cam_on)
 	Sfx.play("door_close", door + Vector3.UP, 6.0, 0.8)           # a door slams
 	await get_tree().create_timer(0.6).timeout
 	jb.global_position = door
 	jb.visible = true
 	ja.set_process(true)
-	ja.free_walk = true                                           # out of the gas station's door, along her own collision-checked route
 	ja.set_mood("scared")
 	p["state"] = "event"
 	_say("lt_joan_scream")
@@ -1436,14 +1203,14 @@ func _joan() -> void:
 	await get_tree().create_timer(0.4).timeout
 	ja.walk_to(route, 4.4)
 	# the Hound bursts round the corner and follows her line (always on her path, a few metres back)
-	var h := (load(VeilMeshyNpcs.monster_scene(HOUND)) as PackedScene).instantiate() as Node3D
+	var h := (load(HOUND) as PackedScene).instantiate() as Node3D
 	h.name = "LT_Hound"
 	world.add_child(h)
 	for co in h.find_children("*", "CollisionObject3D", true, false):
 		(co as CollisionObject3D).collision_layer = 0
 	if h is CollisionObject3D:
 		(h as CollisionObject3D).collision_layer = 0
-	var trail: Array = [door + Vector3(-6.0, 0, 6.5)]            # out on the forecourt, clear of the building (it used to start inside the wall and cut through it)
+	var trail: Array = [door + Vector3(-7.0, 0, -3.0)]
 	h.global_position = _ground(trail[0])
 	_clip(h, "Run", 1.3)
 	_snd("hound_bark", h.global_position + Vector3.UP, 4.0)
@@ -1470,7 +1237,6 @@ func _joan() -> void:
 	p["state"] = "gone"
 	_free_when_unseen(h, 20.0)
 	report["joan_route"] = route.size()
-	await _joan_camera_end(cine, cam_on)
 	_end("joan")
 
 
@@ -1531,100 +1297,3 @@ func _window_scene(at: Vector3) -> void:
 	lamp.queue_free()
 	report["window_at"] = at
 	_end("window")
-
-
-## A cinematic is about to be shot from `cam` looking along `dirs` (world directions): anyone standing in front of it
-## within `radius` (Frank on the shop sidewalk, a neighbour) is moved out of the frame - beside / behind the camera,
-## on safe ground - and stops where they are. Returns the names moved (tests).
-func clear_shot(cam_pos: Vector3, dirs: Array, radius := 16.0) -> Array:
-	var moved: Array = []
-	for nm in people:
-		var p: Dictionary = people[nm]
-		var b = p.get("body")
-		if not is_instance_valid(b) or not (b as Node3D).visible:
-			continue
-		if p.get("keep_in_shot", false):
-			continue                                     # staged for this shot (the officer across the street)
-		var at: Vector3 = (b as Node3D).global_position
-		var to := (at - cam_pos) * Vector3(1, 0, 1)
-		if to.length() > radius or to.length() < 0.01:
-			continue
-		var in_view := false
-		for d in dirs:
-			var f: Vector3 = (d as Vector3) * Vector3(1, 0, 1)
-			if f.length() > 0.01 and f.normalized().dot(to.normalized()) > cos(deg_to_rad(55.0)):
-				in_view = true
-		if not in_view:
-			continue
-		var fwd: Vector3 = ((dirs[0] as Vector3) * Vector3(1, 0, 1)).normalized()
-		var side := fwd.cross(Vector3.UP).normalized() * (1.0 if fwd.cross(Vector3.UP).dot(to) >= 0.0 else -1.0)
-		var spot := Vector3.INF
-		for c in [cam_pos - fwd * 3.0 + side * 2.5, cam_pos - fwd * 4.5 - side * 2.5, cam_pos - fwd * 6.0, cam_pos + side * 5.0 - fwd * 2.0]:
-			var s := safe_point(_ground(c), true)
-			if s.is_finite():
-				spot = s
-				break
-		if not spot.is_finite():
-			(b as Node3D).visible = false                # nowhere safe behind: out of sight for the shot
-			p["hidden_for_shot"] = true
-		else:
-			if p.get("anim"):
-				p["anim"].walk_to([], 1.0)               # stop where it stands (no walking back into the shot)
-			(b as Node3D).global_position = spot
-			if p.get("anim") and p["anim"].has_method("face_towards"):
-				p["anim"].face_towards(cam_pos + fwd * 10.0)
-		if String(p.get("state", "")) == "routine":
-			p["state"] = "shot"                          # out of the routine until the shot is over
-		moved.append(nm)
-	report["shot_cleared"] = moved
-	return moved
-
-
-## The Colossus scene: the officer is on the far side of the street, in the shot, watching the tripod come (he stays there after the scene until he is taken).
-func stage_officer(P: Vector3, n: Vector3, look_at_point: Vector3) -> void:
-	if not people.has("Officer") or not is_instance_valid(people["Officer"]["body"]):
-		return
-	var o: Dictionary = people["Officer"]
-	var side := n.cross(Vector3.UP).normalized()
-	var spot := Vector3.INF
-	for d in [16.0, 20.0, 13.0, 24.0]:
-		for sd in [5.0, -5.0, 9.0, -9.0, 0.0]:
-			var c := _ground(P + n * d + side * sd)
-			if not c.is_finite() or _on_road(c) or in_house(c):
-				continue
-			var sp := safe_point(c)
-			if sp.is_finite():
-				spot = sp
-				break
-		if spot.is_finite():
-			break
-	if not spot.is_finite():
-		return
-	var b: Node3D = o["body"]
-	b.visible = true
-	b.global_position = spot
-	o["state"] = "event"
-	o["keep_in_shot"] = true
-	var a = o["anim"]
-	a.walk_to([], 0.0)
-	a.set_mood("scared")
-	a.face_towards(look_at_point)
-	report["officer_staged"] = spot
-
-
-## The tripod's eye finds the protagonist: the officer flinches and looks up at it.
-func officer_react(at: Vector3) -> void:
-	if people.has("Officer") and people["Officer"].get("keep_in_shot", false) and is_instance_valid(people["Officer"]["body"]):
-		var a = people["Officer"]["anim"]
-		a.face_towards(at)
-		a.talk(1.4)
-
-
-func restore_after_shot() -> void:
-	for nm in people:
-		if String(people[nm].get("state", "")) == "shot":
-			people[nm]["state"] = "routine"
-		if people[nm].get("hidden_for_shot", false):
-			people[nm].erase("hidden_for_shot")
-			if is_instance_valid(people[nm]["body"]):
-				(people[nm]["body"] as Node3D).visible = true
