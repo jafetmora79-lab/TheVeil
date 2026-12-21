@@ -1,6 +1,4 @@
 extends Node
-
-var language := "en"            ## the display language ("en", "es"): see game/world/loc.gd (baked-text pictures) and game/data/languages.json
 ## THE VEIL - game state (autoload "Game"): story flags, objectives, inventory, interaction states,
 ## save / load and settings. Data lives in game/data/*.json so gameplay code stays generic.
 
@@ -26,7 +24,7 @@ var objectives: Array = []
 var goals := {}
 ## game/data/chapters.json: the displayed chapter numbers and titles (one central mapping)
 var chapters: Array = []
-var settings := {"mouse_sensitivity": 0.22, "master_volume": 0.8, "fullscreen": false, "head_bob": true, "film_look": true}
+var settings := {"mouse_sensitivity": 0.22, "master_volume": 0.8, "fullscreen": false, "head_bob": true}
 ## set by the menu: the world reads it on start (true = restore the save instead of a new game)
 var load_requested := false
 var play_time := 0.0
@@ -153,8 +151,6 @@ func saved_chapter_name() -> String:
 
 func current_step() -> Dictionary:
 	for o in objectives:
-		if o.has("when") and not has_flag(String(o["when"])):
-			continue                                       # a step that only applies while its `when` flag is set (e.g. the Noah rescue)
 		if not has_flag(o["flag"]):
 			return o
 	return {}
@@ -304,15 +300,7 @@ func load_game() -> bool:
 	vehicle_state = d.get("vehicle", {})
 	play_time = d.get("play_time", 0.0)
 	_finale_rollback()
-	_migrate_noah()
 	return true
-
-
-## Story pass (approved): a storyline already past the mill-house stage of displayed Chapter 13 (the district has begun) went on without the Noah rescue; it does not
-## apply to it any more, and nothing claims a rescue happened (the epilogue then uses its truthful old lines). Defaults only: nothing is removed.
-func _migrate_noah() -> void:
-	if has_flag("ch13_started") and not has_flag("ch12_noah_found") and not has_flag("ch12_noah_na"):
-		set_flag("ch12_noah_na")
 
 
 ## (QA-001) A save made anywhere after the finale's last decision (the ending under way, its outside scene, its

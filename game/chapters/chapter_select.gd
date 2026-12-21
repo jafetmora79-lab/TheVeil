@@ -12,7 +12,7 @@ extends RefCounted
 ##   - the survivors where they belong (the world's own save restore puts them there; Chapters 2-5, which begin in
 ##     the middle of the opening, get the last placements from the world's chapter-start hook - see
 ##     world.gd _chapter_start_hook).
-## Chapters 6-16 reuse the chapter set-ups the chapter tests are built on (game/chapters/setups/dev_chapterN.gd, N = n - 1).
+## Chapters 6-16 reuse the chapter set-ups the chapter tests are built on (game/tools/dev_chapterN.gd, N = n - 1).
 ## Starting a chapter replaces the save slot, as New Game does.
 
 const UNLOCK_PATH := "user://veil_chapters.json"
@@ -33,8 +33,6 @@ const EXTRA_FLAGS := {
 
 
 static func unlocked() -> bool:
-	if load("res://game/demo/demo.gd").active():
-		return false                                  # (the DEMO build has no chapter select)
 	var u := _read(UNLOCK_PATH)
 	if u.get("all_chapters", false):
 		return true
@@ -55,19 +53,9 @@ static func _read(path: String) -> Dictionary:
 	return d if d is Dictionary else {}
 
 
-## Where the chapter set-ups live (exported with the game: NOT game/tools, which Godot skips - it has a .gdignore).
-const SETUPS := "res://game/chapters/setups/dev_chapter%d.gd"
-
-
 ## Build the state for chapter `n` in Game (and write it to the save slot). The world then loads from it.
-## False when the chapter could not be built: then the player's own save is put back exactly as it was and nothing
-## else changes (never a silent fall-back onto the old save).
-static func prepare(game: Node, n: int) -> bool:
+static func prepare(game: Node, n: int) -> void:
 	n = clampi(n, 1, COUNT)
-	if n >= 6 and not ResourceLoader.exists(SETUPS % (n - 1)):
-		push_error("Chapter select: the set-up for chapter %d is missing (%s)" % [n, SETUPS % (n - 1)])
-		return false
-	var old_save: Variant = FileAccess.get_file_as_string(game.SAVE_PATH) if FileAccess.file_exists(game.SAVE_PATH) else null
 	# saving must be on: every step below writes the state and reads it back - with saving off (left so by an
 	# interrupted trailer run) the read-back would load the player's OLD save instead of the chapter
 	game.no_save = false
@@ -77,9 +65,9 @@ static func prepare(game: Node, n: int) -> bool:
 	if n == 1:
 		game.new_game(who)                                   # the whole opening, the intro first
 		game.load_requested = false
-		return true
+		return
 	if n >= 6:
-		load(SETUPS % (n - 1)).prepare(game)
+		load("res://game/tools/dev_chapter%d.gd" % (n - 1)).prepare(game)
 	else:
 		game.new_game(who)
 		for o in game.objectives:
@@ -102,50 +90,19 @@ static func prepare(game: Node, n: int) -> bool:
 	for k in range(1, n):
 		game.flags["chapter_card_%d" % k] = true
 	game.flags.erase("chapter_card_%d" % n)
-	# what the player would already carry (and know) by this chapter - a start is "everything before it is done"
-	_carry_over(game, n)
 	if not game.has_item("car_keys"):
 		game.inventory.append("car_keys")                    # the car needs them; nothing in the story takes them away
 	if (game.vehicle_state as Dictionary).get("pos", []).is_empty():
 		game.vehicle_state = CAR_PARKED.duplicate(true)
 	game.world_state["chapter_start"] = n
-	game.play_time = 0.0
-	var built: bool = game.save_game() and game.load_game() and int(game.world_state.get("chapter_start", 0)) == n 		and float(game.play_time) < 1.0
-	if not built:                                             # a step failed: the player's save back, untouched
-		push_error("Chapter select: chapter %d could not be written - the save was left as it was" % n)
-		if old_save != null:
-			var f := FileAccess.open(game.SAVE_PATH, FileAccess.WRITE)
-			if f:
-				f.store_string(String(old_save))
-				f.close()
-			game.load_game()
-		return false
-	game.load_requested = true
-	return true
-
-
-## Things the story hands over in the middle of a chapter, which a chapter start must therefore already include:
-##   - the old town map (Eddie gives it in a quiet moment in the shelter, from Chapter 7 on; on M);
-##   - the manager's handgun with its six rounds (handed over before the first trip out of the supermarket, in Chapter
-##     8): from Chapter 9 on it is in the pack. Starting there with nothing and no handover left to trigger (the
-##     handover is only offered while the supermarket still stands) left the player unarmed for the rest of the game.
-static func _carry_over(game: Node, n: int) -> void:
-	if n >= 7:
-		game.flags["map_acquired"] = true
-		game.flags["map_tutorial_done"] = true
-	if n >= 9:
-		if not game.has_item("handgun"):
-			game.inventory.append("handgun")
-		var sa: Dictionary = game.world_state.get("sidearm", {})
-		if not bool(sa.get("given", false)):
-			game.world_state["sidearm"] = {"mag": 6, "reserve": 6, "given": true, "drawn": false, "tutorial": "skipped", "from": "Marcus"}
+	if game.save_game():
+		game.load_game()
+	game.load_requested = true                                # (the state is in memory either way)
 
 
 ## From a menu: the state, then the world.
-static func start(tree: SceneTree, n: int) -> bool:
+static func start(tree: SceneTree, n: int) -> void:
 	tree.paused = false
 	Engine.time_scale = 1.0
-	if not prepare(tree.root.get_node("Game"), n):
-		return false
+	prepare(tree.root.get_node("Game"), n)
 	tree.change_scene_to_file("res://game/scenes/World.tscn")
-	return true
