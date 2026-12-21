@@ -20,8 +20,7 @@ const PARTS := "res://game/props/car_parts/"
 const GAS_CAN := preload("res://game/props/car_parts/GasCanister.tscn")
 const BATTERY := preload("res://game/props/car_parts/CarBattery.tscn")
 const FUSE_PANEL := preload("res://game/props/car_parts/FusePanel.tscn")
-const RELAY := preload("res://game/props/car_parts/CAR_StarterRelay.glb")         # (Blender: a plastic relay with a printed label and brass blades; was a black cube)
-const RELAY_BOX_MODEL := preload("res://game/props/car_parts/CAR_RelayBox.glb")
+const RELAY := preload("res://game/props/car_parts/StarterRelay.tscn")
 
 const CARDS := {
 	"fuel_can": ["GAS CANISTER ACQUIRED", "Contains enough fuel to get the car running."],
@@ -68,23 +67,7 @@ func setup(e: Node) -> void:
 	ex = e
 	world = e.world
 	name = "CarQuest"
-	_streams["click"] = Sfx._make(0.1, func(t: float, i: int) -> float: return (Sfx._lp_noise(i, 4) * 0.5 + sin(TAU * 760.0 * t) * 0.45 + sin(TAU * 1130.0 * t) * 0.2) * exp(-t * 48.0))
-	# a car battery coming out: two dull metal clamp releases, a slow wet-rubber heave out of the tray with a faint slosh, then the weight landing and settling (low, nothing like the pallet drag or the pickup)
-	_streams["battery_pull"] = Sfx._make(1.7, func(t: float, i: int) -> float:
-		var s := 0.0
-		for ct in [0.0, 0.13]:
-			var d: float = t - ct
-			if d > 0.0:
-				s += (sin(TAU * 410.0 * d) + sin(TAU * 655.0 * d) * 0.6) * exp(-d * 42.0) * 0.3
-		var lift_env := smoothstep(0.2, 0.55, t) * (1.0 - smoothstep(0.95, 1.2, t))
-		s += Sfx._lp_noise(i, 18) * 0.28 * lift_env * (0.6 + 0.4 * sin(t * 21.0))
-		s += sin(TAU * (96.0 + 55.0 * t) * t) * 0.16 * lift_env
-		var slosh := Sfx._lp_noise(i / 3, 10) * 0.12 * smoothstep(0.6, 0.9, t) * (1.0 - smoothstep(1.2, 1.6, t)) * (0.5 + 0.5 * sin(t * 9.0))
-		s += slosh
-		var d2: float = t - 1.1
-		if d2 > 0.0:
-			s += (sin(TAU * 58.0 * d2) * 0.75 + Sfx._lp_noise(i, 6) * 0.3) * exp(-d2 * 9.0)
-		return s * 0.5)
+	_streams["click"] = Sfx._make(0.09, func(t: float, i: int) -> float: return (Sfx._noise(i) * 0.6 + sin(TAU * 2400.0 * t) * 0.4) * exp(-t * 70.0))
 	_streams["creak"] = Sfx._make(0.9, func(t: float, i: int) -> float: return sin(TAU * (160.0 + 70.0 * sin(t * 6.0)) * t) * 0.22 * (0.55 + 0.45 * sin(t * 95.0)) * minf(t * 8.0, 1.0) * exp(-t * 2.2) + Sfx._noise(i) * 0.03)
 	_streams["crank"] = Sfx._make(1.6, func(t: float, i: int) -> float: return (Sfx._noise(i) * 0.25 + sin(TAU * 52.0 * t) * 0.5) * (0.55 + 0.45 * sin(TAU * 7.5 * t)) * minf(t * 10.0, 1.0) * minf((1.6 - t) * 6.0, 1.0))
 	_streams["catch"] = Sfx._make(2.4, func(t: float, i: int) -> float: return (sin(TAU * 38.0 * t) * 0.55 + sin(TAU * 76.0 * t) * 0.25 + Sfx._noise(i) * 0.12) * minf(t * 3.0, 1.0) * (1.0 - 0.5 * clampf((t - 0.8) / 1.6, 0.0, 1.0)) * (1.0 + 0.3 * exp(-t * 4.0)))
@@ -289,7 +272,6 @@ func _place_battery(c: Dictionary, van: Node3D) -> void:
 	var top := _surface(van, van.global_transform * Vector3(lp.x, 2.0, lp.z))
 	bat.position = Vector3(lp.x, (top - van.global_position.y) - 0.04 if is_finite(top) else float(local[1]), lp.z)
 	bat.rotation.y = PI * 0.5                        # its terminals face the front of the van
-	_battery_tray(van, bat)
 	sites["car_battery"] = {"root": van, "battery": bat, "base": bat.transform}
 	var b := bat.position
 	_anchor("car_battery", van, b + Vector3(0, 0.25, 0))
@@ -369,29 +351,6 @@ func _unclamp(bat: Node3D, side: String, instant: bool) -> void:
 			tw.tween_property(m, "rotation", rot, 0.35)
 
 
-## The battery sits in a rusty steel tray with a hold-down bolt and a strap lying slack beside it (so it is plainly IN the engine bay, review note #44).
-func _battery_tray(van: Node3D, bat: Node3D) -> void:
-	var tray := Node3D.new()
-	tray.name = "CQ_BatteryTray"
-	van.add_child(tray)
-	tray.position = bat.position
-	tray.rotation.y = bat.rotation.y
-	var rust := StandardMaterial3D.new()
-	rust.albedo_color = Color(0.32, 0.2, 0.12)
-	rust.roughness = 0.95
-	var parts := [[Vector3(0, 0.0, 0), Vector3(0.36, 0.05, 0.26)], [Vector3(-0.17, 0.05, 0), Vector3(0.02, 0.1, 0.26)], [Vector3(0.17, 0.05, 0), Vector3(0.02, 0.1, 0.26)],
-		[Vector3(0, 0.05, -0.125), Vector3(0.36, 0.1, 0.02)], [Vector3(0, 0.05, 0.125), Vector3(0.36, 0.1, 0.02)], [Vector3(0.0, 0.03, 0.17), Vector3(0.05, 0.02, 0.14)]]
-	for p in parts:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = p[1]
-		bm.material = rust
-		mi.mesh = bm
-		mi.position = p[0]
-		tray.add_child(mi)
-	bat.position.y += 0.03                                                  # sitting down in the tray
-
-
 func _battery_pull() -> void:
 	var st := part_state("car_battery")
 	if busy or acquired("car_battery") or not (bool(st.get("neg", false)) and bool(st.get("pos", false))):
@@ -400,25 +359,16 @@ func _battery_pull() -> void:
 	_battery_steps()
 	var bat: Node3D = sites["car_battery"]["battery"]
 	await _peek(bat.global_position + Vector3(0, 0.2, 0), 0.7, 0.1)
-	var base: Transform3D = sites["car_battery"]["base"]
-	var follow := func(p: float):                                       # it rises out of its tray as you pull, with a jerk and a tilt, and slips back when you let go
-		var lift := 0.34 * p
-		bat.position = base.origin + Vector3(0, lift, -0.12 * p) + Vector3(sin(Time.get_ticks_msec() * 0.03) * 0.006 * p, 0, 0)
-		bat.rotation = Vector3(deg_to_rad(-9.0) * p, base.basis.get_euler().y, deg_to_rad(4.0) * sin(Time.get_ticks_msec() * 0.02) * p)
-	var won: bool = await effort("CLICK REPEATEDLY — PULL BATTERY", follow, "battery")
+	var won: bool = await effort("CLICK REPEATEDLY — PULL BATTERY")
 	if won:
-		var up := bat.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		up.tween_property(bat, "position", base.origin + Vector3(0, 0.52, -0.3), 0.35)
-		up.tween_property(bat, "rotation", Vector3(deg_to_rad(-22.0), base.basis.get_euler().y, 0.0), 0.35)     # hauled up and over the lip of the bay
-		await up.finished
-		_snd("battery_pull", bat.global_position, -2.0)                   # review note: a sound of its own (clamps, the heave, the weight settling)
+		var base: Transform3D = sites["car_battery"]["base"]
+		var tw := bat.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(bat, "position", base.origin + Vector3(0, 0.45, -0.25), 0.6)
+		await tw.finished
+		_snd("thud", bat.global_position, -6.0)
 		bat.visible = false
 		_acquire("car_battery")
 	else:
-		var sink := bat.create_tween().set_trans(Tween.TRANS_SINE)
-		sink.tween_property(bat, "position", base.origin, 0.4)
-		sink.parallel().tween_property(bat, "rotation", Vector3(0, base.basis.get_euler().y, 0), 0.4)
-		_snd("thud", bat.global_position, -10.0)                           # it drops back into its tray
 		_say("Too heavy at this angle. Get a better grip.", 2.6)
 	await _peek_back()
 	busy = false
@@ -561,34 +511,11 @@ func _fuse_pull() -> void:
 	busy = true
 	_fuse_steps()
 	var good := (sites["car_fuse"]["panel"] as Node3D).get_node("Fuse_Good") as Node3D
-	var base: Vector3 = good.position
-	var base_rot: Vector3 = good.rotation
-	await _peek(good.global_position, 0.7, 0.1)
-	# review notes #55 / #56: the fuse is STUCK in its slot (corroded): a tentative tug, a harder one that rocks it, then it works loose, a spark of rust, and it comes out into the hand
-	_snd("creak", good.global_position, -8.0)
-	for tug in [[0.012, 0.18], [0.022, 0.22]]:
-		var t1 := good.create_tween().set_trans(Tween.TRANS_SINE)
-		t1.tween_property(good, "position", base + Vector3(0, 0, tug[0]), float(tug[1]))
-		t1.tween_property(good, "position", base + Vector3(0, 0, tug[0] * 0.3), 0.12)        # it will not come: it slips back
-		await t1.finished
-		_snd("click", good.global_position, -6.0)
-	var t2 := good.create_tween().set_trans(Tween.TRANS_SINE)
-	for k in 4:                                                                           # rocked from side to side
-		t2.tween_property(good, "rotation", base_rot + Vector3(0, 0, deg_to_rad(8.0 if k % 2 == 0 else -8.0)), 0.07)
-		t2.parallel().tween_property(good, "position", base + Vector3(0, 0, 0.02 + 0.006 * k), 0.07)
-	await t2.finished
-	_snd("thud", good.global_position, -8.0)                                              # it gives
-	var t3 := good.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t3.tween_property(good, "position", base + Vector3(0, 0, 0.09), 0.16)
-	t3.parallel().tween_property(good, "rotation", base_rot, 0.16)
-	await t3.finished
-	Sfx.play("pickup", good.global_position, -4.0, 1.5)
-	var cam := (ex._player() as Node3D).get("camera") as Camera3D
-	var t4 := good.create_tween().set_trans(Tween.TRANS_SINE)
-	if cam:
-		t4.tween_property(good, "global_position", cam.global_transform * Vector3(0.05, -0.16, -0.32), 0.4)      # up into the hand
-		await t4.finished
-		await get_tree().create_timer(0.35).timeout                                                           # a look at it
+	await _peek(good.global_position, 0.85, 0.2)
+	_snd("click", good.global_position, -4.0)
+	var tw := good.create_tween()
+	tw.tween_property(good, "position", good.position + Vector3(0, 0, 0.05), 0.2)
+	await tw.finished
 	good.visible = false
 	_acquire("car_fuse")
 	await _peek_back()
@@ -601,16 +528,16 @@ func _place_relay(c: Dictionary, truck: Node3D) -> void:
 	var hood := truck.find_child("Hood", true, false) as Node3D
 	if hood:
 		hood.rotation.x = deg_to_rad(52.0)              # up: someone was working on it
-	# the relay box in the ENGINE BAY, under the raised hood (it used to be stuck on the bumper's face, which made no sense): a junction box on the inner fender, its lid facing up
-	var bay_w: Vector3 = truck.global_transform * Vector3(BAY_RELAY_TRUCK.x, 0.0, BAY_RELAY_TRUCK.z)
-	var top := _surface(truck, bay_w)
-	var local_y: float = (top - truck.global_position.y) if is_finite(top) else 0.95
-	var bx := _relay_box(truck, "CQ_RelayBox", Vector3(BAY_RELAY_TRUCK.x, local_y + 0.03, BAY_RELAY_TRUCK.z), true)
-	(bx["root"] as Node3D).rotation.x = PI * 0.5                      # the open face up
+	# the relay box low on the front bumper's face (in plain view, nothing over it), the relay inside
+	var front := -2.672
+	for mi in truck.find_children("*", "MeshInstance3D", true, false):
+		var ab: AABB = (truck.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+		front = minf(front, ab.position.z)
+	var bx := _relay_box(truck, "CQ_RelayBox", Vector3(-0.45, 0.5, front - 0.012), true)
 	var relay: Node3D = bx["relay"]
 	sites["starter_relay"] = {"root": truck, "relay": relay, "box": bx}
 	_anchor("starter_relay", truck, (bx["root"] as Node3D).position)
-	_step("relay/take", truck, (bx["root"] as Node3D).position + Vector3(0, 0.3, -0.45), Vector3(1.0, 0.9, 0.9), "[E] Take Starter Relay", _take_relay)
+	_step("relay/take", truck, (bx["root"] as Node3D).position + Vector3(0, 0.05, -0.35), Vector3(0.8, 0.7, 0.8), "[E] Take Starter Relay", _take_relay)
 	if acquired("starter_relay"):
 		relay.visible = false
 	_on("relay/take", not acquired("starter_relay"))
@@ -634,7 +561,7 @@ func _take_relay() -> void:
 	_on("relay/take", false)
 	var relay: Node3D = sites["starter_relay"]["relay"]
 	var bx = sites["starter_relay"].get("box")
-	await _peek(relay.global_position + Vector3(0, 0.12, 0), 0.8, 0.15)  # leaning in over the open engine bay
+	await _peek(relay.global_position, 0.55, 0.05, true)               # down on one knee at the bumper
 	if bx:
 		await _relay_lid(bx, true)
 	await get_tree().create_timer(0.3).timeout
@@ -683,7 +610,7 @@ func set_off_alarm() -> void:
 	for cr in ex.creatures:
 		var ai = cr.get("ai")
 		if ai and is_instance_valid(ai) and ai.has_method("investigate") and (ai.body as Node3D).global_position.distance_to(noise) < 45.0:
-			ai.investigate(noise, 6.0, 20.0)
+			ai.investigate(noise, 6.0)
 	if int(q()["alarm_uses"]) == 1:
 		_say("That'll get its attention.", 2.4)
 	_save()
@@ -853,7 +780,6 @@ func _peek(at: Vector3, closer: float, hold: float, dip := false) -> void:
 	if not _cam_lock:
 		_cam_base = cam.transform
 		_cam_lock = true
-	_clear_fuse_view(at)
 	_cam_from = cam.global_transform
 	var eye := _cam_from.origin
 	var d := at - eye
@@ -874,22 +800,7 @@ func _peek(at: Vector3, closer: float, hold: float, dip := false) -> void:
 	await tw.finished
 
 
-## Review note #111: a slab covered the fuse panel during the close-up. While the camera is near the fuse panel the wreck's driver door (hinged out in front of the opening) is hidden, and shown again when the camera is back.
-var _hidden_door: Node3D
-func _clear_fuse_view(at: Vector3) -> void:
-	if not sites.has("car_fuse"):
-		return
-	var panel: Node3D = sites["car_fuse"]["panel"]
-	var door: Node3D = sites["car_fuse"].get("door")
-	if is_instance_valid(panel) and is_instance_valid(door) and panel.global_position.distance_to(at) < 0.6 and door.visible:
-		door.visible = false
-		_hidden_door = door
-
-
 func _peek_back() -> void:
-	if _hidden_door != null and is_instance_valid(_hidden_door):
-		_hidden_door.visible = true
-	_hidden_door = null
 	var p: Node3D = ex._player()
 	var cam := p.get("camera") as Camera3D
 	if cam and _cam_lock:
@@ -913,13 +824,7 @@ signal effort_done(won: bool)
 
 
 ## CLICK REPEATEDLY: true once the bar is full, false if the grip slips (time) or the player is hurt meanwhile.
-var pull_cb: Callable = Callable()              ## called every frame with the pull (0..1): the thing being pulled follows it (the battery rises as you click, sinks when you slip)
-var pull_sound := ""                             ## a heavier struggle sound than the grunt, per click (the battery: metal scraping in its tray)
-
-
-func effort(title: String, cb := Callable(), snd := "") -> bool:
-	pull_cb = cb
-	pull_sound = snd
+func effort(title: String) -> bool:
 	pull = 0.0
 	_pull_t = PULL_TIME
 	pulling = true
@@ -941,14 +846,7 @@ func click() -> void:
 	if not pulling:
 		return
 	pull = minf(pull + PULL_PER_CLICK, 1.0)
-	if pull_sound == "battery":
-		var at: Vector3 = ex._player().global_position + Vector3(0, 0.9, 0)
-		Sfx.play("door_close", at, -7.0, randf_range(0.38, 0.5))                  # the case grating up out of its tray
-		if randf() < 0.5:
-			_snd("creak", at, -4.0)
-		if randf() < 0.3:
-			Sfx.bank_at("pl_effort", at + Vector3(0, 0.5, 0), -8.0, 4.0)
-	elif randf() < 0.35:
+	if randf() < 0.35:
 		Sfx.bank_at("pl_effort", ex._player().global_position + Vector3(0, 1.4, 0), -8.0, 4.0)
 
 
@@ -965,8 +863,6 @@ func _pull_tick(delta: float) -> void:
 	_pull_t -= delta
 	pull = maxf(pull - PULL_DECAY * delta, 0.0)
 	_bar.size.x = 260.0 * pull
-	if pull_cb.is_valid():
-		pull_cb.call(pull)
 	if full or pull >= 1.0:
 		_end_pull(true)
 	elif _pull_t <= 0.0:
@@ -1017,8 +913,7 @@ func _build_ui() -> void:
 ## (Car-local: the front is -Z, the driver's side -X.)
 const BAY_BATTERY := Vector3(0.42, 0.0, -1.85)
 const BAY_FUSE := Vector3(-0.48, 0.0, -1.7)
-const BAY_RELAY := Vector3(-0.05, 0.0, -2.0)           ## the sedan's relay box: in the engine bay, between the fuse box and the battery
-const BAY_RELAY_TRUCK := Vector3(-0.45, 0.0, -1.75)    ## the pickup truck's relay box: on the inner fender under the raised hood
+const RELAY_BOX := Vector3(-0.5, 0.36, -2.44)          ## on the front bumper's face, left of centre
 const CAP := Vector3(-0.9, 0.86, 1.35)                 ## the filler on the left rear quarter
 
 
@@ -1077,10 +972,9 @@ func install(id: String) -> void:
 			await _peek_back()
 			await _hood(hood, false)
 		"starter_relay":
-			await _walk_player(car.global_transform * Vector3(BAY_RELAY.x, 0.0, -3.2), car.global_transform * Vector3(BAY_RELAY.x, 0.6, -1.9))
-			await _hood(hood, true)
-			var bx := _relay_box_in_bay(car, false)
-			await _peek(bx["root"].global_position + Vector3(0, 0.05, 0), 0.8, 0.1)
+			var bx := _relay_box(car, "CQ_Fitted_relay_box", RELAY_BOX, false)
+			await _walk_player(car.global_transform * Vector3(RELAY_BOX.x, 0.0, -3.2), bx["root"].global_position)
+			await _peek(bx["root"].global_position, 0.55, 0.05, true)        # down on one knee at the bumper
 			await _relay_lid(bx, true)
 			var relay: Node3D = bx["relay"]
 			var dest := relay.global_transform
@@ -1095,7 +989,6 @@ func install(id: String) -> void:
 			await get_tree().create_timer(0.5).timeout
 			await _relay_lid(bx, false)
 			await _peek_back()
-			await _hood(hood, false)
 		_:
 			await get_tree().create_timer(0.8).timeout
 	fitted_props()
@@ -1105,20 +998,17 @@ func install(id: String) -> void:
 func _fit_fuel(car: Node3D) -> void:
 	var cap: Vector3 = car.global_transform * CAP
 	var out := -car.global_basis.x                                    # the filler's side of the car
-	var flap := _fuel_door(car)
 	await _walk_player(cap + out * 0.75 - car.global_basis.z * 0.25 + Vector3(0, -cap.y, 0) + Vector3(0, car.global_position.y, 0), cap)
 	await _peek(cap, 0.45, 0.05)
 	_snd("click", cap, -6.0)                                          # the cap off
-	if flap:
-		create_tween().tween_property(flap, "rotation:y", deg_to_rad(105.0), 0.35)          # the fuel door swings open
 	var can := GAS_CAN.instantiate() as Node3D
 	can.name = "CQ_PouringCan"
 	car.add_child(can)
 	# the can's spout (+X) points in at the car; tipping is a roll about its own Z
-	var face := Basis(Vector3.UP, car.global_rotation.y)                  # the spout points INTO the car (along the car's +X), so it tips away from the player, not sideways (review note #112)
+	var face := Basis(Vector3.UP, car.global_rotation.y - PI * 0.5 + PI)
 	var tip_local := Vector3(0.165, 0.445, 0.0)
 	var place := func(tilt: float, lift: float) -> void:
-		var b := face * Basis(Vector3.BACK, -tilt)                         # clockwise about Z: the spout (+X, up top) goes DOWN into the neck
+		var b := face * Basis(Vector3.FORWARD, -tilt)
 		var tip_to: Vector3 = cap + out * (0.05 + lift) + Vector3(0, lift * 0.5, 0)
 		can.global_transform = Transform3D(b, tip_to - b * tip_local)
 	place.call(0.0, 0.35)
@@ -1135,8 +1025,6 @@ func _fit_fuel(car: Node3D) -> void:
 	await tb.finished
 	can.queue_free()
 	_snd("click", cap, -6.0)                                          # the cap back on
-	if flap:
-		create_tween().tween_property(flap, "rotation:y", 0.0, 0.3)
 	await _peek_back()
 
 
@@ -1216,14 +1104,6 @@ func _fuse_box(car: Node3D) -> Node3D:
 	return box
 
 
-## The relay box in the sedan's engine bay (lid up), made once and kept.
-func _relay_box_in_bay(car: Node3D, filled: bool) -> Dictionary:
-	var at: Vector3 = car.to_local(_bay_point(car, BAY_RELAY))
-	var bx := _relay_box(car, "CQ_Fitted_relay_box", at + Vector3(0, 0.03, 0), filled)
-	(bx["root"] as Node3D).rotation.x = PI * 0.5
-	return bx
-
-
 ## A starter relay box (made in code from the relay's own materials): a dark box with a hinged lid, the relay
 ## inside (drawn twice its tiny model size so it reads). `parent`-local position; its open face toward -Z.
 func _relay_box(parent: Node3D, nm: String, local: Vector3, filled: bool) -> Dictionary:
@@ -1243,14 +1123,6 @@ func _relay_box(parent: Node3D, nm: String, local: Vector3, filled: bool) -> Dic
 		bm.material = mat
 		shell.mesh = bm
 		shell.position = Vector3(0, 0, 0.05)
-		var parts := RELAY_BOX_MODEL.instantiate()
-		var sm := parts.find_child("Shell", true, false) as MeshInstance3D
-		var lm2 := parts.find_child("Lid", true, false) as MeshInstance3D
-		if sm and lm2:                                                          # the housing and the lid from Blender (ribs, sockets, fuses, a printed lid)
-			shell.mesh = sm.mesh
-			shell.position = Vector3(0, 0, 0.05)
-			shell.set_meta("model", true)
-		parts.free()
 		root.add_child(shell)
 		var hinge := Node3D.new()
 		hinge.name = "LidHinge"
@@ -1263,14 +1135,10 @@ func _relay_box(parent: Node3D, nm: String, local: Vector3, filled: bool) -> Dic
 		lm.material = mat
 		lid.mesh = lm
 		lid.position = Vector3(0, -0.085, 0)
-		if shell.has_meta("model"):
-			var parts2 := RELAY_BOX_MODEL.instantiate()
-			lid.mesh = (parts2.find_child("Lid", true, false) as MeshInstance3D).mesh
-			parts2.free()
 		hinge.add_child(lid)
 		var relay := RELAY.instantiate() as Node3D
 		relay.name = "Relay"
-		relay.scale = Vector3.ONE * 3.0
+		relay.scale = Vector3.ONE * 2.0
 		root.add_child(relay)
 		relay.position = Vector3(0, -0.06, 0.04)
 		relay.visible = filled
@@ -1287,66 +1155,10 @@ func _relay_lid(bx: Dictionary, open: bool) -> void:
 
 ## What has been fitted stays fitted, after the scene and after a load: the battery, the fuse in its box, the relay
 ## in its box on the bumper.
-## The fuel door on the left rear quarter (review note #112: the car had no visible filler): a seam frame, the dark recess with the cap, and a hinged flap in the body's own colour that swings open
-## for the pour. Built once, a child of the car, flush with the side panel.
-func _fuel_door(car: Node3D) -> Node3D:
-	var ex_flap := car.get_node_or_null("CQ_FuelDoor")
-	if ex_flap != null:
-		return ex_flap.get_node_or_null("Flap") as Node3D
-	var root := Node3D.new()
-	root.name = "CQ_FuelDoor"
-	car.add_child(root)
-	root.position = CAP + Vector3(-0.012, 0.0, 0.0)            # on the panel (the filler is on the car's local -X side)
-	var body_col := Color(0.35, 0.37, 0.4)
-	var model := car.get("model") as Node3D
-	var body := model.find_child("Body", true, false) as MeshInstance3D if model else null
-	if body and body.mesh and body.mesh.get_surface_count() > 0:
-		var bm := body.mesh.surface_get_material(0) as StandardMaterial3D
-		if bm:
-			body_col = bm.albedo_color
-	var recess := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(0.01, 0.24, 0.3)
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(0.03, 0.03, 0.035)
-	rm.material = rmat
-	recess.mesh = rm
-	root.add_child(recess)
-	var cap_m := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.045
-	cm.bottom_radius = 0.045
-	cm.height = 0.03
-	var cmat := StandardMaterial3D.new()
-	cmat.albedo_color = Color(0.08, 0.08, 0.09)
-	cm.material = cmat
-	cap_m.mesh = cm
-	cap_m.rotation.z = PI * 0.5
-	cap_m.position = Vector3(-0.012, 0.0, 0.0)
-	root.add_child(cap_m)
-	var hinge := Node3D.new()                                  # the flap turns about its front edge
-	hinge.name = "Flap"
-	hinge.position = Vector3(-0.008, 0.0, 0.15)
-	root.add_child(hinge)
-	var fl := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.012, 0.22, 0.28)
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = body_col
-	fmat.roughness = 0.45
-	fmat.metallic = 0.3
-	fm.material = fmat
-	fl.mesh = fm
-	fl.position = Vector3(0.0, 0.0, -0.14)
-	hinge.add_child(fl)
-	return hinge
-
-
 func fitted_props() -> void:
 	var car: Node3D = world.sedan
 	if car == null or ex == null:
 		return
-	_fuel_door(car)
 	if ex.installed("car_battery") and car.get_node_or_null("CQ_Fitted_car_battery") == null:
 		var bat := BATTERY.instantiate() as Node3D
 		bat.name = "CQ_Fitted_car_battery"
@@ -1355,7 +1167,7 @@ func fitted_props() -> void:
 	if ex.installed("car_fuse"):
 		_fuse_box(car)
 	if ex.installed("starter_relay"):
-		var bx := _relay_box_in_bay(car, true)
+		var bx := _relay_box(car, "CQ_Fitted_relay_box", RELAY_BOX, true)
 		(bx["relay"] as Node3D).visible = true
 
 
