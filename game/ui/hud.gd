@@ -18,7 +18,7 @@ var sub: Label
 var confirm_l: Label         ## CLICK / E - CONTINUE  ·  HOLD E - SKIP while a line is up and the player is not free
 var speaker_l: Label         ## the speaker's name above every subtitle
 var caption_l: Label         ## location caption (arrival shot)
-const SPEAKER_NAMES := {"Distant voice": "UNKNOWN VOICE", "Survivor": "DAVID"}
+const SPEAKER_NAMES := {"Distant voice": "UNKNOWN VOICE"}
 var _hold := 0.0
 const SKIP_HOLD := 0.8                  ## seconds E / the mouse button is held to skip the rest of a conversation
 var skip_progress := 0.0               ## 0..1 while holding to skip (tests)
@@ -28,7 +28,6 @@ var hint: Label
 var speed_l: Label
 var inv_panel: VeilInventoryPanel
 var quick: VeilQuickSlots
-var hide_quick := false                 ## the hotbar stays hidden (the opening cinematic: review note #1)
 var pause_panel: Control
 var settings: SettingsPanel
 var end_panel: PanelContainer
@@ -76,7 +75,6 @@ func _ready() -> void:
 	chapter_l = _centered_label("", 26, 0.5, 0.17)        # chapter titles: upper screen, clear of signs and subtitles
 	chapter_l.modulate.a = 0.0
 	hint = _centered_label("", 15, 0.5, 0.965)
-	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN               # extra lines grow upward, off the bottom edge
 	hint.add_theme_color_override("font_color", VeilUI.MUTED)
 	speed_l = VeilUI.label("", 16, VeilUI.MUTED)
 	speed_l.anchor_left = 1.0
@@ -87,9 +85,6 @@ func _ready() -> void:
 	root.add_child(speed_l)
 	click_hint = _centered_label("Click to look around", 18, 0.5, 0.5)
 	click_hint.visible = false
-	_hold_ring = VeilHoldRing.new()                          # the "hold to use" progress ring around the crosshair
-	_hold_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_hold_ring)
 	_build_inventory()
 	_build_pause()
 	_build_end()
@@ -101,11 +96,8 @@ func _ready() -> void:
 	root.add_child(fade)
 	Game.objective_changed.connect(set_objective)
 	Game.inventory_changed.connect(_refresh_inventory)
-	Dialogue.line_started.connect(func(spk, t, d):
+	Dialogue.line_started.connect(func(spk, t, _d):
 		speaker_l.text = Game.player_name.to_upper() if spk == "" else String(SPEAKER_NAMES.get(spk, String(spk).to_upper()))
-		_line_time = float(d)
-		_blip_on = String(spk) != "" and Dialogue.confirm_mode          # companions and NPCs "speak"; the protagonist thinks
-		_blip_pitch = 0.9 + float(absi(String(spk).hash()) % 100) / 100.0 * 0.4      # one stable voice pitch per speaker
 		show_subtitle(t))
 	Dialogue.line_finished.connect(func():
 		speaker_l.text = ""
@@ -196,7 +188,6 @@ func _centered_label(text: String, size: int, ax: float, ay: float) -> Label:
 	l.anchor_top = ay
 	l.anchor_bottom = ay
 	l.grow_vertical = Control.GROW_DIRECTION_BOTH
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART                 # a long line wraps inside the label's width instead of running off both edges of the screen
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(l)
 	return l
@@ -233,12 +224,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("inventory") and not is_paused() and not _choice_open():
 		toggle_inventory()
 	elif e is InputEventMouseButton and e.pressed and not is_paused() and not end_panel.visible and not inv_panel.visible \
-			and not get_tree().paused and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _process(_d: float) -> void:
-	_update_reveal(_d)
 	_update_marker()
 	if not _obj_pending.is_empty() and not scene_holds_objective():
 		_flush_objective()
@@ -248,12 +238,12 @@ func _process(_d: float) -> void:
 		# locked lines and cinematic cameras: the hotbar steps aside (it comes back with control)
 		var w := get_tree().get_first_node_in_group("veil_world")
 		var cine = w.get("_cine") if w else null
-		var held: bool = hide_quick or inv_panel.visible or on or (w != null and bool(w.get("conversing"))) or (cine != null and is_instance_valid(cine))
+		var held: bool = on or (w != null and bool(w.get("conversing"))) or (cine != null and is_instance_valid(cine))
 		quick.modulate.a = move_toward(quick.modulate.a, 0.0 if held else 1.0, _d * 6.0)
 	confirm_l.visible = on
 	if on:
 		var touch := DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
-		confirm_l.text = "TAP  NEXT      HOLD  SKIP" if touch else "CLICK / E  NEXT      HOLD E  SKIP"
+		confirm_l.text = "TAP - CONTINUE      HOLD - SKIP" if touch else "CLICK / E - CONTINUE      HOLD E - SKIP"
 		var held := Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		_hold = _hold + _d if held else 0.0
 		if not held:
@@ -268,7 +258,6 @@ func _process(_d: float) -> void:
 		skip_progress = clampf(_hold / SKIP_HOLD, 0.0, 1.0) if held and not _hold_spent else 0.0
 	else:
 		_hold = 0.0
-	hint.visible = not Dialogue.is_busy()                      # the hint (the shopping list) never sits over a spoken line
 	click_hint.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not is_paused() and not end_panel.visible \
 		and fade.color.a < 0.5 and not inv_panel.visible
 
@@ -279,81 +268,8 @@ func set_prompt(t: String) -> void:
 	dot.color.a = 0.9 if t != "" else 0.45
 
 
-## Typewriter reveal: a line types itself out (about 48 characters a second, never slower than 60 % of the line's
-## own time so short lines still finish well before they leave), and while an NPC speaks a very quiet, pitch-varied
-## blip plays every other letter, so spoken lines have a "voice" without any recorded dialogue.
-const REVEAL_CPS := 48.0
-const REVEAL_FRACTION := 0.6
-var _reveal := -1.0                      ## characters revealed so far; -1 = not revealing
-var _reveal_cps := REVEAL_CPS
-var _line_time := 2.5
-var _blip_on := false
-var _blip_pitch := 1.0
-var _blip_count := 0
-var _blip_player: AudioStreamPlayer
-var _blip_stream: AudioStreamWAV
-
-
 func show_subtitle(t: String) -> void:
-	t = t.replace("<br>", "\n")                 # authored manual line breaks
 	sub.text = t
-	_blip_count = 0
-	if t == "" or DisplayServer.get_name() == "headless":
-		sub.visible_characters = -1
-		_reveal = -1.0
-		return
-	sub.visible_characters = 0
-	_reveal = 0.0
-	_reveal_cps = maxf(REVEAL_CPS, float(t.length()) / maxf(REVEAL_FRACTION * _line_time, 0.2))
-
-
-func _update_reveal(delta: float) -> void:
-	if _reveal < 0.0:
-		return
-	_reveal += _reveal_cps * delta
-	var total := sub.text.length()
-	var shown := mini(int(_reveal), total)
-	if shown > sub.visible_characters:
-		if _blip_on:
-			for i in range(maxi(sub.visible_characters, 0), shown):
-				var ch := sub.text.substr(i, 1)
-				if ch != " " and ch != "\n":
-					_blip_count += 1
-					if _blip_count % 2 == 0:
-						_play_blip()
-		sub.visible_characters = shown
-	if shown >= total:
-		sub.visible_characters = -1
-		_reveal = -1.0
-
-
-func _play_blip() -> void:
-	if _blip_player == null:
-		_blip_stream = _make_blip()
-		_blip_player = AudioStreamPlayer.new()
-		_blip_player.stream = _blip_stream
-		_blip_player.volume_db = -24.0
-		add_child(_blip_player)
-	_blip_player.pitch_scale = _blip_pitch * randf_range(0.93, 1.08)
-	_blip_player.play()
-
-
-## A 45 ms soft sine blip with a fast decay, generated in code.
-static func _make_blip() -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(rate * 0.045)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var t := float(i) / rate
-		var env := exp(-t * 70.0) * minf(1.0, float(i) / 40.0)
-		var v := (sin(TAU * 440.0 * t) + 0.3 * sin(TAU * 880.0 * t)) * 0.5 * env
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	return w
 
 
 func set_hint(t: String) -> void:
@@ -362,14 +278,6 @@ func set_hint(t: String) -> void:
 		hint.text = ""
 	else:
 		hint.text = t
-	if t != "" and not t.begins_with("WASD"):
-		# a hint never stays up for good (a line set by a scene that never cleared it was still on screen chapters later)
-		_hint_id += 1
-		var my := _hint_id
-		get_tree().create_timer(14.0).timeout.connect(func(): if my == _hint_id and is_instance_valid(hint): hint.text = "")
-
-
-var _hint_id := 0
 
 
 func set_speed(kmh: float) -> void:
@@ -787,20 +695,6 @@ func is_paused() -> bool:
 	return pause_panel.visible
 
 
-## Alt-tabbing away (the window loses focus): in free play the pause menu opens, so nothing happens while you are not looking. During a scene that has the player
-## in hand (cinematics, conversations, the auto-park, the box shove's lead-in) nothing is paused: those scenes are sequenced with timers and tweens that would fall out
-## of step, so they simply carry on and finish by themselves.
-func _notification(what: int) -> void:
-	if what != NOTIFICATION_APPLICATION_FOCUS_OUT and what != NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		return
-	if pause_panel == null or is_paused() or not allow_pause or end_panel.visible or modal_open():
-		return
-	var w := get_tree().get_first_node_in_group("veil_world")
-	if w == null or w.get("player") == null or not w.player.controls_enabled or w.get("conversing") == true or w.get("_cine") != null 			or w.get("_encounter_running") == true:
-		return
-	set_paused(true)
-
-
 ## Another full-screen interface is up (inventory, a decision / companion / supplies panel): the pause menu does
 ## not open on top of it.
 func modal_open() -> bool:
@@ -852,12 +746,3 @@ func show_end(drive_seconds: float) -> void:
 	end_panel.visible = true
 	end_panel.position = -end_panel.size / 2
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
-
-## "Hold to use" progress (0..1) from the player; the ring is shown only while it is above zero.
-var _hold_ring: VeilHoldRing
-
-
-func set_hold(ratio: float) -> void:
-	if _hold_ring:
-		_hold_ring.progress = ratio
