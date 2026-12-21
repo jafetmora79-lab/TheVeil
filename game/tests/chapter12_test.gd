@@ -1,12 +1,12 @@
 extends SceneTree
 ## THE VEIL - displayed CHAPTER 13 "The Truth Beneath Greyhaven" (chapter12.gd) automated playthrough (headless):
 ##   godot --headless --path . --fixed-fps 60 --script res://game/tests/chapter12_test.gd
-## From the developer entry (game/chapters/setups/dev_chapter12.gd: The Farm Road complete). The player walks (physics) from the
+## From the developer entry (game/tools/dev_chapter12.gd: The Farm Road complete). The player walks (physics) from the
 ## mill-worker house to the maintenance station and through it: the fuse, the power, the ramp, the tunnels, the
 ## sealed chamber, the records, the Skitter chase (sprinting), the access door, the sound below, the supply choice,
 ## the walk back, the map. Then: loads (no duplicated records, no replayed encounter), and the roster without Marcus.
 
-const DEV := preload("res://game/chapters/setups/dev_chapter12.gd")
+const DEV := preload("res://game/tools/dev_chapter12.gd")
 
 var fails := 0
 var world: Node
@@ -49,8 +49,6 @@ func wait_talk(cond: Callable, max_seconds := 90.0) -> bool:
 
 
 func walk_to(target: Vector3, timeout := 30.0) -> bool:
-	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
-		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var t := 0.0
 	var last: Vector3 = player.global_position
@@ -94,8 +92,6 @@ func walk_world(pts: Array) -> bool:
 
 
 func aim(it: Node3D, dirs: Array, dist := 1.2) -> bool:
-	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
-		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var c: Vector3 = it.global_position
 	for cs in it.get_children():
@@ -288,7 +284,6 @@ func _run() -> void:
 	dlg.line_started.connect(func(_s, t, _d): said.append(t))
 	dlg.auto_confirm = true
 	DEV.prepare(game)
-	game.flags["ch12_noah_na"] = true                    # this test covers the station arc; the Noah rescue has its own test (chapter12_noah_test)
 	for cp in ["chapter13_start", "chapter13_facility", "chapter13_underground", "chapter13_escaped", "chapter13_return", "chapter13_end"]:
 		if FileAccess.file_exists(game.checkpoint_path(cp)):
 			DirAccess.remove_absolute(game.checkpoint_path(cp))
@@ -349,7 +344,7 @@ func _run() -> void:
 	# ---- the access door, the ramp, the tunnels
 	ok("c12_walk_access", await walk_world([c12.L(Vector3(2.0, 0.2, 11.8)), c12.L(Vector3(0, 0.2, 12.0)), c12.L(Vector3(0, 0.2, 24.5))]))
 	ok("c12_access_open", await use(c12.its["access"], [Vector3(0, 0, -1)], 1.4) and await wait_until(func(): return (game.has_flag("ch12_access_open")
-		and (c12.access_door.find_child("LeafL", true, false) as Node3D).position.x < float((c12.access_door.find_child("LeafL", true, false) as Node3D).get_meta("x0")) - 0.9), 300))
+		and c12.access_door.global_position.y > c12.L(c12.ACCESS).y + 2.0), 300))
 	ok("c12_walk_ramp", await walk_world([c12.L(Vector3(0, 0.2, 27.0)), c12.L(Vector3(0, 0.2, 31.0)), c12.L(Vector3(0, -5.8, 41.0))]),
 		str(world.player.global_position - c12.FAC))
 	ok("c12_descended", await wait_until(func(): return game.has_flag("ch12_descended"), 60))
@@ -437,7 +432,6 @@ func _run() -> void:
 	world.free()
 	said.clear()
 	DEV.prepare(game, true)
-	game.flags["ch12_noah_na"] = true
 	world = ps.instantiate()
 	root.add_child(world)
 	await frames(60)
