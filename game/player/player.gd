@@ -5,10 +5,8 @@ class_name VeilPlayer
 ## Built in code so the scene file stays minimal.
 
 signal prompt_changed(text: String)
-signal hold_progress(ratio: float)                 ## 0..1 while the interact key is held on a "hold to use" object (0 = idle)
 
 const WALK := 2.4
-const GaitPose = preload("res://game/animation/gait_pose.gd")
 const SPRINT := 4.3
 const CROUCH := 1.3
 const ACCEL := 10.0
@@ -50,7 +48,6 @@ var capsule: CapsuleShape3D
 var controls_enabled := true
 var look_enabled := true
 var crouching := false
-var force_crouch := false              ## a scene holds the player crouched (a low gap in a wall: review note #75)
 var auto_sprint := false                ## a scene walking the player (auto_input) has them run
 var _pitch := 0.0
 var _bob_t := 0.0
@@ -131,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	elif auto_input != Vector2.ZERO:
 		input = auto_input
 	# crouch (stand up only if there is head room)
-	var want_crouch := (controls_enabled and Input.is_action_pressed("crouch")) or force_crouch
+	var want_crouch := controls_enabled and Input.is_action_pressed("crouch")
 	if want_crouch != crouching:
 		if want_crouch or _can_stand():
 			crouching = want_crouch
@@ -169,14 +166,12 @@ func _physics_process(delta: float) -> void:
 	if not jump and is_on_floor() and hv.length() > 0.05 and get_floor_normal().y > 0.93:
 		_step_up(hv, delta)                      # (flat ground only: stairs are ramps, a lift there only jolts)
 	move_and_slide()
-	_debug_pushed_back(delta)
-	_update_hold(delta)
 	_fall_guard(delta)
 	# eye height + head bob
 	_eye = move_toward(_eye, EYE_CROUCH if crouching else EYE, delta * 3.5)
 	var moving := hv.length() > 0.4 and is_on_floor()
 	if moving and Game.settings.get("head_bob", true):
-		_bob_t += delta * hv.length() * PI / (0.5 * GaitPose.cycle_length(hv.length()))   # one bob per footfall: the gait's step length at this speed
+		_bob_t += delta * hv.length() * 2.3
 	else:
 		_bob_t = lerpf(_bob_t, roundf(_bob_t / PI) * PI, delta * 6.0)
 	if moving and int(_bob_t / PI) != _last_step:
@@ -191,34 +186,6 @@ func _physics_process(delta: float) -> void:
 	head.rotation.z = _kick.y
 	head.position.x = cos(_bob_t) * amp * 0.6
 	_update_focus()
-
-
-## Developer diagnostic (debug builds only): walking forward but being carried BACKWARDS for a moment means something is
-## pushing the player (a follower, a prop, a moving body). The screen hint and the console name what touched the capsule.
-var _back_t := 0.0
-var _back_reported := 0.0
-
-
-func _debug_pushed_back(delta: float) -> void:
-	if not OS.is_debug_build():
-		return
-	_back_reported = maxf(_back_reported - delta, 0.0)
-	var fwd := -global_transform.basis.z
-	var hv := Vector3(velocity.x, 0, velocity.z)
-	if controls_enabled and Input.is_action_pressed("move_forward") and not Input.is_action_pressed("move_back") and hv.dot(fwd) < -0.25:
-		_back_t += delta
-	else:
-		_back_t = 0.0
-	if _back_t > 0.25 and _back_reported <= 0.0:
-		_back_reported = 3.0
-		var who := "nothing in contact"
-		for i in get_slide_collision_count():
-			var c := get_slide_collision(i).get_collider()
-			if c is Node:
-				who = "%s (%s)" % [(c as Node).name, (c as Node).get_class()]
-				break
-		var msg := "DEV: pushed backwards by " + who
-		print(msg)                                    # (console only: the on-screen "DEV: pushed backwards" line was showing in play)
 
 
 ## Stair-step: when the way ahead is blocked by a low vertical face (a curb, a door sill), lift the capsule onto it.
@@ -350,10 +317,9 @@ func _assist_pickup(ray_hit_d: float, ray_hit: Object) -> Interactable:
 		if along <= 0.0:
 			continue
 		var off := (to - fwd * along).length()
-		var own: Array[RID] = it.los_ignore
-		var cos_lim := ASSIST_COS if own.is_empty() else 0.94      # a pickup behind its container's glass / cabin (the backpack on the car seat): a wider cone (review note #121)
-		if to.normalized().dot(fwd) < cos_lim and off > (ASSIST_RADIUS if own.is_empty() else 0.45):
+		if to.normalized().dot(fwd) < ASSIST_COS and off > ASSIST_RADIUS:
 			continue
+		var own: Array[RID] = it.los_ignore
 		var hit_own := ray_hit is CollisionObject3D and own.has((ray_hit as CollisionObject3D).get_rid())
 		if ray_hit_d < d - 0.35 and not hit_own and ray_hit != it.container:
 			continue                                   # something solid well in front of it on the view line
@@ -385,34 +351,6 @@ func try_interact() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and visible and controls_enabled:
 		get_viewport().set_input_as_handled()
-		if _focus and not event.is_echo() and float(_focus.get("hold_time") if _focus.get("hold_time") != null else 0.0) > 0.0:
-			_hold_target = _focus                    # heavy things take a moment: hold the key, a ring fills
-			_hold_t = 0.0
-		elif not _hold_target:
-			try_interact()
-
-
-## "Hold to use": a ring fills while the key stays down with the object still under the crosshair; releasing, looking
-## away or losing control cancels it; a full ring does the interaction (interact() itself is unchanged and instant).
-var _hold_target: Node = null
-var _hold_t := 0.0
-
-
-func _update_hold(delta: float) -> void:
-	if _hold_target == null:
-		return
-	var need := float(_hold_target.get("hold_time")) if is_instance_valid(_hold_target) else 0.0
-	if need <= 0.0 or not controls_enabled or not Input.is_action_pressed("interact") or _focus != _hold_target:
-		_hold_target = null
-		_hold_t = 0.0
-		hold_progress.emit(0.0)
-		return
-	_hold_t += delta
-	hold_progress.emit(clampf(_hold_t / need, 0.0, 1.0))
-	if _hold_t >= need:
-		_hold_target = null
-		_hold_t = 0.0
-		hold_progress.emit(0.0)
 		try_interact()
 
 
@@ -493,54 +431,7 @@ func _fall_guard(delta: float) -> void:
 		_safe_pos = Vector3.INF                         # and the next floor stood on is the new reference
 		return
 	_air_t = 0.0 if is_on_floor() else _air_t + delta
-	# a real fall out of the world (through a floor a scripted move left the player under) puts them back on the last floor stood on
-	# within a second or so (was 20 m / 1 s: long enough to see the world vanish)
-	if _safe_pos.is_finite() and _air_t > 0.8 and global_position.y < _safe_pos.y - 8.0:
+	if _safe_pos.is_finite() and _air_t > 1.0 and global_position.y < _safe_pos.y - 20.0:
 		global_position = _safe_pos + Vector3(0, 0.3, 0)
 		velocity = Vector3.ZERO
 		fall_recoveries += 1
-	_unstick(delta)
-
-
-## A scene's hand-typed teleport can leave the player inside a prop or a wall. Once a second, while they are in control and on
-## foot, one capsule query; overlapping twice in a row, they are lifted/moved to the nearest clear spot (at most 1.5 m).
-var _unstick_t := 0.0
-var _overlap_seen := 0
-var unsticks := 0                     ## tests
-
-
-func _unstick(delta: float) -> void:
-	_unstick_t -= delta
-	if _unstick_t > 0.0:
-		return
-	_unstick_t = 1.0
-	if not controls_enabled or not visible or shape.disabled:
-		_overlap_seen = 0
-		return
-	var space := get_world_3d().direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = capsule
-	q.collision_mask = 1
-	q.exclude = [get_rid()]
-	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, capsule.height * 0.5 + 0.02, 0))
-	if space.intersect_shape(q, 1).is_empty():
-		_overlap_seen = 0
-		return
-	_overlap_seen += 1
-	if _overlap_seen < 2:
-		return
-	_overlap_seen = 0
-	var offsets: Array = []
-	for up in [0.15, 0.3, 0.5, 0.8, 1.2]:
-		offsets.append(Vector3(0, up, 0))
-	for ring in [0.3, 0.6, 1.0, 1.5]:
-		for i in 12:
-			var a := TAU * i / 12.0
-			offsets.append(Vector3(cos(a) * ring, 0.05, sin(a) * ring))
-	for o in offsets:
-		q.transform = Transform3D(Basis.IDENTITY, global_position + o + Vector3(0, capsule.height * 0.5 + 0.02, 0))
-		if space.intersect_shape(q, 1).is_empty():
-			global_position += o
-			velocity = Vector3.ZERO
-			unsticks += 1
-			return

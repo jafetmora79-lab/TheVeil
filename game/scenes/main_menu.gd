@@ -18,7 +18,7 @@ func _ready() -> void:
 	Game.no_save = false                                      # (never left off by an interrupted trailer run)
 	if Game.has_meta("trailer_run") and get_tree().root.get_node_or_null("TrailerDirector") == null:
 		Game.remove_meta("trailer_run")
-	Sfx.play_music(Sfx.MUSIC_MENU, true, -14.0, 2.0)          # main menu theme (loops)
+	Sfx.play_music(Sfx.MUSIC_MENU, true, -8.0, 1.5)          # main menu theme (loops)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -83,8 +83,6 @@ func _ready() -> void:
 	menu.add_child(sp)
 	var b_new := VeilUI.button("New Game")
 	b_new.pressed.connect(_new_game)
-	var b_preview := VeilUI.button("Watch Preview")
-	b_preview.pressed.connect(func(): _start_cinematic("preview"))
 	var b_cont := VeilUI.button("Continue")
 	b_cont.disabled = not Game.has_save()
 	if Game.has_save():
@@ -98,17 +96,14 @@ func _ready() -> void:
 	var b_quit := VeilUI.button("Quit")
 	b_quit.pressed.connect(func(): get_tree().quit())
 	b_quit.visible = OS.get_name() != "Web"
-	var demo: bool = load("res://game/demo/demo.gd").active()           # DEMO build: no preview, chapters or trailer
-	var buttons: Array = [b_new, b_cont, b_set, b_quit] if demo else [b_new, b_cont, b_preview, b_set, b_quit]
-	if demo:
-		b_preview.queue_free()
-	if CHAPTER_SELECT.unlocked() and not demo:
+	var buttons: Array = [b_new, b_cont, b_set, b_quit]
+	if CHAPTER_SELECT.unlocked():
 		var b_ch := VeilUI.button("Chapters")
 		b_ch.name = "ChaptersButton"
 		b_ch.pressed.connect(_show_chapters)
 		buttons.insert(2, b_ch)
 	var trailer_script = load("res://game/trailer/trailer_mode.gd")
-	if trailer_script.wanted() and not demo:
+	if trailer_script.wanted():
 		# trailer mode (TheVeil_TrailerMode.bat): the trailer straight from here - start recording, then click it (or T)
 		trailer_script.ensure(get_tree())
 		var b_tr := VeilUI.button("PLAY TRAILER")
@@ -216,9 +211,8 @@ func _pick_chapter(n: int) -> void:
 		_style_dialog(chapter_confirm)
 		chapter_confirm.confirmed.connect(_start_chapter)
 		add_child(chapter_confirm)
-	chapter_confirm.dialog_text = "Start %s?\n\nThis REPLACES your saved game\n(%s).\nAre you sure? This can't be undone." % [
-		Game.chapter_name(n), Game.saved_chapter_name()]
-	chapter_confirm.popup_centered(Vector2i(460, 200))
+	chapter_confirm.dialog_text = "Start %s?\nThis replaces your current save." % Game.chapter_name(n)
+	chapter_confirm.popup_centered(Vector2i(420, 150))
 
 
 func _start_chapter() -> void:
@@ -228,15 +222,7 @@ func _start_chapter() -> void:
 	loading.visible = true
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if not CHAPTER_SELECT.start(get_tree(), _pending_chapter):
-		loading.visible = false                            # it could not be built: nothing changed, say so
-		chapters.visible = true
-		var err := AcceptDialog.new()
-		err.name = "ChapterError"
-		err.title = "Chapter"
-		err.dialog_text = "%s couldn't be started.\nYour saved game was not changed." % Game.chapter_name(_pending_chapter)
-		add_child(err)
-		err.popup_centered(Vector2i(420, 140))
+	CHAPTER_SELECT.start(get_tree(), _pending_chapter)
 
 
 func _continue() -> void:
@@ -250,16 +236,7 @@ func _start() -> void:
 	loading.visible = true
 	await get_tree().process_frame
 	await get_tree().process_frame
-	get_tree().change_scene_to_file("res://game/scenes/World.tscn")   # the world plays the one intro itself (no title reel first)
-
-
-func _start_cinematic(mode: String) -> void:
-	var scene := load("res://game/cinematics/Cinematic.tscn") as PackedScene
-	var cinematic := scene.instantiate()
-	cinematic.mode = mode
-	get_tree().root.add_child(cinematic)
-	get_tree().current_scene = cinematic
-	queue_free()
+	get_tree().change_scene_to_file("res://game/scenes/World.tscn")
 
 
 ## The name prompt in the menu's own look: pixel font, dark panel with the accent edge, menu-style buttons.
