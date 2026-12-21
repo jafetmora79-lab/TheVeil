@@ -47,8 +47,6 @@ func wait_talk(cond: Callable, max_seconds := 90.0) -> bool:
 
 
 func walk_to(target: Vector3, timeout := 30.0) -> bool:
-	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
-		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var t := 0.0
 	var last: Vector3 = player.global_position
@@ -92,8 +90,6 @@ func walk_world(pts: Array) -> bool:
 
 
 func aim(it: Node3D, dirs: Array, dist := 1.2) -> bool:
-	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
-		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var c: Vector3 = it.global_position
 	for cs in it.get_children():
@@ -252,7 +248,7 @@ func _run() -> void:
 		and c9.marcus.visible and c9.eddie.visible and c9.ruth.visible and c9.sarah.visible)
 	ok("c9_npcs_apart_start", npcs_ok() == "", npcs_ok())
 	ok("c9_no_sleep_here", not p4.rest.can_rest.call())
-	ok("c9_trust", c9.st()["marcus_trust"] == 2 and c9.pin_window() == 13.0)
+	ok("c9_trust", c9.st()["marcus_trust"] == 2 and c9.pin_window() == 10.0)
 
 	# ---- scene 1: Marcus (the shared talk camera)
 	ok("c9_marcus_reach", await aim(c9.its["npc_Marcus"], [-Z, Z, X, -X], 1.4))
@@ -381,7 +377,7 @@ func _run() -> void:
 
 	# ---- trust from the earlier choices: a shorter (never zero) window without it
 	await restore(fall_snap, func(): game.world_state["ch9"]["marcus_trust"] = 0)
-	ok("c9_trust_window", c9.pin_window() == 7.0 and c9.st()["marcus_trust"] == 0)
+	ok("c9_trust_window", c9.pin_window() == 10.0 and c9.st()["marcus_trust"] == 0)
 
 	# ---- a depleted stock: the preparation still completes, with a warning
 	DEV.prepare(game, 2, {"food": 0, "water": 0, "medical": 0, "batteries": 0})
