@@ -10,7 +10,7 @@ class_name VeilRoadHome
 ## Nothing is saved: the wrecks come from the flag, the Skitters are momentary.
 
 const FLAG := "p3_two_hours_later"
-const SKITTER := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn"
+const SKITTER := "res://game/creatures/skitter/CRT_Skitter_v2.tscn"
 const RATTLE := "res://game/encounters/skitter_rattle.wav"
 const WRECKS := ["res://THE_VEIL_ASSETS_V2/05_Vehicles/Abandoned_Variants/VEH_Sedan_Damaged.glb",
 	"res://THE_VEIL_ASSETS_V2/05_Vehicles/Abandoned_Variants/VEH_Pickup_Abandoned.glb",
@@ -180,7 +180,7 @@ func _dart(car: Node3D) -> void:
 		from = car.global_position + fwd * (ahead - 6.0) + side * off
 		to = from + fwd * (absf(float(car.speed)) * 1.6 + 8.0) + side * 6.0
 		dur = 1.6
-	var sk := (load(VeilMeshyNpcs.monster_scene(SKITTER)) as PackedScene).instantiate() as Node3D
+	var sk := (load(SKITTER) as PackedScene).instantiate() as Node3D
 	sk.name = "RoadHome_Skitter"
 	add_child(sk)
 	for co in sk.find_children("*", "CollisionObject3D", true, false):

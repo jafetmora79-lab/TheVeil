@@ -19,7 +19,7 @@ class_name VeilChapter11
 
 const STATE := "ch11"
 const CHAPTER := 12                                    # displayed number (game/data/chapters.json)
-const HOUND_PATH := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Hound.tscn"
+const HOUND_PATH := "res://game/creatures/hound/CRT_Hound_v2.tscn"
 const HOUND_AI := preload("res://game/enemies/hound_ai.gd")
 const PICKUP_TRUCK := preload("res://THE_VEIL_ASSETS_V2/05_Vehicles/Abandoned_Variants/VEH_Pickup_Abandoned.glb")
 const PICKET := preload("res://THE_VEIL_ASSETS_V2/02_Town/Fences/FN_Picket_2.5m.glb")
@@ -533,17 +533,9 @@ func _note_tick(delta: float) -> void:
 func _read_tick(delta: float, item: String, found: String, read: String) -> void:
 	if not Game.has_flag(found) or Game.has_flag(read):
 		return
+	# (the inventory pauses the game, so the panel itself measures how long the note was on screen)
 	var inv = hud.get("inv_panel")
-	var showing := false
-	if inv and inv.visible:
-		var ids: Array = inv.get("_ids")
-		var sel: int = inv.get("_sel")
-		showing = sel >= 0 and sel < ids.size() and ids[sel] == item
-	var key := "_t_" + item
-	var t: float = float(_busy.get(key, 0.0))
-	t = t + delta if showing else 0.0
-	_busy[key] = t
-	if t > 1.2:
+	if inv and inv.has_method("seen_for") and inv.seen_for(item) > 1.2:
 		Game.set_flag(read)
 		if hud.has_method("set_hint"):
 			hud.set_hint("")
@@ -571,7 +563,7 @@ func _field() -> void:
 	report["field_runs"] += 1
 	Game.set_flag("ch11_field_seen")
 	world.end_conversation()
-	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
+	var ps := load(HOUND_PATH) as PackedScene
 	var h := ps.instantiate() as Node3D
 	h.name = "C11_FieldShape"
 	world.add_child(h)
@@ -677,7 +669,7 @@ func _attack() -> void:
 	world.end_conversation()
 	_hold(true)
 	# a sound outside; the view goes to the side window; a shape goes past it in the fog
-	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
+	var ps := load(HOUND_PATH) as PackedScene
 	var h := ps.instantiate() as Node3D
 	h.name = "C11_WindowShape"
 	world.add_child(h)
@@ -738,7 +730,7 @@ func _attack() -> void:
 func _spawn_chaser(chasing: bool) -> void:
 	if hound and is_instance_valid(hound):
 		return
-	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
+	var ps := load(HOUND_PATH) as PackedScene
 	hound = ps.instantiate() as Node3D
 	hound.name = "C11_Hound"
 	world.add_child(hound)
