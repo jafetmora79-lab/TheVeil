@@ -51,7 +51,7 @@ func setup(w: Node) -> void:
 	for i in 2:
 		await get_tree().process_frame
 	if after_skip():
-		apply_spread()
+		apply()
 
 
 func _process(delta: float) -> void:
@@ -62,35 +62,9 @@ func _process(delta: float) -> void:
 		if _t <= 0.0:
 			_t = 0.5
 			if after_skip():
-				apply_spread()
+				apply()
 		return
 	_skitter_tick(delta)
-
-
-## The same as apply(), a house per frame (the game keeps running; the time skip's fade covers it). `applying` is
-## true until the last house is done.
-var applying := false
-
-
-func apply_spread() -> void:
-	if applied:
-		return
-	applied = true
-	applying = true
-	var hn := world.get_node_or_null("Residential/Houses")
-	if hn == null:
-		applying = false
-		return
-	var avoid := _avoid_points()
-	for id in TARGETS:
-		var h := hn.get_node_or_null(String(id)) as Node3D
-		if h == null or h.get_node_or_null("Destroyed") != null:
-			continue
-		report[id] = _swap(h, String(TARGETS[id]), avoid)
-		await get_tree().process_frame
-		if not is_instance_valid(world):
-			return
-	applying = false
 
 
 func apply() -> void:
@@ -158,10 +132,6 @@ func _swap(h: Node3D, kind: String, avoid: Array) -> Dictionary:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	h.add_child(body)
-	for gi in d.find_children("*", "GeometryInstance3D", true, false):
-		var gn := String(gi.name)
-		if gn.begins_with("Interior") or gn.begins_with("Furnishing") or gn.begins_with("Stain") or gn.begins_with("Claw"):
-			(gi as GeometryInstance3D).visibility_range_end = 70.0            # (inside / small: only drawn near)
 	var dropped := 0
 	var meshes := 0
 	for mi in d.find_children("*", "MeshInstance3D", true, false):
@@ -180,11 +150,8 @@ func _swap(h: Node3D, kind: String, avoid: Array) -> Dictionary:
 				dropped += 1
 				continue
 			var cs := CollisionShape3D.new()
-			var ab: AABB = m3.mesh.get_aabb()
-			var bx := BoxShape3D.new()
-			bx.size = Vector3(maxf(ab.size.x, 0.05), maxf(ab.size.y, 0.05), maxf(ab.size.z, 0.05))
-			cs.shape = bx
-			cs.transform = h.global_transform.affine_inverse() * m3.global_transform * Transform3D(Basis(), ab.get_center())
+			cs.shape = m3.mesh.create_convex_shape(true, true)
+			cs.transform = h.global_transform.affine_inverse() * m3.global_transform
 			body.add_child(cs)
 			continue
 		var tm: Shape3D = null if kind == "home" else m3.mesh.create_trimesh_shape()   # (the home: its own collision)
@@ -299,7 +266,7 @@ func _dress_skitter(h: Node3D, box: AABB, meta: Dictionary, r: Dictionary) -> vo
 			floor_y = float(rm.get("floor_y", 0.6))
 	var a0 := Vector3(room.position.x + 0.8, floor_y, room.position.y + 0.7)
 	var b0 := Vector3(room.end.x - 0.8, floor_y, room.position.y + 0.9)
-	var sk := (load(VeilMeshyNpcs.monster_scene(SKITTER)) as PackedScene).instantiate() as Node3D
+	var sk := (load(SKITTER) as PackedScene).instantiate() as Node3D
 	sk.name = "Dress_Skitter"
 	h.add_child(sk)
 	for co in sk.find_children("*", "CollisionObject3D", true, false):
@@ -352,7 +319,7 @@ func _dress_tentacle(h: Node3D, meta: Dictionary, box: AABB, r: Dictionary) -> v
 	_prop(h, CORR + "CORR_Asphalt_Cracks_B.glb", Vector3(c.x - 1.0, 0.0, c.z - 5.0), 0.4, 1.0, true)
 	_prop(h, CORR + "CORR_Organic_Growth_Small.glb", Vector3(c.x + 1.4, 0.0, c.z - 0.6), 0.0, 1.0)
 	# the tentacle that did it: still, half out of the ground, its end through the hole (no animation, no AI)
-	var t := (load(VeilMeshyNpcs.monster_scene(TENTACLE)) as PackedScene).instantiate() as Node3D
+	var t := (load(TENTACLE) as PackedScene).instantiate() as Node3D
 	t.name = "Dress_DeadTentacle"
 	t.set("autoplay", "")
 	h.add_child(t)

@@ -1,6 +1,4 @@
 extends Node
-
-var language := "en"            ## the display language ("en", "es"): see game/world/loc.gd (baked-text pictures) and game/data/languages.json
 ## THE VEIL - game state (autoload "Game"): story flags, objectives, inventory, interaction states,
 ## save / load and settings. Data lives in game/data/*.json so gameplay code stays generic.
 
@@ -26,7 +24,7 @@ var objectives: Array = []
 var goals := {}
 ## game/data/chapters.json: the displayed chapter numbers and titles (one central mapping)
 var chapters: Array = []
-var settings := {"mouse_sensitivity": 0.22, "master_volume": 0.8, "fullscreen": false, "head_bob": true, "film_look": true}
+var settings := {"mouse_sensitivity": 0.22, "master_volume": 0.8, "fullscreen": false, "head_bob": true}
 ## set by the menu: the world reads it on start (true = restore the save instead of a new game)
 var load_requested := false
 var play_time := 0.0
@@ -153,8 +151,6 @@ func saved_chapter_name() -> String:
 
 func current_step() -> Dictionary:
 	for o in objectives:
-		if o.has("when") and not has_flag(String(o["when"])):
-			continue                                       # a step that only applies while its `when` flag is set (e.g. the Noah rescue)
 		if not has_flag(o["flag"]):
 			return o
 	return {}
@@ -263,9 +259,6 @@ func load_checkpoint(checkpoint: String) -> bool:
 		return false
 	player_name = clean_player_name(String(d.get("player_name", player_name)))
 	flags = d.get("flags", {})
-	if flags.has("p4_slept"):
-		for bf in ["p4_bed_card", "p4_bed_soft", "p4_bed_gathered", "p4_bed_made"]:
-			flags[bf] = true                             # (saves from before the night's bed was made by hand)
 	inventory = d.get("inventory", [])
 	world_state = d.get("world_state", {})
 	player_state = d.get("player", {})
@@ -274,12 +267,7 @@ func load_checkpoint(checkpoint: String) -> bool:
 	return true
 
 
-var no_save := false                             ## the trailer plays the world: nothing of it is ever written
-
-
 func save_game(path := SAVE_PATH) -> bool:
-	if no_save:
-		return false
 	var d := {"version": SAVE_VERSION, "chapter": chapter_number(), "chapter_name": chapter_name(chapter_number()), "flags": flags, "inventory": inventory, "world_state": world_state,
 		"player": player_state, "vehicle": vehicle_state, "play_time": play_time,
 		"player_name": player_name, "saved_at": Time.get_datetime_string_from_system()}
@@ -304,15 +292,7 @@ func load_game() -> bool:
 	vehicle_state = d.get("vehicle", {})
 	play_time = d.get("play_time", 0.0)
 	_finale_rollback()
-	_migrate_noah()
 	return true
-
-
-## Story pass (approved): a storyline already past the mill-house stage of displayed Chapter 13 (the district has begun) went on without the Noah rescue; it does not
-## apply to it any more, and nothing claims a rescue happened (the epilogue then uses its truthful old lines). Defaults only: nothing is removed.
-func _migrate_noah() -> void:
-	if has_flag("ch13_started") and not has_flag("ch12_noah_found") and not has_flag("ch12_noah_na"):
-		set_flag("ch12_noah_na")
 
 
 ## (QA-001) A save made anywhere after the finale's last decision (the ending under way, its outside scene, its
