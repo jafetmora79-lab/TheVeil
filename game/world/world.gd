@@ -29,19 +29,12 @@ const GLOW_SHADER := preload("res://game/world/veil_highlight.gdshader")
 const NPC_ANIM := preload("res://game/npc/npc_animator.gd")
 const MERCH_SCRIPT := preload("res://game/world/store_merch.gd")
 ## the shopping list: item -> where to find it (pick groups in Pack 04 Merchandise/MERCH_LAYOUT.json)
-## the shopping list: ANY snack, ANY candy and ANY drink off the shelves (every product can be taken: review note #8)
 const GROCERIES := {
-	"snack": "a snack (chips, crackers, cookies...)",
-	"candy": "a candy (a bar, chocolate)",
-	"drink": "a drink (water, soda...)",
+	"canned_food": "Soup (aisle 1)",
+	"energy_snack": "Snack bar (candy rack, lane 4)",
+	"water_bottle": "Water (drinks cooler, back wall)",
 }
-const GROCERY_SHOWN := {"snack": "energy_snack", "candy": "chocolate_bar", "drink": "water_bottle"}      ## the pick group that glows / gets the diamond for each kind
-const GROCERY_ITEMS := {"snack": ["energy_snack"], "candy": ["chocolate_bar"], "drink": ["water_bottle", "cola_bottle"]}
-const EXTRAS := ["cola_bottle", "chocolate_bar", "energy_snack", "water_bottle", "canned_food"]       ## everything else taken, paid at the same checkout
-
-
-func _have_grocery(kind: String) -> bool:
-	return (GROCERY_ITEMS[kind] as Array).any(func(i): return Game.has_item(i))
+const EXTRAS := ["cola_bottle", "chocolate_bar"]       ## optional extras, paid at the same checkout
 
 const OBSERVE := {
 	"AlarmClock_01": ["Alarm Clock", "obs_alarm"], "WallCalendar_01": ["Calendar", "obs_calendar"],
@@ -56,15 +49,7 @@ var player: VeilPlayer
 var sedan: PlayerSedan
 var hud: VeilHUD
 var in_car := false
-var use_text_supplies := false          ## (tests) the old text menu for the shelter supplies instead of the two-grid chest screen (review note #99)
 var fog_zones: Node
-var world_edge: Node
-var town_destruction: Node
-var road_home: Node
-var intro: Node
-var wildlife: Node
-var intro_report := {}                        ## (tests) what the intro showed
-var force_intro := false                      ## (tests) headless runs skip the intro unless asked for it
 var drive_time := 0.0
 var _park_t := 0.0
 var _ending := false
@@ -87,14 +72,6 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	player.prompt_changed.connect(hud.set_prompt)
-	player.hold_progress.connect(hud.set_hold)
-	screen_fx = VeilScreenFX.new()                       # vignette, lens curve and film grain under the HUD (Settings: Film look)
-	screen_fx.name = "ScreenFX"
-	add_child(screen_fx)
-	throwing = VeilThrowing.new()                        # G: throw the selected bottle or can to draw the Hounds away
-	throwing.name = "Throwing"
-	add_child(throwing)
-	throwing.setup(self)
 	sedan = SEDAN_SCRIPT.new()
 	sedan.radio_changed.connect(func(station: String):
 		hud.set_hint("RADIO — " + (station if station != "" else "OFF"))
@@ -162,53 +139,18 @@ func _ready() -> void:
 	add_child(fz)
 	fz.setup.call_deferred(self)
 	fog_zones = fz
-	var edge = load("res://game/world/world_edge.gd").new()         # far past the town: the Veil takes you
-	edge.name = "WorldEdge"
-	add_child(edge)
-	edge.setup.call_deferred(self)
-	world_edge = edge
-	load("res://game/trailer/trailer_mode.gd").ensure(get_tree())     # (only with --trailer: capture tools)
-	var td = load("res://game/world/town_destruction.gd").new()     # after the two hours: houses broken
-	td.name = "TownDestruction"
-	add_child(td)
-	td.setup.call_deferred(self)
-	town_destruction = td
-	var rh = load("res://game/world/road_home.gd").new()             # the road home: wrecks in the trees, Skitters
-	rh.name = "RoadHome"
-	add_child(rh)
-	rh.setup.call_deferred(self)
-	road_home = rh
-	# (no floating [E] markers in the game shop: the prompt shows when the player is close, which is enough)
+	var sm = load("res://game/world/store_markers.gd").new()       # [E] over the store's real interactions
+	sm.name = "StoreMarkers"
+	add_child(sm)
+	sm.setup.call_deferred(self)
 	_apply_view_ranges()
 	_setup_night()
-	var street_life = load("res://game/world/street_life.gd").new()           # traffic lights step through their colours, street lamps flicker (review notes #92 / #93)
-	street_life.name = "StreetLife"
-	add_child(street_life)
-	street_life.setup.call_deferred(self)
-	var mailboxes = load("res://game/world/mailboxes.gd").new()                 # the street mailboxes can be checked (review note #133)
-	mailboxes.name = "Mailboxes"
-	add_child(mailboxes)
-	mailboxes.setup.call_deferred(self)
-	var car_lost = load("res://game/world/car_lost.gd").new()                   # the repaired car is lost for good once the supermarket has fallen (review note #128)
-	car_lost.name = "CarLost"
-	add_child(car_lost)
-	car_lost.setup.call_deferred(self)
 	_restore_crushed_lamp.call_deferred()
-	if not load("res://game/demo/demo.gd").active():                                    # (the demo build has no review mode)
-		var review_mode = load("res://game/review/review_mode.gd").new()          # F2: sticky notes for the playtest (game/review/review_mode.gd)
-		review_mode.name = "ReviewMode"
-		add_child(review_mode)
-	load("res://game/demo/demo.gd").install(self)                                # DEMO build: the end after Chapter 3
-	print("[World] home fixes: ", load("res://game/world/home_fixes.gd").apply(home))        # review notes #2-#5: chair, curtains, roof band, the neighbour's wall
 	_setup_stock_door.call_deferred()
 	living = VeilLivingTown.new()                  # Greyhaven before / as the Veil arrives (game/world/living_town.gd)
 	living.name = "LivingTown"
 	add_child(living)
 	living.setup.call_deferred(self)          # (the lamp the Colossus broke stays broken after a load)
-	wildlife = load("res://game/animals/wildlife.gd").new()     # deer, rabbits and ravens in the woods; the deer on the road (game/animals/)
-	wildlife.name = "Wildlife"
-	add_child(wildlife)
-	wildlife.setup.call_deferred(self)
 	_light_budget_all()
 	# the filler ground (TOWN_Ground_Game) was coplanar with the parking lots / drives laid over it (both at LOT_Y),
 	# so where a ground cell was only partly covered the two z-fought (the brown strips in the supermarket lot).
@@ -275,42 +217,24 @@ func _apply_view_ranges() -> void:
 
 # ------------------------------------------------------------------ opening sequence
 func _opening() -> void:
-	if Game.has_meta("trailer_run"):
-		return                                       # the trailer takes the world over (no wake-up, no saves)
 	var sp := home.get_node("Markers/Spawn_WakeUp") as Node3D
 	player.global_position = sp.global_position
 	player.set_yaw_pitch(sp.global_rotation.y, 0.0)
 	hud.allow_pause = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if not Game.has_flag("intro_seen") and (DisplayServer.get_name() != "headless" or force_intro):
-		await get_tree().process_frame
-		intro = load("res://game/world/intro_cinematic.gd").new()   # the town before it all (hold E / Esc: skip)
-		intro.name = "Intro"
-		add_child(intro)
-		await intro.play(self)
-		intro_report = intro.report.duplicate()
-		intro.queue_free()
-		player.set_yaw_pitch(sp.global_rotation.y, 0.0)
-	if intro_report.is_empty():
-		player.play_wake_up(4.6, false)
-		await get_tree().create_timer(1.0).timeout
-		hud.chapter_start(1, 2.8)                     # CHAPTER 1 (upper screen) with the time card below it
-		hud.title_card("FRIDAY  —  6:42 PM", 2.4)
-		await hud.fade_to(0.0, 3.0)
-		Dialogue.say("wake", true)
-		await get_tree().create_timer(0.7).timeout       # the wake-up look-around ends (4.6 s): straight into the wash
-		await bathroom.wash_face()                       # first: the bathroom, a splash of water, the mirror
-	else:
-		# the new intro already showed the town: no bed, no wash; fade straight in on your feet
-		hud.chapter_start(1, 2.8)
-		hud.title_card("FRIDAY  —  6:42 PM", 2.4)
-		await hud.fade_to(0.0, 2.0)
-		Dialogue.say("wake", true)
+	player.play_wake_up(4.6, false)
+	await get_tree().create_timer(1.0).timeout
+	hud.chapter_start(1, 2.8)                     # CHAPTER 1 (upper screen) with the time card below it
+	hud.title_card("FRIDAY  —  6:42 PM", 2.4)
+	await hud.fade_to(0.0, 3.0)
+	Dialogue.say("wake", true)
+	await get_tree().create_timer(0.7).timeout       # the wake-up look-around ends (4.6 s): straight into the wash
+	await bathroom.wash_face()                       # first: the bathroom, a splash of water, the mirror
 	player.controls_enabled = true                   # control only now (also if the wash was already done)
 	player.look_enabled = true
 	hud.allow_pause = true
 	hud.set_objective(Game.current_goal(), Game.current_step().get("text", ""))
-	hud.set_hint("WASD move · Mouse look · Shift sprint · Space jump · Ctrl crouch · E interact · Tab inventory · Esc pause")
+	hud.set_hint("WASD move · Mouse look · Shift sprint · Ctrl crouch · E interact · Tab inventory · Esc pause")
 	Dialogue.say("wake_hint", true)
 	await get_tree().create_timer(9.0).timeout
 	if not in_car:
@@ -491,7 +415,6 @@ var game_shop: Node3D
 var eddie: Node3D
 var eddie_face: Node
 var cashier: Node3D
-var _clerk_out := false                       ## the Veil hit with the player in the supermarket: the clerk comes out too
 const CASHIER_AT := Vector3(-4.85, 0.04, 4.0)     ## market-local: behind lane 4's register (x -4.1), between the lanes
 
 
@@ -504,7 +427,7 @@ func _cashier_state() -> void:
 	if Game.has_flag("groceries_done") or Game.has_flag("p3_mist"):
 		it.prompt_text = ""
 	if Game.has_flag("p3_mist"):
-		if cashier and not _clerk_out:
+		if cashier:
 			cashier.visible = false
 		it.collision_layer = 0
 		it.set_deferred("monitorable", false)
@@ -549,8 +472,6 @@ func _light_budget_all() -> void:
 
 
 func _on_node_added(n: Node) -> void:
-	if n.has_meta("veil_creature") and is_ancestor_of(n):
-		n.add_to_group("veil_creature")                # (the sidearm's aim: a group, not a walk of the whole world)
 	if n is Light3D and is_ancestor_of(n):
 		_light_budget.call_deferred(n)            # after the spawner has set its range
 
@@ -669,13 +590,10 @@ func _setup_town() -> void:
 			hud.set_hint(""))
 	# stocked shelves: separate product meshes (MultiMesh), only the pick groups are interactive
 	market_merch = _merch(market, "supermarket", "market")
-	print("[World] market fixtures: ", load("res://game/world/market_fixes.gd").apply(market))       # review notes #14 / #15 / #18: fridges, freezers, produce rebuilt in Blender
-	if game_shop != null:
-		print("[World] shop fixtures: ", load("res://game/world/market_fixes.gd").apply_shop(game_shop))
-	_ground_fill()
-	print("[World] house doors: ", load("res://game/world/house_doors.gd").apply(self))                  # review note #58: the houses that cannot be searched say why
-	print("[World] store interiors: ", load("res://game/world/store_interiors.gd").apply(self))        # review notes #42 / #43: the gas station and the clothing stores furnished and lootable
-	market_merch.taken.connect(func(_g, i): _grocery_hint(); _note_unpaid("market", i))
+	market_merch.taken.connect(func(_g, _i): _grocery_hint())
+	for id in GROCERIES:
+		if not Game.has_item(id) and not Game.has_flag("groceries_done"):
+			market_merch.set_glow(id, _glow_mat())
 	_setup_coolers()
 	# checkout: lane 4. The cashier is a generic placeholder (no cashier is named in the bible).
 	# Stand just off the lane 4 approach, with a clear interaction line from the aisle.
@@ -698,9 +616,8 @@ func _setup_town() -> void:
 	_area("Trigger_ShopInside", game_shop.global_transform * Vector3(0, 1.2, 3.0), Vector3(9, 2.4, 3), 2,
 		func(b): if b == player: Dialogue.say("shop_enter", true), game_shop.global_transform.basis)
 	shop_merch = _merch(game_shop, "video_game_store", "shop")
-	shop_merch.taken.connect(func(_g, i): _note_unpaid("shop", i))
 	shop_merch.taken.connect(func(g, _i): if g == "horror_game":
-		_game_pick_scene()
+		Dialogue.say("game_pick", false, true)
 		shop_merch.set_glow("horror_game", null))
 	if not Game.has_item("horror_game") and not Game.has_flag("game_bought"):
 		shop_merch.set_glow("horror_game", _glow_mat(Color(1.0, 0.35, 0.3)))
@@ -759,21 +676,13 @@ var expedition: Node
 const SURVIVORS := preload("res://game/world/survivors.gd")
 var survivors: Node
 var sidearm: Node
-var screen_fx: Node
-var throwing: Node
 var nav: Node
 var conversing := false
 var talk_report := {"count": 0, "blocked": 0, "cam_hits": 0, "min_face_dist": 99.0, "max_fov_drop": 0.0, "zoom_ins": 0,
 	"zoom_outs": 0, "released": 0, "watchdog": 0}
 const TALK_RANGE := 12.0              ## a talk started by an approach (a doorway, a yard) can begin a few metres off
 const TALK_FOV_SCALE := 0.9            ## subtle zoom: 10 % narrower field of view
-## Distance-aware framing: standing close needs almost no zoom, a speaker across the room gets a tighter view, so the
-## face fills a similar part of the screen either way (0.9 at about 2 m is the old fixed value).
-static func _talk_fov_scale(dist: float) -> float:
-	return clampf(0.97 - 0.035 * dist, 0.78, 0.95)
-
-
-const TALK_EASE_IN := 7.0             ## exponential rates: ~0.4 s to settle on a speaker
+const TALK_EASE_IN := 7.0              ## exponential rates: ~0.4 s to settle on a speaker
 const TALK_EASE_SPEAKER := 4.5         ## gentler re-aim when the speaker changes
 const TALK_EASE_OUT := 8.0
 
@@ -806,15 +715,6 @@ func can_talk(npc: Node3D) -> bool:
 
 ## A sight line for conversations. Invisible blockers that only keep the player out of a space (group
 ## "veil_talk_transparent", e.g. Ruth and Sarah's doorway) do not hide anyone; real walls, doors and glass do.
-## What the talk camera's sight line ignores: the player and the speaker's own body (a follower standing a step behind would otherwise be "hidden" by his own shoulders).
-func _talk_ex() -> Array[RID]:
-	var ex: Array[RID] = [player.get_rid()]
-	var a = animators.get(_talk_speaker, _talk_extra.get(_talk_speaker))
-	if a != null and is_instance_valid(a) and a.root is CollisionObject3D:
-		ex.append((a.root as CollisionObject3D).get_rid())
-	return ex
-
-
 func _talk_ray(from: Vector3, to: Vector3, ex: Array[RID]) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1, ex)
 	var space := get_world_3d().direct_space_state
@@ -833,7 +733,7 @@ func _talk_camera_allowed() -> bool:
 
 
 ## Returns false only when refused (the NPC spoken to is out of sight behind a wall / door / window).
-func converse(ids: Array, npcs: Array = [], confirm := true) -> bool:
+func converse(ids: Array, npcs: Array = []) -> bool:
 	if conversing:
 		# already talking (a scripted follow-up): the new lines take over inside the same talk camera
 		for i in ids.size():
@@ -853,25 +753,13 @@ func converse(ids: Array, npcs: Array = [], confirm := true) -> bool:
 		var a = animators.get(String(n.name))
 		if a:
 			a.face_towards(player.global_position)
-	Dialogue.confirm_mode = confirm
+	Dialogue.confirm_mode = true
 	for i in ids.size():
 		Dialogue.say(ids[i], false, i == 0)
 	await _talk_camera()
 	Dialogue.confirm_mode = false
 	conversing = false
 	return true
-
-
-## A person who is not one of the story's named NPCs (the townspeople of living_town.gd) speaks to the player: the same talk camera as any conversation (the protagonist's
-## gaze turns to the speaker's face with the small zoom). `anim` is the person's NpcAnimator. Not for the comments of companions on a mission.
-var _talk_extra := {}
-
-
-func converse_extern(ids: Array, nm: String, anim) -> void:
-	_talk_extra[nm] = anim
-	_talk_speaker = nm
-	await converse(ids, [], false)
-	_talk_extra.erase(nm)
 
 
 func _choice_open() -> bool:
@@ -927,10 +815,10 @@ func _talk_camera() -> void:
 		var fov := fov0
 		var at = _talk_target()
 		if at != null and idle == 0.0:
-			fov = fov0 * _talk_fov_scale(eye.distance_to(at))
+			fov = fov0 * TALK_FOV_SCALE
 			# a speaker hidden from the protagonist's eyes (behind a wall beside a doorway, behind another NPC) is
 			# never framed: the view stays on the last visible speaker instead of turning to a wall
-			var hit := _talk_ray(eye, at, _talk_ex())
+			var hit := _talk_ray(eye, at, [player.get_rid()])
 			var hidden: bool = not hit.is_empty() and eye.distance_to(hit["position"]) < eye.distance_to(at) - 0.45
 			if hidden:
 				talk_report["hidden_speaker"] = int(talk_report.get("hidden_speaker", 0)) + 1
@@ -944,7 +832,7 @@ func _talk_camera() -> void:
 				talk_report["min_face_dist"] = minf(talk_report["min_face_dist"], eye.distance_to(at))
 		# the camera is aimed at a speaker the player cannot see (should never happen: tests)
 		if aimed != "" and aimed == _talk_speaker and at != null and idle == 0.0:
-			var chk := _talk_ray(eye, at, _talk_ex())
+			var chk := _talk_ray(eye, at, [player.get_rid()])
 			if not chk.is_empty() and eye.distance_to(chk["position"]) < eye.distance_to(at) - 0.45 and cam.global_transform.basis.z.dot(-(at - eye).normalized()) > 0.99:
 				talk_report["cam_hits"] += 1
 		var k := 1.0 - exp(-rate * dt)
@@ -1007,7 +895,7 @@ func talk_shot(seconds: float) -> void:
 
 
 func _speaker_head(speaker: String):
-	var a = animators.get(speaker, _talk_extra.get(speaker))
+	var a = animators.get(speaker)
 	if a == null or not is_instance_valid(a) or a.skel == null or not a.root.is_visible_in_tree():
 		return null
 	return a.skel.global_transform * a.skel.get_bone_global_pose(a.bone("Head")).origin + Vector3(0, 0.08, 0)
@@ -1046,8 +934,7 @@ func _spawn_npc(scene: PackedScene, face_tex: Texture2D, parent: Node3D, pos: Ve
 	var n := VeilSurvivorBody.new()
 	n.name = speaker
 	n.position = pos
-	var meshy: Node3D = VeilMeshyNpcs.model_for(speaker)         # the Meshy characters (on by default; `-- old_npcs` plays with the old ones)
-	n.add_child(meshy if meshy != null else scene.instantiate())
+	n.add_child(scene.instantiate())
 	parent.add_child(n)
 	if not n.place_at(parent.to_global(pos)):
 		n.hide()
@@ -1058,7 +945,7 @@ func _spawn_npc(scene: PackedScene, face_tex: Texture2D, parent: Node3D, pos: Ve
 	var want := parent.global_transform.basis * (Basis(Vector3.UP, yaw) * Vector3(0, 0, -1))
 	want.y = 0.0
 	n.rotate_y(anim.world_forward().signed_angle_to(want.normalized(), Vector3.UP))
-	var f: Node = VeilMeshyNpcs.face_for(n) if meshy != null else FACE_SCRIPT.new()
+	var f: Node = FACE_SCRIPT.new()
 	f.name = "VeilFace"
 	f.face_atlas = face_tex
 	n.add_child(f)
@@ -1138,8 +1025,6 @@ func _on_market_entered() -> void:
 		return
 	Dialogue.say("market_enter", true)
 	if not Game.has_flag("groceries_done"):
-		if not Game.has_item("shopping_list"):
-			Game.add_item("shopping_list")        # a paper list in the pocket: Tab, select it, READ (review note #25)
 		_grocery_hint()
 
 
@@ -1228,40 +1113,8 @@ func _arrival_shot() -> void:
 	sedan.speed_cap = ARRIVAL_SPEED
 	Dialogue.say("town", true)
 	hud.chapter_start(2, 2.6)                     # upper screen: the zoom's target (the sign) stays clear
-	var sign_at: Vector3 = market.global_transform * Vector3(0.0, 4.2, -0.3)
-	var hidden := _hide_poles_in_view(sign_at)
-	await focus_shot(sign_at, 30.0, 2.0, 1.6, "GREYHAVEN MARKET")
-	for n in hidden:
-		if is_instance_valid(n):
-			n.visible = true
+	await focus_shot(market.global_transform * Vector3(0.0, 4.2, -0.3), 30.0, 2.0, 1.6, "GREYHAVEN MARKET")
 	sedan.speed_cap = -1.0
-
-
-## Street lamps and signs that stand between the camera and the thing a shot is about (a lamp post right in front of the store sign) are hidden
-## for the length of the shot (the camera is where it is when the shot begins).
-func _hide_poles_in_view(target: Vector3) -> Array:
-	var out: Array = []
-	var cam := get_viewport().get_camera_3d()
-	var props := get_node_or_null("Core/Static/StreetProps")
-	if cam == null or props == null:
-		return out
-	var a := cam.global_position * Vector3(1, 0, 1)
-	var seg := (target * Vector3(1, 0, 1)) - a
-	var len2 := seg.length_squared()
-	if len2 < 1.0:
-		return out
-	for n in props.get_children():
-		var nm := String(n.name)
-		if not (nm.begins_with("SP_Lamp") or nm.begins_with("SP_Sign") or nm.begins_with("SP_Pole")):
-			continue
-		var p := (n as Node3D).global_position * Vector3(1, 0, 1)
-		var t := (p - a).dot(seg) / len2
-		if t < 0.0 or t > 1.0:
-			continue
-		if (a + seg * t).distance_to(p) < 3.0:
-			(n as Node3D).visible = false
-			out.append(n)
-	return out
 
 
 # ------------------------------------------------------------------ automatic reverse parking
@@ -1633,15 +1486,6 @@ func _set_auto_doors(open: bool) -> void:
 	Sfx.play("door_open" if open else "door_close", market.global_transform * Vector3(0, 1.2, 0.2), -8.0, 0.8)
 
 
-## The supermarket's doors stand wide open at once (the run to the store: nobody waits for glass to slide, review note #23).
-func _force_doors_open() -> void:
-	_auto_open = true
-	for d in _auto_doors:
-		var leaf: Node3D = d[0]
-		var t: Transform3D = d[1]
-		leaf.transform = Transform3D(t.basis, t.origin + t.basis * d[2])
-
-
 ## Pick the hinge sign that swings the door toward `toward` (into the room).
 func _toward_deg(door: Node3D, deg: float, toward: Vector3) -> float:
 	var c := Interactable.aabb_of(door).get_center()
@@ -1713,48 +1557,27 @@ func _setup_coolers() -> void:
 func _grocery_hint() -> void:
 	if Game.has_flag("groceries_done"):
 		return
-	if Game.has_item("shopping_list"):
-		var got := 0
-		for id in GROCERIES:
-			got += int(_have_grocery(id))
-		hud.set_hint("Shopping list: %d / 3  -  Tab, select the list and READ it" % got if got < 3 else "Everything is on the list  -  pay the cashier at lane 4, by the doors")
-		if got == 3 and cashier:
-			_glow(cashier, true, Color(0.55, 0.9, 0.6))
-		return
 	var parts := []
 	var n := 0
 	for id in GROCERIES:
-		var got := _have_grocery(id)
+		var got := Game.has_item(id)
 		n += int(got)
 		parts.append(("[x] " if got else "[  ] ") + GROCERIES[id])
-	var tail := "  -  then pay the cashier at lane 4, by the doors" if n == 3 else "  -  take one of each from the shelves"
+	var tail := "  -  then pay the cashier at lane 4, by the doors" if n == 3 else "  -  look for the glowing items"
 	if n == 3 and cashier:
 		_glow(cashier, true, Color(0.55, 0.9, 0.6))
 	hud.set_hint("SHOPPING LIST:   " + "     ".join(parts) + tail)
 
 
 func _checkout(_by: Node) -> void:
-	var need: Array = GROCERIES.keys()
-	if Game.has_flag("groceries_done") or not need.all(func(k): return _have_grocery(k)):
-		if not unpaid("market").is_empty():                    # extras (or a second cola) rung up on their own
-			_paid("market")
-			Sfx.play("pickup", market.global_transform * Vector3(-4.1, 1.1, 4.0))
-			if cashier:
-				_glow(cashier, false)
-			converse(["market_paid_some" if not Game.has_flag("groceries_done") else "market_checkout"], [cashier])
-		elif not Game.has_flag("groceries_done"):
-			converse(["market_need_items"], [cashier])
+	if Game.has_flag("groceries_done"):
 		return
-	Game.remove_item("shopping_list")                              # the list is trashed once the shopping is paid for (review note #25)
-	_paid("market")
-	for k in need:                                                   # the three on the list are bought (one of each); extras go through the same till
-		for i in GROCERY_ITEMS[k]:
-			if Game.has_item(i):
-				Game.remove_item(i)
-				break
-	for i in EXTRAS:
-		while Game.has_item(i):
-			Game.remove_item(i)
+	var need := ["canned_food", "water_bottle", "energy_snack"]
+	if not need.all(func(i): return Game.has_item(i)):
+		converse(["market_need_items"], [cashier])
+		return
+	for i in need + EXTRAS:
+		Game.remove_item(i)
 	Game.add_item("groceries")
 	Sfx.play("pickup", market.global_transform * Vector3(-4.1, 1.1, 4.0))
 	_glow(cashier, false)
@@ -1768,85 +1591,6 @@ func _checkout(_by: Node) -> void:
 	Game.set_flag("groceries_done")
 
 
-# ------------------------------------------------------------------ pay before you leave (before the Veil)
-## Anything taken off a store's shelves before the Veil drops has to be paid for: walking out through the door with it
-## the cashier (or Eddie) calls the player back and they step back inside. After the Veil nobody is minding a till.
-var pay_report := {"stopped": 0}
-var _pay_cool := 0.0
-
-
-func _note_unpaid(store: String, item: String) -> void:
-	if Game.has_flag("p3_mist"):
-		return
-	var all: Dictionary = Game.world_state.get("unpaid", {})
-	var list: Array = all.get(store, [])
-	list.append(item)
-	all[store] = list
-	Game.world_state["unpaid"] = all
-
-
-## What the player is still carrying out of `store` ("market" / "shop") without having paid.
-func unpaid(store: String) -> Array:
-	if Game.has_flag("p3_mist"):
-		return []
-	var list: Array = (Game.world_state.get("unpaid", {}) as Dictionary).get(store, [])
-	return list.filter(func(i): return Game.has_item(String(i)))
-
-
-func _paid(store: String) -> void:
-	var all: Dictionary = Game.world_state.get("unpaid", {})
-	all.erase(store)
-	Game.world_state["unpaid"] = all
-
-
-func _pay_guard(delta: float) -> void:
-	_pay_cool -= delta
-	if _pay_cool > 0.0 or player == null or not player.visible or in_car or Game.has_flag("p3_mist") or _cine:
-		return
-	for store in ["market", "shop"]:
-		var st: Node3D = market if store == "market" else game_shop
-		if st == null or unpaid(store).is_empty():
-			continue
-		var o: Vector3 = (st.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-		var i: Vector3 = (st.get_node("Doorways/Entrance_Inside") as Node3D).global_position
-		var ax := (o - i) * Vector3(1, 0, 1)
-		var ln := ax.length()
-		if ln < 0.05:
-			continue
-		ax /= ln
-		var rel := (player.global_position - i) * Vector3(1, 0, 1)
-		var s := rel.dot(ax) / ln                               # 0 at the inside marker, 1 at the outside one
-		var side := absf(rel.dot(Vector3(ax.z, 0, -ax.x)))
-		if s > 0.5 and s < 3.0 and side < 3.0:
-			_stop_unpaid(store, i, ax)
-			return
-
-
-## Called back: the clerk / Eddie speaks up, the player steps back in (turned toward the till) - a beat, no punishment.
-func _stop_unpaid(store: String, inside: Vector3, out_dir: Vector3) -> void:
-	_pay_cool = 2.5
-	pay_report["stopped"] = int(pay_report["stopped"]) + 1
-	pay_report["last"] = store
-	var who: Node3D = cashier if store == "market" else eddie
-	Dialogue.say("pay_first_market" if store == "market" else "pay_first_shop", false, true)
-	if who:
-		_glow(who, true, Color(0.55, 0.9, 0.6))
-		if animators.has("Cashier" if store == "market" else "Eddie"):
-			animators["Cashier" if store == "market" else "Eddie"].face_towards(player.global_position)
-	var back := inside - out_dir * 0.4
-	back.y = player.global_position.y
-	player.set("controls_enabled", false)
-	player.velocity = Vector3.ZERO
-	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(player, "global_position", back, 0.45)
-	var to_till: Vector3 = (who.global_position - back) if who else -out_dir
-	to_till.y = 0.0
-	if to_till.length() > 0.05:
-		to_till = to_till.normalized()
-		player.set_yaw_pitch(atan2(-to_till.x, -to_till.z), 0.0)     # (the player looks along its -Z)
-	tw.tween_callback(func(): player.set("controls_enabled", true))
-
-
 func _talk_eddie(_by: Node) -> void:
 	if Game.has_flag("p3_mist"):
 		converse(["p3_eddie_go" if Game.has_flag("p3_in_shop") else "p3_eddie_hurry"], [eddie])
@@ -1858,8 +1602,6 @@ func _talk_eddie(_by: Node) -> void:
 		await converse(["eddie_buy"], [eddie])
 		if talk_report["blocked"] == refused:      # not when a wall / window was in the way
 			Game.set_flag("game_bought")
-			_paid("shop")
-			_glow(eddie, false)
 	else:
 		converse(["eddie_hello"], [eddie])
 
@@ -1875,7 +1617,7 @@ func _talk_eddie(_by: Node) -> void:
 ##   cross to the supermarket -> shut the jammed doors -> end of the build.
 var atmos: Node
 var _tentacles: Array = []
-const STOMP_QUICKEN := 2.3                      ## the Colossus foot's descent: a heavy, fast fall (the rest unchanged)
+const STOMP_QUICKEN := 1.45                     ## the Colossus foot's descent: a heavy, fast fall (the rest unchanged)
 var _doors_powered := true
 var _p3_shop_talked := false
 var _p3_npcs_moved := false
@@ -1918,27 +1660,16 @@ func _setup_phase3() -> void:
 
 
 func _outdoors() -> bool:
-	return point_outdoors(player.global_position)
-
-
-func market_fixes_cuts() -> Array:
-	return load("res://game/world/market_fixes.gd").CUTS
-
-
-## Not inside the supermarket or the game shop (with a metre of margin, so staged scenes keep clear of the walls).
-func point_outdoors(p: Vector3, margin := 0.0) -> bool:
-	var lm := market.to_local(p)
-	if absf(lm.x) < 20.6 + margin and lm.z > -0.4 - margin and lm.z < 18.0 + margin:
+	var lm := market.to_local(player.global_position)
+	if absf(lm.x) < 20.6 and lm.z > -0.4 and lm.z < 18.0:
 		return false
-	var ls := game_shop.to_local(p)
-	if absf(ls.x) < 6.0 + margin and ls.z > 0.1 - margin and ls.z < 12.0 + margin:
+	var ls := game_shop.to_local(player.global_position)
+	if absf(ls.x) < 6.0 and ls.z > 0.1 and ls.z < 12.0:
 		return false
 	return true
 
 
 func _p3_tick(_delta: float) -> void:
-	_ensure_survival_bars()
-	_chase_music_tick()
 	if mist_ceiling:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
@@ -1977,17 +1708,12 @@ func _p3_start_mist() -> void:
 	hud.chapter_start(3)
 	hud.set_hint("")
 	_clear_beacon("market")
-	_clerk_out = cashier != null and market.to_local(player.global_position).z > -0.4 and market.to_local(player.global_position).z < 18.0
-	if cashier and not _clerk_out:
+	if cashier:
 		cashier.visible = false                 # people are going missing
 	_cashier_state()
-	if _clerk_out and animators.has("Cashier"):
-		animators["Cashier"].set_mood("scared")      # the clerk heads for the doors with the player
-		npc_walk("Cashier", market.to_local((market.get_node("Doorways/Entrance_Inside") as Node3D).global_position) + Vector3(1.2, 0, 0.8), 2.2)
 	for k in animators:
 		animators[k].set_mood("scared")
 	_atmo().apply_preset(night_preset("approach"))
-	_pre_mist_start()                          # the walls of the Veil start to stand over the street while the player is still inside
 	_build_mist_ceiling()
 	Sfx.play("veil_rumble", player.global_position + Vector3(0, 2, 0), -2.0)
 	_stutter_lights(market if market.to_local(player.global_position).z > -0.4 else game_shop)
@@ -2322,9 +2048,6 @@ func _enc_fade_sounds() -> void:
 
 
 func _colossus_encounter() -> void:
-	if VeilMeshyNpcs.tripod_enabled():
-		await _tripod_encounter()
-		return
 	_encounter_running = true
 	Game.set_flag("p3_stepped_out")
 	_end_cine()
@@ -2337,31 +2060,15 @@ func _colossus_encounter() -> void:
 	var P := player.global_position
 	var ground := P.y
 	var L := P + n * 15.0 + side * 1.6                 # across the street, well clear of the storefront
-	# leaving the supermarket last, the way back to Eddie is across the street to the game shop: the foot comes
-	# down beside that way (50 degrees off it, 9+ m clear), never on it, and the creature walks away from it
-	var shop_door: Vector3 = (game_shop.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-	var route := (shop_door - P) * Vector3(1, 0, 1)
-	var route_dir := route.normalized() if route.length() > 0.5 else n
-	var off_route := _enc_store == market and route.length() > 6.0
-	if off_route:
-		var best_l := Vector3.INF
-		for sg in [1.0, -1.0]:
-			var cand: Vector3 = P + route_dir.rotated(Vector3.UP, sg * deg_to_rad(50.0)) * 15.0
-			if not best_l.is_finite() or (cand - P).normalized().dot(n) > (best_l - P).normalized().dot(n):
-				best_l = cand
-		L = best_l
-	var aim := ((L - P) * Vector3(1, 0, 1)).normalized()
 	# the foot comes down right beside a street lamp when one stands in that part of the street (13.5-16.5 m out,
-	# within 25 degrees of where it lands): the leg itself strikes it (see _crush_lamp)
+	# within 25 degrees of straight ahead): the leg itself strikes it (see _crush_lamp)
 	var best_post: Node3D = null
 	var bd := INF
 	for post in _lamp_posts():
 		var to := ((post as Node3D).global_position - P) * Vector3(1, 0, 1)
 		var dist := to.length()
-		if dist < 13.5 or dist > 16.5 or rad_to_deg(to.normalized().angle_to(aim)) > 25.0:
+		if dist < 13.5 or dist > 16.5 or rad_to_deg(to.normalized().angle_to(n)) > 25.0:
 			continue
-		if off_route and absf(route_dir.cross(Vector3.UP).dot(to)) < 9.0:
-			continue                                   # (a lamp on the way to the shop: not that one)
 		var dd := Vector2((post as Node3D).global_position.x - L.x, (post as Node3D).global_position.z - L.z).length()
 		if dd < bd:
 			bd = dd
@@ -2373,10 +2080,6 @@ func _colossus_encounter() -> void:
 		L = bp + back * 1.3                            # the claws land against the post's foot
 		enc_report["foot_by_lamp"] = String(best_post.name)
 	L.y = ground
-	enc_report["route_clearance_m"] = absf(route_dir.cross(Vector3.UP).dot((L - P) * Vector3(1, 0, 1))) if off_route else -1.0
-	if _enc_store == market:
-		_market_doors_die()
-		_clerk_beside(P, n, L)
 	# --- Stage 1: something enormous moving (sound first), controls held
 	player.controls_enabled = false
 	player.velocity = Vector3.ZERO
@@ -2391,8 +2094,6 @@ func _colossus_encounter() -> void:
 	cam.fov = player.camera.fov
 	cam.far = 700.0
 	cam.current = true
-	if living and living.has_method("clear_shot"):
-		living.clear_shot(cam.global_position, [-cam.global_basis.z, L - cam.global_position])   # nobody stands in the shot
 	# --- the creature: placed so its front-left foot lands exactly on L
 	var c := (load(COLOSSUS_PATH) as PackedScene).instantiate() as Node3D
 	c.name = "Colossus_Encounter"
@@ -2405,10 +2106,6 @@ func _colossus_encounter() -> void:
 	model.scale = Vector3.ONE * COLOSSUS_SCALE
 	enc_report["veil_surfaces"] = VeilCreatureLook.apply_colossus(c, ground)   # dark, textured, sinks into the mist
 	var walk_dir := side
-	if off_route:
-		walk_dir = route_dir.cross(Vector3.UP).normalized()
-		if walk_dir.dot(L - P) < 0.0:
-			walk_dir = -walk_dir                                  # it walks on away from the way to the shop
 	c.rotation.y = atan2(walk_dir.x, walk_dir.z)                 # the model faces +Z
 	c.global_position = L
 	var ap := c.get_node(String(c.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
@@ -2418,7 +2115,6 @@ func _colossus_encounter() -> void:
 	var anim := ap.get_animation("Walk_Heavy")
 	anim.loop_mode = Animation.LOOP_LINEAR
 	ap.play("Walk_Heavy", 0.0)
-	enc_report["leg_blockers"] = preload("res://game/enemies/colossus_leg_blockers.gd").attach(c, sk, ground) != null   # solid legs in the street
 	# contact frame = the end of the front-left foot's swing, measured on its claw tips (the foot bone is the wrist,
 	# 2.4 m up the leg; the old "lowest bone" pick landed mid-stance, so the foot never really came down on cue)
 	var t_c := _swing_end(ap, sk, foot, anim)
@@ -2516,10 +2212,6 @@ func _colossus_encounter() -> void:
 	ap.speed_scale = SPEED * STOMP_QUICKEN
 	var feet_watch := _feet_watch_setup(ap, sk, anim)
 	feet_watch["ground"] = L.y
-	var lamp_post := _lamp_near(L)
-	var lamp_l: Light3D = _lamp_light_of(lamp_post) if lamp_post else null
-	var lamp_head_y: float = (lamp_l.global_position.y if lamp_l else lamp_post.global_position.y + 5.75) if lamp_post else -INF
-	var lamp_hit := lamp_post == null
 	ap.seek(fposmod(t_c - span, anim.length), true)
 	var elapsed := 0.0
 	var dur := span / (SPEED * STOMP_QUICKEN)                     # the descent ~12% quicker, the pose still lands on t_c
@@ -2529,13 +2221,6 @@ func _colossus_encounter() -> void:
 		var k := clampf(elapsed / dur, 0.0, 1.0)
 		c.global_position = walk_from.lerp(contact_pos, k) + Vector3.UP * DROP * (1.0 - k * k)
 		_feet_watch_tick(feet_watch, sk, cam)
-		if not lamp_hit:
-			sk.force_update_all_bone_transforms()
-			if _min_tip_y(sk, foot) <= lamp_head_y + 0.2:
-				lamp_hit = true                                    # the leg strikes the lamp on its way down
-				enc_report["lamp_hit_height_m"] = lamp_head_y - ground
-				enc_report["lamp_hit_k"] = k
-				_crush_lamp(L, true)
 	enc_report["walkin_touchdowns"] = feet_watch["events"]
 	enc_report["leg_drop_m"] = DROP
 	# touchdowns the camera could see before the real step (the hero contact itself, at L, is not one of them)
@@ -2561,9 +2246,7 @@ func _colossus_encounter() -> void:
 	ap.speed_scale = 0.0                                          # planted: the weight comes down on it
 	_enc_sounds.append(Sfx.play("colossus_step", L + Vector3(0, 1, 0), 6.0, 0.7))
 	_impact_dust(L)
-	_clerk_flees(L)
-	if not lamp_hit:
-		_crush_lamp(L)                                # (no head reached on the way down: it goes at the footfall)
+	_crush_lamp(L)
 	_shake(cam, 0.35, 0.05)
 	_npc_fright(L)
 	for l in get_tree().get_nodes_in_group("veil_streetlight"):
@@ -2667,497 +2350,14 @@ func _colossus_encounter() -> void:
 	player.controls_enabled = true
 	hud.allow_pause = true
 	_encounter_running = false
-	if living and living.has_method("restore_after_shot"):
-		living.restore_after_shot()
-	_p3_survival_begins(door_out, shop_door)
-
-
-var _tc_birds: Array = []                       ## the Grimtalons wheeling round the encounter's tripod
-const TRIPOD_WALK := 0.95                        ## its walk's speed scale in the encounter (~3 m/s: it crosses the Veil's wall and the street in the scene's time)
-const COLOSSUS_H := 85.0                       ## the tripod Colossus's height in the encounter (m)
-
-
-## The Colossus (the Meshy tripod). It strides in out of the mist across the street, its one eye a searchlight sweeping the city; it stops, turns, finds the
-## protagonist and locks the light on him. Then the survival begins: GET BACK INSIDE. The light follows him until he is under cover (_tripod_watch).
-func _tripod_encounter() -> void:
-	_encounter_running = true
-	Game.set_flag("p3_stepped_out")
-	_end_cine()
-	_enc_store = market if player.global_position.distance_to(market.global_position) < player.global_position.distance_to(game_shop.global_position) else game_shop
-	var door_in: Vector3 = (_enc_store.get_node("Doorways/Entrance_Inside") as Node3D).global_position
-	var door_out: Vector3 = (_enc_store.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-	var n := ((door_out - door_in) * Vector3(1, 0, 1)).normalized()
-	var side := n.cross(Vector3.UP).normalized()
-	var P := player.global_position
-	var ground := P.y
-	var shop_door: Vector3 = (game_shop.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-	if _enc_store == market:
-		_market_doors_die()
-		_clerk_beside(P, n, P + n * 20.0 + side * 6.0)
-	player.controls_enabled = false
-	player.velocity = Vector3.ZERO
-	hud.allow_pause = false
-	hud.set_hint("")
-	_enc_sounds.append(Sfx.play("colossus_call", P + n * 30.0 + Vector3(0, 12, 0), 4.0, 0.8))
-	Sfx.play_music(Sfx.MUSIC_COLOSSUS, false, -6.0, 0.6, Sfx.MUSIC_GAMEPLAY)
-	var cam := Camera3D.new()
-	cam.name = "EncounterCam"
-	add_child(cam)
-	cam.global_transform = player.camera.global_transform
-	cam.fov = player.camera.fov
-	cam.far = 700.0
-	cam.current = true
-	if living and living.has_method("clear_shot"):
-		living.clear_shot(cam.global_position, [-cam.global_basis.z, n * 30.0])
-		if living.has_method("stage_officer"):
-			living.stage_officer(P, n, P + n * 86.0)             # the officer across the street, watching it come
-	# --- the creature comes in from the left, far across the street: huge, and slow (each of its three steps takes seconds)
-	var tc := VeilTripodColossus.new()
-	tc.name = "Colossus_Encounter"
-	add_child(tc)
-	tc.build(COLOSSUS_H, ground)
-	tc.enable_stomps()                                        # footprints, dust, felled trees where its feet come down
-	var A := P + n * 128.0 - side * 14.0                      # far off behind the thick curtain of the Veil, ahead of him: it WALKS OUT of the fog toward him (it faces him the whole way)
-	A.y = ground
-	var wd := ((P + n * 86.0 - side * 3.0) - A) * Vector3(1, 0, 1)
-	wd = wd.normalized()
-	var curtains: Array = _take_pre_mist("near", _enc_store)
-	if curtains.is_empty():
-		curtains = _enc_mist(P, n, ground)
-	var veil_mats: Array = []
-	for mi in tc.model.find_children("*", "MeshInstance3D", true, false):
-		var vm := (mi as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-		if vm:
-			vm.set_shader_parameter("distance_fade", 0.1)
-			veil_mats.append(vm)
-	tc.eye.level = 0.25
-	var emerge := create_tween().set_parallel(true)          # it surfaces out of the fog over the whole walk
-	emerge.tween_method(func(v: float):
-		for vm in veil_mats:
-			(vm as ShaderMaterial).set_shader_parameter("distance_fade", v), 0.1, 0.006, 13.0).set_trans(Tween.TRANS_SINE)
-	emerge.tween_property(tc.eye, "level", 1.0, 13.0)
-	for c in curtains:
-		var cm := ((c as MeshInstance3D).mesh as QuadMesh).material as ShaderMaterial
-		var d0: float = float(cm.get_shader_parameter("density"))
-		emerge.tween_method(func(v: float): cm.set_shader_parameter("density", v), d0, 0.3, 13.0)   # from whatever it has grown to: no pop when he steps out
-	# the thick wall of the Veil it comes out of: three layers right across its path; they stay solid until it has walked through them, then thin away behind it
-	var entry: Array = _take_pre_mist("entry", _enc_store)
-	if entry.is_empty():
-		entry = _enc_mist(P, n, ground, [[96.0, 150.0], [102.0, 170.0], [108.0, 190.0]])
-	var te := create_tween().set_parallel(true)
-	for c in entry:
-		var em := ((c as MeshInstance3D).mesh as QuadMesh).material as ShaderMaterial
-		var e0: float = float(em.get_shader_parameter("density"))
-		if e0 < 0.97:                                                # still thickening (the Veil came a moment ago): carry on smoothly to full
-			te.tween_method(func(v: float): em.set_shader_parameter("density", v), e0, 0.97, clampf((0.97 - e0) * 25.0, 1.0, 10.0))
-		else:
-			em.set_shader_parameter("density", 0.97)
-		te.tween_method(func(v: float): em.set_shader_parameter("density", v), 0.97, 0.3, 4.0).set_delay(11.0)
-	curtains.append_array(entry)
-	tc.global_position = A
-	tc.rotation.y = atan2(-wd.x, -wd.z)                       # the model faces -Z
-	tc.set_walking(true, TRIPOD_WALK)
-	if VeilMeshyNpcs.monsters_enabled():
-		# the Grimtalons come with it: a swarm wheeling round the tripod, high in the mist, wherever it walks
-		_tc_birds = VeilGrimtalon.flock(self, 9, A, tc, Vector2(26.0, 62.0), Vector2(14.0, 70.0), Vector2(8.0, 13.0))
-	tc.eye.search_on = true
-	tc.eye.aim_direct = true
-	var scan := Node3D.new()
-	scan.name = "EyeScan"
-	add_child(scan)
-	tc.eye.target = scan
-	enc_report["colossus_tripod"] = true
-	var head_pos := P + Vector3(0, 1.5, 0)
-	var t := 0.0
-	var step_t := 0.0
-	var walk_end := 14.0
-	var turned := false
-	var lock_t := walk_end + 2.2
-	var aim_to := Vector3.ZERO
-	while t < lock_t:
-		await get_tree().process_frame
-		var dt := get_process_delta_time()
-		t += dt
-		if t < walk_end:
-			tc.global_position += wd * tc.ground_speed() * dt
-			step_t += dt
-			if step_t >= tc.step_interval():
-				step_t = 0.0
-				_enc_sounds.append(Sfx.play("colossus_step", tc.global_position + Vector3(0, 1, 0), 5.0, 0.55))
-			var k := clampf(t / (walk_end - 0.5), 0.0, 1.0)
-			scan.global_position = P + n * 40.0 + side * lerpf(-60.0, 8.0, k * k * (3.0 - 2.0 * k)) + Vector3(0, 0.5, 0)       # the light sweeps the street, ever nearer him
-			aim_to = tc.global_position + Vector3(0, COLOSSUS_H * 0.5, 0)
-		else:
-			if not turned:
-				turned = true
-				tc.set_walking(false)
-				var to_p := (P - tc.global_position) * Vector3(1, 0, 1)
-				var tw_t := create_tween()
-				tw_t.tween_property(tc, "rotation:y", lerp_angle(tc.rotation.y, atan2(-to_p.x, -to_p.z), 1.0), 2.4).set_trans(Tween.TRANS_SINE)
-				_enc_sounds.append(Sfx.play("colossus_step", tc.global_position + Vector3(0, 1, 0), 6.0, 0.5))
-			var k2 := clampf((t - walk_end) / 1.6, 0.0, 1.0)
-			scan.global_position = (P + n * 40.0 + side * 8.0 + Vector3(0, 0.5, 0)).lerp(head_pos, k2 * k2 * (3.0 - 2.0 * k2))   # it finds him: the light comes straight to his face
-			aim_to = aim_to.lerp(tc.eye.eye_world_pos(), clampf(k2 * 1.5, 0.0, 1.0))
-		# the player's eyes follow the creature (no shake: a slow, steady lift of the view)
-		var want := Transform3D(Basis(), cam.global_position).looking_at(aim_to, Vector3.UP).basis.get_rotation_quaternion()
-		cam.global_basis = Basis(cam.global_basis.get_rotation_quaternion().slerp(want, 1.0 - exp(-1.6 * dt)))
-	# --- locked on him: the beam is on his face; the view is thrown at the eye - a fast zoom with the scare
-	enc_report["locked_on"] = true
-	tc.eye.target = player.camera                             # straight at him, from now on
-	tc.eye.max_angle = PI
-	tc.eye.level = 1.5
-	tc.eye.beam_on = true
-	_clerk_flees(P + ((tc.global_position - P) * Vector3(1, 0, 1)).normalized() * 15.0)     # the clerk breaks and runs
-	if living and living.has_method("officer_react"):
-		living.officer_react(tc.global_position + Vector3(0, COLOSSUS_H * 0.5, 0))
-	await get_tree().create_timer(0.55).timeout
-	_enc_sounds.append(Sfx.play("colossus_call", P + Vector3(0, 1.6, 0), 14.0, 1.35))      # the jump scare: in his ears, not out there
-	Sfx.play("colossus_call", tc.eye.eye_world_pos(), 10.0, 0.7)
-	var eye_p := tc.eye.eye_world_pos()
-	var zoom := create_tween().set_parallel(true)
-	zoom.tween_property(cam, "fov", 7.0, 0.8).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	var z0 := cam.global_basis.get_rotation_quaternion()
-	var z1 := Transform3D(Basis(), cam.global_position).looking_at(eye_p, Vector3.UP).basis.get_rotation_quaternion()
-	zoom.tween_method(func(k: float): cam.global_basis = Basis(z0.slerp(z1, k)), 0.0, 1.0, 0.5)
-	for c in curtains:
-		zoom.tween_method(func(v: float): ((c as MeshInstance3D).mesh as QuadMesh).material.set_shader_parameter("density", v), 0.5, 0.12, 0.8)
-	await zoom.finished
-	enc_report["eye_zoom"] = true
-	await get_tree().create_timer(0.9).timeout               # the lens fills the view
-	_npc_fright(P + n * 10.0)
-	# --- back to the first person, quickly; the encounter's sounds fade out with it
-	var d_leg := ((tc.global_position - P) * Vector3(1, 0, 1)).normalized()
-	player.set_yaw_pitch(atan2(-d_leg.x, -d_leg.z), deg_to_rad(22.0))
-	var fp := player.camera.global_transform
-	var tb := create_tween()
-	tb.tween_property(cam, "global_transform", fp, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tb.parallel().tween_property(cam, "fov", player.camera.fov, 0.35)
-	_enc_fade_sounds()
-	await tb.finished
-	cam.queue_free()
-	player.camera.current = true
-	player.controls_enabled = true
-	hud.allow_pause = true
-	_encounter_running = false
-	if living and living.has_method("restore_after_shot"):
-		living.restore_after_shot()
-	scan.queue_free()
-	tc.eye.beam_on = false
-	tc.eye.level = 1.0
-	for c in curtains:
-		var cm := ((c as MeshInstance3D).mesh as QuadMesh).material as ShaderMaterial
-		var tcw := create_tween()
-		tcw.tween_method(func(v: float): cm.set_shader_parameter("density", v), 0.12, 0.0, 3.0)
-		tcw.tween_callback(c.queue_free)
-	_p3_survival_begins(door_out, shop_door)
-	_tripod_watch(tc, wd)
-
-
-## Hollow Hill picked off the shelf (review note #10): the case comes up in front of the view, the view zooms in on its cover, he says what he thinks of it, then lets it go
-## (it is in the bag; it still has to be paid for: Eddie / the pay guard see to that).
-func _game_pick_scene() -> void:
-	if _cine != null or _game_pick_busy:
-		Dialogue.say("game_pick", false, true)
-		return
-	_game_pick_busy = true
-	var cam: Camera3D = player.camera
-	var had_controls: bool = player.controls_enabled
-	player.set("controls_enabled", false)
-	player.velocity = Vector3.ZERO
-	var fov0 := cam.fov
-	var cover := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.17, 0.235)
-	cover.mesh = qm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://game/ui/icons/horror_game_cover.png")
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cover.material_override = m
-	cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	cam.add_child(cover)
-	cover.position = Vector3(0.14, -0.30, -0.42)           # up from the hands
-	cover.rotation_degrees = Vector3(-25.0, 12.0, 6.0)
-	var up := create_tween().set_parallel(true)
-	up.tween_property(cover, "position", Vector3(0.0, 0.0, -0.46), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	up.tween_property(cover, "rotation_degrees", Vector3(0, 0, 0), 0.7).set_trans(Tween.TRANS_SINE)
-	up.tween_property(cam, "fov", fov0 * 0.62, 0.9).set_trans(Tween.TRANS_SINE).set_delay(0.3)
-	await up.finished
-	await get_tree().create_timer(0.35).timeout
-	Dialogue.say("game_pick", false, true)
-	await get_tree().create_timer(0.2).timeout
-	while Dialogue.is_busy():
-		await get_tree().process_frame
-	var down := create_tween().set_parallel(true)
-	down.tween_property(cover, "position", Vector3(0.14, -0.34, -0.40), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	down.tween_property(cam, "fov", fov0, 0.6).set_trans(Tween.TRANS_SINE)
-	await down.finished
-	cover.queue_free()
-	cam.fov = fov0
-	if had_controls:
-		player.set("controls_enabled", true)
-	_game_pick_busy = false
-
-
-var _game_pick_busy := false
-
-
-## The curtains of mist the Colossus comes out of are raised while the player is still inside the store (they used to be created the moment he stepped out: they popped in).
-## They fade in over ~25 s from the first sign of the Veil; the encounter takes them over (so the street is already under it when he talks to Eddie and steps out).
-var _pre_mist := {}                           ## {"store": the Node3D, "near": curtains, "entry": curtains}
-
-
-func _pre_mist_start() -> void:
-	if not _pre_mist.is_empty() or market == null or game_shop == null:
-		return
-	var store: Node3D = market if player.global_position.distance_to(market.global_position) < player.global_position.distance_to(game_shop.global_position) else game_shop
-	var door_in: Vector3 = (store.get_node("Doorways/Entrance_Inside") as Node3D).global_position
-	var door_out: Vector3 = (store.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-	var n := ((door_out - door_in) * Vector3(1, 0, 1)).normalized()
-	var P := door_out + n * 1.5
-	var ground := door_out.y
-	var near := _enc_mist(P, n, ground)
-	var entry := _enc_mist(P, n, ground, [[96.0, 150.0], [102.0, 170.0], [108.0, 190.0]])
-	_pre_mist_banks(P, n, ground)
-	var tw := create_tween().set_parallel(true)
-	_pre_mist = {"store": store, "near": near, "entry": entry, "tw": tw}
-	for c in near + entry:
-		var m := ((c as MeshInstance3D).mesh as QuadMesh).material as ShaderMaterial
-		m.set_shader_parameter("density", 0.0)
-		tw.tween_method(func(v: float): m.set_shader_parameter("density", v), 0.0, 0.97, 25.0).set_trans(Tween.TRANS_SINE)
-
-
-## Soft banks of fog standing down the street BEFORE anything walks out of them (review note #26: the monster kept appearing from nowhere): big round-faded mist sprites rising over ~25 s along the
-## road ahead, 50 - 130 m out, so the Colossus visibly emerges from a veil that was there all along. They thin away a couple of minutes later.
-func _pre_mist_banks(P: Vector3, n: Vector3, ground: float) -> void:
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 128
-	tex.height = 128
-	var side := n.cross(Vector3.UP).normalized()
-	var banks: Array = []
-	for i in 9:
-		var d := 50.0 + 10.0 * i
-		var off := side * (float((i * 37) % 17) - 8.0) * 3.0
-		var mi := MeshInstance3D.new()
-		mi.name = "PreMistBank"
-		var q := QuadMesh.new()
-		q.size = Vector2(70.0, 38.0)
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = tex
-		m.albedo_color = Color(0.62, 0.65, 0.68, 0.0)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		q.material = m
-		mi.mesh = q
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		mi.global_position = Vector3(P.x, ground + 16.0, P.z) + n * d + off
-		banks.append(mi)
-		var tw := create_tween()
-		tw.tween_method(func(v: float): m.albedo_color.a = v, 0.0, 0.5, 25.0).set_delay(0.5 * i)
-		tw.tween_method(func(v: float): m.albedo_color.a = v, 0.5, 0.0, 30.0).set_delay(120.0)
-		tw.tween_callback(mi.queue_free)
-
-
-## The encounter takes the raised curtains (if they stand at the store the player really leaves by), or raises its own.
-func _take_pre_mist(which: String, store: Node3D) -> Array:
-	var got: Array = []
-	if not _pre_mist.is_empty():
-		if _pre_mist.get("tw") != null and (_pre_mist["tw"] as Tween).is_valid():
-			(_pre_mist["tw"] as Tween).kill()                  # the encounter carries on from wherever the density has got to (no jump)
-			_pre_mist["tw"] = null
-		if _pre_mist["store"] == store:
-			got = _pre_mist[which]
-		else:
-			for c in _pre_mist[which]:
-				if is_instance_valid(c):
-					(c as Node).queue_free()
-		_pre_mist[which] = []
-	return got
-
-
-## The fog thickens across the street for the Colossus: three tall curtains of the game's mist, ahead of him; it walks out of them.
-func _enc_mist(P: Vector3, n: Vector3, ground: float, layers := [[34.0, 110.0], [52.0, 130.0], [70.0, 150.0]]) -> Array:
-	var out: Array = []
-	var sh := load("res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Fog/veil_mist_boundary.gdshader") as Shader
-	var noise := load("res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Textures/T_Veil_MistNoise.png") as Texture2D
-	if sh == null:
-		return out
-	var face := Basis.looking_at(n, Vector3.UP)
-	for L in layers:
-		var mi := MeshInstance3D.new()
-		mi.name = "Enc_Mist"
-		var qm := QuadMesh.new()
-		qm.size = Vector2(700.0, float(L[1]))
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		mat.set_shader_parameter("noise_tex", noise)
-		mat.set_shader_parameter("curtain_height", float(L[1]))
-		mat.set_shader_parameter("density", 0.97)
-		mat.set_shader_parameter("base_color", Color(0.3, 0.32, 0.36))
-		mat.set_shader_parameter("edge_color", Color(0.14, 0.15, 0.19))
-		mat.set_shader_parameter("rise_speed", 0.04)
-		qm.material = mat
-		mi.mesh = qm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		mi.global_transform = Transform3D(face, Vector3(P.x, ground, P.z) + n * float(L[0]) + Vector3(0, float(L[1]) * 0.5 - 2.0, 0))
-		out.append(mi)
-	return out
-
-
-## The light stays on him while he is out in the street; once he is back under cover it swings away and the Colossus walks off into the mist.
-func _tripod_watch(tc: VeilTripodColossus, wd: Vector3) -> void:
-	tc.eye.target = player.camera
-	var t := 0.0
-	while is_instance_valid(tc) and t < 40.0:
-		await get_tree().process_frame
-		t += get_process_delta_time()
-		if t > 3.0 and not _outdoors():
-			break
-	if not is_instance_valid(tc):
-		return
-	enc_report["tripod_released"] = true
-	var away := Node3D.new()
-	add_child(away)
-	away.global_position = tc.global_position + wd * 40.0 + Vector3(0, 2.0, 0)
-	tc.eye.target = away
-	get_tree().create_timer(3.0).timeout.connect(func(): if is_instance_valid(tc): tc.eye.search_on = false)
-	var tw := create_tween()
-	tw.tween_property(tc, "rotation:y", lerp_angle(tc.rotation.y, atan2(-wd.x, -wd.z), 1.0), 2.0)
-	tc.set_walking(true, 0.45)
-	var tm := create_tween()
-	tm.tween_property(tc, "global_position", tc.global_position + wd * tc.ground_speed() * 30.0, 30.0)
-	tm.tween_callback(func():
-		away.queue_free()
-		VeilGrimtalon.retire_all(_tc_birds, wd)
-		tc.queue_free())
-
-
-## A dark ground far below the town: where two ground / road / driveway pieces leave a hairline gap the player saw through to the bottom of the map (review notes #70 / #71: "a little crack where you can see
-## the bottom of the map"). It is under everything (y -0.5), wide enough for the whole map, and never seen otherwise.
-func _ground_fill() -> void:
-	if get_node_or_null("GroundFill") != null:
-		return
-	var mi := MeshInstance3D.new()
-	mi.name = "GroundFill"
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(1400.0, 1400.0)
-	mi.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.13, 0.13, 0.14)
-	m.roughness = 1.0
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	mi.global_position = Vector3(0, -0.12, 0)
-	mi.extra_cull_margin = 4000.0
-
-
-## Health and stamina are part of the game from the first step out into the Veil on: whatever way the game was entered (Continue, a chapter picked from the menu, a dev set-up, a load mid-chapter),
-## the bars are on and the player is in survival mode. (They used to be switched on only by the encounter scene and by one load path, so they were missing or gone after a Continue / chapter skip.)
-var _bars_checked := 0.0
-
-
-func _ensure_survival_bars() -> void:
-	_bars_checked -= get_physics_process_delta_time()
-	if _bars_checked > 0.0 or player == null or hud == null:
-		return
-	_bars_checked = 0.5
-	if not Game.has_flag("p3_stepped_out"):
-		return
-	if not player.survival_active:
-		player.set_survival(true)
-	var inv_open: bool = hud.inv_panel != null and hud.inv_panel.visible
-	if not inv_open and (not hud.surv.visible or hud.surv.modulate.a < 0.95):
-		hud.set_survival_visible(true)
-		hud.set_health(player.health, player.MAX_HEALTH) if hud.has_method("set_health") else null
-		hud.set_stamina(player.stamina, player.MAX_STAMINA) if hud.has_method("set_stamina") else null
-
-
-## Stage 7 of the Colossus encounter (either one): the survival HUD, the way back, the tentacles.
-func _p3_survival_begins(door_out: Vector3, shop_door: Vector3) -> void:
+	# --- Stage 7: survival begins
 	player.set_survival(true)
 	hud.set_survival_visible(true)
-	if _enc_store == market:
-		# the supermarket's doors are dead behind him: Eddie is at the game shop's, calling him over
-		hud.title_card("GET TO THE GAME SHOP", 2.2)
-		Dialogue.say("p3_doors_dead", false, true)
-		if eddie and animators.has("Eddie"):
-			npc_walk("Eddie", game_shop.to_local((game_shop.get_node("Doorways/Entrance_Inside") as Node3D).global_position), 3.2)
-		get_tree().create_timer(2.4).timeout.connect(func(): Dialogue.say("p3_eddie_over_here", false, false))
-		_p3_spawn_tentacles()
-		_beacon("store_back", shop_door + Vector3(0, 2.4, 0), Color(0.75, 0.85, 1.0))
-	else:
-		hud.title_card("GET BACK INSIDE THE STORE", 2.2)
-		Dialogue.say("p3_colossus", false, true)
-		_p3_spawn_tentacles()
-		_beacon("store_back", door_out + Vector3(0, 2.4, 0), Color(0.75, 0.85, 1.0))
+	hud.title_card("GET BACK INSIDE THE STORE", 2.2)
+	Dialogue.say("p3_colossus", false, true)
+	_p3_spawn_tentacles()
+	_beacon("store_back", door_out + Vector3(0, 2.4, 0), Color(0.75, 0.85, 1.0))
 	save()
-
-
-## The Veil's power cut catches the supermarket's automatic doors: they slide shut behind the player and stay dead
-## (saved: p3_market_doors_dead; they are forced open when the group comes back after the two hours).
-func _market_doors_die() -> void:
-	Game.set_flag("p3_market_doors_dead")
-	_auto_open = false
-	for d in _auto_doors:
-		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		tw.tween_property(d[0], "transform", d[1], 0.45)
-	Sfx.play("door_close", market.global_transform * Vector3(0, 1.2, 0.2), 0.0, 0.6)
-	_doors_powered = false
-
-
-## The clerk came out of the store behind the player: he stands just beside them on the pavement (not in the shot's
-## centre), frozen like them, until the foot comes down.
-func _clerk_beside(P: Vector3, n: Vector3, L: Vector3) -> void:
-	if not _clerk_out or cashier == null or not is_instance_valid(cashier):
-		return
-	if cashier.get_parent() != self:
-		cashier.reparent(self, true)
-	var side := n.cross(Vector3.UP).normalized()
-	if side.dot(L - P) > 0.0:
-		side = -side                                   # on the side away from where it lands
-	cashier.global_position = P + side * 2.2 - n * 0.4
-	cashier.visible = true
-	if animators.has("Cashier"):
-		animators["Cashier"].walk_to([])
-		animators["Cashier"].face_towards(L)
-	enc_report["clerk_out"] = true
-
-
-## At the footfall the clerk breaks and runs: along the storefronts, away from the foot and the way to the shop,
-## then out of sight (gone - "people are going missing").
-func _clerk_flees(L: Vector3) -> void:
-	if not _clerk_out or cashier == null or not is_instance_valid(cashier) or not animators.has("Cashier"):
-		return
-	var a = animators["Cashier"]
-	var away := (cashier.global_position - L) * Vector3(1, 0, 1)
-	away = away.normalized() if away.length() > 0.1 else Vector3.RIGHT
-	Sfx.play("hurt", cashier.global_position + Vector3(0, 1.6, 0), -2.0, 1.4)     # a cry
-	a.walk_to([cashier.global_position + away * 6.0, cashier.global_position + away * 40.0], 4.6)
-	enc_report["clerk_fled"] = true
-	_clerk_out = false
-	for i in 200:
-		await get_tree().create_timer(0.1).timeout
-		if not is_instance_valid(cashier):
-			return
-		var cam := get_viewport().get_camera_3d()
-		if i > 40 and (cam == null or not cam.is_position_in_frustum(cashier.global_position + Vector3(0, 1, 0))):
-			break
-	if is_instance_valid(cashier):
-		cashier.visible = false
-		a.walk_to([])
 
 
 func _shop_regroup(cam: Camera3D, me: Node3D, P: Vector3, n: Vector3, side: Vector3) -> void:
@@ -3347,8 +2547,7 @@ func _lamp_light_of(post: Node3D) -> Light3D:
 	return best
 
 
-## The lamp post the footfall `at` takes down (nearest within 15 m), or null.
-func _lamp_near(at: Vector3) -> Node3D:
+func _crush_lamp(at: Vector3) -> void:
 	var post: Node3D = null
 	var bd := 15.0
 	for n in _lamp_posts():
@@ -3356,13 +2555,6 @@ func _lamp_near(at: Vector3) -> Node3D:
 		if d < bd:
 			bd = d
 			post = n
-	return post
-
-
-## `on_contact`: the leg is striking it right now - the light goes at once (one bright pop), no stutter first.
-func _crush_lamp(at: Vector3, on_contact := false) -> void:
-	var post: Node3D = _lamp_near(at)
-	var bd := Vector2(post.global_position.x - at.x, post.global_position.z - at.z).length() if post else 15.0
 	var best: Light3D = _lamp_light_of(post) if post else null
 	if best == null and post == null:
 		enc_report["lamp_crushed"] = ""
@@ -3377,8 +2569,7 @@ func _crush_lamp(at: Vector3, on_contact := false) -> void:
 		# the impact runs through the post: the light stutters and flares, then dies for good
 		var e0: float = best.light_energy
 		var fl := create_tween()
-		var steps: Array = [[e0 * 3.2, 0.03]] if on_contact else [[e0 * 2.6, 0.05], [0.0, 0.06], [e0 * 1.8, 0.05], [0.0, 0.09], [e0 * 3.2, 0.04]]
-		for k in steps:
+		for k in [[e0 * 2.6, 0.05], [0.0, 0.06], [e0 * 1.8, 0.05], [0.0, 0.09], [e0 * 3.2, 0.04]]:
 			fl.tween_property(best, "light_energy", float(k[0]), float(k[1]))
 		fl.tween_callback(func():
 			if is_instance_valid(best):
@@ -3504,7 +2695,7 @@ func _p3_spawn_tentacles() -> void:
 	var a: Vector3 = (game_shop.get_node("Doorways/Entrance_Outside") as Node3D).global_position
 	var b: Vector3 = (market.get_node("Doorways/Entrance_Outside") as Node3D).global_position
 	var side := (b - a).cross(Vector3.UP).normalized()
-	var ts := load(VeilMeshyNpcs.monster_scene(TENTACLE_PATH)) as PackedScene
+	var ts := load(TENTACLE_PATH) as PackedScene
 	for k in [[0.3, 3.2], [0.52, -3.2], [0.75, 3.0]]:
 		var t := ts.instantiate() as Node3D
 		t.name = "MistTentacle_%d" % _tentacles.size()
@@ -3640,11 +2831,8 @@ func _p3_reach_shop() -> void:
 const STOCK_DOOR_OUT := Vector3(-2.0, 0.04, 7.55)
 const STOCK_IN := Vector3(-2.0, 0.04, 9.45)
 const SEAT_BOX := Vector3(-0.6, 0.04, 9.3)
-const SEAT_DOCS := Vector3(-4.35, 0.04, 9.7)          ## Marcus sits on a real chair, set against the boxes (review notes #12, #22)
-const SEAT_DOCS_H := 0.46
-const SEAT_CHAIR := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_DiningChair_Wood.glb"
+const SEAT_DOCS := Vector3(-5.0, 0.04, 9.2)
 const STOCK_CIRCLE := Vector3(-2.7, 0.04, 9.6)
-const MARCUS_DOOR_WAIT := Vector3(-1.3, 0.04, 9.2)     ## inside, beside the door's free edge: where Marcus stands to pull it shut
 const EDDIE_STAND := Vector3(-2.6, 0.04, 10.4)
 const SEATED_EYE := 1.22                      # box top 0.44 + seated eye height
 const STAND_EYE := 1.62
@@ -3744,52 +2932,39 @@ func _shop_seated_talk() -> void:
 	cam.fov = player.camera.fov
 	cam.current = true
 	seated_report["spawned_seats"] = 0
-	# 1. panic: Eddie sprints ahead to the stock room and pulls the door open; the protagonist runs after him in first person, Marcus right behind.
-	#    Everyone goes in and MARCUS pulls the door shut behind them. Every leg is a collision-free route (npc_route): nobody passes through a wall or the door leaf.
+	# 1. panic: away from the storefront, a run for the stock room in first person; Eddie and Marcus come too
 	for k in ["Eddie", "Marcus"]:
 		if animators.has(k):
 			animators[k].set_mood("scared")
 			animators[k].turn_to_face = false
-	npc_walk("Eddie", STOCK_DOOR_OUT + Vector3(-0.55, 0, -0.45), 4.0)
-	await _fp_look(cam, X * (STOCK_DOOR_OUT + Vector3(0, 1.5, 0)), 0.4)
-	npc_walk("Marcus", STOCK_DOOR_OUT + Vector3(0.75, 0, -1.2), 3.4)
-	var t := 0.0
-	while t < 6.0 and animators.has("Eddie") and animators["Eddie"].is_walking():
-		_fp_track(cam, X * (STOCK_DOOR_OUT + Vector3(-0.5, 1.4, 0)), 4.0)
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	if animators.has("Eddie"):
-		animators["Eddie"].face_towards(X * (STOCK_DOOR_OUT + Vector3(0, 1.0, 1.0)))
-	await _stock_door(true, 0.35)                 # Eddie shoves the door open...
-	npc_walk("Eddie", EDDIE_STAND, 3.6)           # ...and runs through
+	npc_walk("Eddie", STOCK_DOOR_OUT + Vector3(-0.7, 0, -0.9), 3.4)
+	npc_walk("Marcus", STOCK_DOOR_OUT + Vector3(0.6, 0, -1.1), 3.2)
+	await _fp_look(cam, X * (STOCK_DOOR_OUT + Vector3(0, 1.5, 0)), 0.45)
 	await _fp_walk(cam, STOCK_DOOR_OUT, 4.2)
-	await _fp_look(cam, X * (STOCK_IN + Vector3(0, 1.4, 0.6)), 0.15)
-	await _fp_walk(cam, STOCK_IN, 3.4)
-	seated_report["fp_retreat"] = true
-	await _fp_walk(cam, MARCUS_DOOR_WAIT + Vector3(-1.6, 0, 0.6), 2.6)       # a few steps on, clear of the door, then round to see it shut
-	# Marcus comes in last and closes the door behind him
+	await _fp_look(cam, X * (STOCK_IN + Vector3(0, 1.4, 0.6)), 0.2)
+	await _stock_door(true, 0.35)                 # shoved open
+	# Eddie and Marcus go in first; the protagonist holds the door (a step aside) and goes in last
+	npc_walk("Eddie", EDDIE_STAND, 3.0)
+	npc_walk("Marcus", SEAT_DOCS + Vector3(0.62, 0, 0.0), 3.0)
+	await _fp_walk(cam, STOCK_DOOR_OUT + Vector3(0.85, 0, -0.35), 2.4)
+	var t := 0.0
 	var inside := func(k: String) -> bool:
 		return not animators.has(k) or game_shop.to_local(animators[k].root.global_position).z > 8.9
-	if animators.has("Marcus"):
-		npc_walk("Marcus", MARCUS_DOOR_WAIT, 3.4)
-	await _fp_look(cam, X * (STOCK_DOOR_OUT + Vector3(0.3, 1.2, 0.4)), 0.4)
-	t = 0.0
-	while t < 6.0 and not (inside.call("Marcus") and not animators["Marcus"].is_walking()):
-		_fp_track(cam, X * (STOCK_DOOR_OUT + Vector3(0.3, 1.2, 0.4)), 5.0)
+	while t < 6.0 and not (inside.call("Eddie") and inside.call("Marcus")):
+		_fp_track(cam, X * (STOCK_IN + Vector3(0, 1.3, 0)), 5.0)
 		await get_tree().process_frame
 		t += get_process_delta_time()
-	for pair in [["Eddie", EDDIE_STAND], ["Marcus", MARCUS_DOOR_WAIT]]:
+	for pair in [["Eddie", EDDIE_STAND], ["Marcus", SEAT_DOCS + Vector3(0.62, 0, 0.0)]]:
 		if not inside.call(pair[0]):                       # never left outside: put in (rare; logged)
 			animators[pair[0]].walk_to([])
 			animators[pair[0]].root.position = pair[1]
 			seated_report["snapped_inside"] = seated_report.get("snapped_inside", 0) + 1
 	seated_report["others_in_first"] = inside.call("Eddie") and inside.call("Marcus")
-	if animators.has("Marcus"):
-		animators["Marcus"].walk_to([])
-		animators["Marcus"].face_towards(X * (STOCK_DOOR_OUT + Vector3(0.0, 1.0, 0.0)))
-		await get_tree().create_timer(0.35).timeout
-	await _stock_door(false, 0.6)                 # Marcus pulls it shut
-	seated_report["marcus_closed_door"] = true
+	await _fp_walk(cam, STOCK_IN, 3.0)
+	seated_report["fp_retreat"] = true
+	# 2. inside last: turn, pull the door shut
+	await _fp_look(cam, X * (STOCK_DOOR_OUT + Vector3(0, 1.3, 0.6)), 0.45)
+	await _stock_door(false, 0.6)
 	_colossus_step_outside(cam, 0.8)
 	await get_tree().create_timer(1.4).timeout   # everyone holds still, listening
 	# 3. take a seat: the protagonist on the cardboard box, Marcus on the document boxes, Eddie stands
@@ -3802,12 +2977,7 @@ func _shop_seated_talk() -> void:
 	while t < 5.0 and ["Eddie", "Marcus"].any(func(k): return animators.has(k) and animators[k].is_walking()):
 		await get_tree().process_frame
 		t += get_process_delta_time()
-	var chair := (load(SEAT_CHAIR) as PackedScene).instantiate() as Node3D
-	chair.name = "StockRoomChair"
-	game_shop.add_child(chair)
-	chair.position = SEAT_DOCS
-	chair.rotation.y = PI * 0.5                    # facing the room (review note #132: it faced the wall)
-	_seat("Marcus", SEAT_DOCS + Vector3(-0.04, 0, 0), SEAT_DOCS_H, STOCK_CIRCLE)
+	_seat("Marcus", SEAT_DOCS, 0.80, STOCK_CIRCLE)
 	if animators.has("Eddie"):
 		animators["Eddie"].walk_to([])
 		animators["Eddie"].face_towards(X * STOCK_CIRCLE)
@@ -3847,7 +3017,6 @@ func _shop_seated_talk() -> void:
 	Game.set_flag("p3_two_hours_later")
 	for n in find_children("Colossus_Encounter", "", true, false):
 		n.queue_free()                            # it has gone: no more footsteps
-	VeilGrimtalon.retire_all(_tc_birds, Vector3.RIGHT)
 	if market_merch and market_merch.has_method("loot"):
 		market_merch.loot()                       # people raided the supermarket in the meantime
 	_tip_carts()
@@ -3880,10 +3049,7 @@ func _shop_seated_talk() -> void:
 	cam3.queue_free()
 	if animators.has("Marcus"):
 		animators["Marcus"].set_seated(false)
-		place_survivor(animators["Marcus"].root, SEAT_DOCS + Vector3(0.75, 0, 0.1))
-		var ch := game_shop.get_node_or_null("StockRoomChair")
-		if ch:
-			ch.queue_free()   # stood up clear of the boxes (screen black)
+		place_survivor(animators["Marcus"].root, SEAT_DOCS + Vector3(0.75, 0, 0.1))   # stood up clear of the boxes (screen black)
 	cam.global_position = X * (SEAT_BOX + Vector3(-0.05, STAND_EYE, 0))
 	await hud.fade_to(0.0, 0.8)
 	await _fp_look(cam, X * (STOCK_IN + Vector3(0, 1.4, -0.8)), 0.6)
@@ -3911,7 +3077,7 @@ func _shop_seated_talk() -> void:
 
 
 ## Sit a character on an existing seat (shop-local), facing `toward`.
-func _seat(speaker: String, seat: Vector3, height: float, toward: Vector3, edge := 0.0) -> void:
+func _seat(speaker: String, seat: Vector3, height: float, toward: Vector3, edge := 0.22) -> void:
 	var a = animators.get(speaker)
 	if a == null:
 		return
@@ -3919,8 +3085,8 @@ func _seat(speaker: String, seat: Vector3, height: float, toward: Vector3, edge 
 	var to2: Vector3 = toward - seat
 	to2.y = 0.0
 	a.walk_to([])
-	# exactly on the box (the safe-placement of survivor bodies pushed him off the box, to its side, because his capsule overlapped the box's collision)
-	_place_exact(a.root, X * (seat + to2.normalized() * edge))
+	if not place_survivor(a.root, seat + to2.normalized() * edge):
+		return          # on the seat's front edge, not inside the box
 	a.turn_to_face = false
 	a.face_towards(X * toward)
 	a.root.rotate_y(a.world_forward().signed_angle_to((X.basis * to2).normalized(), Vector3.UP))
@@ -4050,7 +3216,6 @@ func _street_tentacle_to_chase(shot: Node) -> void:
 func _p3_flee_together() -> void:
 	_p3_npcs_moved = true
 	Game.set_flag("p3_fled_together")             # the run to the supermarket begins (chapter 4)
-	_force_doors_open()                           # (the run does not stop for the doors)
 	hud.chapter_start(4)
 	_chase_start()
 	for pair in [[eddie, 1.6], [marcus, 2.8]]:
@@ -4106,27 +3271,19 @@ func _chase_start() -> void:
 		_chase_music.volume_db = -10.0
 		add_child(_chase_music)
 		_chase_music.finished.connect(func():
-			if Game.has_flag("p3_fled_together") and not Game.has_flag("p4_exits_secured"):
+			if Game.has_flag("p3_fled_together") and not Game.has_flag("p3_in_market"):
 				_chase_music.play())
 		_chase_music.play()
 
 
-## The run is over at the doors: no more strikes. The chase music keeps going (the danger is still at the glass)
-## until the doors are barricaded and the lights are back on (the breaker, Phase 4): see _chase_music_tick().
 func _chase_end() -> void:
 	for t in _tentacles:
 		var ai = t.get_node_or_null("AI") if is_instance_valid(t) else null
 		if ai:
 			ai.set_process(false)                      # safe inside: no more strikes
-
-
-func _chase_music_tick() -> void:
-	if _chase_music == null or not _chase_music.playing or _chase_music.has_meta("fading"):
-		return
-	if Game.has_flag("p4_exits_secured") and Game.has_flag("p3_doors_shut"):      # (the tense music stays until both exits are barricaded: review note #28)
-		_chase_music.set_meta("fading", true)
+	if _chase_music and _chase_music.playing:
 		var tw := create_tween()
-		tw.tween_property(_chase_music, "volume_db", -40.0, 3.0)
+		tw.tween_property(_chase_music, "volume_db", -40.0, 2.0)
 		tw.tween_callback(_chase_music.stop)
 
 
@@ -4375,9 +3532,6 @@ func _p3_market_arrival() -> void:
 	var skipped := false
 	_chase_end()                                  # the run is over at the doors: no strikes on a held player
 	var inside_already := market.to_local(player.global_position).z > 1.2
-	if not _doors_powered:
-		Sfx.play("door_open", market.global_transform * Vector3(0, 1.2, 0.2), 2.0, 0.55)   # dead: Eddie forces them apart
-		_doors_powered = true
 	_set_auto_doors(true)                         # the entrance stands open (the power is about to go)
 	# Eddie and Marcus stop following: Eddie runs ahead and leads the way in, Marcus behind
 	_p3_npcs_moved = true
@@ -4389,7 +3543,7 @@ func _p3_market_arrival() -> void:
 	for n in [eddie, marcus]:
 		if n and is_instance_valid(n) and n.get_parent() != market:
 			n.reparent(market, true)
-	npc_walk("Eddie", ARRIVAL_EDDIE_PATH, 3.6)     # (running: the fear does not stop at the doors)
+	npc_walk("Eddie", ARRIVAL_EDDIE_PATH, 3.0)
 	if not inside_already:
 		# frame the store front and the open doors
 		var at := market.global_transform * Vector3(0, 1.6, 2.0)
@@ -4399,7 +3553,7 @@ func _p3_market_arrival() -> void:
 			await get_tree().process_frame
 			t += get_process_delta_time()
 			skipped = _arrival_skip_held(get_process_delta_time())
-		npc_walk("Marcus", ARRIVAL_MARCUS_PATH, 3.3)
+		npc_walk("Marcus", ARRIVAL_MARCUS_PATH, 2.6)
 		# follow him in: the player's own walk, steered along the doorway's centre line, then round the vestibule
 		# wall into the hall (the same collision-checked route Eddie takes), the view on Eddie
 		var route: Array = [ARRIVAL_PLAYER_PATH[0], ARRIVAL_PLAYER_PATH[1]]
@@ -4431,7 +3585,6 @@ func _p3_market_arrival() -> void:
 			var pitch := clampf(atan2(dy, Vector2(look_at.x - player.global_position.x, look_at.z - player.global_position.z).length()), -0.3, 0.2)
 			player.set_yaw_pitch(yaw, lerpf(player.get("_pitch"), pitch, minf(dt * 4.0, 1.0)))
 			player.auto_input = Vector2(0, -1)
-			player.auto_sprint = true                  # still running, all the way in
 			if not player.is_physics_processing():
 				arrival_report["physics_restored"] = int(arrival_report.get("physics_restored", 0)) + 1
 				player.set_physics_process(true)     # (this scene owns the player while it walks them in)
@@ -4444,7 +3597,6 @@ func _p3_market_arrival() -> void:
 				arrival_report["blocked_leg"] = i
 				skipped = true
 		player.auto_input = Vector2.ZERO
-		player.auto_sprint = false
 		for n in npcs:
 			if is_instance_valid(n):
 				player.remove_collision_exception_with(n)
@@ -4528,15 +3680,78 @@ func _market_blackout() -> void:
 			(l as Light3D).visible = false
 
 
-## Pulling the doors shut (the arrival scene already brought everyone in): the leaves slide closed, the tentacles
-## pull back, a line, and the night inside begins. No second cinematic.
-var secure_report := {}
+## Market-local spots just inside each door leaf, where Eddie and Marcus take hold of the doors.
+const MARKET_DOOR_HELPERS := {"Eddie": Vector3(-0.8, 0.04, 1.0), "Marcus": Vector3(0.8, 0.04, 1.0)}
+var _securing := false
+var secure_report := {}                ## (tests) the entrance-securing scene: helpers, duration, control back
 
 
+## Securing the entrance: the view turns out through the glass to what is still out there, Eddie and Marcus run
+## to the two leaves and drag them shut with the player, the doors close, the tentacles pull back, control returns.
+## About six seconds; the camera only turns where the player stands (it never moves into a wall or a body).
 func _p3_shut_doors(_by: Node) -> void:
-	if not Game.has_flag("p3_in_market") or Game.has_flag("p3_doors_shut"):
+	if not Game.has_flag("p3_in_market") or Game.has_flag("p3_doors_shut") or _securing:
 		return
+	_securing = true
 	shut_it.prompt_text = ""
+	var t0 := Time.get_ticks_msec()
+	var fr0 := Engine.get_process_frames()
+	_encounter_running = true                          # (no menus, objectives or threats while it plays)
+	var was_look := player.look_enabled
+	player.controls_enabled = false
+	player.look_enabled = false
+	player.velocity = Vector3.ZERO
+	hud.allow_pause = false
+	var src := player.camera
+	var cam := Camera3D.new()
+	cam.name = "SecureShot"
+	add_child(cam)
+	cam.global_transform = src.global_transform
+	cam.fov = src.fov
+	cam.near = src.near
+	cam.far = src.far
+	cam.current = true
+	_cine = cam
+	var b0 := src.global_transform.basis.orthonormalized()
+	var out_pt := market.global_transform * Vector3(0, 1.4, -7.0)     # the forecourt, beyond the glass
+	var b1 := Transform3D(Basis(), cam.global_position).looking_at(out_pt, Vector3.UP).basis
+	var f0 := src.fov
+	var turn := create_tween()
+	turn.tween_method(func(k: float):
+		if is_instance_valid(cam):
+			var e := k * k * (3.0 - 2.0 * k)
+			cam.global_basis = Basis(b0.get_rotation_quaternion().slerp(b1.get_rotation_quaternion(), e))
+			cam.fov = lerpf(f0, 58.0, e), 0.0, 1.0, 0.9)
+	# the two of them run to the leaves (the route goes round the player and the vestibule furniture)
+	var helpers: Array = []
+	for who in MARKET_DOOR_HELPERS:
+		var a = animators.get(who)
+		if a and is_instance_valid(a.root) and a.root.visible:
+			if a.root.get_parent() != market:
+				a.root.reparent(market, true)
+			npc_walk(who, MARKET_DOOR_HELPERS[who], 3.2)
+			a.set_mood("scared")
+			helpers.append(who)
+	await turn.finished
+	# the danger outside, while they get there (at most 2.4 s)
+	var wait := 0.0
+	while wait < 2.4:
+		var there := true
+		for who in helpers:
+			var a = animators[who]
+			if a.root.position.distance_to(MARKET_DOOR_HELPERS[who]) > 0.6:
+				there = false
+		if there and wait > 1.2:
+			break
+		await get_tree().process_frame
+		wait += get_process_delta_time()
+	for who in helpers:
+		var a = animators[who]
+		a.walk_to([])
+		a.face_towards(market.global_transform * (MARKET_DOOR_HELPERS[who] * Vector3(1, 1, 0) + Vector3(0, 0, 0.2)))
+		a.hold_facing = true
+	secure_report["helpers"] = helpers.duplicate()
+	secure_report["helpers_at_doors"] = helpers.filter(func(w): return animators[w].root.position.distance_to(MARKET_DOOR_HELPERS[w]) < 0.8)
 	for d in _auto_doors:
 		_glow(d[0], false)
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -4549,9 +3764,32 @@ func _p3_shut_doors(_by: Node) -> void:
 		var ai = t.get_node_or_null("AI") if is_instance_valid(t) else null
 		if ai:
 			ai.set_process(false)
+	await get_tree().create_timer(1.7).timeout
+	Sfx.play("door_close", market.global_transform * Vector3(0, 1.2, 0.2), -6.0, 0.55)   # the latch
+	await get_tree().create_timer(0.8).timeout
+	var back := create_tween()
+	back.tween_method(func(k: float):
+		if is_instance_valid(cam):
+			var e := k * k * (3.0 - 2.0 * k)
+			cam.global_basis = Basis(b1.get_rotation_quaternion().slerp(b0.get_rotation_quaternion(), e))
+			cam.fov = lerpf(58.0, f0, e), 0.0, 1.0, 0.8)
+	await back.finished
+	for who in helpers:
+		animators[who].hold_facing = false
+	if _cine == cam:
+		_cine = null
+	cam.queue_free()
+	player.camera.current = true
+	player.controls_enabled = true
+	player.look_enabled = was_look
+	hud.allow_pause = true
+	_encounter_running = false
+	_securing = false
+	secure_report["seconds"] = (Time.get_ticks_msec() - t0) / 1000.0
+	secure_report["frames"] = Engine.get_process_frames() - fr0
+	secure_report["control_back"] = player.controls_enabled
 	Dialogue.say("p3_doors", false, true)
 	Game.set_flag("p3_doors_shut")
-	secure_report["control_back"] = player.controls_enabled
 	_start_phase4(false)            # Phase 4 continues the night inside (game/world/phase4.gd)
 
 
@@ -4580,8 +3818,6 @@ func _p3_restore() -> void:
 	if Game.has_flag("p3_in_shop"):
 		_p3_shop_talked = true
 		_p3_move_npcs_to_market()
-	if Game.has_flag("p3_market_doors_dead") and not Game.has_flag("p3_in_market"):
-		_doors_powered = false                     # dead since the Veil (forced open on the way back in)
 	if Game.has_flag("p3_in_market") and not Game.has_flag("p3_doors_shut"):
 		_doors_powered = true
 		_set_auto_doors(true)
@@ -4735,10 +3971,6 @@ func _setup_night() -> void:
 		sedan.add_child(t)
 	# 5) the night sky / ambient / fog through the Pack 09 controller (it takes over the Core environment)
 	_atmo().apply_preset(night_preset("night"), true)
-	var sky: Node3D = load("res://game/world/night_sky.gd").new()                  # stars, a moon and a few clouds while the night is still ordinary
-	sky.name = "NightSky"
-	add_child(sky)
-	sky.setup(self)
 	print("[World] night: %d street lights (%d added)" % [lights.size(), added])
 
 
@@ -4793,7 +4025,6 @@ var _exit_requested := false
 
 func _physics_process(delta: float) -> void:
 	talk_watchdog()
-	_pay_guard(delta)
 	_p3_tick(delta)
 	_arrival_ease()
 	if _exit_requested:
@@ -4831,9 +4062,6 @@ func _finish() -> void:
 # ------------------------------------------------------------------ car
 func enter_car() -> void:
 	if in_car:
-		return
-	if Game.has_flag("ch9_supermarket_lost"):
-		Dialogue.say("car_lost", false, true)                   # review note #128: the car is gone for good, wherever it stands
 		return
 	if not Game.has_item("car_keys"):
 		Dialogue.say("need_keys", false, true)
@@ -4965,8 +4193,6 @@ func save_checkpoint(checkpoint: String) -> void:
 
 
 func save(path := "") -> void:
-	if path == "" and world_edge and world_edge.get("state") != "idle":
-		return                                       # never a checkpoint out at the world's edge (retry = back in town)
 	var positions := {}
 	for speaker in animators:
 		var body := (animators[speaker] as NpcAnimator).root as VeilSurvivorBody
@@ -5011,91 +4237,6 @@ func _restore_survivor_story() -> void:
 	if Game.has_flag("p3_doors_shut"):
 		_start_phase4(true)
 	_restoring_survivors = false
-	_chapter_start_hook()
-
-
-# ------------------------------------------------------------------ a chapter started from the chapter list
-## game/chapters/chapter_select.gd builds the state; the save restore above puts nearly everything in place. A
-## chapter that begins in the middle of the opening (2-5) still needs where the player (and, for 4, Eddie and
-## Marcus) stand at that moment. Consumed once: a later load is an ordinary one.
-var chapter_start_report := {}
-
-
-func _chapter_start_hook() -> void:
-	var n := int(Game.world_state.get("chapter_start", 0))
-	if n == 0:
-		return
-	Game.world_state.erase("chapter_start")
-	chapter_start_report = {"chapter": n}
-	match n:
-		2:      # by the car in the supermarket lot, facing the store (its card: the arrival zoom that shows it has passed)
-			hud.chapter_start(2, 2.6)
-			var md: Vector3 = (market.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-			for off in [Vector3(-1.7, 0, 0.6), Vector3(1.7, 0, 0.6), Vector3(0, 0, 3.6), Vector3(-1.7, 0, -1.2), Vector3(0, 0, -3.6)]:
-				var at: Vector3 = sedan.global_transform * off
-				at.y = sedan.global_position.y
-				if _stand_clear(at):
-					_put_player(at, md)
-					chapter_start_report["player_clear"] = true
-					break
-		3:      # in the game shop, at Eddie's counter, the game just bought
-			_put_player(game_shop.to_global(SHOP_TALK["Protagonist"]), eddie.global_position if eddie else game_shop.global_position)
-			chapter_start_report["player_clear"] = true
-		4:      # two hours later, at the game shop's door with Eddie and Marcus: out, and across to the supermarket
-			var din: Vector3 = (game_shop.get_node("Doorways/Entrance_Inside") as Node3D).global_position
-			var dout: Vector3 = (game_shop.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-			for pair in [[eddie, Vector3(-1.4, 0.04, 1.3)], [marcus, Vector3(-2.3, 0.04, 2.1)]]:
-				var nb: Node3D = pair[0]
-				if nb == null:
-					continue
-				nb.reparent(game_shop, true)
-				nb.remove_meta("shelter_home")
-				nb.remove_meta("shelter_feet")
-				place_survivor(nb, pair[1])
-				var an = nb.get_node_or_null("Animator")
-				if an:
-					an.walk_to([])
-					an.set_mood("scared")
-			_p3_shop_talked = true
-			_p3_npcs_moved = false
-			var inward := ((din - dout) * Vector3(1, 0, 1)).normalized()
-			_put_player(din + inward * 0.9, dout)
-			chapter_start_report["player_clear"] = true
-		5:      # just inside the supermarket, the doors shut behind them
-			var mi: Vector3 = (market.get_node("Doorways/Entrance_Inside") as Node3D).global_position
-			var mo: Vector3 = (market.get_node("Doorways/Entrance_Outside") as Node3D).global_position
-			var into := ((mi - mo) * Vector3(1, 0, 1)).normalized()
-			_put_player(mi + into * 1.6, mi + into * 6.0)
-			chapter_start_report["player_clear"] = true
-	if n >= 2:
-		chapter_start_report["done"] = true
-		chapter_start_report["start_pos"] = player.global_position
-		save()
-
-
-func _put_player(at: Vector3, look: Vector3) -> void:
-	player.global_position = at + Vector3(0, 0.05, 0)
-	player.velocity = Vector3.ZERO
-	var d := (look - at) * Vector3(1, 0, 1)
-	if d.length() > 0.05:
-		d = d.normalized()
-		player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)          # the player looks along its -Z
-
-
-## Room for a person here (nothing solid from the knees to the head).
-func _stand_clear(at: Vector3) -> bool:
-	var space := get_world_3d().direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
-	var sh := SphereShape3D.new()
-	sh.radius = 0.38
-	q.shape = sh
-	q.collision_mask = 1
-	q.exclude = [player.get_rid()]
-	for y in [0.6, 1.2, 1.7]:
-		q.transform = Transform3D(Basis(), at + Vector3(0, y, 0))
-		if not space.intersect_shape(q, 1).is_empty():
-			return false
-	return true
 
 
 # ------------------------------------------------------------------ Phase 4 hook (the chapter lives in phase4.gd)

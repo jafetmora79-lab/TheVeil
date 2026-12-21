@@ -24,8 +24,6 @@ const BOX_STACK := preload("res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RE
 const GONDOLA := preload("res://THE_VEIL_ASSETS_V2/04_Commercial/Shared_Props/COM_Gondola_Shelf.glb")
 const PAPERS := preload("res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Abandoned_Props/ABN_ScatteredPapers.glb")
 const BAGS := preload("res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Abandoned_Props/ABN_GroceryBags_Spilled.glb")
-const FRONT_HOUNDS := [Vector3(-1.5, 0.0, -2.4), Vector3(0.2, 0.0, -2.8), Vector3(1.6, 0.0, -2.3)]     ## three of them at the front glass
-const CLERK_SPOT := Vector3(3.3, 0.04, 8.9)
 const STATE := "ch9"
 const CHAPTER := 10                                    # displayed number (game/data/chapters.json)
 
@@ -51,10 +49,7 @@ const PIN_TRIGGER_X := 10.0                             # the player near the re
 const OUT_WAIT := [Vector3(7.2, 0.04, 20.6), Vector3(8.8, 0.04, 21.2), Vector3(7.8, 0.04, 22.2)]
 const ESCAPED_Z := 18.5
 const LIGHTS_DEAD := ["Light_SALES_30", "Light_BACK_10"]  # more of them gone overnight
-# ---- the rendezvous is a house on the way the group goes NEXT (west along the back lots), not Ruth and Sarah's old house on the east side:
-const RV_HOUSE := "HOUSE_05"                           # the big house (the survivor house of Chapter 5): the roomiest interior within reach of the store rear lot (19 m, about 90 roomy floor cells); its porch faces the back lots, the interior is south of the door (house-local +z)
-const RV_ORDER := ["Eddie", "Ruth", "Sarah", "Marcus"]
-# ---- (kept for old saves) the former rendezvous: Ruth and Sarah's front yard, house HOUSE_06, Chapter 7 house-local
+# ---- world: the temporary rendezvous (Ruth and Sarah's front yard, house HOUSE_06, Chapter 7 house-local)
 const RV_LOCAL := Vector3(2.6, 0.05, -1.6)              # yard ground level (the house floor is at 0.6)
 const RV_SPOTS := {"Eddie": Vector3(1.4, 0.05, -2.4), "Ruth": Vector3(3.6, 0.05, -2.6), "Sarah": Vector3(4.4, 0.05, -1.7),
 	"Marcus": Vector3(2.4, 0.05, -3.2)}
@@ -80,10 +75,6 @@ var report := {"pin_runs": 0, "lost_runs": 0, "warning_runs": 0, "fall_runs": 0}
 var _busy := {}
 var _tick := 0.0
 var _rv_area: Area3D
-var rv_house: Node3D
-var rv_door: Interactable
-var mover: Node
-var _rv_spot_cache := {}
 var _pin_left := -1.0
 var _props: Array = []
 var _kit: Node3D
@@ -111,11 +102,10 @@ func begin(w: Node, chapter8: Node, restoring: bool) -> void:
 	_setup_supplies()
 	_setup_debris()
 	_setup_rest()
-	mover = load("res://game/world/scene_mover.gd").new()
-	mover.name = "Mover"
-	add_child(mover)
-	mover.setup(w, w.player)
-	_setup_rv_house()
+	_rv_area = world._area("C9_Rendezvous", c6.hl(RV_LOCAL + Vector3(0, 1.4, 0)), Vector3(8.0, 3.4, 6.0), 2, func(_b): pass,
+		c6.rs_house.global_transform.basis)
+	if p4.flashlight and not p4.flashlight.changed.is_connected(_on_flashlight):
+		p4.flashlight.changed.connect(_on_flashlight)
 	var fresh := not Game.has_flag("ch9_started")
 	if fresh:
 		Game.set_flag("ch9_started")
@@ -128,7 +118,7 @@ func begin(w: Node, chapter8: Node, restoring: bool) -> void:
 		_title.call_deferred()
 	# interrupted cinematics: the warning plays again from its start; the fall resumes at the escape
 	if Game.has_flag("ch9_warning_started") and not Game.has_flag("ch9_fall_started"):
-		_evac_resume.call_deferred()
+		_run_warning.call_deferred()
 
 
 func _title() -> void:
@@ -160,9 +150,8 @@ func marcus_trust() -> int:
 ## The breakthrough rescue: a ten-second countdown (survival expansion). Marcus's trust (the established choices)
 ## is still recorded in st().marcus_trust for later chapters.
 const PIN_SECONDS := 10.0
-const PIN_BY_TRUST := [7.0, 10.0, 13.0]                 ## story pass (approved): trust 0 / 1 / 2 -> how long Marcus holds on
 func pin_window() -> float:
-	return float(PIN_BY_TRUST[clampi(int(st().get("marcus_trust", marcus_trust())), 0, 2)])        # (the trust recorded when the chapter began)
+	return PIN_SECONDS
 
 
 # ------------------------------------------------------------------ setup
@@ -214,7 +203,6 @@ func _setup_supplies() -> void:
 	_grow(it2)
 	it2.used.connect(_take_food_water)
 	its["food"] = it2
-	pack.visible = false                                  # review note #124: the shelter supply bin is the place; no stack of boxes
 	_settle.call_deferred([kit])
 
 
@@ -242,7 +230,14 @@ func _settle(nodes: Array) -> void:
 ## The store after the night: an overturned gondola lying between the group and the front doors, papers
 ## and spilled bags. Existing props only; the gondola keeps its own collision (tipped on its side).
 func _setup_debris() -> void:
-	# (review note #123: the overturned gondola that stood between the group and the doors is gone: it was out of nowhere)
+	var g := GONDOLA.instantiate() as Node3D
+	g.name = "C9_TippedShelf"
+	market.add_child(g)
+	g.position = Vector3.ZERO
+	g.rotation = Vector3(-PI * 0.5, 0.12, 0.0)          # on its back, across the way to the front doors
+	var bb: AABB = g.transform * Interactable.aabb_of(g)
+	g.position = TIPPED_SHELF - Vector3(bb.get_center().x, bb.position.y - TIPPED_SHELF.y, bb.get_center().z)
+	_props.append(g)
 	for spec in [[PAPERS, Vector3(9.6, 0.04, 6.4), 0.4], [BAGS, Vector3(1.6, 0.04, 12.9), 1.1], [PAPERS, Vector3(-6.0, 0.04, 7.0), 2.0]]:
 		var n := (spec[0] as PackedScene).instantiate() as Node3D
 		market.add_child(n)
@@ -299,33 +294,23 @@ func _apply_inside() -> void:
 	_show(marcus, MARCUS_SPOT, GROUP_CENTRE)
 	_show(eddie, EDDIE_SPOT, GROUP_CENTRE)
 	_show(ruth, RUTH_SPOT, GROUP_CENTRE)
-	# Sarah: hurt on the floor as the previous chapter left her; she stands once the group moves
+	# Sarah: on her crate as the previous chapter left her (hurt either way); she stands once the group moves
 	c8._seat_on(sarah, c8._front_box, FRONT_BOX, GROUP_CENTRE + Vector3(1.0, 0, 0))
 	_set_rear(false)
-	_place_clerk()
 
 
-## Mid-escape (a load; the fall flag is only set once the group is out): the rear door open, Eddie, Ruth and Sarah waiting in the lot, Marcus beside the player's way out if he lived.
+## Mid-escape (a load): the breach as it happened, the Hound inside, the group with the player.
 func _apply_fall() -> void:
 	_breach_state()
-	_place_clerk()
+	if hound_in == null or not is_instance_valid(hound_in):
+		hound_in = _make_hound(PROWL[0])
+		_prowl.call_deferred()
+	_front_threat()
 	_set_rear(true)
-	var sa = world.animators.get("Sarah")
-	if sa:
-		sa.limp = 1.0
-		sa.set_downed("")
-	_out_waiting = ["Eddie", "Ruth", "Sarah"]
-	for i in 3:
-		var k: String = ["Eddie", "Ruth", "Sarah"][i]
-		var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah}[k]
-		c5._reparent(n, market)
-		n.visible = true
-		world.place_survivor(n, OUT_WAIT[i])
-		_start_follow(k, false)
-	if not Game.has_flag("ch9_marcus_lost"):
-		c5._reparent(marcus, market)
-		world.place_survivor(marcus, OUT_WAIT[0] + Vector3(1.2, 0, 0.8))
-		_start_follow("Marcus", false)
+	for k in follows:
+		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
+			continue
+		_start_follow(k)
 
 
 func _apply_outside() -> void:
@@ -349,18 +334,7 @@ func _apply_outside() -> void:
 		_close_store()
 
 
-## David (the Chapter 5 survivor in the green apron) is with the group only when the player pulled him free in Chapter 9; otherwise there is no David here. Never shown after he died.
-func _place_clerk() -> void:
-	var n: Node3D = c8.temp
-	if n == null or not is_instance_valid(n):
-		return
-	if not Game.has_flag("ch8_temp_survivor_saved") or Game.has_flag("ch9_clerk_dead"):
-		n.visible = false
-		return
-	_show(n, CLERK_SPOT, GROUP_CENTRE)
-
-
-func _start_follow(k: String, snap := true) -> void:
+func _start_follow(k: String) -> void:
 	var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah, "Marcus": marcus}[k]
 	var a = world.animators.get(k)
 	if a:
@@ -372,115 +346,11 @@ func _start_follow(k: String, snap := true) -> void:
 	if f.active:
 		return
 	c5._reparent(n, world)
-	if snap:
-		f.recover_behind(f.gap)
+	f.recover_behind(f.gap)
 	f.start()
 
 
-## The rendezvous house: its front door is openable, its hall is the arrival trigger.
-func _setup_rv_house() -> void:
-	rv_house = world.get_node("Residential/Houses/" + RV_HOUSE)
-	if world.has_method("clear_story_glass"):
-		world.clear_story_glass(rv_house)
-	var fd := rv_house.find_child("INT_Door_Front", true, false) as Node3D
-	var dl := rv_house.to_local(fd.global_position)
-	var inside := rv_house.to_global(Vector3(dl.x, 1.4, dl.z + 1.8))
-	var deg: float = world._toward_deg(fd, 95.0, inside)
-	rv_door = Interactable.attach(fd, {"kind": "hinge", "label": "Front Door", "open_deg": deg, "hinge_axis": Vector3.UP, "state_key": "ch9/%s/INT_Door_Front" % RV_HOUSE})
-	_rv_area = world._area("C9_Rendezvous", rv_house.to_global(Vector3(dl.x, 1.2, dl.z + 2.0)), Vector3(2.6, 2.4, 2.6), 2, func(_b): pass, rv_house.global_transform.basis)
-
-
-func _rv_door_local() -> Vector3:
-	var fd := rv_house.find_child("INT_Door_Front", true, false) as Node3D
-	return rv_house.to_local(fd.global_position)
-
-
-## In front of the door, on the porch side (the interior is house-local +z, the porch is -z).
-func _rv_porch() -> Vector3:
-	var dl := _rv_door_local()
-	return rv_house.to_global(Vector3(dl.x, 0.0, dl.z - 1.4))
-
-
-## Four places in the hall, found on the real floor (free for a body, reachable from the door, apart from each other), nearest the door first: Eddie, Ruth, Sarah, Marcus.
-func _rv_spots() -> Dictionary:
-	if not _rv_spot_cache.is_empty():
-		return _rv_spot_cache
-	var dl := _rv_door_local()
-	var floor_ref: float = rv_house.to_global(Vector3(0.0, 0.61, 0.0)).y
-	var start_w := rv_house.to_global(Vector3(dl.x, 0.61, dl.z + 1.0))
-	var sy: float = mover.floor_at(start_w.x, start_w.z, floor_ref)
-	if sy != INF:
-		start_w.y = sy
-	var cands: Array = []
-	for zi in range(0, 14):
-		for xi in range(-7, 8):
-			var lp := Vector3(dl.x + xi * 0.4, 0.61, dl.z + 1.4 + zi * 0.4)
-			var wp := rv_house.to_global(lp)
-			var fy: float = mover.floor_at(wp.x, wp.z, floor_ref)
-			if fy == INF:
-				continue
-			var fp := Vector3(wp.x, fy, wp.z)
-			var roomy: bool = mover.free_at(fp, 0.5, [0.5, 1.3])
-			if not roomy and not mover.free_at(fp, 0.28, [0.5, 1.3]):
-				continue
-			cands.append({"p": fp, "roomy": roomy, "d": Vector2(lp.x - dl.x, lp.z - dl.z).length()})
-	cands.sort_custom(func(a, b): return (0 if a["roomy"] else 1000.0) + a["d"] < (0 if b["roomy"] else 1000.0) + b["d"])
-	var chosen: Array = []
-	for c in cands:
-		var ok := true
-		for q in chosen:
-			if (c["p"] as Vector3).distance_to(q) < 1.1:
-				ok = false
-		if not ok or mover.route(start_w, c["p"], 0.28, [0.5, 1.3]).is_empty():
-			continue
-		chosen.append(c["p"])
-		if chosen.size() >= RV_ORDER.size():
-			break
-	for i in chosen.size():
-		_rv_spot_cache[RV_ORDER[i]] = chosen[i]
-	# the player gets a place deeper in the living room, clear of the door, the stairs and the others: the most open cell (0.7 m clearance) 2.6 - 6 m from the door and as far from the companions as it goes
-	var best: Variant = null
-	var best_score := -1.0
-	for tier in [[0.7, 2.6, 6.0], [0.55, 2.2, 7.5], [0.28, 2.0, 9.0]]:                  # as roomy and as deep as the house allows
-		for c in cands:
-			var d: float = c["d"]
-			if d < tier[1] or d > tier[2] or not mover.free_at(c["p"], tier[0], [0.5, 1.3]):
-				continue
-			var m := 99.0
-			for q in chosen:
-				m = minf(m, (c["p"] as Vector3).distance_to(q))
-			if m > best_score and not mover.route(start_w, c["p"], 0.28, [0.5, 1.3]).is_empty():
-				best_score = m
-				best = c["p"]
-		if best != null:
-			break
-	if best != null:
-		_rv_spot_cache["Player"] = best
-	return _rv_spot_cache
-
-
-func _place_rendezvous() -> void:                      ## a LOAD / chapter start only (a safe zone): the hall places are found on the real floor
-	var spots := _rv_spots()
-	for k in RV_ORDER:
-		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
-			continue
-		if not spots.has(k):
-			continue
-		var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah, "Marcus": marcus}[k]
-		c5._reparent(n, world)
-		n.visible = true
-		var a = world.animators.get(k)
-		if a:
-			a.set_seated(false)
-			a.set_downed("")
-			a.turn_to_face = true
-			a.set_mood("calm")
-		world.place_survivor(n, spots[k])
-		if a:
-			a.face_towards(rv_house.to_global(Vector3(_rv_door_local().x, 1.4, _rv_door_local().z + 4.0)))
-
-
-func _place_rendezvous_old() -> void:
+func _place_rendezvous() -> void:
 	for k in RV_SPOTS:
 		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
 			continue
@@ -512,8 +382,8 @@ func _set_rear(open: bool) -> void:
 func _breach_state() -> void:
 	var sp: Node3D = c8._secure_pallet
 	if sp:
-		sp.position = Vector3(AISLE_CLOSED_X, 0.0, AISLE_Z)       # the aisle across the back doorway (the group left by the staff door)
-		sp.rotation.y = 0.0
+		sp.position = BREACH_PALLET
+		sp.rotation.y = 0.75
 	if c8._blocker:
 		c8._blocker.collision_layer = 0
 
@@ -551,8 +421,9 @@ func _refresh_prompts() -> void:
 	its["medical"].prompt_text = "[E] Take the Medical Supplies" if med_on else ""
 	its["medical"].collision_layer = 8 if med_on else 0
 	_kit.visible = not Game.has_flag("ch9_medical_done")
-	its["food"].prompt_text = ""
-	its["food"].collision_layer = 0
+	var food_on := prep and not Game.has_flag("ch9_food_done")
+	its["food"].prompt_text = "[E] Pack Food and Water" if food_on else ""
+	its["food"].collision_layer = 8 if food_on else 0
 	for k in ["npc_Marcus", "npc_Eddie"]:
 		its[k].collision_layer = 8 if its[k].prompt_text != "" else 0
 	var pin: bool = _busy.get("pinned", false)
@@ -563,7 +434,7 @@ func _refresh_prompts() -> void:
 func prep_done() -> Dictionary:
 	var talked: Dictionary = st().get("talked", {})
 	return {"medical": Game.has_flag("ch9_medical_done"), "food": Game.has_flag("ch9_food_done"),
-		"light": true,                                  # (review note #125: no flashlight check any more)
+		"light": Game.has_flag("ch9_light_checked"),
 		"talks": talked.get("Eddie", false) and talked.get("Ruth", false) and talked.get("Sarah", false)}
 
 
@@ -580,14 +451,22 @@ func _guide() -> void:
 			t = its["medical"].global_position + Vector3(0, 0.3, 0)
 			label = "MEDICAL SUPPLIES"
 		elif not p["food"]:
-			t = ml(Vector3(7.8, 1.0, 6.05))
-			label = "EMPTY THE SUPPLY BIN"
+			t = its["food"].global_position + Vector3(0, 0.9, 0)
+			label = "FOOD AND WATER"
 		elif not p["talks"]:
 			for k in ["Eddie", "Ruth", "Sarah"]:
 				if not talked.get(k, false):
 					t = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah}[k]
 					label = k.to_upper()
 					break
+		if hud.has_method("set_objective"):
+			var parts := []
+			for k in [["medical", "medical"], ["food", "food & water"], ["light", "flashlight"], ["talks", "the others"]]:
+				parts.append(("[x] " if p[k[0]] else "[ ] ") + k[1])
+			var txt := "Gather essential supplies  " + "  ".join(parts)
+			if txt != _obj_txt:
+				_obj_txt = txt
+				hud.set_objective(Game.current_goal(), txt)
 	elif Game.has_flag("ch9_fall_started") and not Game.has_flag("ch9_escaped") and not _busy.get("pinned", false):
 		var pl: Vector3 = market.to_local(player.global_position)
 		if pl.z < 14.0:
@@ -600,7 +479,7 @@ func _guide() -> void:
 		t = marcus
 		label = "MARCUS"
 	elif Game.has_flag("ch9_escaped") and not Game.has_flag("ch9_rendezvous_reached") and Game.has_flag("ch9_lookback_done"):
-		t = _rv_porch() + Vector3(0, 1.4, 0)
+		t = c6.hl(RV_LOCAL + Vector3(0, 1.4, 0))
 		label = "RENDEZVOUS"
 	if hud.has_method("set_marker"):
 		hud.set_marker(t, label)
@@ -717,17 +596,13 @@ func _take_food_water(_b: Node) -> void:
 	_check_prepared()
 
 
-## Review note #124: emptying the shelter supply bin (taking all its food and water into the pack) is the food-and-water step.
-func _check_bin() -> void:
-	if not Game.has_flag("ch9_marcus_talked") or Game.has_flag("ch9_food_done") or Game.has_flag("ch9_prepared"):
+## Flashlight and batteries: switching the flashlight on during the preparation counts as the check.
+func _on_flashlight(_charge: float, spares: int, on: bool) -> void:
+	if not on or Game.has_flag("ch9_light_checked") or not Game.has_flag("ch9_marcus_talked"):
 		return
-	var stock := Game.shelter_stock()
-	if int(stock.get("food", 0)) > 0 or int(stock.get("water", 0)) > 0:
-		return
-	st()["food_taken"] = Game.inventory.count("canned_food")
-	st()["water_taken"] = Game.inventory.count("water_bottle")
-	Game.set_flag("ch9_food_done")
-	_hint("The supply bin is empty: everything is in the pack")
+	Game.set_flag("ch9_light_checked")
+	st()["spare_batteries"] = spares
+	_hint("Flashlight works. Spare batteries: %d" % spares)
 	_check_prepared()
 
 
@@ -740,59 +615,101 @@ func _hint(t: String) -> void:
 
 
 func _check_prepared() -> void:
+	if p4.flashlight == null and not Game.has_flag("ch9_light_checked"):
+		Game.set_flag("ch9_light_checked")             # no flashlight carried: nothing to check
+		_hint("No flashlight to check.")
 	_refresh_prompts()
 	var p := prep_done()
+	if not Game.has_flag("ch9_light_checked") and p["medical"] and p["food"] and p["talks"] and hud.has_method("set_hint"):
+		hud.set_hint("F - check the flashlight")
 	if p["medical"] and p["food"] and p["light"] and p["talks"] and not Game.has_flag("ch9_prepared"):
 		Game.set_flag("ch9_prepared")
 		_obj_txt = ""
 		_guide()
-		_run_warning()                                  # synchronously: nobody is free to roam between the last word and the cinematic
+		_warning_later()
 	else:
 		_guide()
 
 
 func _warning_later() -> void:
-	# right after the last word with the crew: nobody is left free to wander to the doors (the controls stay held until the cinematic has them)
-	_hold(true)
-	await get_tree().process_frame
+	await get_tree().create_timer(3.0).timeout
 	while Dialogue.is_busy() or world.conversing:
-		_hold(true)
 		await get_tree().process_frame
 	_run_warning()
 
 
-# ------------------------------------------------------------------ scenes 3-5: the warning and the fall (game/world/evacuation.gd owns the whole sequence)
-const EVAC := preload("res://game/world/evacuation.gd")
-const AISLE_Z := 13.62
-const AISLE_CLOSED_X := 8.8
-var evac: Node
-var front_hounds: Array = []
-var _out_waiting: Array = []
-
-
-func _evac() -> Node:
-	if evac == null:
-		evac = EVAC.new()
-		evac.name = "Evacuation"
-		add_child(evac)
-		evac.setup(self)
-	return evac
-
-
-## Starts the evacuation. Called synchronously by the call that completes the preparation (the last conversation, the last item): the controller owns the player from this very frame.
+# ------------------------------------------------------------------ scene 3: the warning
 func _run_warning() -> void:
 	if _busy.get("warning", false) or Game.has_flag("ch9_fall_started"):
 		return
 	_busy["warning"] = true
 	report["warning_runs"] += 1
 	Game.set_flag("ch9_warning_started")
-	_evac().start()
+	world.end_conversation()
+	hud.set_marker(null, "")
+	_hold(true)
+	for n in [eddie, marcus, ruth, sarah]:
+		var a = world.animators.get(String(n.name))
+		if a:
+			a.set_mood("scared")
+	# distant impacts, then scraping at the back
+	for k in 3:
+		p4._play("impact", ml(Vector3(-14.0 + k * 9.0, 2.0, -9.0)), -10.0 + k * 2.0)
+		await get_tree().create_timer(0.9 + k * 0.4).timeout
+	p4._play("scrape", ml(Vector3(8.4, 1.0, 15.0)), 2.0)
+	await p4._flicker_burst(1.2)
+	# a shape in the fog beyond the storefront
+	p4._spawn_hound()
+	if p4.hound and is_instance_valid(p4.hound):
+		front_hound = p4.hound
+		hounds.append(p4.hound)
+	await c8._turn_to(ml(Vector3(-4.0, 1.6, -1.5)), 0.8)
+	Dialogue.say("c9_warning", false, true)
+	for n in [eddie, marcus, ruth, sarah]:
+		var a = world.animators.get(String(n.name))
+		if a:
+			a.face_towards(ml(Vector3(-4.0, 1.4, 0.0)))
+	while Dialogue.is_busy():
+		await get_tree().process_frame
+	# a violent impact against the doorway barricade
+	await c8._turn_to(ml(Vector3(DOORWAY.x, 1.3, 13.4)), 0.5)
+	await c8._impact(1.2)
+	_busy["warning"] = false
+	await _run_fall()
 
 
-## A load while the evacuation had not finished.
-func _evac_resume() -> void:
-	_busy["warning"] = true
-	_evac().resume()
+# ------------------------------------------------------------------ scene 4: the fall
+func _run_fall() -> void:
+	if Game.has_flag("ch9_fall_started"):
+		return
+	report["fall_runs"] += 1
+	await get_tree().create_timer(0.8).timeout
+	# the barricade gives: the stack is forced into the aisle, a Hound comes through and heads away along the coolers
+	var sp: Node3D = c8._secure_pallet
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(sp, "position", BREACH_PALLET, 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sp, "rotation:y", 0.75, 0.35)
+	p4._play("impact", ml(DOORWAY + Vector3(0, 1.0, 0)), 6.0)
+	p4._play("scrape", ml(DOORWAY + Vector3(0, 0.4, -0.6)), 4.0)
+	c8._dust(ml(DOORWAY + Vector3(0, 2.4, 0)), 30)
+	await tw.finished
+	if c8._blocker:
+		c8._blocker.collision_layer = 0
+	hound_in = _make_hound(HOUND_IN)
+	c8._hplay(hound_in, "Run", 6.0)
+	c8._bark(hound_in.global_position + Vector3(0, 1.0, 0))
+	await c8._hound_run(hound_in, [Vector3(8.4, 0.0, 13.0), PROWL[0]], 6.0)
+	_prowl()
+	# another one at the front doors
+	_front_threat()
+	Dialogue.say("c9_marcus_order", false, true)
+	Game.set_flag("ch9_fall_started")
+	_set_rear(true)
+	for k in ["Eddie", "Ruth", "Sarah", "Marcus"]:
+		_start_follow(k)
+	_hold(false)
+	_refresh_prompts()
+	_guide()
 
 
 func _make_hound(at: Vector3) -> Node3D:
@@ -827,14 +744,126 @@ func _front_threat() -> void:
 		hounds.append(p4.hound)
 
 
-# ------------------------------------------------------------------ scene 5: Marcus's moment (see _marcus_grabbed above)
+# ------------------------------------------------------------------ scene 5: Marcus's moment
+func _pin_tick() -> void:
+	if not Game.has_flag("ch9_fall_started") or Game.has_flag("ch9_escaped") or Game.has_flag("ch9_marcus_saved") \
+			or Game.has_flag("ch9_marcus_lost") or _busy.get("pinned", false):
+		return
+	var pl: Vector3 = market.to_local(player.global_position)
+	if pl.z > 14.6 and pl.x < PIN_TRIGGER_X:
+		_pin_marcus()
+
+
+func _pin_marcus() -> void:
+	_pin_left = INF                                    # the countdown starts once he is down and the Hound is on him
+	_busy["pinned"] = true
+	report["pin_runs"] += 1
+	var f: VeilCompanionFollow = follows["Marcus"]
+	f.stop()
+	# the others go on out of the rear exit and wait in the lot
+	for i in 3:
+		var k: String = ["Eddie", "Ruth", "Sarah"][i]
+		(follows[k] as VeilCompanionFollow).stop()
+		world.npc_walk(k, ml(OUT_WAIT[i]), 2.4)
+	# Marcus, last in the line, goes down in the corridor; the Hound comes back through the doorway at him
+	c5._reparent(marcus, market)
+	# he gets there on his own feet (no pop into place): a short run, then he goes down
+	if marcus.global_position.distance_to(ml(MARCUS_PIN)) > 0.6:
+		world.npc_walk("Marcus", MARCUS_PIN, 3.2)
+		var ma0 = world.animators.get("Marcus")
+		var tw := 0.0
+		while tw < 3.0 and ma0 and ma0.is_walking():
+			await get_tree().process_frame
+			tw += get_process_delta_time()
+	world.place_survivor(marcus, MARCUS_PIN)
+	var ma = world.animators.get("Marcus")
+	if ma:
+		ma.set_seated(true, 0.12)
+		ma.set_mood("scared")
+		ma.face_towards(ml(DOORWAY))
+	var h := hound_in
+	if h and is_instance_valid(h):
+		c8._hplay(h, "Run", 6.5)
+		await c8._hound_run(h, [Vector3(8.4, 0.0, 13.0), Vector3(8.6, 0.0, 14.7)], 6.5)
+		if is_instance_valid(h):
+			h.rotation.y = atan2(MARCUS_PIN.x - h.position.x, MARCUS_PIN.z - h.position.z)
+			c8._hplay(h, "Attack_Bite", 0.0)
+			c8._bark(h.global_position + Vector3(0, 1.0, 0))
+	_pin_left = pin_window()
+	st()["pin_window"] = _pin_left
+	_refresh_prompts()
+	_guide()
+
+
+func _pin_countdown(delta: float) -> void:
+	if not _busy.get("pinned", false) or _busy.get("resolving", false):
+		return
+	_pin_left -= delta
+	if hud.has_method("set_hint"):
+		hud.set_hint("E - PULL MARCUS FREE   %d" % ceili(maxf(_pin_left, 0.0)) if _pin_left < INF else "E - PULL MARCUS FREE")
+	if _pin_left <= 0.0:
+		_marcus_lost()
+
+
 func _free_marcus(_b: Node) -> void:
-	pass                                                      # (the decision is now the "E - HELP MARCUS" prompt in _marcus_grabbed)
+	if not _busy.get("pinned", false) or _busy.get("resolving", false):
+		return
+	_busy["resolving"] = true
+	its["pinned"].prompt_text = ""
+	hud.set_hint("")
+	_hold(true)
+	await c8._turn_to(marcus.global_position + Vector3(0, 0.8, 0), 0.3)
+	# the protagonist hauls him up and back; the jaws close on empty air
+	var ma = world.animators.get("Marcus")
+	if ma:
+		ma.set_seated(false)
+	var h := hound_in
+	if h and is_instance_valid(h):
+		c8._hplay(h, "Attack_Bite", 0.0)
+		p4._play("impact", h.global_position + Vector3(0, 0.8, 0), 0.0)
+		var tw := h.create_tween()
+		tw.tween_property(h, "position", h.position + Vector3(-0.3, 0, -0.9), 0.4).set_trans(Tween.TRANS_SINE)
+	world.place_survivor(marcus, MARCUS_PIN + Vector3(-1.1, 0, 0.0))
+	Game.set_flag("ch9_marcus_saved")
+	st()["marcus_outcome"] = "survived"
+	_busy["pinned"] = false
+	_busy["resolving"] = false
+	Dialogue.say("c9_marcus_saved", false, true)
+	_hold(false)
+	_start_follow("Marcus")
+	_refresh_prompts()
+	_guide()
+
+
+func _marcus_lost() -> void:
+	_busy["resolving"] = true
+	report["lost_runs"] += 1
+	its["pinned"].prompt_text = ""
+	hud.set_hint("")
+	# a hard cut to black: he is dragged back through the doorway (no gore on screen)
+	await hud.fade_to(1.0, 0.18)
+	p4._play("scrape", ml(DOORWAY + Vector3(0, 0.4, 0.4)), 4.0)
+	c8._bark(ml(DOORWAY + Vector3(0, 1.0, 0)))
+	marcus.visible = false
+	var ma = world.animators.get("Marcus")
+	if ma:
+		ma.walk_to([])
+	if hound_in and is_instance_valid(hound_in):
+		hound_in.queue_free()
+	Game.set_flag("ch9_marcus_lost")
+	st()["marcus_outcome"] = "lost"
+	Dialogue.say("c9_marcus_lost", false, true)
+	await get_tree().create_timer(1.0).timeout
+	await hud.fade_to(0.0, 0.6)
+	_busy["pinned"] = false
+	_busy["resolving"] = false
+	_refresh_prompts()
+	_guide()
 
 
 # ------------------------------------------------------------------ scene 6: out into the mist
 func _escape_tick() -> void:
-	if not Game.has_flag("ch9_fall_started") or Game.has_flag("ch9_escaped") or _busy.get("exit_cine", false):
+	if not Game.has_flag("ch9_fall_started") or Game.has_flag("ch9_escaped") or _busy.get("pinned", false):
 		return
 	if not (Game.has_flag("ch9_marcus_saved") or Game.has_flag("ch9_marcus_lost")):
 		return
@@ -855,7 +884,7 @@ func _escaped() -> void:
 	for k in ["Eddie", "Ruth", "Sarah", "Marcus"]:
 		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
 			continue
-		_start_follow(k, not (k in _out_waiting or k == "Marcus" or (follows[k] as VeilCompanionFollow).active))
+		_start_follow(k)
 	# the door is hauled shut behind them; something slams into it from inside
 	_set_rear(false)
 	p4._play("impact", ml(REAR_EXIT), 6.0)
@@ -922,77 +951,10 @@ func _rendezvous_tick() -> void:
 func _rendezvous() -> void:
 	_busy["rv"] = true
 	Game.set_flag("ch9_rendezvous_reached")
-	_hold(true)
-	hud.set_marker(null, "")
 	for k in follows:
 		(follows[k] as VeilCompanionFollow).stop()
-	if rv_door and not rv_door.is_open:
-		rv_door.set_open(true)
-		await get_tree().create_timer(rv_door.anim_time + 0.1).timeout
-	var spots := _rv_spots()
-	var dl := _rv_door_local()
-	var acts := {}
-	for k in RV_ORDER:
-		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
-			continue
-		if not spots.has(k):
-			continue
-		var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah, "Marcus": marcus}[k]
-		c5._reparent(n, world)
-		n.visible = true
-		acts[k] = mover.actor(n, world.animators.get(k), "person")
-	# the player first walks on into the living room, out of the doorway (otherwise the others run into them at the door), and turns to the door
-	if spots.has("Player"):
-		await mover.move(mover.actor(player, null, "player"), spots["Player"], 3.6)
-		await c8._turn_to(rv_house.to_global(Vector3(dl.x, 1.4, dl.z)), 0.6)
-	# everybody runs in together (a short stagger, nobody waits for anybody: they pass one another and never pass through a wall), each along its own route over the real floor to its place; nobody is placed
-	var crossed := {}
-	for k in acts:
-		mover.go(acts[k], spots[k], 3.4 if k == "Sarah" else 4.6)
-		await get_tree().create_timer(0.35).timeout
-	var t := 0.0
-	var retried := {}
-	while t < 45.0:
-		_rv_note(acts, crossed, dl)
-		var all_in := true
-		for k in acts:
-			var a: Dictionary = acts[k]
-			if not (a["done"] and a["ok"] and crossed.get(k, false)):
-				all_in = false
-			if a["done"] and not a["ok"] and retried.get(k, 0) < 3:
-				retried[k] = retried.get(k, 0) + 1
-				rv_door.set_open(true, true)
-				mover.go(a, spots[k], 2.6)
-		if all_in:
-			break
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	# the last one in shuts the door behind them all (once nobody is in its swing)
-	var door_w := rv_house.to_global(Vector3(dl.x, 0.0, dl.z))
-	var tc := 0.0
-	while tc < 6.0:
-		var clear := true
-		for k in acts:
-			var cp: Vector3 = (acts[k]["node"] as Node3D).global_position
-			if Vector2(cp.x - door_w.x, cp.z - door_w.z).length() < 1.7:
-				clear = false
-		if clear:
-			break
-		await get_tree().process_frame
-		tc += get_process_delta_time()
-	if rv_door:
-		var last_k: String = acts.keys()[acts.size() - 1]
-		var lan = world.animators.get(last_k)
-		if lan:
-			lan.face_towards(door_w + Vector3(0, 1.2, 0))
-		Sfx.play("door_close", door_w + Vector3(0, 1.0, 0), -2.0, 0.8)
-		rv_door.set_open(false)
-		await get_tree().create_timer(rv_door.anim_time + 0.2).timeout
-	for k in acts:
-		var an = world.animators.get(k)
-		if an:
-			an.walk_to([])
-			an.set_mood("calm")
+	_place_rendezvous()
+	hud.set_marker(null, "")
 	var alive := not Game.has_flag("ch9_marcus_lost")
 	var npcs: Array = [marcus, eddie] if alive else [eddie, ruth]
 	await _talk_group("c9_road_alive" if alive else "c9_road_lost", npcs)
@@ -1007,13 +969,6 @@ func _rendezvous() -> void:
 	_guide()
 	await hud.chapter_complete(CHAPTER)
 	_start_chapter10(false)                          # the road out of town starts at the rendezvous (displayed 11)
-
-
-func _rv_note(acts: Dictionary, crossed: Dictionary, dl: Vector3) -> void:
-	for k in acts:
-		var l := rv_house.to_local((acts[k]["node"] as Node3D).global_position)
-		if l.z > dl.z + 0.5 and absf(l.x - dl.x) < 2.6:
-			crossed[k] = true
 
 
 ## The next chapter (displayed CHAPTER 11 "No Safe Road", internally chapter10.gd) starts at the rendezvous.
@@ -1036,11 +991,12 @@ func _hold(on: bool) -> void:
 func _process(delta: float) -> void:
 	if Game.has_flag("ch10_started"):
 		return                                    # the next chapter owns the group and the marker from here on
+	_pin_countdown(delta)
 	_tick -= delta
 	if _tick > 0.0 or player == null:
 		return
 	_tick = 0.2
-	_check_bin()
+	_pin_tick()
 	_escape_tick()
 	_rendezvous_tick()
 	if not _busy.get("warning", false):

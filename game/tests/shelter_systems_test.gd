@@ -1,8 +1,8 @@
 extends SceneTree
 ## Run with --headless --fixed-fps 60 --script res://game/tests/shelter_systems_test.gd.
-const DEV5 := preload("res://game/chapters/setups/dev_chapter5.gd")
-const DEV6 := preload("res://game/chapters/setups/dev_chapter6.gd")
-const DEV7 := preload("res://game/chapters/setups/dev_chapter7.gd")
+const DEV5 := preload("res://game/tools/dev_chapter5.gd")
+const DEV6 := preload("res://game/tools/dev_chapter6.gd")
+const DEV7 := preload("res://game/tools/dev_chapter7.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -115,11 +115,10 @@ func check_supplies(world: Node, game: Node) -> void:
 	check("hotbar_heals_and_caps", quick.use(0) and world.player.health == 100.0)
 	game.add_item("painkillers")
 	check("full_health_preserves_item", not quick.use(0) and game.inventory.count("painkillers") == 1)
-	world.use_text_supplies = true
 	world.phase4._open_supplies()
 	await frames(2)
 	var choices = world.phase4.choice
-	check("storage_panel_shows_actual_totals", choices.is_open() and "Food: 0" in choices._title.text)
+	check("storage_panel_shows_actual_totals", choices.is_open() and "Food 0" in choices._title.text)
 	var choices_buttons: Array = choices._box.get_children()
 	for i in range(1, choices_buttons.size()):
 		if "Deposit one Painkillers" in choices_buttons[i].text:
