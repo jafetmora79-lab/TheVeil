@@ -166,9 +166,11 @@ func _tripod_pull(eye: Vector3, street_fwd: Vector3) -> void:
 	t3.tween_method(func(k: float):
 		var e := k * k * (3.0 - 2.0 * k)
 		cam.global_basis = Basis(qc.slerp(look_at_eye, e)), 0.0, 1.0, 1.6)
+	tc.eye.show_eye(0.6)                                      # (the ball of it, not only its light: the beam alone whited the picture out)
 	await get_tree().create_timer(1.3).timeout
 	tc.eye.beam_on = true
 	tc.eye.level = 1.6
+	tc.eye.open_eye(0.12)
 	_sounds.append(Sfx.play("colossus_step", eye + street_fwd * 30.0, 2.0, 0.65))
 	report["creatures_shown"] = true
 	# the pull: slowly up and along the beam, the view locked on the eye
@@ -180,7 +182,8 @@ func _tripod_pull(eye: Vector3, street_fwd: Vector3) -> void:
 		cam.global_position = from.lerp(from + street_fwd * 9.0 + Vector3(0, 5.5, 0), e) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.012 * k
 		var want := Transform3D(Basis(), cam.global_position).looking_at(eyep, Vector3.UP).basis.get_rotation_quaternion()
 		cam.global_basis = Basis(cam.global_basis.get_rotation_quaternion().slerp(want, 0.2)), 0.0, 1.0, 4.4)
-	pull.tween_property(cam, "fov", 52.0, 4.4)
+	var near := cam.global_position.distance_to(tc.eye.eye_world_pos())
+	pull.tween_property(cam, "fov", clampf(rad_to_deg(2.0 * atan(tc.eye.stare_radius() * 1.5 / maxf(near, 1.0))), 4.0, 40.0), 4.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await get_tree().create_timer(3.4).timeout
 	report["pulled"] = true
 

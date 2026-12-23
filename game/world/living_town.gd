@@ -1614,6 +1614,70 @@ func stage_officer(P: Vector3, n: Vector3, look_at_point: Vector3) -> void:
 	report["officer_staged"] = spot
 
 
+func officer_staged() -> bool:
+	return people.has("Officer") and people["Officer"].get("keep_in_shot", false) and is_instance_valid(people["Officer"]["body"]) and VeilMeshyNpcs.monsters_enabled()
+
+
+## The officer is taken while the Colossus scene is watching (world._tripod_encounter holds the camera and points it at `snatch_state.at`): the light finds him, he bolts for the store,
+## and a Grimtalon comes down on him out of the dark, two seconds later. It all happens in front of the player, before the eye turns to them.
+var snatch_state := {}                       ## {on, at: Vector3, held, held_s}
+
+
+func snatch_in_shot(P: Vector3, n: Vector3) -> void:
+	if snatch_state.get("on", false) or not officer_staged():
+		return
+	snatch_state["on"] = true
+	Game.set_flag("lt_frank_done")             # (now, not at the end: the encounter saves the game while the bird is still climbing)
+	(report["events"] as Array).append("frank")
+	_busy = "frank"
+	var p: Dictionary = people["Officer"]
+	var body: Node3D = p["body"]
+	var a = p["anim"]
+	snatch_state["at"] = body.global_position
+	p["state"] = "event"
+	a.set_mood("scared")
+	var side := n.cross(Vector3.UP).normalized()
+	var s := signf((body.global_position - P).dot(side))
+	s = 1.0 if s == 0.0 else s
+	var to := _ground(P + n * 6.5 + side * s * 2.2)
+	_fstate("run")
+	a.walk_to([to], 4.6)
+	_say("lt_officer_help")
+	await get_tree().create_timer(0.55).timeout
+	_fstate("hunt")
+	var approach := (side * s * 0.85 + n * 0.5).normalized()           # across the view, from his side
+	var exit_dir := (n * 0.75 - side * s * 0.55).normalized()          # and away toward the Colossus: the eye that follows them up finds its head
+	var bird := VeilGrimtalon.spawn(world, body.global_position + approach * 26.0 + Vector3(0, 17.0, 0), 0.0)
+	Sfx.play("colossus_call", body.global_position + approach * 20.0 + Vector3(0, 14.0, 0), 4.0, 1.9)          # a screech from the sky
+	var cb := func(st: String):
+		_fstate(st)
+		if st == "grab":
+			a.set_process(false)
+			snatch_state["held"] = true
+			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 5.0, 0.9)
+			Sfx.play("colossus_call", body.global_position + Vector3(0, 3.0, 0), 2.0, 2.0)
+		elif st == "carry":
+			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 3.0, 1.2)
+	var follow := func() -> void:
+		while snatch_state.get("on", false) and is_instance_valid(body):
+			snatch_state["at"] = body.global_position
+			if snatch_state.get("held", false):
+				snatch_state["held_s"] = float(snatch_state.get("held_s", 0.0)) + get_process_delta_time()
+			await get_tree().process_frame
+	follow.call()
+	await bird.abduct(body, exit_dir, cb, approach, 0.34)
+	snatch_state["on"] = false
+	frank_report["carried_to_m"] = body.global_position.y
+	if is_instance_valid(bird):
+		bird.queue_free()
+	body.visible = false
+	body.rotation.x = 0.0
+	body.rotation.z = 0.0
+	p["state"] = "taken"
+	_unregister(body)
+	_end("frank")
+
+
 ## The tripod's eye finds the protagonist: the officer flinches and looks up at it.
 func officer_react(at: Vector3) -> void:
 	if people.has("Officer") and people["Officer"].get("keep_in_shot", false) and is_instance_valid(people["Officer"]["body"]):

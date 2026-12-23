@@ -52,6 +52,7 @@ func _run() -> void:
 	ok("intro_finishes", await until(func(): return game.has_flag("intro_seen"), 90.0))
 	var secs := (Engine.get_process_frames() - f0) / 60.0          # game time (the run is at a fixed 60 fps)
 	ok("intro_shots", int(w.intro_report.get("shots", 0)) >= 8 and w.intro_report.get("colossus", false), str(w.intro_report))
+	ok("intro_ends_on_the_eye", w.intro_report.get("eye_opened", false) and float(w.intro_report.get("eye_fill", 0.0)) > 0.5, "it fills %.2f of the half height" % float(w.intro_report.get("eye_fill", 0.0)))
 	ok("intro_length", secs > 25.0 and secs < 80.0, "%.0f s" % secs)
 	await frames(10)
 	ok("intro_cleaned_up", w.get_node_or_null("IntroCam") == null and w.get_node_or_null("Intro_Colossus") == null

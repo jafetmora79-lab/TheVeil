@@ -118,13 +118,31 @@ func play(w: Node) -> void:
 		await _shot(roof + Vector3(0, 0.5, 0), roof + Vector3(0, 24, 0) - dir * 6.0, haze, wall_at + Vector3(0, 30, 0), 6.5, 50.0, 0.0)
 		_creep_wall(dir, 30.0, 8.0)                             # it keeps coming
 		await _shot(roof + Vector3(0, 24, 0) - dir * 6.0, roof + Vector3(0, 21, 0) - dir * 10.0,
-			wall_at + Vector3(0, 30, 0), wall_at + Vector3(0, 26, 0) - dir * 30.0, 5.0, 32.0, 0.0)      # a long lens: it looms
-		if not skipped:
-			Sfx.play("colossus_call", wall_at + Vector3(0, 30, 0), -1.0, 0.55)
+			wall_at + Vector3(0, 30, 0), wall_at + Vector3(0, 26, 0) - dir * 30.0, 3.2, 32.0, 0.0)      # a long lens: it looms
+		# the lamp in the fog goes out. Closer: it was never a lamp. It opens, on us; black
+		if not skipped and is_instance_valid(_glow_tc):
+			var eye := _glow_tc.eye
+			_glow_off = true
+			Sfx.trim_music(-24.0)
+			report["eye_fill"] = await eye.scare_shot(cam, func():
+				Sfx.trim_music(0.0)
+				Sfx.jumpscare("burst")
+				Sfx.play("colossus_call", cam.global_position, 10.0, 1.3)
+				report["eye_opened"] = true, 0.8, 0.6, 0.9, _skip_now)
+			Sfx.trim_music(0.0)
 	if not skipped:
-		hud.title_card("THE VEIL", 2.6)
-		await _wait(3.4)
+		hud.fade.color.a = 1.0                                   # a hard cut; the title stands on black
+		var order: int = hud.title.get_index()
+		hud.title.get_parent().move_child(hud.title, -1)
+		hud.title_card("THE VEIL", 1.8)
+		await _wait(4.0)
+		hud.title.get_parent().move_child(hud.title, order)
 	await _end()
+
+
+func _skip_now() -> bool:
+	_check_skip(world.get_process_delta_time())
+	return skipped
 
 
 ## A faint, soft glow where the eye is: drawn through the mist (no depth test, low alpha), so it reads as a lamp seen in fog and nothing else of the creature does.
@@ -158,12 +176,15 @@ func _process(_d: float) -> void:
 	if is_instance_valid(_glow) and is_instance_valid(_glow_tc) and _glow_tc.eye.skel:
 		_glow.global_position = _glow_tc.eye.eye_world_pos()
 		_glow_t += _d
-		_glow.modulate.a = clampf(_glow_t / 8.0, 0.0, 1.0) * 0.32 * (0.85 + 0.15 * sin(_glow_t * 2.2))      # it surfaces slowly, never bright
+		_glow.modulate.a = clampf(_glow_t / 8.0, 0.0, 1.0) * 0.32 * (0.85 + 0.15 * sin(_glow_t * 2.2)) * _glow_k      # it surfaces slowly, never bright
+		_glow_k = move_toward(_glow_k, 0.0 if _glow_off else 1.0, _d * 5.0)
 
 
 var _glow: Sprite3D
 var _glow_tc: VeilTripodColossus
 var _glow_t := 0.0
+var _glow_off := false
+var _glow_k := 1.0
 
 
 func _end() -> void:

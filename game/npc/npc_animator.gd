@@ -519,6 +519,9 @@ func _setup_native() -> void:
 				for t in an.get_track_count():               # in place: the character's own travel comes from the game, not from the clip
 					if an.track_get_type(t) == Animation.TYPE_POSITION_3D and String(an.track_get_path(t)).ends_with("mixamorig_Hips"):
 						var x0: Vector3 = an.track_get_key_value(t, 0)
+						if c == "Chair_Sit_Idle_M":              # this clip sits 0.38 m behind the character's own spot and 0.2 m to its side: the pelvis goes over the spot, on the seat it was put on
+							var hr := skel.get_bone_rest(int(_b.get("Hips", 0))).origin
+							x0 = Vector3(hr.x, x0.y, hr.z)
 						for k in an.track_get_key_count(t):
 							var v: Vector3 = an.track_get_key_value(t, k)
 							an.track_set_key_value(t, k, Vector3(x0.x, v.y, x0.z))
@@ -574,9 +577,16 @@ func _play_native(clip: String, speed: float, y: float) -> void:
 	if clip != _clip or not _ap.is_playing():
 		_clip = clip
 		_ap.play(clip, 0.2)
+		_nat_y0 = skel.position.y
+		_nat_k = 0.0
 	_ap.speed_scale = speed
 	_clip_on = true
-	skel.position.y = y
+	_nat_k = minf(_nat_k + get_process_delta_time() / 0.2, 1.0)      # the height follows the clip's own blend (it hopped up for a moment on the way down to a seat)
+	skel.position.y = lerpf(_nat_y0, y, _nat_k)
+
+
+var _nat_y0 := 0.0
+var _nat_k := 1.0
 
 
 ## The sit clip's pelvis is at its own chair height: the skeleton is moved so the pelvis sits where this NPC's seat is.

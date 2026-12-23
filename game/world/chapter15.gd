@@ -909,6 +909,9 @@ func _stall_tick(delta: float) -> void:
 				tc.eye.max_angle = PI
 				tc.eye.level = 1.5
 				tc.eye.beam_on = true
+				tc.eye.show_eye(0.4)
+				tc.eye.through_fog = false                               # (he can still run: walls hide it from him)
+				tc.eye.open_eye(0.15)
 			_col_play("Attack_Heavy")
 			_hint("IT HAS FOUND YOU - MOVE!")
 		if _stall_stage == 3:
@@ -932,6 +935,7 @@ func _stall_release() -> void:
 				var tc: VeilTripodColossus = colossus.get_meta("tripod")
 				tc.eye.beam_on = false
 				tc.eye.level = 1.0
+				tc.eye.hide_eye(0.4)
 			colossus.global_position = Vector3(COLOSSUS_X, 0.15, colossus.global_position.z)   # back to the fields it was crossing
 			_col_play("Walk_Heavy")
 
@@ -1102,6 +1106,12 @@ func _materialize(into: bool) -> void:
 	flash.queue_free()
 
 
+func _eye_at() -> Vector3:
+	if colossus.has_meta("tripod"):
+		return (colossus.get_meta("tripod") as VeilTripodColossus).eye.eye_world_pos()
+	return colossus.global_position + Vector3(0, 20, 0)
+
+
 func _eye(on: bool) -> void:
 	if colossus != null and is_instance_valid(colossus) and colossus.has_meta("tripod"):
 		var tc: VeilTripodColossus = colossus.get_meta("tripod")
@@ -1109,6 +1119,11 @@ func _eye(on: bool) -> void:
 		tc.eye.max_angle = PI
 		tc.eye.level = 1.6 if on else 1.0
 		tc.eye.beam_on = on
+		if on:
+			tc.eye.show_eye(0.2)
+			tc.eye.open_eye(0.1)
+		else:
+			tc.eye.hide_eye(0.3)
 
 
 ## Seen in the open = the end (review note #73): the light finds you, you stop, and it draws you up along the beam like in a trance, rising, until the screen goes.
@@ -1138,8 +1153,10 @@ func _detected() -> void:
 	var cam: Camera3D = player.camera
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(player, "global_position", up_to, 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_method(func(k: float): player.set_yaw_pitch(player.rotation.y, lerpf(player.head.rotation.x, 0.9, k)), 0.0, 1.0, 2.4)
-	tw.tween_property(cam, "fov", cam.fov * 0.8, 3.0)
+	tw.tween_method(func(k: float):                                          # his head is turned to the eye, and held there
+		var d := _eye_at() - cam.global_position
+		player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-d.x, -d.z), k), lerpf(player.head.rotation.x, clampf(asin(d.normalized().y), -1.2, 1.2), k)), 0.0, 1.0, 1.0)
+	tw.tween_property(cam, "fov", cam.fov * 0.4, 3.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
 	await hud.fade_to(1.0, 0.7)
 	player.set_physics_process(true)

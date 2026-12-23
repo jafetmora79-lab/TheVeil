@@ -68,6 +68,7 @@ func _run() -> void:
 	ok("picked_up", c != null and not player.controls_enabled and not c.can_take)
 	await frames(40)
 	ok("held", c.state == "held" and c.view.position.length() < 0.3 and w.hud.prompt.text.contains("KART"), str(w.hud.prompt.text))
+	ok("text_off_the_case", w.hud.prompt.get_global_rect().position.y > w.hud.root.size.y * 0.85 and not w.hud.hint.visible, "from %.2f of the height" % (w.hud.prompt.get_global_rect().position.y / w.hud.root.size.y))
 	var before: Basis = c.view.basis
 	var mm := InputEventMouseMotion.new()
 	mm.relative = Vector2(160, 40)

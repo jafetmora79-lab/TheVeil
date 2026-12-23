@@ -533,12 +533,12 @@ func _window_scene() -> void:
 	if Vector2(view.x - player.global_position.x, view.z - player.global_position.z).length() > 0.2:
 		player.set_physics_process(false)
 		var te := create_tween()
-		te.tween_property(player, "global_position", view, 0.8).set_trans(Tween.TRANS_SINE)
+		te.tween_property(player, "global_position", view, 0.45).set_trans(Tween.TRANS_SINE)
 		await te.finished
 		player.set_physics_process(true)
 	shape.global_position = hl(c10.WINDOW + Vector3(4.0, 7.0, -58.0))
 	var across := -house_basis_x() * 9.0
-	await c8._turn_to(shape.global_position, 1.4)
+	await c8._turn_to(shape.global_position, 0.7)
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
 	var tz := create_tween()
@@ -555,15 +555,15 @@ func _window_scene() -> void:
 		e.global_position = hl(c10.WINDOW + Vector3(-6.0 + i * 3.0, -0.2 + 0.4 * (i % 2), -9.0 - i * 2.0))
 		eyes.append(e)
 	var ts := create_tween()
-	ts.tween_property(m, "albedo_color:a", 0.85, 1.4)
-	ts.tween_property(shape, "global_position", shape.global_position + across, 3.0)
-	ts.parallel().tween_property(m, "albedo_color:a", 0.0, 3.0)
+	ts.tween_property(m, "albedo_color:a", 0.85, 0.9)
+	ts.tween_property(shape, "global_position", shape.global_position + across, 2.2)
+	ts.parallel().tween_property(m, "albedo_color:a", 0.0, 2.2)
 	_play("deep", shape.global_position, 8.0)
 	await ts.finished
 	for e in eyes:
 		(e as Node).queue_free()
 	var tb := create_tween()
-	tb.tween_property(cam, "fov", fov0, 0.8)
+	tb.tween_property(cam, "fov", fov0, 0.4)
 	await tb.finished
 	cam.fov = fov0
 	_hold(false)

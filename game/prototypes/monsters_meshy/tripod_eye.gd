@@ -81,6 +81,135 @@ var show_ball := false                 ## the separate eyeball is not drawn: the
 var _front := 0.5                      ## from the eye patch to the front of the pod's bulb (model units): the beam starts there
 var _patch_mat: StandardMaterial3D
 const RANGE_M := 170.0
+## THE EYE ITSELF (2026-12-24): for a shot that looks into it, the eye is a real, wet, lidded eyeball standing in front of the glowing patch: `reveal` brings it in, `lids` opens it
+## (0 shut .. 1 staring), `pupil` narrows the slit (1 wide .. 0 a thread). The fog can not hide it (`through_fog`: drawn over the mist), and the beam, which pointed straight at the
+## camera whites the whole picture out ("you only see a light"), dies down while it shows.
+var reveal := 0.0
+var lids := 0.0
+var pupil := 1.0
+var through_fog := true:
+	set(v):
+		if v != through_fog:
+			through_fog = v
+			if _stare_mat:
+				_stare_mat.shader = _stare_shader(v)
+var stare: MeshInstance3D
+var _stare_mat: ShaderMaterial
+const STARE_CODE := """shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_never, fog_disabled, shadows_disabled%s;
+uniform float reveal = 0.0;
+uniform float lids = 0.0;
+uniform float pupil = 1.0;
+varying vec3 lp;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() { lp = normalize(VERTEX); }
+void fragment() {
+	vec2 p = lp.xy;                                            // the front of the ball as the camera sees it (the gaze is -Z)
+	p = floor(p * 96.0) / 96.0;                                // the game's own coarse pixels
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	// the white: old bone yellow, bloodshot toward the rim, sinking into shadow under the lids
+	vec3 col = mix(vec3(0.62, 0.52, 0.40), vec3(0.30, 0.05, 0.03), smoothstep(0.42, 0.95, r));
+	float vein = smoothstep(0.10, 0.0, abs(noise(vec2(a * 5.0, r * 4.0)) - 0.5)) + smoothstep(0.06, 0.0, abs(noise(vec2(a * 11.0 + 7.0, r * 7.0)) - 0.5));
+	col = mix(col, vec3(0.42, 0.02, 0.01), clamp(vein, 0.0, 1.0) * smoothstep(0.36, 0.62, r));
+	// the iris: burning amber fibres, a black ring round it
+	float fib = noise(vec2(a * 22.0, r * 5.0)) * 0.65 + noise(vec2(a * 47.0, r * 11.0)) * 0.35;
+	vec3 iris = mix(vec3(0.55, 0.10, 0.01), vec3(1.0, 0.62, 0.10), fib * smoothstep(0.50, 0.12, r) + 0.25 * fib);
+	iris *= 0.35 + 0.65 * smoothstep(0.47, 0.38, r);
+	col = mix(col, iris, smoothstep(0.50, 0.46, r));
+	// the pupil: a slit; it clenches to a thread
+	float half_w = mix(0.030, 0.17, pupil) * sqrt(max(1.0 - (p.y * p.y) / (0.40 * 0.40), 0.0));
+	col = mix(col, vec3(0.0), smoothstep(half_w + 0.015, half_w, abs(p.x)) * step(0.004, half_w));
+	// wet: one hard glint, up and to the side
+	col += vec3(0.9, 0.92, 0.85) * smoothstep(0.075, 0.045, length(p - vec2(-0.17, 0.20)));
+	// the lids: two folds of dark, wrinkled hide
+	float arc = max(1.0 - p.x * p.x / (0.94 * 0.94), 0.0);
+	float up = lids * 0.74 * arc - 0.02;
+	float dn = -lids * 0.60 * arc - 0.02;
+	float under = min(up - p.y, p.y - dn);                       // > 0: between the lids
+	col *= smoothstep(-0.01, 0.16, under) * 0.75 + 0.25;          // the lids' shadow
+	float fold = noise(vec2(p.x * 5.0, (p.y - (p.y > (up + dn) * 0.5 ? up : dn)) * 26.0 + 3.0 * p.x * p.x));
+	vec3 hide = mix(vec3(0.035, 0.026, 0.026), vec3(0.17, 0.115, 0.10), fold) * (1.0 - 0.6 * smoothstep(0.6, 1.0, r));
+	hide += vec3(0.30, 0.05, 0.03) * smoothstep(0.045, 0.0, abs(under));      // raw, wet edges
+	col = mix(hide, col, step(0.0, under));
+	ALBEDO = col;
+	ALPHA = reveal * smoothstep(1.0, 0.93, r);
+}
+"""
+
+
+static var _stare_shaders := {}
+static func _stare_shader(over: bool) -> Shader:
+	if not _stare_shaders.has(over):
+		var sh := Shader.new()
+		sh.code = STARE_CODE % (", depth_test_disabled" if over else "")
+		_stare_shaders[over] = sh
+	return _stare_shaders[over]
+
+
+## The eye comes up out of the dark with its lids shut, already looking at the target.
+func show_eye(secs := 0.25) -> void:
+	through_fog = true
+	lids = 0.0
+	pupil = 1.0
+	create_tween().tween_property(self, "reveal", 1.0, secs)
+
+
+## It opens: the lids tear apart, the pupil clenches on what it has found.
+func open_eye(secs := 0.1) -> void:
+	var tw := create_tween()
+	tw.tween_property(self, "lids", 1.0, secs).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.12)
+	tw.tween_property(self, "pupil", 0.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+
+## The shot: the light goes out, the view closes in on the shut lid, a breath of nothing, it opens on the lens and `on_open` is called (the noise is the scene's own).
+## `stop` () -> bool ends it early (a skipped cutscene). Returns how much of the picture's half height the ball fills.
+func scare_shot(cam: Camera3D, on_open: Callable, push := 0.6, breath := 0.45, stare_s := 0.85, stop := Callable()) -> float:
+	beam_on = false
+	search_on = false
+	level = 0.35
+	show_eye(0.2)
+	var dist := cam.global_position.distance_to(eye_world_pos())
+	var fov1 := clampf(rad_to_deg(2.0 * atan(stare_radius() * 1.3 / maxf(dist, 1.0))), 1.5, 40.0)      # the ball fills three quarters of the height
+	var fov0 := cam.fov
+	var fill := stare_radius() / (dist * tan(deg_to_rad(fov1 * 0.5)))
+	var t := 0.0
+	var opened := false
+	while t < push + breath + stare_s and is_instance_valid(cam):
+		await get_tree().process_frame
+		if not is_instance_valid(cam) or (stop.is_valid() and stop.call()):
+			break
+		var dt := get_process_delta_time()
+		t += dt
+		var k := clampf(t / push, 0.0, 1.0)
+		cam.fov = lerpf(fov0, fov1, k * k * k * (k * (6.0 * k - 15.0) + 10.0))
+		if t >= push + breath and not opened:
+			opened = true
+			open_eye(0.09)
+			on_open.call()
+		var since := t - push - breath
+		if opened:
+			cam.fov = lerpf(fov1, fov1 * 0.82, clampf(since / stare_s, 0.0, 1.0))      # and it still comes closer
+		var want := Transform3D(Basis(), cam.global_position).looking_at(eye_world_pos(), Vector3.UP).basis.get_rotation_quaternion()
+		var b := Basis(cam.global_basis.get_rotation_quaternion().slerp(want, 1.0 - exp(-lerpf(6.0, 30.0, k) * dt)))
+		if opened:
+			var j := deg_to_rad(cam.fov) * 0.05 * clampf(1.0 - since / 0.5, 0.0, 1.0)          # the scream shakes the view (in proportion to the lens)
+			b = b * Basis.from_euler(Vector3(randf_range(-j, j), randf_range(-j, j), 0.0))
+		cam.global_basis = b
+	return fill
+
+
+func stare_radius() -> float:
+	return _ball_r * 1.12 * _model_scale()
+
+
+func hide_eye(secs := 0.4) -> void:
+	create_tween().tween_property(self, "reveal", 0.0, secs)
 const BALL_SHADER := """shader_type spatial;
 render_mode unshaded;
 uniform float k = 1.0;
@@ -247,6 +376,22 @@ func _build_ball() -> void:
 	glow.position = Vector3(0, 0, -_ball_r * 1.02)
 	ball_mesh.visible = show_ball
 	glow.visible = show_ball
+	stare = MeshInstance3D.new()                                  # the lidded eye of the close shots (see `reveal`)
+	stare.name = "Stare"
+	var stm := SphereMesh.new()
+	stm.radius = _ball_r * 1.12
+	stm.height = _ball_r * 2.24
+	stm.radial_segments = 32
+	stm.rings = 20
+	stare.mesh = stm
+	_stare_mat = ShaderMaterial.new()
+	_stare_mat.shader = _stare_shader(through_fog)
+	_stare_mat.render_priority = 100                              # after every curtain of mist
+	stare.material_override = _stare_mat
+	stare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stare.visible = false
+	ball.add_child(stare)
+	stare.position = Vector3(0, 0, -_front * 0.35)
 	aim_point = Marker3D.new()
 	aim_point.name = "AimPoint"
 	ball.add_child(aim_point)
@@ -477,7 +622,12 @@ func _process(delta: float) -> void:
 	_ball_mat.set_shader_parameter("hot", _hot)
 	_glow_mat.set_shader_parameter("k", (0.35 + 0.6 * _hot) * pulse * clampf(level, 0.0, 2.0) * 0.8)
 	if _patch_mat != null:
-		_patch_mat.emission_energy_multiplier = (0.5 + 1.8 * maxf(_search_k * 0.5, _hot)) * pulse * clampf(level, 0.0, 2.0)
+		_patch_mat.emission_energy_multiplier = (0.5 + 1.8 * maxf(_search_k * 0.5, _hot)) * pulse * clampf(level, 0.0, 2.0) * (1.0 - 0.75 * reveal)
+	stare.visible = reveal > 0.01
+	if stare.visible:
+		_stare_mat.set_shader_parameter("reveal", reveal)
+		_stare_mat.set_shader_parameter("lids", clampf(lids + 0.012 * sin(_t * 31.0) * lids, 0.0, 1.08))
+		_stare_mat.set_shader_parameter("pupil", pupil)
 	omni.global_position = pos + ball_goal * _ball_r * 2.0
 	omni.light_energy = (0.5 + 2.2 * _hot) * pulse * level
 	# the spot: steady while it searches (its brightness does not follow the twitching), brighter once locked
@@ -568,6 +718,6 @@ func _update_cone(pos: Vector3, fwd: Vector3, sc: float) -> void:
 		mat.set_shader_parameter("r0", r0)
 		mat.set_shader_parameter("tan_a", tan_a)
 		mat.set_shader_parameter("len", length)
-		mat.set_shader_parameter("k", float(pair[2]) * maxf(_search_k, _hot * 0.8) * (0.8 + 0.35 * _hot))
+		mat.set_shader_parameter("k", float(pair[2]) * maxf(_search_k, _hot * 0.8) * (0.8 + 0.35 * _hot) * (1.0 - 0.94 * reveal))      # (looked at from the front it would be all there is to see)
 		mi.visible = true
 	report["beam_len"] = length

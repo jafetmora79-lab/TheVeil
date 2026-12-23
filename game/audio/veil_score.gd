@@ -306,7 +306,7 @@ func jumpscare(kind := "generic") -> void:
 	if cam != null and kind != "burst":
 		var f0 := cam.fov
 		var ft := create_tween()
-		ft.tween_property(cam, "fov", f0 - 16.0, 0.05)
+		ft.tween_property(cam, "fov", f0 - minf(16.0, f0 * 0.3), 0.05)
 		ft.tween_property(cam, "fov", f0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_flash_screen(0.5 if kind != "burst" else 0.18)
 

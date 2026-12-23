@@ -61,7 +61,12 @@ func _run() -> void:
 	g._on_enter()
 	var started := await wait_until(func(): return g.running, 10.0)
 	ok("encounter_starts", started)
+	var held0 := Time.get_ticks_msec()
+	var frames0 := Engine.get_physics_frames()
 	var shown := await wait_until(func(): return g.report.get("revealed", false), 25.0)
+	var reveal_s := (Engine.get_physics_frames() - frames0) / 60.0
+	ok("quick", reveal_s < 4.0, "%.1f s from the first sound to the control back (%d ms real)" % [reveal_s, Time.get_ticks_msec() - held0])
+	ok("at_his_face", float(g.report.get("face_gap_m", 9.0)) > 0.3 and float(g.report.get("face_gap_m", 9.0)) < 1.0, "the tip stops %.2f m from the lens" % float(g.report.get("face_gap_m", -1.0)))
 	ok("one_big_tentacle", shown and g.trio.size() == 1, str(g.trio.keys()))
 	var mats_ok := true
 	var detail := []
@@ -84,6 +89,7 @@ func _run() -> void:
 	ok("no_clipping_in_bay", (g.report.get("clearance_hits", ["?"]) as Array).is_empty(), str(g.report.get("clearance_hits", [])))
 	ok("control_back", await wait_until(func(): return pl.controls_enabled, 5.0))
 	await frames(60 * 3)
+	ok("no_kinks", float(g._limb.report.get("sharpest_bend", 9.0)) < 1.4, "the sharpest bend between two joints: %.2f rad (%s)" % [float(g._limb.report.get("sharpest_bend", -1.0)), g._limb.report.get("sharpest_at", "")])
 	ok("escalates", g.beat_log.size() > 5, "%d beats" % g.beat_log.size())
 	# pull the door down (the existing handle) -> survived, all three gone
 	var handle: Interactable = p4.its["loading"]

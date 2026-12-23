@@ -263,6 +263,7 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 	var T := 1.0 + 1.7 * dive_scale
 	var t := 0.0
 	var grip_off := Vector3.ZERO
+	var flying := exit_flat
 	while t < T:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
@@ -276,10 +277,13 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 			_vprev = vnow
 			target = vnow + _vel * maxf(T - t, 0.0)
 		var ctrl := start.lerp(target, 0.55) + Vector3(0, -6.0, 0)
-		var p := from.lerp(ctrl, e).lerp(ctrl.lerp(target + Vector3(0, 1.0, 0), e), e)
+		grip_off = grip_off.lerp(global_position - grip_point(), minf(dt * 10.0, 1.0))      # it arrives with its talons on his shoulders, not its belly
+		var p := from.lerp(ctrl, e).lerp(ctrl.lerp(target + Vector3(0, 1.0, 0).lerp(grip_off, smoothstep(0.5, 0.9, k)), e), e)
 		var prev := global_position
 		global_position = p
-		_look_along(p - prev if (p - prev).length() > 0.001 else exit_flat, 0.0)
+		if (p - prev).length() > 0.001:
+			flying = (p - prev).normalized()
+		_look_along(flying, 0.0)
 		pitch_angle = lerpf(-0.55, 0.15, e)
 		amp = lerpf(0.2, 1.0, smoothstep(0.7, 1.0, k))                       # the wings come up and flare at the end
 		flap_rate = lerpf(1.2, 3.4, smoothstep(0.6, 1.0, k))
@@ -291,6 +295,7 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 	var fw_v := 0.0
 	var s := 0.0
 	var gone := false
+	var slack := victim.global_position - (grip_point() - Vector3(0, shoulder, 0)) if is_instance_valid(victim) else Vector3.ZERO      # what is left between hand and shoulder closes in a blink, it never snaps
 	while not gone:
 		await get_tree().process_frame
 		var dt2 := get_process_delta_time()
@@ -298,16 +303,17 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 		up_v = minf(up_v + 9.0 * dt2, 17.0)
 		fw_v = minf(fw_v + 5.0 * dt2, 11.0)
 		global_position += (Vector3.UP * up_v + exit_flat * fw_v) * dt2
-		_look_along(Vector3.UP * up_v * 0.5 + exit_flat * fw_v, 0.0)
+		flying = flying.lerp((Vector3.UP * minf(up_v * 0.5, fw_v + 1.0) + exit_flat * (fw_v + 1.0)).normalized(), 1.0 - exp(-6.0 * dt2)).normalized()      # it wheels round into the climb, it does not flip
+		_look_along(flying, 0.0)
 		pitch_angle = lerpf(0.15, 0.55, clampf(s / 1.5, 0.0, 1.0))
 		amp = 1.0
 		flap_rate = 3.3
 		_pose()
 		if is_instance_valid(victim):
 			var g := grip_point()
-			victim.global_position = g - Vector3(0, shoulder, 0)
-			victim.rotation.z = sin(s * 9.0) * 0.34                          # he thrashes in its grip
-			victim.rotation.x = sin(s * 7.0 + 1.0) * 0.26
+			victim.global_position = g - Vector3(0, shoulder, 0) + slack * (1.0 - smoothstep(0.0, 0.3, s))
+			victim.rotation.z = sin(s * 9.0) * 0.34 * minf(s * 4.0, 1.0)                          # he thrashes in its grip
+			victim.rotation.x = sin(s * 7.0 + 1.0) * 0.26 * minf(s * 4.0, 1.0)
 		if s > 0.6 and on_state.is_valid() and not has_meta("carry_sent"):
 			set_meta("carry_sent", true)
 			on_state.call("carry")

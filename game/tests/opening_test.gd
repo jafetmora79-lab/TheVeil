@@ -821,7 +821,7 @@ func _run() -> void:
 		var stomps = tc.get_meta("stomps", null)
 		ok("colossus_has_stomps", stomps != null)
 		ok("colossus_feet_leave_prints", stomps != null and stomps.count + stomps.blocked_count >= 1, "prints %d, on buildings %d" % [stomps.count if stomps else -1, stomps.blocked_count if stomps else -1])
-		ok("colossus_eye_locked", tc.eye.beam_on and r.get("locked_on", false))
+		ok("colossus_eye_locked", (tc.eye.beam_on or tc.eye.reveal > 0.0) and r.get("locked_on", false))
 	ok("encounter_eye_zoom", r.get("eye_zoom", false))
 	# the street scenes that follow (the officer taken by a Grimtalon, then the crash) each take the player in hand and walk them toward the game shop: this test is
 	# about the survival rules, so they are marked done (frank_skitter_test and living_town_test cover them)

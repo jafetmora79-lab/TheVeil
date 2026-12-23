@@ -1148,12 +1148,15 @@ func _sarah_bite() -> void:
 	# D. the barricade: across the doorway with the pallet stack (the existing push), the Hound beaten back
 	await get_tree().create_timer(0.6).timeout
 	bite_report["barricade"] = true
+	# she scrambles out of the doorway first: the shelves used to be shoved straight through her where she lay
+	if sa:
+		sa.set_downed("")
+		sa.limp = 1.0
+	_seat_on(sarah, _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
 	_hold(false)
 	await _push_secure(null)
 	_hold(true)
 	# Sarah lying hurt on the floor as the chapter goes on
-	if sa:
-		sa.set_downed("")
 	_place_npcs()
 	bite_report["done"] = true
 

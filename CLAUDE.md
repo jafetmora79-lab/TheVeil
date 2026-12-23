@@ -204,6 +204,18 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Tests: `fear_director_test` (every event, and that no shape comes or goes in view), `fear_soak_test` (left to itself). How scary it is needs the owner. Still to do: step 2 (six big jumpscares: Chapters 6, 8, 11, 12, 13, 14) and step 3
   (less predictable attacks, a Scare intensity setting).
 
+## Cinematics made coherent (2026-12-23) - on branch `claude/confident-archimedes-l9gzf1`
+- **The Colossus's eye** (`tripod_eye.gd`): the light cones white the picture out when they point at the lens, and the mist covers the ball. A scene that shows the eye calls `show_eye()` / `open_eye()` (a lidded, veined ball drawn
+  through the mist) or the whole shot, `scare_shot(cam, on_open)`; afterwards `hide_eye()`: while `through_fog` is true it is drawn through walls too. Used by the street encounter, the end of the intro, the death scene, Chapter 16, the preview.
+- **Street encounter** (`world._tripod_encounter`): the officer is taken DURING the shot (`living_town.snatch_in_shot`), then the eye finds the player, then control comes back at the refuge door with nothing left that holds them.
+  Rule for every scene: tell the player to do something only when they can do it.
+- **Stock room** (`world._shop_seated_talk`): everybody goes through `DOOR_MID_OUT` / `DOOR_MID_IN`; Marcus's chair stands there from the start (`_stock_chair`). The Mixamo sit clip had its hips 0.4 m off: corrected in `npc_animator.gd` for all.
+- **Garage tentacle** (`garage_tentacle.gd` + `game/enemies/tentacle_limb.gd`): ONE long limb, moved as a whole (set `head`, `feed`, `point`, `hook`, `writhe`, `wrap`). Its model is the Meshy tentacle uncoiled by
+  `game/tools/blender/unroll_tentacle.py` (`MON_tentacle_long.glb`, 28 even bones): the coiled original crumples when stretched. Use the limb for any new tentacle scene.
+- `grimtalon.abduct`: the bird arrives with its talons on the shoulders and wheels into the climb (the victim used to jump 2 m in a frame). Chapter 9: Sarah gets out of the doorway before the shelves are shoved over it.
+- The "[Mouse] Turn" prompt of a case in the hand stands at the bottom of the screen (`hud.set_prompt`).
+- Tests: `colossus_retreat_test` (street + stock room), `loading_door_test` (the garage), `inspect_case_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

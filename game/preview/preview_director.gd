@@ -304,6 +304,8 @@ func _p3_colossus() -> void:
 	tc.eye.level = 0.9
 	tc.eye.beam_on = false                                  # (the flare whites the frame out: the lens is seen as an eye, not a glare)
 	Sfx.play("colossus_call", cam.global_position + N * 4.0 + Vector3(0, 2, 0), 12.0, 1.1)
+	tc.eye.show_eye(0.5)
+	get_tree().create_timer(1.1).timeout.connect(func(): if is_instance_valid(tc): tc.eye.open_eye(0.1))
 	_cfg("colossus_locks_on", 34.0)
 	var z := create_tween()
 	z.tween_property(cam, "fov", 38.0, 1.8).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)

@@ -268,7 +268,7 @@ func _process(_d: float) -> void:
 		skip_progress = clampf(_hold / SKIP_HOLD, 0.0, 1.0) if held and not _hold_spent else 0.0
 	else:
 		_hold = 0.0
-	hint.visible = not Dialogue.is_busy()                      # the hint (the shopping list) never sits over a spoken line
+	hint.visible = not Dialogue.is_busy() and not _looking                      # the hint (the shopping list) never sits over a spoken line
 	click_hint.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not is_paused() and not end_panel.visible \
 		and fade.color.a < 0.5 and not inv_panel.visible
 
@@ -277,6 +277,15 @@ func _process(_d: float) -> void:
 func set_prompt(t: String) -> void:
 	prompt.text = t
 	dot.color.a = 0.9 if t != "" else 0.45
+	# with a thing held up to look at (inspect_case.gd) the line goes to the bottom of the screen, off the thing itself, and the crosshair and the hint line there make room
+	_looking = t.contains("[Mouse] Turn")
+	prompt.anchor_top = 0.965 if _looking else 0.60
+	prompt.anchor_bottom = prompt.anchor_top
+	prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN if _looking else Control.GROW_DIRECTION_BOTH
+	dot.visible = not _looking
+
+
+var _looking := false
 
 
 ## Typewriter reveal: a line types itself out (about 48 characters a second, never slower than 60 % of the line's
