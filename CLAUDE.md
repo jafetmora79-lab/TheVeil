@@ -216,6 +216,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - The "[Mouse] Turn" prompt of a case in the hand stands at the bottom of the screen (`hud.set_prompt`).
 - Tests: `colossus_retreat_test` (street + stock room), `loading_door_test` (the garage), `inspect_case_test`.
 
+## The places of Chapters 13, 14 and 16 (2026-12-23) - on branch `claude/confident-archimedes-l9gzf1`
+- The maintenance station (outside, inside, tunnels, sealed chamber), the guard office / yard of the closed district, the galleries, the ancient passage, the great chamber and the way out are models: `game/prototypes/places/*.glb`, made by
+  `game/tools/blender/make_place_art.py` (signs, dials, papers: one sheet per language) > `make_places.py [name ...]` (+ `make_places_b.py`; the kit: `place_kit.py`; Python `bpy`, no Meshy) > `--import`. Rooms are closed shells, so no gaps.
+- `game/world/place_kit.gd` (`VeilPlaces`): `put` a place, `part` / `swing` / `show_part` its moving parts, `light` its lamps. Solid extras: `places/solids.json` (written by the maker).
+- The boxes in `chapter12.gd`, `chapter13.gd`, `chapter15.gd` are only what is walked on and run into (`VeilPlaces.undraw`): **change a wall in both places**.
+- What is worked: fuse locker + main fuse box + power cabinet, door button, gate crank + gate winch, slab hoist + girder, two levers + seal wheel. Markers, prompts and objectives name exactly these.
+- Test: `places_test` (3,000 lines of sight per spot find no gap, nothing floats, everything usable can be seen; `-- v` lists). The reception desk's top is at 1.05 m though its collision box is lower: put things on it at 1.055.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

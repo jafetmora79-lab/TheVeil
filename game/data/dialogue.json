@@ -4343,7 +4343,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "A main fuse, still in its box. This should fit the panel.",
+    "text": "A main fuse, still in its box. It goes in the control room.",
     "time": 4.0
    }
   ]
@@ -4353,7 +4353,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "The main fuse is missing. There might be a spare in storage.",
+    "text": "The main fuse is missing. There should be a spare in the stores, across the corridor.",
     "time": 4.2
    }
   ]
@@ -4363,7 +4363,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "Electric lock. No power.",
+    "text": "I push the button. Nothing. No power.",
     "time": 2.2
    }
   ]
@@ -5333,7 +5333,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "A gate crank, hung on a hook inside the locker.",
+    "text": "The gate crank, on its hook. It goes on the winch by the gate.",
     "time": 3.5
    }
   ]
@@ -5343,7 +5343,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "The manual release. The crank handle is missing.",
+    "text": "The gate winch. The crank is gone. The sign says it is kept in the guard office.",
     "time": 3.5
    }
   ]
@@ -5353,7 +5353,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "The winch turns. Somewhere, a chain takes the weight off the doorway.",
+    "text": "The hoist turns. The chain takes the weight of the slab.",
     "time": 4.2
    }
   ]

@@ -39,6 +39,8 @@ const EXIT_DOOR := Vector3(0.0, 1.2, 0.2)
 const LOCKER := Vector3(-6.4, 0.0, 12.0)
 const PANEL := Vector3(6.55, 0.0, 12.0)
 const ACCESS := Vector3(0.0, 1.3, 28.0)
+const DOOR_BUTTON := Vector3(-1.75, 1.2, 26.95)       # the yellow post on the right of the access door
+const FUSE_BOX := Vector3(6.73, 1.45, 13.65)          # on the wall beside the power cabinet
 const CABINET := Vector3(2.55, 0.0, 26.2)
 const LOW_LOCKER := Vector3(-0.85, -6.0, 48.0)
 const SEAL := Vector3(16.0, -4.8, 61.0)
@@ -50,7 +52,7 @@ const CHASE := [Vector3(23.0, -6.0, 64.2), Vector3(19.0, -6.0, 61.0), Vector3(15
 	Vector3(0.0, -6.0, 40.5), Vector3(0.0, 0.0, 28.4), Vector3(0.0, 0.0, 26.0)]
 const EDDIE_RUN := [Vector3(17.0, -6.0, 61.0), Vector3(0.0, -6.0, 61.0), Vector3(0.0, -6.0, 40.5), Vector3(0.0, 0.0, 28.0),
 	Vector3(-1.6, 0.0, 24.0)]
-const CLUES := {"radio": [Vector3(2.6, 1.0, 2.2), "Examine the Radio"], "report": [Vector3(2.6, 1.0, 3.8), "Read the Inspection Report"],
+const CLUES := {"radio": [Vector3(2.7, 1.15, 2.2), "Examine the Radio"], "report": [Vector3(2.7, 1.1, 3.8), "Read the Inspection Report"],
 	"log": [Vector3(-6.3, 1.0, 14.3), "Read the Maintenance Log"], "map": [Vector3(4.0, 1.0, 14.3), "Examine the Old Map"],
 	"marks": [MARKS + Vector3(0, 0, 0.3), "Examine the Markings"], "stone": [Vector3(20.0, -4.6, 66.7), "Examine the Stonework"]}
 # ---- the mill-worker house (house-local, chapter10.gd): where the map is spread on the floor
@@ -217,31 +219,18 @@ func _box(parent: Node3D, n: String, at: Vector3, size: Vector3, mat: String, co
 	return b
 
 
-## Wall along x (z = const) from x0 to x1, floor y0, height h (facility-local).
-## The facility's exit: a steel utility door in a painted frame, a push bar, a hazard stencil and an EXIT sign above it (review note #69: it was a flat brown block).
-func _exit_door() -> void:
-	var at: Vector3 = EXIT_DOOR + Vector3(0, -0.15, 0.06)
-	var steel := "concrete"
-	_box(fac, "ExitDoor", L(at), Vector3(1.0, 2.05, 0.07), "rust", false)                          # the leaf
-	for pair in [[Vector3(-0.56, 0.0, 0.0), Vector3(0.1, 2.2, 0.16)], [Vector3(0.56, 0.0, 0.0), Vector3(0.1, 2.2, 0.16)], [Vector3(0.0, 1.07, 0.0), Vector3(1.22, 0.1, 0.16)]]:
-		_box(fac, "ExitDoorFrame", L(at + pair[0]), pair[1], steel, false)                          # the frame
-	_box(fac, "ExitDoorBar", L(at + Vector3(0.0, -0.05, -0.07)), Vector3(0.8, 0.05, 0.05), "rust", false)   # the push bar
-	_box(fac, "ExitDoorStripe", L(at + Vector3(0.0, 0.55, -0.04)), Vector3(0.9, 0.12, 0.01), "concrete", false)
-	var par: Node3D = fac
-	VeilLoc.sign_quad(par, "exit", Vector2(0.5, 0.17), Transform3D(Basis(Vector3.UP, PI), L(at + Vector3(0, 1.3, -0.1))))
-	VeilLoc.sign_quad(par, "staff", Vector2(0.4, 0.15), Transform3D(Basis(Vector3.UP, PI), L(at + Vector3(0.0, 0.7, -0.06))))
-
-
+## Wall along x (z = const) from x0 to x1, floor y0, height h (facility-local). The walls, floors and ceilings here are what is walked on and run into; what is SEEN is the place built round them
+## (game/prototypes/places/station.glb, make_places.py): change both together.
 func _wz(z: float, x0: float, x1: float, y0: float, h: float, mat := "concrete") -> void:
-	_box(fac, "Wall", L(Vector3((x0 + x1) * 0.5, y0 + h * 0.5, z)), Vector3(absf(x1 - x0), h, 0.3), mat)
+	VeilPlaces.undraw(_box(fac, "Wall", L(Vector3((x0 + x1) * 0.5, y0 + h * 0.5, z)), Vector3(absf(x1 - x0), h, 0.3), mat))
 
 
 func _wx(x: float, z0: float, z1: float, y0: float, h: float, mat := "concrete") -> void:
-	_box(fac, "Wall", L(Vector3(x, y0 + h * 0.5, (z0 + z1) * 0.5)), Vector3(0.3, h, absf(z1 - z0)), mat)
+	VeilPlaces.undraw(_box(fac, "Wall", L(Vector3(x, y0 + h * 0.5, (z0 + z1) * 0.5)), Vector3(0.3, h, absf(z1 - z0)), mat))
 
 
 func _slab(x0: float, x1: float, z0: float, z1: float, y: float, mat := "concrete") -> void:
-	_box(fac, "Slab", L(Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5)), Vector3(x1 - x0, 0.3, z1 - z0), mat)
+	VeilPlaces.undraw(_box(fac, "Slab", L(Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5)), Vector3(x1 - x0, 0.3, z1 - z0), mat))
 
 
 func _prop(path: String, n: String, at: Vector3, yaw: float, scale := 1.0) -> Node3D:
@@ -322,20 +311,19 @@ func _build_exterior() -> void:
 	ext.name = "C12_Station"
 	world.add_child(ext)
 	var s := STATION
-	_box(ext, "Block", s + Vector3(0, 1.8, 0), Vector3(8.0, 3.6, 6.0), "grime")
-	_box(ext, "Roof", s + Vector3(0, 3.7, 0), Vector3(8.6, 0.25, 6.6), "concrete")
-	_box(ext, "Door", STATION_DOOR + Vector3(0, -0.15, -0.06), Vector3(1.1, 2.1, 0.08), "rust", false)
+	VeilPlaces.put(ext, "station_ext", Transform3D(Basis(), s))
 	var sign := Label3D.new()
 	sign.text = "GREYHAVEN PUBLIC WORKS\nMAINTENANCE STATION 3"
 	sign.font_size = 28
-	sign.pixel_size = 0.004
-	sign.modulate = Color(0.75, 0.73, 0.65)
+	sign.pixel_size = 0.0058
+	sign.modulate = Color(0.86, 0.84, 0.74)
 	ext.add_child(sign)
 	# the door is on the building's +z face: the sign faces +z (where the player stands), just proud of the door -
 	# it used to be turned away and set behind the door, so it read backwards through it
 	sign.double_sided = false
-	sign.global_transform = Transform3D(Basis(), STATION_DOOR + Vector3(0, 1.5, 0.06))
-	_decal(STATION_DOOR + Vector3(1.4, 0.1, -0.13), Vector3(0, 0, -1), 0.45, Color(0.12, 0.1, 0.09))
+	sign.global_transform = Transform3D(Basis(), STATION_DOOR + Vector3(0, 1.52, 0.01))
+	_light(STATION_DOOR + Vector3(0.95, 0.75, 0.5), 0.7, 6.0, Color(1.0, 0.85, 0.6))
+	_decal(STATION_DOOR + Vector3(1.55, 0.1, -0.13), Vector3(0, 0, -1), 0.45, Color(0.12, 0.1, 0.09))
 	_prop("02_Town/Utilities/UT_Transformer_PadMount.glb", "C12_Transformer", s + Vector3(5.5, 0.0, 1.0), PI * 0.5)
 	_prop("02_Town/Utilities/UT_ElectricalCabinet.glb", "C12_Cabinet", s + Vector3(-4.6, 0.0, 2.6), -PI * 0.5)
 	for i in STREETLIGHTS.size():
@@ -350,6 +338,8 @@ func _build_facility() -> void:
 	fac = Node3D.new()
 	fac.name = "C12_Facility"
 	world.add_child(fac)
+	station = VeilPlaces.put(fac, "station", Transform3D(Basis(), FAC))
+	VeilPlaces.show_part(station, "MainFuse", false)
 	# --- upper floor (y 0..3.2): office, corridor, storage, control room, access chamber
 	_slab(-7.5, 7.5, -0.4, 28.4, -0.15)
 	_slab(-7.5, 7.5, -0.4, 28.4, 3.35)
@@ -367,7 +357,6 @@ func _build_facility() -> void:
 		_wz(22.0, side, side * 3.0, 0.0, 3.2)
 		_wx(side * 3.0, 22.0, 28.0, 0.0, 3.2)
 		_wz(28.0, side, side * 3.0, 0.0, 3.2)
-	_exit_door()
 	# --- the ramp down (z 28..40, y 0 -> -6)
 	_wx(-1.15, 28.0, 40.0, -6.0, 9.2)
 	_wx(1.15, 28.0, 40.0, -6.0, 9.2)
@@ -375,7 +364,7 @@ func _build_facility() -> void:
 	#  it used to start at z 28 and left a 13-20 cm step under the slab edge that the player could not climb on a slope)
 	var ramp_run := 40.0 - 28.4
 	var ang := atan2(6.0, ramp_run)
-	_box(fac, "Ramp", L(Vector3(0, -3.0 - 0.15 / cos(ang), (28.4 + 40.0) * 0.5)), Vector3(2.2, 0.3, sqrt(36.0 + ramp_run * ramp_run)), "concrete", true, Basis(Vector3.RIGHT, ang))
+	VeilPlaces.undraw(_box(fac, "Ramp", L(Vector3(0, -3.0 - 0.15 / cos(ang), (28.4 + 40.0) * 0.5)), Vector3(2.2, 0.3, sqrt(36.0 + ramp_run * ramp_run)), "concrete", true, Basis(Vector3.RIGHT, ang)))
 	_slab(-1.3, 1.3, 28.2, 40.2, 3.35)
 	_wz(40.0, -1.2, 1.2, -3.4, 6.6)
 	# --- the tunnels (y -6..-3.4) and the sealed chamber (y -6..-2.4)
@@ -389,28 +378,24 @@ func _build_facility() -> void:
 	_wz(59.8, 1.2, 16.0, -6.0, 2.6, "damp")
 	_wx(16.0, 55.0, 59.8, -6.0, 3.6, "stone")
 	_wx(16.0, 62.2, 67.0, -6.0, 3.6, "stone")
-	_box(fac, "SealTop", L(Vector3(16.0, -2.95, 61.0)), Vector3(0.3, 0.9, 2.4), "stone")
+	VeilPlaces.undraw(_box(fac, "SealTop", L(Vector3(16.0, -2.95, 61.0)), Vector3(0.3, 0.9, 2.4), "stone"))
 	_wx(24.0, 55.0, 64.0, -6.0, 3.6, "stone")
 	_wx(24.0, 65.4, 67.0, -6.0, 3.6, "stone")
-	_box(fac, "VentTop", L(Vector3(24.0, -3.7, 64.7)), Vector3(0.3, 2.6, 1.4), "stone")
+	VeilPlaces.undraw(_box(fac, "VentTop", L(Vector3(24.0, -3.7, 64.7)), Vector3(0.3, 2.6, 1.4), "stone"))
 	_wz(55.0, 16.0, 24.0, -6.0, 3.6, "stone")
 	_wz(67.0, 16.0, 24.0, -6.0, 3.6, "stone")
 	_wz(63.6, 24.0, 27.0, -6.0, 1.0, "damp")
 	_wz(65.8, 24.0, 27.0, -6.0, 1.0, "damp")
 	_wx(27.0, 63.6, 65.8, -6.0, 1.0, "damp")
-	# the modern concrete stops short of the old stone: a cast collar around the chamber's walls
-	_box(fac, "Collar", L(Vector3(20.0, -2.6, 55.3)), Vector3(8.0, 0.5, 0.4), "concrete")
-	_box(fac, "Collar2", L(Vector3(20.0, -2.6, 66.7)), Vector3(8.0, 0.5, 0.4), "concrete")
-	# the ancient sealed passage: a stone slab set into the far wall, the symbol cut into it
-	_box(fac, "AncientSeal", L(Vector3(20.0, -4.4, 66.75)), Vector3(2.4, 3.2, 0.3), "stone")
+	# the ancient sealed passage: a stone slab in its arch in the far wall, the symbol cut into it
+	VeilPlaces.undraw(_box(fac, "AncientSeal", L(Vector3(20.0, -4.4, 66.75)), Vector3(2.4, 3.2, 0.3), "stone"))
+	var slab := _prop_abs(PROPS + "ANC_DoorwaySlab.glb", "C12_AncientSlab", L(Vector3(20.0, -6.0, 66.72)), PI)
+	if slab:
+		slab.scale = Vector3(0.63, 0.8, 0.6)
 	for i in 5:
-		_decal(L(Vector3(17.2 + i * 1.6, -3.4 - (i % 2) * 0.9, 55.17)), Vector3(0, 0, 1), 0.5, Color(0.08, 0.07, 0.06, 1))
-	_decal(L(Vector3(20.0, -4.0, 66.58)), Vector3(0, 0, -1), 1.3, Color(0.06, 0.05, 0.05, 1))
-	_decal(L(Vector3(23.83, -3.6, 59.0)), Vector3(-1, 0, 0), 0.7, Color(0.08, 0.07, 0.06, 1))
-	# pipes along the tunnels
-	_box(fac, "PipeA", L(Vector3(0.95, -3.75, 51.0)), Vector3(0.18, 0.18, 22.0), "pipe", false)
-	_box(fac, "PipeA2", L(Vector3(-0.95, -3.9, 51.0)), Vector3(0.12, 0.12, 22.0), "rust", false)
-	_box(fac, "PipeB", L(Vector3(8.6, -3.75, 61.95)), Vector3(14.6, 0.18, 0.18), "pipe", false)
+		_decal(L(Vector3(17.2 + i * 1.6, -3.4 - (i % 2) * 0.9, 55.215)), Vector3(0, 0, 1), 0.5, Color(0.08, 0.07, 0.06, 1))
+	_decal(L(Vector3(20.0, -4.4, 66.53)), Vector3(0, 0, -1), 1.3, Color(0.06, 0.05, 0.05, 1))
+	_decal(L(Vector3(23.785, -3.6, 59.0)), Vector3(-1, 0, 0), 0.7, Color(0.08, 0.07, 0.06, 1))
 	# low mist on the tunnel floors (cheap transparent quads)
 	var mist := StandardMaterial3D.new()
 	mist.albedo_texture = load(A + "01_Textures/Horror/T_Hor_GroundMistCorrupted.png")
@@ -433,6 +418,10 @@ func _build_facility() -> void:
 	seal_door = _door_model("FAC_SlidingDoor_Rust.glb", "SealDoor", L(Vector3(16.0, -6.0, 61.0)), -PI * 0.5, 1.2, 2.9)
 	# the vent the Skitters live behind: a duct with a hinged grate (faces west, into the chamber)
 	vent_node = _prop_abs(PROPS + "FAC_VentDuct.glb", "C12_Vent", L(Vector3(24.0, -5.98, 64.7)), -PI * 0.5)
+	for h in [[vent_node, "PlateB"], [vent_node, "PlateT"], [vent_node, "PlateL"], [vent_node, "PlateR"], [seal_door, "Status"]]:            # (these are inside the wall or over the ceiling here)
+		var hn := (h[0] as Node).find_child(h[1], true, false) as Node3D if h[0] else null
+		if hn:
+			hn.visible = false
 	grate = vent_node.find_child("Grate", true, false) if vent_node else null
 	for dx in [4.5, 7.5, 10.5]:                          # a duct run hung from the tunnel ceiling beside the way through (shorter, so there is headroom)
 		var run := _prop_abs(PROPS + "FAC_DuctRun_3m.glb", "C12_DuctRun", L(Vector3(dx, -3.4 - 0.5, 60.55)), 0.0)
@@ -443,29 +432,25 @@ func _build_facility() -> void:
 	_prop("04_Commercial/Shared_Props/COM_FilingCabinet.glb", "C12_Filing", L(Vector3(-3.4, 0.0, 5.3)), PI * 0.5)
 	_prop("04_Commercial/Shared_Props/COM_PalletRack.glb", "C12_Rack", L(Vector3(-4.0, 0.0, 14.3)), 0.0)
 	_prop("04_Commercial/Shared_Props/COM_DocumentBoxes.glb", "C12_Boxes", L(Vector3(-6.2, 0.0, 9.8)), 0.0)
-	_prop("03_Residential/Interactive_Props/RES_IP_StorageChest.glb", "C12_Locker", L(LOCKER), PI * 0.5)
 	panel_node = _prop_abs(PROPS + "FAC_PowerControl.glb", "C12_Panel", L(Vector3(6.5, 0.0, 12.0)), -PI * 0.5)       # the control cabinet (levers, breakers, gauges, lamps)
 	_panel_idle()
 	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_BrokenElectricalBox.tscn", "C12_Broken", L(Vector3(6.6, 0.0, 9.8)), -PI * 0.5)
 	_prop("04_Commercial/Shared_Props/COM_ReadingTable.glb", "C12_MapTable", L(Vector3(4.0, 0.0, 14.0)), 0.0)
-	_prop("03_Residential/Interactive_Props/RES_IP_CabinetDoorUnit.glb", "C12_SupplyCabinet", L(CABINET), -PI * 0.5)
-	_prop("03_Residential/Interactive_Props/RES_IP_StorageChest.glb", "C12_LowLocker", L(LOW_LOCKER), PI * 0.5)
-	_prop("04_Commercial/Shared_Props/COM_DocumentBoxes.glb", "C12_Records", L(RECORDS), 0.0)
-	records_prop = world.get_node_or_null("C12_Records")
-	_prop("09_Horror_Atmosphere/Supernatural_Details/SUP_Markings_Wall.glb", "C12_Marks", L(MARKS), 0.0)
+	records_prop = VeilPlaces.part(station, "Records")
+	_prop("09_Horror_Atmosphere/Supernatural_Details/SUP_Markings_Wall.glb", "C12_Marks", L(MARKS + Vector3(0, 0, 0.02)), 0.0)
 	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_ScatteredPapers.glb", "C12_Papers", L(Vector3(-1.6, 0.0, 2.6)), 0.4)
-	_decal(L(Vector3(4.0, 0.93, 14.0)), Vector3.UP, 0.35, Color(0.15, 0.1, 0.08, 1), Color(0.78, 0.74, 0.62, 1))
 	# lights: a dim emergency lamp in the office until the power is back
-	lights.append(_light(L(Vector3(0.0, 2.8, 3.0)), 0.35, 7.0, Color(1.0, 0.35, 0.25)))
+	lights.append(_light(L(Vector3(0.0, 2.7, 5.3)), 0.45, 8.0, Color(1.0, 0.35, 0.25)))
 	for p in [Vector3(0, 2.8, 2.0), Vector3(0, 2.8, 14.0), Vector3(-4.0, 2.8, 12.0), Vector3(4.0, 2.8, 12.0), Vector3(0, 2.8, 25.0)]:
 		lights.append(_light(L(p), 0.0, 8.0))
-	for p in [Vector3(0, -3.8, 34.0), Vector3(0, -3.8, 46.0), Vector3(0, -3.8, 56.0), Vector3(8.0, -3.8, 61.0), Vector3(20.0, -3.0, 61.0)]:
+	for p in [Vector3(0.4, -1.1, 34.0), Vector3(0, -3.9, 46.0), Vector3(0, -3.8, 56.0), Vector3(8.0, -3.8, 61.0), Vector3(20.0, -3.0, 61.0)]:
 		low_lights.append(_light(L(p), 0.0, 9.0, Color(0.85, 0.9, 1.0)))
 	# interactions
 	its["exit"] = _spot("C12_Exit", L(EXIT_DOOR + Vector3(0, 0, 0.3)), Vector3(1.4, 2.2, 0.5), _leave)
 	its["locker"] = _spot("C12_LockerUse", L(LOCKER + Vector3(0.3, 0.6, 0)), Vector3(0.9, 1.2, 1.4), _search_locker)
 	its["panel"] = _spot("C12_PanelUse", L(PANEL + Vector3(-0.3, 1.1, 0)), Vector3(0.6, 1.6, 1.2), _use_panel)
 	its["access"] = _spot("C12_AccessUse", L(Vector3(0.0, 1.3, 27.6)), Vector3(2.0, 2.4, 0.6), _use_access)
+	its["access_btn"] = _spot("C12_AccessButton", L(DOOR_BUTTON), Vector3(0.5, 0.7, 0.4), _use_access)
 	its["low_locker"] = _spot("C12_LowLockerUse", L(LOW_LOCKER + Vector3(0.3, 0.6, 0)), Vector3(0.9, 1.2, 1.4), _search_low_locker)
 	its["seal"] = _spot("C12_SealUse", L(SEAL + Vector3(-0.3, 0, 0)), Vector3(0.6, 2.4, 2.4), _force_seal)
 	its["records"] = _spot("C12_RecordsUse", L(RECORDS + Vector3(0, 0.6, 0)), Vector3(1.2, 1.2, 1.2), _take_records)
@@ -480,6 +465,7 @@ func _build_facility() -> void:
 
 
 var _hum_player: AudioStreamPlayer3D
+var station: Node3D                                ## what is seen of the inside (place_kit.gd)
 var vent_node: Node3D
 var panel_node: Node3D
 const PROPS := "res://game/prototypes/story_props/"
@@ -612,43 +598,42 @@ func _dress() -> void:
 	_art("art_grid.png", L(Vector3(3.84, 1.75, 4.2)), -PI * 0.5, Vector2(1.1, 0.82))
 	_art("art_pinboard.png", L(Vector3(3.84, 1.6, 1.5)), -PI * 0.5, Vector2(1.0, 0.75))
 	_art("art_safety.png", L(Vector3(-1.7, 1.7, 0.16)), 0.0, Vector2(0.7, 0.93))
-	_paper("Pile_A", Vector3(3.0, 0.9, 2.6), 0.5)
-	_paper("Pile_B", Vector3(2.6, 0.9, 3.5), 2.0)
-	_paper("Sheet_A", Vector3(-1.2, 0.03, 2.2), 0.9)
-	_paper("Pile_C", Vector3(-1.9, 0.03, 3.4), 1.4)
-	_paper("Pile_A", Vector3(0.6, 0.03, 4.6), 3.0)
-	_paper("Pile_B", Vector3(-2.8, 0.03, 4.9), 0.2)
-	_paper("Sheet_A", Vector3(0.1, 0.03, 1.2), 2.4)
+	_paper("Pile_A", Vector3(3.25, 1.06, 2.42), 0.5)
+	_paper("Pile_B", Vector3(3.25, 1.06, 3.58), 2.0)
+	_paper("Sheet_A", Vector3(-1.2, 0.008, 2.2), 0.9)
+	_paper("Pile_C", Vector3(-1.9, 0.008, 3.4), 1.4)
+	_paper("Pile_A", Vector3(0.6, 0.008, 4.6), 3.0)
+	_paper("Pile_B", Vector3(-2.8, 0.008, 4.9), 0.2)
+	_paper("Sheet_A", Vector3(0.1, 0.008, 1.2), 2.4)
 	# the corridor and storage
 	_art("art_warning.png", L(Vector3(-0.84, 1.7, 8.0)), PI * 0.5, Vector2(0.6, 0.75))
 	_art("art_safety.png", L(Vector3(0.84, 1.7, 17.0)), -PI * 0.5, Vector2(0.7, 0.93))
-	_paper("Pile_C", Vector3(0.2, 0.03, 8.2), 0.3)
-	_paper("Sheet_A", Vector3(-0.4, 0.03, 10.2), 1.2)
-	_paper("Pile_B", Vector3(0.5, 0.03, 12.6), 2.2)
-	_paper("Pile_A", Vector3(-0.3, 0.03, 18.4), 0.7)
-	_paper("Sheet_A", Vector3(0.3, 0.03, 21.0), 3.0)
-	_paper("Pile_A", Vector3(-5.6, 0.03, 12.6), 1.0)
-	_paper("Pile_B", Vector3(-4.8, 0.03, 10.6), 2.6)
-	_paper("Pile_C", Vector3(5.2, 0.03, 12.6), 0.4)
-	# the control room
-	_art("art_grid.png", L(Vector3(-6.84, 1.9, 12.0)), PI * 0.5, Vector2(1.4, 1.05))
+	_paper("Pile_C", Vector3(0.2, 0.008, 8.2), 0.3)
+	_paper("Sheet_A", Vector3(-0.4, 0.008, 10.2), 1.2)
+	_paper("Pile_B", Vector3(0.5, 0.008, 12.6), 2.2)
+	_paper("Pile_A", Vector3(-0.3, 0.008, 18.4), 0.7)
+	_paper("Sheet_A", Vector3(0.3, 0.008, 21.0), 3.0)
+	_paper("Pile_A", Vector3(-5.6, 0.008, 12.6), 1.0)
+	_paper("Pile_B", Vector3(-4.8, 0.008, 10.6), 2.6)
+	_paper("Pile_C", Vector3(5.2, 0.008, 12.6), 0.4)
+	# the stores and the control room
 	_art("art_schedule.png", L(Vector3(-6.84, 1.7, 14.0)), PI * 0.5, Vector2(0.75, 1.0))
 	_art("art_warning.png", L(Vector3(6.84, 2.1, 9.7)), -PI * 0.5, Vector2(0.55, 0.69))
-	_art("art_safety.png", L(Vector3(6.84, 1.7, 14.2)), -PI * 0.5, Vector2(0.7, 0.93))
+	_art("art_safety.png", L(Vector3(6.84, 1.7, 14.4)), -PI * 0.5, Vector2(0.7, 0.93))
 	# the access chamber and the way down
 	_art("art_warning.png", L(Vector3(-2.84, 1.7, 25.0)), PI * 0.5, Vector2(0.6, 0.75))
-	_paper("Pile_C", Vector3(1.4, 0.03, 24.2), 2.1)
-	_paper("Sheet_A", Vector3(-1.5, 0.03, 26.4), 0.4)
+	_paper("Pile_C", Vector3(1.4, 0.008, 24.2), 2.1)
+	_paper("Sheet_A", Vector3(-1.5, 0.008, 26.4), 0.4)
 	# below: what the crew left behind
-	_paper("Pile_B", Vector3(1.0, -5.97, 46.0), 0.8)
-	_paper("Pile_A", Vector3(-0.6, -5.97, 52.4), 2.2)
-	_paper("Pile_C", Vector3(0.4, -5.97, 58.2), 1.1)
-	_paper("Pile_A", Vector3(7.0, -5.97, 61.0), 0.6)
-	_paper("Sheet_A", Vector3(12.0, -5.97, 60.6), 1.9)
-	_paper("Pile_B", Vector3(18.0, -5.97, 62.5), 0.3)
-	_paper("Sheet_A", Vector3(21.6, -5.97, 58.4), 2.7)
-	_art("art_safety.png", L(Vector3(-1.08, -4.5, 44.0)), PI * 0.5, Vector2(0.7, 0.93))
-	_art("art_warning.png", L(Vector3(1.08, -4.5, 50.0)), -PI * 0.5, Vector2(0.55, 0.69))
+	_paper("Pile_B", Vector3(1.0, -5.992, 46.0), 0.8)
+	_paper("Pile_A", Vector3(-0.6, -5.992, 52.4), 2.2)
+	_paper("Pile_C", Vector3(0.4, -5.992, 58.2), 1.1)
+	_paper("Pile_A", Vector3(7.0, -5.992, 61.0), 0.6)
+	_paper("Sheet_A", Vector3(12.0, -5.992, 60.6), 1.9)
+	_paper("Pile_B", Vector3(18.0, -5.992, 62.5), 0.3)
+	_paper("Sheet_A", Vector3(21.6, -5.992, 58.4), 2.7)
+	_art("art_safety.png", L(Vector3(-1.04, -4.5, 44.5)), PI * 0.5, Vector2(0.7, 0.93))
+	_art("art_warning.png", L(Vector3(1.04, -4.5, 50.5)), -PI * 0.5, Vector2(0.55, 0.69))
 
 
 # ------------------------------------------------------------------ state from flags (fresh start and loads)
@@ -656,6 +641,8 @@ func _apply() -> void:
 	_node("Marcus").visible = alive()
 	if Game.has_flag("ch13_started"):
 		_set_power(Game.has_flag("ch12_power_on"), true)
+		_panel_state(Game.has_flag("ch12_power_on"))
+		_things_state()
 		if records_prop and Game.has_flag("ch12_records_taken"):
 			records_prop.visible = false
 		_place_map()
@@ -672,6 +659,7 @@ func _apply() -> void:
 		grate.position.y -= 0.25
 		_grate_burst = true
 	_panel_state(power)
+	_things_state()
 	if records_prop and Game.has_flag("ch12_records_taken"):
 		records_prop.visible = false
 	var out := Game.has_flag("ch12_set_out") and not Game.has_flag("ch12_returned")
@@ -692,6 +680,56 @@ func _apply() -> void:
 		_place_map()
 	_refresh_prompts()
 	_guide()
+
+
+## The things that were worked or searched, as the flags say (a load).
+func _things_state() -> void:
+	var fuse := Game.has_flag("ch12_fuse_found")
+	VeilPlaces.swing(station, "FuseLockerDoor", -108.0 if fuse else 0.0)
+	VeilPlaces.show_part(station, "FuseItem", not fuse)
+	VeilPlaces.show_part(station, "MainFuse", Game.has_flag("ch12_power_on"))
+	var low := Game.has_flag("ch12_low_locker")
+	VeilPlaces.swing(station, "LowLockerDoor", -100.0 if low else 0.0)
+	VeilPlaces.show_part(station, "LowLockerItems", not low)
+	VeilPlaces.show_part(station, "LogBook", not Game.has_item("maintenance_log"))
+	_supplies_door(Game.has_flag("ch12_supplies_taken"), 0.0)
+
+
+func _supplies_door(open: bool, secs: float) -> void:
+	VeilPlaces.swing(station, "SuppliesDoorL", -105.0 if open else 0.0, secs)
+	VeilPlaces.swing(station, "SuppliesDoorR", 105.0 if open else 0.0, secs)
+
+
+## Something taken out of an open locker: gone a moment after its door has swung back.
+func _lift_out(part: String, secs := 0.55) -> void:
+	await get_tree().create_timer(secs).timeout
+	VeilPlaces.show_part(station, part, false)
+
+
+## The button on the post by the access door: it goes in, its lamp answers (red: no power).
+func _push_button() -> void:
+	var b := VeilPlaces.part(station, "DoorButton")
+	if b == null:
+		return
+	if not b.has_meta("rest"):
+		b.set_meta("rest", b.position)
+	var rest: Vector3 = b.get_meta("rest")
+	var tw := b.create_tween()
+	tw.tween_property(b, "position", rest + Vector3(0, 0, 0.022), 0.08)
+	tw.tween_property(b, "position", rest, 0.18)
+	Sfx.play("pickup", b.global_position, -2.0, 0.55)
+
+
+func _door_lamp(on: bool) -> void:
+	var l := VeilPlaces.part(station, "DoorLamp") as MeshInstance3D
+	if l == null:
+		return
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.1, 0.4, 0.14) if on else Color(0.4, 0.05, 0.03)
+	m.emission_enabled = true
+	m.emission = Color(0.25, 1.0, 0.4) if on else Color(1.0, 0.12, 0.06)
+	m.emission_energy_multiplier = 1.6
+	l.material_override = m
 
 
 ## A load during the trip (the screen is still black): the companion stands just behind the player again.
@@ -727,15 +765,20 @@ func _refresh_prompts() -> void:
 	_set_prompt("exit", "[E] Leave the Station" if Game.has_flag("ch12_station_reached") and not Game.has_flag("ch12_left_station") else "")
 	_set_prompt("locker", "[E] Search the Locker" if Game.has_flag("ch12_station_reached") and not Game.has_flag("ch12_fuse_found") else "")
 	_set_prompt("panel", "[E] Check the Power Panel" if Game.has_flag("ch12_station_reached") and not Game.has_flag("ch12_power_on") else "")
+	if not Game.has_flag("ch12_fuse_found"):
+		_set_prompt("locker", "[E] Open the Fuse Locker" if Game.has_flag("ch12_station_reached") else "")
+	if its.has("panel") and its["panel"].prompt_text != "":
+		_set_prompt("panel", "[E] Put the Main Fuse In" if Game.has_item("station_fuse") else "[E] Check the Power Cabinet")
 	var acc := ""
 	if Game.has_flag("ch12_station_reached") and not Game.has_flag("ch12_access_open"):
-		acc = "[E] Open the Access Door"
+		acc = "[E] Push the Door Button"
 	elif Game.has_flag("ch12_chase_started") and not Game.has_flag("ch12_door_secured"):
 		acc = "[E] SHUT THE ACCESS DOOR"
 	_set_prompt("access", acc)
+	_set_prompt("access_btn", acc)
 	_set_prompt("low_locker", "[E] Search the Locker" if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_low_locker") else "")
-	_set_prompt("seal", "[E] Force the Rusted Door" if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_chamber_open") else "")
-	_set_prompt("records", "[E] Take the Records" if Game.has_flag("ch12_chamber_open") and not Game.has_flag("ch12_records_taken") else "")
+	_set_prompt("seal", "[E] Pull the Rusted Doors Apart" if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_chamber_open") else "")
+	_set_prompt("records", "[E] Take the Records Off the Table" if Game.has_flag("ch12_chamber_open") and not Game.has_flag("ch12_records_taken") else "")
 	var seen: Dictionary = st().get("clues", {})
 	for k in CLUES:
 		var on: bool = Game.has_flag("ch12_station_reached") and not seen.get(k, false)
@@ -765,23 +808,24 @@ func _guide() -> void:
 		t = (ROUTE[_route_i] if _route_i < ROUTE.size() - 1 else STATION_DOOR) + Vector3(0, 1.2, 0)
 		label = "MAINTENANCE STATION"
 	elif not Game.has_flag("ch12_fuse_found"):
-		t = L(LOCKER + Vector3(0, 1.0, 0))
-		label = "STORAGE"
+		t = L(LOCKER + Vector3(0, 1.5, 0))
+		label = "STORES - FUSE LOCKER"
 	elif not Game.has_flag("ch12_power_on"):
-		t = L(PANEL + Vector3(0, 1.2, 0))
-		label = "CONTROL ROOM"
+		t = L(PANEL + Vector3(0, 1.4, 0))
+		label = "CONTROL ROOM - POWER CABINET"
 	elif not Game.has_flag("ch12_descended"):
-		t = L(ACCESS)
-		label = "ACCESS DOOR"
+		var opened := Game.has_flag("ch12_access_open")
+		t = L(ACCESS if opened else DOOR_BUTTON + Vector3(0, 0.1, 0))
+		label = "LOWER ACCESS" if opened else "DOOR BUTTON"
 	elif not Game.has_flag("ch12_chamber_open"):
 		t = L(SEAL)
-		label = "TUNNELS"
+		label = "RUSTED DOORS"
 	elif not Game.has_flag("ch12_records_taken"):
 		t = L(RECORDS + Vector3(0, 0.8, 0))
 		label = "RECORDS"
 	elif not Game.has_flag("ch12_door_secured"):
 		t = L(ACCESS) if not _busy.get("records", false) else null
-		label = "GET OUT"
+		label = "GET OUT - SHUT THE DOOR"
 	elif not Game.has_flag("ch12_left_station"):
 		t = L(EXIT_DOOR) if Game.has_flag("ch12_supply_choice") else null
 		label = "EXIT"
@@ -930,6 +974,7 @@ func _examine(_b: Node, k: String) -> void:
 	st()["clues"] = seen
 	if k == "log" and not Game.has_item("maintenance_log"):
 		Game.add_item("maintenance_log")
+		VeilPlaces.show_part(station, "LogBook", false)
 		Sfx.play("pickup", player.global_position, -8.0)
 	if k == "marks":
 		await c9._talk_group("c12_scratches", [_comp()])
@@ -944,6 +989,9 @@ func _search_locker(_b: Node) -> void:
 	Game.add_item("station_fuse")
 	Sfx.play("pickup", player.global_position, -6.0)
 	Game.set_flag("ch12_fuse_found")
+	VeilPlaces.swing(station, "FuseLockerDoor", -108.0, 0.6)
+	Sfx.play("door_open", L(LOCKER + Vector3(0, 1.0, 0)), -6.0, 1.5)
+	_lift_out("FuseItem")
 	Dialogue.say("c12_fuse", false, true)
 	_refresh_prompts()
 	_guide()
@@ -1007,17 +1055,30 @@ func _panel_sequence() -> void:
 	cam.fov = 52.0
 	cam.global_transform = player.camera.global_transform
 	cam.current = true
+	# the main fuse, into the box on the wall beside the cabinet
+	var from := cam.global_transform
+	var at_box := Transform3D(Basis(), L(FUSE_BOX) + Vector3(-1.05, 0.12, -0.12)).looking_at(L(FUSE_BOX), Vector3.UP)
+	var tw := create_tween()
+	tw.tween_method(func(k: float): cam.global_transform = from.interpolate_with(at_box, k), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	var fuse := VeilPlaces.part(station, "MainFuse")
+	if fuse:
+		var home := fuse.position
+		fuse.visible = true
+		fuse.position = home + Vector3(-0.3, 0.02, 0.0)
+		var tf := create_tween()
+		tf.tween_property(fuse, "position", home, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		await tf.finished
+	Sfx.play("door_close", L(FUSE_BOX), -2.0, 1.9)
+	_lamp(1, Color(1.0, 0.7, 0.1))
+	await get_tree().create_timer(0.45).timeout
+	# across to the cabinet
 	var front := L(PANEL) + Vector3(-1.5, 1.35, 0.0)
 	var look := L(PANEL) + Vector3(0.3, 1.2, 0.0)
-	var tw := create_tween()
-	tw.tween_property(cam, "global_position", front, 0.9).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_method(func(k: float): cam.look_at(cam.global_position.lerp(look, 1.0) + Vector3(0, 0, 0), Vector3.UP), 0.0, 1.0, 0.9)
-	await tw.finished
-	cam.look_at(look, Vector3.UP)
-	# the fuse
-	Sfx.play("pickup", L(PANEL) + Vector3(-0.3, 1.2, 0), -2.0, 0.8)
-	_lamp(1, Color(1.0, 0.7, 0.1))
-	await get_tree().create_timer(0.7).timeout
+	var at_panel := Transform3D(Basis(), front).looking_at(look, Vector3.UP)
+	var tw2 := create_tween()
+	tw2.tween_method(func(k: float): cam.global_transform = at_box.interpolate_with(at_panel, k), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+	await tw2.finished
 	# the three breakers
 	for i in 3:
 		var sw := panel_node.find_child("Switch%d" % (i + 1), true, false) as Node3D
@@ -1088,6 +1149,10 @@ func _spark(at: Vector3) -> void:
 
 func _set_power(on: bool, instant: bool) -> void:
 	if instant:
+		VeilPlaces.light(station, "lamp_pw", on)
+		VeilPlaces.light(station, "lamp_em", not on)
+		VeilPlaces.light(station, "lamp_lo", on)
+		_door_lamp(on)
 		for i in lights.size():
 			(lights[i] as OmniLight3D).light_energy = (1.1 if i > 0 else 0.35) if on else (0.35 if i == 0 else 0.0)
 		for l in low_lights:
@@ -1097,6 +1162,7 @@ func _set_power(on: bool, instant: bool) -> void:
 		return
 	_hum_player.play()
 	for k in 6:
+		VeilPlaces.light(station, "lamp_pw", 1.0 if k % 2 == 1 else 0.12)
 		for i in lights.size():
 			(lights[i] as OmniLight3D).light_energy = (1.1 if k % 2 == 1 else 0.15) if i > 0 else 0.35
 		await get_tree().create_timer(0.12 + 0.05 * k).timeout
@@ -1109,6 +1175,7 @@ func _use_access(_b: Node) -> void:
 		return
 	if Game.has_flag("ch12_access_open") or _busy.get("access", false):
 		return
+	_push_button()
 	if not Game.has_flag("ch12_power_on"):
 		Dialogue.say("c12_access_locked", false, true)
 		return
@@ -1125,6 +1192,9 @@ func _search_low_locker(_b: Node) -> void:
 	if Game.has_flag("ch12_low_locker"):
 		return
 	Game.set_flag("ch12_low_locker")
+	VeilPlaces.swing(station, "LowLockerDoor", -100.0, 0.6)
+	Sfx.play("door_open", L(LOW_LOCKER + Vector3(0, 1.0, 0)), -6.0, 1.5)
+	_lift_out("LowLockerItems")
 	Game.add_item("batteries")
 	Game.add_item("painkillers")
 	Sfx.play("pickup", player.global_position, -6.0)
@@ -1433,6 +1503,7 @@ func _secure_door() -> void:
 		_hint("Wait for %s!" % companion())
 		return
 	_busy["secure"] = true
+	_push_button()
 	await _slide(access_door, false, 0.55)
 	Sfx.play("door_close", L(ACCESS), 6.0, 0.6)
 	Game.set_flag("ch12_door_secured")
@@ -1512,6 +1583,9 @@ func _supply_choice() -> void:
 	var i: int = await p4.choice.ask("An equipment cabinet, still shut. Dust is still falling.", ["Take the supplies (it will take a minute)", "Leave now"], player)
 	if i == 0:
 		_hold(true)
+		_supplies_door(true, 0.7)
+		Sfx.play("door_open", L(CABINET + Vector3(0, 1.0, 0)), -4.0, 1.3)
+		await get_tree().create_timer(0.9).timeout
 		await hud.fade_to(0.85, 0.5)
 		for item in ["batteries", "painkillers", "water_bottle"]:
 			Game.add_item(item)

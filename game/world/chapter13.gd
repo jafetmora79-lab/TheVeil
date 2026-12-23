@@ -41,7 +41,7 @@ const WALL_Z := 44.0
 const OFFICE := [Vector3(9.0, 0.0, 40.0), Vector3(6.0, 3.0, 6.0)]                     # centre (floor), size
 const CRANK_AT := Vector3(10.9, 0.0, 41.6)
 const RELEASE_AT := Vector3(3.2, 1.2, 43.5)
-const NOTE_AT := Vector3(7.0, 0.95, 42.2)
+const NOTE_AT := Vector3(7.15, 1.08, 42.2)
 const CRAB_HIDE := Vector3(9.5, 0.0, 73.2)
 const SHED := Vector3(9.5, 0.0, 69.0)
 const PASSAGE := Vector3(0.0, 1.2, 75.6)
@@ -83,6 +83,12 @@ var hut_door: Node3D
 var collapse_block: Node3D
 var doorway_slab: Node3D
 var beam: Node3D
+var yard: Node3D                                   ## what is seen of the guard office and the yard, of the galleries, and the two winches (place_kit.gd)
+var galleries: Node3D
+var gate_winch: Node3D
+var slab_hoist: Node3D
+var joist: Node3D
+var veil_shell: Array = []
 var night_light: OmniLight3D
 var report := {"skitter_hits": 0, "crab_hits": 0, "exposure_max": 0.0, "crab_runs": 0, "mist_runs": 0, "ending_runs": 0, "decision_runs": 0,
 	"crab_max_step": 0.0, "sign_seen": false}
@@ -395,45 +401,42 @@ func _build_district() -> void:
 	_prop("09_Horror_Atmosphere/Abandoned_Props/ABN_DamagedStreetlight.tscn", "C13_Lamp", D(Vector3(-1.8, 0.0, 2.0)), 0.0)
 	var lamp: OmniLight3D = c12._light(D(Vector3(-1.0, 4.2, 2.0)), 0.9, 10.0, Color(1.0, 0.8, 0.55))
 	lamp.name = "C13_ClearLamp"
-	for sg in [["DST_Sign_Restricted.glb", Vector3(-4.6, 0.0, WALL_Z - 1.4), PI], ["DST_Sign_Order.glb", Vector3(4.2, 0.0, WALL_Z - 1.4), PI],
+	for sg in [["DST_Sign_Restricted.glb", Vector3(-4.6, 0.0, WALL_Z - 1.4), PI], ["DST_Sign_Order.glb", Vector3(-7.6, 0.0, WALL_Z - 1.4), PI],
 			["DST_Sign_Danger.glb", Vector3(-12.0, 0.0, 4.0), PI]]:
 		_mdl(sg[0], "Sign", sg[1], sg[2])
 	# the checkpoint office (south of the wall): a concrete room, its door on the street side
 	var o: Vector3 = OFFICE[0]
-	_dbox("Office", o + Vector3(0, 3.1, 0.3), Vector3(6.2, 0.2, 6.8), "concrete")          # (reaches the checkpoint wall: no slit of sky between them)
-	_hide(_dbox("Office", o + Vector3(3.0, 1.5, 0), Vector3(0.25, 3.0, 6.0), "concrete"))
-	_hide(_dbox("Office", o + Vector3(0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), "concrete"))
-	_hide(_dbox("Office", o + Vector3(-3.0, 1.5, -1.9), Vector3(0.25, 3.0, 2.2), "concrete"))
-	_hide(_dbox("Office", o + Vector3(-3.0, 1.5, 1.9), Vector3(0.25, 3.0, 2.2), "concrete"))
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(3.1, 0.0, -3.0), o + Vector3(3.1, 0.0, 3.0), PI * 0.5, "OfficeE", 0.94, 0.7)
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(-3.0, 0.0, -3.1), o + Vector3(3.0, 0.0, -3.1), PI, "OfficeS", 0.94, 0.7)
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(-3.1, 0.0, -3.0), o + Vector3(-3.1, 0.0, -0.8), -PI * 0.5, "OfficeW1", 0.94, 0.7)
-	_tile("DST_ConcreteWall_4m.glb", o + Vector3(-3.1, 0.0, 0.8), o + Vector3(-3.1, 0.0, 3.0), -PI * 0.5, "OfficeW2", 0.94, 0.7)
-	var od := _mdl("PRP_SteelDoor_Hinged.glb", "OfficeDoor", o + Vector3(-3.05, 0.0, 0.0), -PI * 0.5, Vector3(1.38, 1.38, 1.4))
-	if od:
-		var odd := od.find_child("Door", true, false) as Node3D
-		if odd:
-			odd.rotation.y = deg_to_rad(70.0)                 # standing open: the way in
+	# (these boxes are what is run into; what is seen, inside and out, is game/prototypes/places/district.glb)
+	for ob in [[Vector3(0, 3.1, 0.3), Vector3(6.2, 0.2, 6.8)], [Vector3(3.0, 1.5, 0.375), Vector3(0.25, 3.0, 6.75)], [Vector3(0, 1.5, -3.0), Vector3(6.25, 3.0, 0.25)],
+			[Vector3(-3.0, 1.5, -1.9), Vector3(0.25, 3.0, 2.2)], [Vector3(-3.0, 1.5, 2.275), Vector3(0.25, 3.0, 2.95)]]:
+		VeilPlaces.undraw(_dbox("Office", o + ob[0], ob[1], "concrete"))
+	yard = VeilPlaces.put(dist, "district", Transform3D(Basis(Vector3.UP, D_YAW), D_ORIGIN))
 	# inside: a pin board and the rota on the walls, papers on the desk and the floor
-	_poster("art_pinboard.png", o + Vector3(2.88, 1.7, -0.6), -PI * 0.5, Vector2(1.0, 0.75))
-	_poster("art_schedule.png", o + Vector3(2.88, 1.7, 1.2), -PI * 0.5, Vector2(0.7, 0.93))
-	_poster("art_safety.png", o + Vector3(-1.4, 1.7, -2.88), 0.0, Vector2(0.7, 0.93))
-	_mdl("PRP_Paper_Pile_A.glb", "C13_PaperA", Vector3(7.0, 0.93, 42.2), 0.4)
-	_mdl("PRP_Paper_Pile_B.glb", "C13_PaperB", Vector3(8.6, 0.02, 41.0), 1.9)
-	_mdl("PRP_Paper_Sheet_A.glb", "C13_PaperC", Vector3(10.2, 0.02, 38.8), 0.8)
-	_prop("04_Commercial/Shared_Props/COM_ReceptionDesk.glb", "C13_Desk", D(Vector3(7.0, 0.0, 42.3)), D_YAW + PI)
-	_prop("03_Residential/Interactive_Props/RES_IP_StorageChest.glb", "C13_Locker", D(CRANK_AT), D_YAW - PI * 0.5)
-	_prop("02_Town/Utilities/UT_ElectricalCabinet.glb", "C13_Release", D(RELEASE_AT - Vector3(0, 1.2, 0.35)), D_YAW + PI)
+	_poster("art_pinboard.png", o + Vector3(2.83, 1.7, -0.5), -PI * 0.5, Vector2(1.0, 0.75))
+	_poster("art_schedule.png", o + Vector3(2.83, 1.7, -1.6), -PI * 0.5, Vector2(0.7, 0.93))
+	_poster("art_safety.png", o + Vector3(-1.4, 1.7, -2.83), 0.0, Vector2(0.7, 0.93))
+	_mdl("PRP_Paper_Pile_B.glb", "C13_PaperB", Vector3(9.4, 0.008, 41.0), 1.9)
+	_mdl("PRP_Paper_Sheet_A.glb", "C13_PaperC", Vector3(9.8, 0.008, 39.0), 0.8)
+	_prop("04_Commercial/Shared_Props/COM_ReceptionDesk.glb", "C13_Desk", D(Vector3(7.45, 0.0, 42.3)), D_YAW + PI)
+	# the gate's own winch, against the wall beside it: its crank is gone (the socket is empty)
+	gate_winch = VeilPlaces.put(dist, "gate_winch", Transform3D(Basis(Vector3.UP, D_YAW + PI), D(Vector3(RELEASE_AT.x, 0.0, 43.25))), true)
+	VeilPlaces.light(gate_winch, "lamp_em", true)
+	VeilPlaces.show_part(gate_winch, "Crank", false)
+	c12._light(D(Vector3(RELEASE_AT.x, 2.1, 42.4)), 0.7, 5.0, Color(1.0, 0.45, 0.3))
+	c12._light(D(Vector3(5.2, 2.2, 41.2)), 0.6, 6.0, Color(1.0, 0.85, 0.6))
+	c12._light(D(Vector3(1.0, 1.9, 77.0)), 0.5, 4.0, Color(1.0, 0.85, 0.6))
 	c12._light(D(o + Vector3(0, 2.6, 0)), 0.5, 6.0, Color(0.9, 0.85, 0.7))
 	its["note"] = _spot("C13_Note", D(NOTE_AT), Vector3(0.8, 0.6, 0.8), _read_note)
 	its["crank"] = _spot("C13_Crank", D(CRANK_AT + Vector3(0, 0.6, 0)), Vector3(1.2, 1.2, 1.2), _take_crank)
 	its["release"] = _spot("C13_ReleaseUse", D(RELEASE_AT + Vector3(0, 0, -0.75)), Vector3(1.2, 1.6, 0.6), _use_release)
 	# the courtyard: a collapsed shed (the Shellcrawler waits behind it), debris, a storm drain
-	_dbox("Shed", SHED + Vector3(0, 1.3, 0), Vector3(5.0, 2.6, 3.0), "grime")
-	_dbox("Debris", Vector3(3.5, 0.6, 61.5), Vector3(3.0, 1.2, 1.6), "concrete")
-	_dbox("Debris", Vector3(-3.0, 0.5, 52.0), Vector3(2.2, 1.0, 2.0), "concrete")
-	_dbox("Debris", Vector3(-12.0, 0.7, 62.0), Vector3(2.6, 1.4, 1.8), "grime")
-	_box(dist, "Slab", D(Vector3(6.5, 0.9, 65.0)), Vector3(4.0, 0.25, 2.0), "concrete", true, Basis(Vector3.UP, D_YAW).rotated(Vector3.FORWARD, 0.35))
+	VeilPlaces.undraw(_dbox("Shed", SHED + Vector3(0, 1.3, 0), Vector3(5.0, 2.6, 3.0), "grime"))
+	VeilPlaces.undraw(_dbox("Debris", Vector3(3.5, 0.6, 61.5), Vector3(3.0, 1.2, 1.6), "concrete"))
+	VeilPlaces.undraw(_dbox("Debris", Vector3(-3.0, 0.5, 52.0), Vector3(2.2, 1.0, 2.0), "concrete"))
+	VeilPlaces.undraw(_dbox("Debris", Vector3(-12.0, 0.7, 62.0), Vector3(2.6, 1.4, 1.8), "grime"))
+	var fallen: StaticBody3D = _box(dist, "Slab", D(Vector3(6.5, 0.9, 65.0)), Vector3(4.0, 0.25, 2.0), "concrete", true, Basis(Vector3.UP, D_YAW).rotated(Vector3.FORWARD, 0.35))
+	VeilPlaces.undraw(fallen)
+	VeilPlaces.part(yard, "FallenWall").global_transform = fallen.global_transform
 	_prop("02_Town/Street_Props/SP_DrainGrate.glb", "C13_Drain", D(DRAIN), D_YAW)
 	its["passage"] = _spot("C13_Passage", D(PASSAGE + Vector3(0, 0, 0.6)), Vector3(2.4, 2.0, 1.2), _enter_passage)
 	# dense mist (visible), lighter wisps; the mist the chapter thickens on the way back is the world fog
@@ -452,8 +455,8 @@ func _build_under() -> void:
 	world.add_child(under)
 	# corridors (x -1.2..1.2 wide, 2.8 high): entry south-north z 0..12, a dead end west at z 8 (the voice), east at
 	# z 12 to x 12, north to the chamber at z 24, a dead end east at z 18
-	_ubox("Floor", Vector3(5.0, -0.15, 22.0), Vector3(40.0, 0.3, 50.0), "damp")
-	_ubox("Ceiling", Vector3(5.0, 3.0, 13.0), Vector3(40.0, 0.3, 26.5), "damp")
+	VeilPlaces.undraw(_ubox("Floor", Vector3(5.0, -0.15, 22.0), Vector3(40.0, 0.3, 50.0), "damp"))
+	VeilPlaces.undraw(_ubox("Ceiling", Vector3(5.0, 3.0, 13.0), Vector3(40.0, 0.3, 26.5), "damp"))
 	var walls := [
 		[Vector3(-1.2, 1.4, 3.4), Vector3(0.3, 2.8, 6.8)], [Vector3(1.2, 1.4, 5.5), Vector3(0.3, 2.8, 11.0)],
 		[Vector3(-1.2, 1.4, 11.2), Vector3(0.3, 2.8, 4.0)], [Vector3(-5.6, 1.4, 6.8), Vector3(9.0, 2.8, 0.3)],
@@ -467,19 +470,21 @@ func _build_under() -> void:
 		# (the z 10.8 wall stopped at x 12.0, the east wall starts at x 13.2) and the east wall beside the z 18 dead end
 		[Vector3(12.6, 1.4, 10.8), Vector3(1.5, 2.8, 0.3)], [Vector3(13.2, 1.4, 20.1), Vector3(0.3, 2.8, 2.0)]]
 	for w in walls:
-		_ubox("Wall", w[0], w[1], "concrete")
+		VeilPlaces.undraw(_ubox("Wall", w[0], w[1], "concrete"))
+	# what is seen of it: closed rooms of concrete and old stone, one inside the other's openings (galleries.glb, make_places.py: change both together)
+	galleries = VeilPlaces.put(under, "galleries", Transform3D(Basis(), UL(Vector3.ZERO)))
 	# the chamber (x 4..20, z 24..40, 5 m high): concrete with old stone behind it; the doorway in the far wall
-	_ubox("ChamberRoof", Vector3(12.0, 5.2, 32.0), Vector3(16.6, 0.3, 16.6), "stone")
-	_ubox("CWall", Vector3(7.4, 2.5, 24.0), Vector3(6.8, 5.0, 0.3), "concrete")
-	_ubox("CWall", Vector3(16.6, 2.5, 24.0), Vector3(6.8, 5.0, 0.3), "concrete")
-	_ubox("CWallTop", Vector3(12.0, 4.0, 24.0), Vector3(2.4, 2.0, 0.3), "concrete")
-	_ubox("CWall", Vector3(20.0, 2.5, 32.0), Vector3(0.3, 5.0, 16.0), "stone")
-	_ubox("CWall", Vector3(4.0, 2.5, 26.4), Vector3(0.3, 5.0, 4.8), "stone")
-	_ubox("CWall", Vector3(4.0, 2.5, 35.6), Vector3(0.3, 5.0, 8.8), "stone")
-	_ubox("CWallTop", Vector3(4.0, 3.5, 30.0), Vector3(0.3, 3.0, 2.4), "stone")
-	_ubox("FarWall", Vector3(7.0, 2.5, 40.0), Vector3(6.0, 5.0, 0.4), "stone")
-	_ubox("FarWall", Vector3(17.0, 2.5, 40.0), Vector3(6.0, 5.0, 0.4), "stone")
-	_ubox("FarWallTop", Vector3(12.0, 4.6, 40.0), Vector3(4.0, 1.2, 0.4), "stone")
+	VeilPlaces.undraw(_ubox("ChamberRoof", Vector3(12.0, 5.2, 32.0), Vector3(16.6, 0.3, 16.6), "stone"))
+	VeilPlaces.undraw(_ubox("CWall", Vector3(7.4, 2.5, 24.0), Vector3(6.8, 5.0, 0.3), "concrete"))
+	VeilPlaces.undraw(_ubox("CWall", Vector3(16.6, 2.5, 24.0), Vector3(6.8, 5.0, 0.3), "concrete"))
+	VeilPlaces.undraw(_ubox("CWallTop", Vector3(12.0, 4.0, 24.0), Vector3(2.4, 2.0, 0.3), "concrete"))
+	VeilPlaces.undraw(_ubox("CWall", Vector3(20.0, 2.5, 32.0), Vector3(0.3, 5.0, 16.0), "stone"))
+	VeilPlaces.undraw(_ubox("CWall", Vector3(4.0, 2.5, 26.4), Vector3(0.3, 5.0, 4.8), "stone"))
+	VeilPlaces.undraw(_ubox("CWall", Vector3(4.0, 2.5, 35.6), Vector3(0.3, 5.0, 8.8), "stone"))
+	VeilPlaces.undraw(_ubox("CWallTop", Vector3(4.0, 3.5, 30.0), Vector3(0.3, 3.0, 2.4), "stone"))
+	VeilPlaces.undraw(_ubox("FarWall", Vector3(7.0, 2.5, 40.0), Vector3(6.0, 5.0, 0.4), "stone"))
+	VeilPlaces.undraw(_ubox("FarWall", Vector3(17.0, 2.5, 40.0), Vector3(6.0, 5.0, 0.4), "stone"))
+	VeilPlaces.undraw(_ubox("FarWallTop", Vector3(12.0, 4.6, 40.0), Vector3(4.0, 1.2, 0.4), "stone"))
 	doorway_slab = _ubox("Doorway", DOORWAY, Vector3(4.0, 4.0, 0.35), "stone")
 	for dc in doorway_slab.get_children():
 		if dc is MeshInstance3D:
@@ -491,7 +496,9 @@ func _build_under() -> void:
 		dn.position = Vector3(0, -2.0, 0)
 		dn.rotation.y = PI
 	beam = _ubox("Beam", BEAM + Vector3(0, 1.2, 0), Vector3(0.4, 0.4, 3.4), "rust")
-	beam.rotation = Vector3(0.6, 0.0, 0.0)
+	beam.rotation = Vector3(-0.66, 0.0, 0.0)                 # one end on the floor, the other jammed against the slab
+	VeilPlaces.undraw(beam)
+	VeilPlaces.put(beam, "beam", beam.global_transform, true)
 	# the dark beyond the doorway; the vast shape in it (unlit, never detailed)
 	_ubox("VoidFloor", Vector3(12.0, -0.15, 60.0), Vector3(30.0, 0.3, 40.0), "damp", false)
 	_build_veil_passage()
@@ -511,28 +518,31 @@ func _build_under() -> void:
 	void_shape.global_position = UL(VOID_SHAPE)
 	void_shape.rotation = Vector3(0, 0, 0.25)
 	# the damaged passage out (west wall at z 30): a crawlway, then the storm drain
-	_ubox("Crawl", Vector3(0.0, 1.0, 28.8), Vector3(8.0, 2.0, 0.3), "damp")
-	_ubox("Crawl", Vector3(0.0, 1.0, 31.2), Vector3(8.0, 2.0, 0.3), "damp")
-	_ubox("CrawlEnd", Vector3(-4.0, 1.0, 30.0), Vector3(0.3, 2.0, 2.6), "damp")
-	_ubox("CrawlRoof", Vector3(0.0, 2.1, 30.0), Vector3(8.0, 0.2, 2.6), "damp")
+	VeilPlaces.undraw(_ubox("Crawl", Vector3(0.0, 1.0, 28.8), Vector3(8.0, 2.0, 0.3), "damp"))
+	VeilPlaces.undraw(_ubox("Crawl", Vector3(0.0, 1.0, 31.2), Vector3(8.0, 2.0, 0.3), "damp"))
+	VeilPlaces.undraw(_ubox("CrawlEnd", Vector3(-4.0, 1.0, 30.0), Vector3(0.3, 2.0, 2.6), "damp"))
+	VeilPlaces.undraw(_ubox("CrawlRoof", Vector3(0.0, 2.1, 30.0), Vector3(8.0, 0.2, 2.6), "damp"))
 	collapse_block = _ubox("Collapse", COLLAPSE + Vector3(0, 6.0, 0), Vector3(2.6, 3.2, 1.2), "concrete")
+	VeilPlaces.undraw(collapse_block)
+	VeilPlaces.put(collapse_block, "rubble_plug", collapse_block.global_transform, true)
 	collapse_block.visible = false
 	collapse_block.collision_layer = 0
 	# landmarks on the right way: lamps; the symbol cut into the stone
 	for p in [Vector3(0, 2.6, 6.0), Vector3(6.0, 2.6, 12.0), Vector3(12.0, 2.6, 19.0), Vector3(12.0, 4.2, 32.0)]:
-		c12._light(UL(p), 0.7, 8.0, Color(0.85, 0.9, 1.0))
-	for p in [[Vector3(12.0, 2.2, 39.78), Vector3(0, 0, -1), 2.0], [Vector3(19.83, 2.4, 28.0), Vector3(-1, 0, 0), 0.8],
-			[Vector3(4.17, 2.6, 37.0), Vector3(1, 0, 0), 0.6], [Vector3(10.95, 1.6, 22.0), Vector3(1, 0, 0), 0.4]]:
+		c12._light(UL(p), 0.7, 8.0 if p.y < 3.0 else 13.0, Color(0.85, 0.9, 1.0))
+	c12._light(UL(WINCH + Vector3(-1.4, 2.6, 0)), 0.7, 5.0, Color(1.0, 0.85, 0.6))
+	for p in [[Vector3(12.0, 2.2, 39.78), Vector3(0, 0, -1), 2.0], [Vector3(19.76, 2.4, 28.0), Vector3(-1, 0, 0), 0.8],
+			[Vector3(4.24, 2.6, 37.0), Vector3(1, 0, 0), 0.6], [Vector3(10.97, 1.6, 22.0), Vector3(1, 0, 0), 0.4]]:
 		var dec: MeshInstance3D = c12._decal(UL(p[0]), p[1], p[2], Color(0.07, 0.06, 0.05, 1))
 		if absf(float(p[0].z) - 39.78) < 0.01 and doorway_slab != null:
 			dec.reparent(doorway_slab, true)                       # the symbol on the door moves WITH the door (it floated in the air once the slab sank: review note #76)
 	# the plaque: a brass plate bolted flat to the wall (it was text floating in the air: review note #83); the words come from the language table (review note #68)
-	VeilLoc.sign_quad(under, "plaque", Vector2(0.9, 0.28), Transform3D(Basis(Vector3.UP, PI * 0.5), UL(PLAQUE) + Vector3(0.04, 0, 0)))
+	VeilLoc.sign_quad(under, "plaque", Vector2(0.9, 0.28), Transform3D(Basis(Vector3.UP, PI * 0.5), UL(PLAQUE) + Vector3(-0.17, 0, 0)))
 	_gallery_dressing()
-	for p in [Vector3(9.0, 0.15, 36.0), Vector3(15.5, 0.2, 35.0), Vector3(13.0, 0.12, 30.5)]:
-		_ubox("Fragment", p, Vector3(0.6, 0.3, 0.45), "stone")
-	_prop("02_Town/Utilities/UT_JunctionBox.glb", "C13_Winch", UL(WINCH), -PI * 0.5)
-	_prop("08_Inventory/Story_Items/INV_FoldedNote.glb", "C13_Evidence", UL(EVIDENCE), 0.4)
+	slab_hoist = VeilPlaces.put(under, "slab_hoist", Transform3D(Basis(Vector3.UP, -PI * 0.5), UL(WINCH)), true)
+	VeilPlaces.put(world, "evidence", Transform3D(Basis(Vector3.UP, 0.4), UL(Vector3(EVIDENCE.x, 0.0, EVIDENCE.z))), true).name = "C13_Evidence"
+	joist = VeilPlaces.put(under, "joist", Transform3D(Basis(Vector3.UP, 0.25), UL(Vector3(-2.9, 0.0, 30.35))), true)
+	joist.visible = false
 	for k in [["winch", WINCH + Vector3(-0.4, 1.0, 0), Vector3(0.8, 1.4, 1.2), _use_winch], ["beam", BEAM + Vector3(0, 1.0, 0), Vector3(1.2, 1.6, 2.6), _move_beam],
 			["plaque", PLAQUE, Vector3(0.6, 1.0, 1.6), _examine.bind("plaque")], ["markings", Vector3(19.6, 2.0, 28.0), Vector3(0.6, 1.6, 1.6), _examine.bind("markings")],
 			["fragments", Vector3(9.0, 0.6, 36.0), Vector3(1.2, 1.0, 1.2), _examine.bind("fragments")], ["evidence", EVIDENCE + Vector3(0, 0.3, 0), Vector3(0.9, 0.9, 0.9), _take_evidence],
@@ -546,31 +556,9 @@ func _build_under() -> void:
 ## The empty corridors are the old Public Works SERVICE GALLERIES (the plaque says so): pipe runs and a cable tray along the ceiling, stencilled gallery / valve / no-entry signs on the walls,
 ## caged lamps, a drain grate in the floor (review note #82: they were bare tunnels with no reason to exist).
 func _gallery_dressing() -> void:
-	var pipe_m: Material = c12._mat("rust")
-	for run in [[Vector3(-0.7, 2.55, 0.5), 11.0, 0.0], [Vector3(0.7, 2.45, 0.5), 11.0, 0.0], [Vector3(1.0, 2.55, 12.0), 11.0, PI * 0.5], [Vector3(2.0, 2.45, 12.0), 11.0, PI * 0.5]]:
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.07
-		cm.bottom_radius = 0.07
-		cm.height = float(run[1])
-		cm.radial_segments = 8
-		mi.mesh = cm
-		mi.material_override = pipe_m
-		under.add_child(mi)
-		mi.global_position = UL(run[0] + Vector3(0, 0, 5.0) if float(run[2]) == 0.0 else run[0] + Vector3(5.0, 0, 0))
-		mi.rotation = Vector3(PI * 0.5, 0, 0) if float(run[2]) == 0.0 else Vector3(0, 0, PI * 0.5)
 	for sg in [["gallery7", Vector2(0.7, 0.26), Vector3(-1.04, 1.7, 3.0), PI * 0.5], ["valve", Vector2(0.5, 0.25), Vector3(1.04, 1.5, 7.0), -PI * 0.5],
-			["noentry", Vector2(0.7, 0.35), Vector3(-5.5, 1.6, 6.99), 0.0], ["gallery7", Vector2(0.7, 0.26), Vector3(6.0, 1.7, 11.0), 0.0],
-			["valve", Vector2(0.5, 0.25), Vector3(13.0, 1.5, 16.0), -PI * 0.5], ["noentry", Vector2(0.7, 0.35), Vector3(12.0, 1.7, 22.7), 0.0]]:
+			["noentry", Vector2(0.7, 0.35), Vector3(-5.5, 1.6, 6.99), 0.0], ["gallery7", Vector2(0.7, 0.26), Vector3(6.0, 1.7, 11.0), 0.0]]:
 		VeilLoc.sign_quad(under, String(sg[0]), sg[1], Transform3D(Basis(Vector3.UP, float(sg[3])), UL(sg[2])))
-	for gp in [Vector3(0.0, 0.01, 4.0), Vector3(6.0, 0.01, 12.0), Vector3(12.0, 0.01, 17.0)]:                  # drain grates
-		var g := MeshInstance3D.new()
-		var qm := BoxMesh.new()
-		qm.size = Vector3(0.8, 0.02, 0.5)
-		g.mesh = qm
-		g.material_override = c12._mat("damp")
-		under.add_child(g)
-		g.global_position = UL(gp)
 
 
 # ------------------------------------------------------------------ Mist Exposure (this chapter's hazard)
@@ -746,6 +734,22 @@ func _apply() -> void:
 	_guide()
 
 
+## What was taken, opened or worked, as the flags say.
+func _things_state() -> void:
+	if yard == null:
+		return
+	var got := Game.has_flag("ch13_crank_found")
+	if not _busy.get("crank", false):
+		VeilPlaces.swing(yard, "CrankDoor", -110.0 if got else 0.0)
+		VeilPlaces.show_part(yard, "CrankItem", not got)
+	VeilPlaces.show_part(yard, "NoteSheet", not Game.has_item("checkpoint_note"))
+	VeilPlaces.show_part(gate_winch, "Crank", Game.has_flag("ch13_gate_open") or _busy.get("gate", false))
+	if joist:
+		joist.visible = Game.has_flag("ch13_collapsed")
+		if Game.has_flag("ch13_choice_made"):                     # lifted off, against the wall
+			joist.global_transform = Transform3D(Basis(Vector3.UP, 0.05), UL(Vector3(-2.7, 0.0, 30.78)))
+
+
 func _refresh_prompts() -> void:
 	if its.has("npc_Eddie"):
 		var talk: bool = Game.has_flag("ch13_started") and not Game.has_flag("ch13_set_out") and not _busy.get("talk", false) \
@@ -753,15 +757,16 @@ func _refresh_prompts() -> void:
 		_set_prompt("npc_Eddie", "[E] Talk" if talk else "")
 	var d := Game.has_flag("ch13_district_reached")
 	_set_prompt("note", "[E] Read the Note" if d and not Game.has_item("checkpoint_note") else "")
-	_set_prompt("crank", "[E] Search the Locker" if d and not Game.has_flag("ch13_crank_found") else "")
-	_set_prompt("release", "[E] Use the Manual Release" if d and not Game.has_flag("ch13_gate_open") else "")
-	_set_prompt("passage", "[E] Squeeze into the Passage" if Game.has_flag("ch13_gate_open") and not Game.has_flag("ch13_in_passage") else "")
+	_set_prompt("crank", "[E] Open the Crank Locker" if d and not Game.has_flag("ch13_crank_found") else "")
+	_set_prompt("release", ("[E] Fit the Crank and Turn It" if Game.has_flag("ch13_crank_found") else "[E] Look at the Gate Winch") if d and not Game.has_flag("ch13_gate_open") else "")
+	_set_prompt("passage", "[E] Go Down the Stairs" if Game.has_flag("ch13_gate_open") and not Game.has_flag("ch13_in_passage") else "")
 	var u := Game.has_flag("ch13_in_passage")
 	var seen: Dictionary = st().get("clues", {})
 	for k in ["plaque", "markings", "fragments"]:
 		_set_prompt(k, ("[E] Examine the " + k.capitalize()) if u and Game.has_flag("ch13_chamber_reached") and not seen.get(k, false) else "")
-	_set_prompt("winch", "[E] Turn the Winch" if Game.has_flag("ch13_chamber_reached") and not Game.has_flag("ch13_winch_turned") else "")
-	_set_prompt("beam", "[E] Shift the Fallen Beam" if Game.has_flag("ch13_chamber_reached") and not Game.has_flag("ch13_beam_moved") else "")
+	_set_prompt("winch", "[E] Turn the Hoist Wheel" if Game.has_flag("ch13_chamber_reached") and not Game.has_flag("ch13_winch_turned") else "")
+	_set_prompt("beam", "[E] Shift the Fallen Girder" if Game.has_flag("ch13_chamber_reached") and not Game.has_flag("ch13_beam_moved") else "")
+	_things_state()
 	var deciding: bool = Game.has_flag("ch13_collapsed") and not Game.has_flag("ch13_choice_made")
 	_set_prompt("evidence", "[E] Secure the Evidence" if deciding else "")
 	_set_prompt("help", "[E] Help %s Through" % companion() if deciding else "")
@@ -783,20 +788,36 @@ func _guide() -> void:
 		t = ROAD[_route_i] + Vector3(0, 1.2, 0)
 		label = "THE OLD ROAD"
 	elif not Game.has_flag("ch13_gate_open"):
-		t = D(OFFICE[0] + Vector3(-3.0, 1.2, 0.0)) if not Game.has_flag("ch13_crank_found") else D(RELEASE_AT)
-		label = "CHECKPOINT"
+		# first the office, inside it the locker; then the winch by the gate
+		var in_office := p.distance_to(D(OFFICE[0])) < 3.6
+		if Game.has_flag("ch13_crank_found"):
+			t = D(RELEASE_AT + Vector3(0, -0.2, -0.45))
+			label = "GATE WINCH"
+		elif in_office:
+			t = D(CRANK_AT + Vector3(0.45, 1.4, 0))
+			label = "CRANK LOCKER"
+		else:
+			t = D(OFFICE[0] + Vector3(-3.0, 1.2, 0.0))
+			label = "GUARD OFFICE - FIND THE GATE CRANK"
 	elif not Game.has_flag("ch13_in_passage"):
 		t = D(PASSAGE)
-		label = "PASSAGE"
+		label = "STAIRS DOWN"
 	elif not Game.has_flag("ch13_chamber_reached"):
 		t = UL(Vector3(12.0, 1.6, 26.0))
 		label = "FOLLOW THE LAMPS"
 	elif not Game.has_flag("ch13_entrance_open"):
-		t = UL(DOORWAY)
-		label = "SEALED DOORWAY"
+		if not Game.has_flag("ch13_winch_turned"):
+			t = UL(WINCH + Vector3(-0.3, 1.1, 0))
+			label = "SLAB HOIST - TURN THE WHEEL"
+		elif not Game.has_flag("ch13_beam_moved"):
+			t = UL(BEAM + Vector3(0, 1.2, 0))
+			label = "FALLEN GIRDER - BLOCKS THE DOORWAY"
+		else:
+			t = UL(DOORWAY)
+			label = "SEALED DOORWAY"
 	elif Game.has_flag("ch13_choice_made") and not Game.has_flag("ch13_out_of_passage"):
 		t = UL(CRAWL + Vector3(-1.5, 1.0, 0))
-		label = "WAY OUT"
+		label = "BROKEN WALL - WAY OUT"
 	elif Game.has_flag("ch13_out_of_passage") and not Game.has_flag("ch13_returned"):
 		t = c10.hl(c10.PORCH) + Vector3(0, 1.4, 0)
 		label = "MILL HOUSE"
@@ -1004,7 +1025,13 @@ func _take_crank(_b: Node) -> void:
 	if Game.has_flag("ch13_crank_found"):
 		return
 	Game.add_item("gate_crank")                    # (QA-002) the crank first, so a save on the flag always holds it
+	_busy["crank"] = true
 	Game.set_flag("ch13_crank_found")
+	VeilPlaces.swing(yard, "CrankDoor", -110.0, 0.6)
+	Sfx.play("door_open", D(CRANK_AT + Vector3(0.4, 1.0, 0)), -4.0, 1.5)
+	get_tree().create_timer(0.7).timeout.connect(func():
+		_busy["crank"] = false
+		_things_state())
 	Sfx.play("pickup", player.global_position, -6.0)
 	Dialogue.say("c13_crank", false, true)
 	_refresh_prompts()
@@ -1019,6 +1046,10 @@ func _use_release(_b: Node) -> void:
 		return
 	_busy["gate"] = true
 	Game.remove_item("gate_crank")
+	VeilPlaces.show_part(gate_winch, "Crank", true)
+	Sfx.play("pickup", D(RELEASE_AT), 0.0, 0.6)
+	_turn(VeilPlaces.part(gate_winch, "Crank"), "z", 4.0, 3.4)
+	_turn(VeilPlaces.part(gate_winch, "Drum"), "x", 2.0, 3.4)
 	Sfx.play("door_open", D(Vector3(0, 1.5, WALL_Z)), 2.0, 0.45)
 	await _open_gate(false)
 	Game.set_flag("ch13_gate_open")
@@ -1027,6 +1058,12 @@ func _use_release(_b: Node) -> void:
 	_busy["gate"] = false
 	_refresh_prompts()
 	_guide()
+
+
+## Turns a crank, a wheel or a drum about its own axis.
+func _turn(n: Node3D, axis: String, turns: float, secs: float) -> void:
+	if n:
+		n.create_tween().tween_property(n, "rotation:" + axis, n.rotation[axis] + TAU * turns, secs).set_trans(Tween.TRANS_SINE)
 
 
 func _open_gate(instant: bool) -> void:
@@ -1237,6 +1274,8 @@ func _use_winch(_b: Node) -> void:
 		return
 	Game.set_flag("ch13_winch_turned")
 	Sfx.play("door_open", UL(WINCH), 0.0, 0.5)
+	_turn(VeilPlaces.part(slab_hoist, "Wheel"), "z", -2.0, 2.6)
+	_turn(VeilPlaces.part(slab_hoist, "Drum"), "x", 1.0, 2.6)
 	Dialogue.say("c13_winch", false, true)
 	_refresh_prompts()
 	_check_entrance()
@@ -1332,6 +1371,7 @@ func _build_veil_passage() -> void:
 			[Vector3(12.0, 3.6, 58.0), Vector3(16.3, 7.2, 0.3)], [Vector3(12.0, 7.2, 49.0), Vector3(16.3, 0.3, 18.0)],
 			[Vector3(12.0, 0.02, 49.0), Vector3(16.0, 0.05, 18.0)]]:
 		var body := _ubox("VeilShell", b[0], b[1], "stone", false)
+		veil_shell.append(body)
 		for m in body.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).material_override = black
 	for i in 7:
@@ -1456,7 +1496,7 @@ func _collapse() -> void:
 	await c9._talk_group(_cid("c13_trapped"), [_comp()])
 	_hold(false)
 	_refresh_prompts()
-	_hint("The way back is gone. Help %s through the damaged passage, or secure the evidence first." % k)
+	_hint("The way back is buried. Free %s in the broken wall on the west side, or save the rubbing by the doorway first." % k)
 	_decide()
 
 

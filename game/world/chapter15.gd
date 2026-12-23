@@ -28,7 +28,7 @@ const ENDING_TITLES := {"A": "ENDING A  -  BEYOND THE MIST", "B": "ENDING B  -  
 # ---- the refuge: the maintenance station's office (facility-local of chapter12.gd)
 const REFUGE_SPOTS := {"Eddie": Vector3(-2.6, 0.05, 2.2), "Ruth": Vector3(-2.4, 0.05, 4.4), "Sarah": Vector3(-0.6, 0.05, 5.0), "Marcus": Vector3(1.2, 0.05, 5.1)}
 const REFUGE_PLAYER := Vector3(0.6, 0.1, 1.6)
-const REFUGE_FINDS := [["water_bottle", Vector3(-3.3, 0.9, 5.2)], ["batteries", Vector3(-2.0, 0.05, 5.4)]]
+const REFUGE_FINDS := [["water_bottle", Vector3(-3.3, 1.33, 5.2)], ["batteries", Vector3(-2.0, 0.05, 5.4)]]
 # ---- the road west and the fields (world)
 const ROUTE := [Vector3(-80.0, 0.2, -22.5), Vector3(-78.6, 0.2, -16.0), Vector3(-82.0, 0.2, -10.0), Vector3(-88.0, 0.2, 0.0), Vector3(-96.5, 0.2, -0.8), Vector3(-103.5, 0.2, -0.8), Vector3(-104.0, 0.2, 2.0)]   # round the pickup from Ch. 15
 const FINDS := [["painkillers", Vector3(-84.6, 0.2, -5.0)], ["batteries", Vector3(-92.0, 0.2, 2.8)], ["water_bottle", Vector3(-100.5, 0.2, 0.6)],
@@ -45,6 +45,8 @@ const CTRL_A := Vector3(-3.2, 0.0, 74.0)
 const CTRL_B := Vector3(27.2, 0.0, 74.0)
 const CTRL_C := Vector3(12.0, 0.0, 80.4)
 const OUTER := Vector3(30.0, 0.0, 70.0)                 # the outer service tunnel (east wall), out to beyond the town
+const LEVER_OFF := -32.0
+const LEVER_ON := 35.0
 const OUTER_END := Vector3(44.0, 0.0, 70.0)
 const CLUES := {"symbols": [Vector3(-5.6, 2.0, 80.0), "Examine the Symbols"], "seals": [Vector3(8.5, 1.4, 82.2), "Examine the Damaged Seals"],
 	"records": [Vector3(26.0, 1.0, 92.0), "Examine the Old Records"], "tunnel": [Vector3(29.2, 1.4, 70.0), "Look Down the Service Tunnel"]}
@@ -70,6 +72,7 @@ var col_anim: AnimationPlayer
 var silhouette: MeshInstance3D
 var seal_slab: Node3D
 var outer_block: Node3D
+var deep: Node3D                                   ## what is seen of the passage, the great chamber and the tunnel out (place_kit.gd)
 var creatures: Array = []
 var report := {"detections": 0, "retries": 0, "debris_hits": 0, "colossus_runs": 0, "ending_runs": 0, "chamber_runs": 0}
 var _busy := {}
@@ -119,6 +122,7 @@ func _map_sheet() -> void:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 3.0, 0), at - Vector3(0, 1.0, 0), 1))
 	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else at.y + 0.9
+	y = maxf(y, at.y + 1.055)                             # (the desk's collision box is lower than its top: the sheet lay inside the desk)
 	var root := Node3D.new()
 	root.name = "C16_MapSheet"
 	add_child(root)
@@ -281,6 +285,11 @@ func _setup_below() -> void:
 	its["gap"] = c10._spot("C15_Gap", UL(GAP + Vector3(0, 1.2, 0)), Vector3(2.4, 2.2, 1.0), _squeeze)
 	# the ancient passage (x 10..14, z 40..62), a mist pocket to its east (x 14..22, z 47..55)
 	_b(Vector3(12.0, -0.2, 79.0), Vector3(44.0, 0.3, 80.0), "stone")                # (its top a hair under the other floors: it flickered / z-fought with them, review note #78)
+	# (Chapter 14's black beyond the doorway is gone: what is there is there now)
+	for v in c13.veil_shell + c13.veil_fog:
+		if is_instance_valid(v):
+			v.visible = false
+	deep = VeilPlaces.put(below, "deep", Transform3D(Basis(), UL(Vector3.ZERO)))      # what is seen; the boxes here are what is run into
 	_b(Vector3(9.85, 1.6, 51.0), Vector3(0.3, 3.2, 22.0), "stone")
 	_b(Vector3(14.15, 1.6, 44.0), Vector3(0.3, 3.2, 8.0), "stone")
 	_b(Vector3(14.15, 1.6, 58.5), Vector3(0.3, 3.2, 7.0), "stone")
@@ -289,7 +298,7 @@ func _setup_below() -> void:
 	_b(Vector3(22.0, 1.6, 51.0), Vector3(0.3, 3.2, 8.0), "stone")
 	_b(Vector3(16.0, 3.3, 51.0), Vector3(12.6, 0.3, 24.6), "stone")
 	# the great chamber (x -6..30, z 62..96, 9 m high)
-	for w in [[Vector3(1.5, 4.5, 62.0), Vector3(15.0, 9.0, 0.4)], [Vector3(22.5, 4.5, 62.0), Vector3(15.0, 9.0, 0.4)], [Vector3(12.0, 6.6, 62.0), Vector3(6.0, 4.8, 0.4)],
+	for w in [[Vector3(2.0, 4.5, 62.0), Vector3(16.0, 9.0, 0.4)], [Vector3(22.0, 4.5, 62.0), Vector3(16.0, 9.0, 0.4)], [Vector3(12.0, 6.1, 62.0), Vector3(4.0, 5.8, 0.4)],
 			[Vector3(12.0, 4.5, 96.0), Vector3(36.4, 9.0, 0.4)], [Vector3(-6.0, 4.5, 79.0), Vector3(0.4, 9.0, 34.0)],
 			[Vector3(30.0, 4.5, 65.35), Vector3(0.4, 9.0, 6.7)], [Vector3(30.0, 4.5, 83.65), Vector3(0.4, 9.0, 24.7)], [Vector3(30.0, 5.9, 70.0), Vector3(0.4, 6.2, 2.6)]]:
 		_b(w[0], w[1], "stone")
@@ -301,6 +310,7 @@ func _setup_below() -> void:
 	_b(Vector3(37.0, 2.95, 70.0), Vector3(14.0, 0.3, 3.0), "damp")
 	_b(Vector3(37.1, -0.15, 70.0), Vector3(14.6, 0.3, 3.0), "damp")      # its floor (none of the chamber floors reach x 30..44)
 	outer_block = _b(Vector3(31.0, 1.4, 70.0), Vector3(0.6, 2.8, 2.6), "stone")
+	VeilPlaces.put(outer_block, "rubble_plug", outer_block.global_transform * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO), true)
 	outer_block.visible = false
 	outer_block.collision_layer = 0
 	# the structure: a huge stone block, cracked open; the seal stone that can close it
@@ -309,9 +319,6 @@ func _setup_below() -> void:
 	_b(Vector3(12.0, 6.0, 88.0), Vector3(8.0, 2.0, 8.0), "stone")
 	_b(Vector3(12.0, 3.0, 92.2), Vector3(8.0, 6.0, 0.4), "stone")
 	seal_slab = _b(SEAL + Vector3(0, 2.5 + 4.6, 0), Vector3(8.0, 5.0, 0.6), "stone")
-	for c in seal_slab.get_children():
-		if c is MeshInstance3D:
-			(c as MeshInstance3D).visible = false
 	var sm := _mdl("ANC_SealSlab.glb", UL(SEAL + Vector3(0, 2.5 + 4.6, 0)), PI)
 	if sm:
 		sm.reparent(seal_slab, true)
@@ -321,13 +328,17 @@ func _setup_below() -> void:
 	for pp in [Vector3(1.0, 0.0, 67.0), Vector3(23.0, 0.0, 67.0), Vector3(1.0, 0.0, 77.0), Vector3(23.0, 0.0, 77.0), Vector3(1.0, 0.0, 86.0), Vector3(23.0, 0.0, 86.0)]:
 		_bh(pp + Vector3(0, 4.5, 0), Vector3(1.2, 9.0, 1.2))
 		_mdl("ANC_Pillar.glb", UL(pp), 0.0)
-	for p in [[Vector3(-5.78, 3.0, 70.0), Vector3(1, 0, 0), 1.4], [Vector3(-5.78, 2.4, 80.0), Vector3(1, 0, 0), 1.0], [Vector3(-5.78, 3.4, 90.0), Vector3(1, 0, 0), 1.6],
-			[Vector3(29.78, 3.0, 80.0), Vector3(-1, 0, 0), 1.2], [Vector3(29.78, 3.4, 90.0), Vector3(-1, 0, 0), 1.4], [Vector3(12.0, 5.6, 83.7), Vector3(0, 0, -1), 2.4],
-			[Vector3(2.0, 3.0, 95.78), Vector3(0, 0, -1), 1.2], [Vector3(22.0, 3.0, 95.78), Vector3(0, 0, -1), 1.2], [Vector3(11.0, 1.8, 61.8), Vector3(0, 0, -1), 0.8]]:
+	for p in [[Vector3(-5.69, 3.0, 70.0), Vector3(1, 0, 0), 1.4], [Vector3(-5.69, 2.4, 80.0), Vector3(1, 0, 0), 1.0], [Vector3(-5.69, 3.4, 90.0), Vector3(1, 0, 0), 1.6],
+			[Vector3(29.69, 3.0, 80.0), Vector3(-1, 0, 0), 1.2], [Vector3(29.69, 3.4, 90.0), Vector3(-1, 0, 0), 1.4], [Vector3(12.0, 5.95, 83.69), Vector3(0, 0, -1), 1.6],
+			[Vector3(2.0, 3.0, 95.69), Vector3(0, 0, -1), 1.2], [Vector3(22.0, 3.0, 95.69), Vector3(0, 0, -1), 1.2]]:
 		c12._decal(UL(p[0]), p[1], p[2], Color(0.07, 0.06, 0.05, 1))
 	for p in [Vector3(12.0, 7.5, 70.0), Vector3(0.0, 6.0, 80.0), Vector3(24.0, 6.0, 80.0), Vector3(12.0, 2.6, 50.0)]:
 		var l: OmniLight3D = c12._light(UL(p), 0.5, 14.0, Color(0.7, 0.78, 0.95))
 		l.reparent(below)
+	for p in [[Vector3(-2.0, 3.0, 74.0), 0.6, 6.0], [Vector3(26.0, 3.0, 74.0), 0.6, 6.0], [Vector3(12.0, 3.4, 79.0), 0.6, 6.5], [Vector3(29.0, 2.5, 72.2), 0.7, 6.0], [Vector3(34.4, 2.1, 69.3), 0.7, 7.0],
+			[Vector3(40.6, 2.1, 69.3), 0.7, 7.0]]:
+		var la: OmniLight3D = c12._light(UL(p[0]), p[1], p[2], Color(0.75, 0.82, 0.95) if p[0].x < 28.0 else Color(1.0, 0.86, 0.64))
+		la.reparent(below)
 	# the shape behind the seal (dark, indistinct; never a model)
 	silhouette = MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
@@ -348,11 +359,9 @@ func _setup_below() -> void:
 	for k in 3:
 		c13._mist_quad(below, UL(MIST_POCKET[0] + Vector3(0, 0.3 + k * 0.7, 0)), Vector2(7.6, 7.6), 0.55 - k * 0.12)
 	# props: the controls (existing utility props), old tools
-	for c in [["A", CTRL_A, PI * 0.5, "ANC_ControlLever.glb"], ["B", CTRL_B, -PI * 0.5, "ANC_ControlLever.glb"], ["C", CTRL_C, PI, "ANC_ControlWheel.glb"]]:
-		var o := _mdl(c[3], UL(c[1]), c[2])
-		if o:
-			ctrl_models[c[0]] = o
-			_bh(c[1] + Vector3(0, 0.6, 0), Vector3(1.1, 1.2, 1.1))
+	for c in [["A", CTRL_A, PI * 0.5, "old_lever"], ["B", CTRL_B, -PI * 0.5, "old_lever"], ["C", CTRL_C, PI, "old_wheel"]]:
+		ctrl_models[c[0]] = VeilPlaces.put(below, c[3], Transform3D(Basis(Vector3.UP, c[2]), UL(c[1])), true)
+	_controls_state()
 	its["ctrl_A"] = c10._spot("C15_CtrlA", UL(CTRL_A + Vector3(0.4, 1.1, 0)), Vector3(0.9, 1.4, 1.4), _control.bind("A"))
 	its["ctrl_B"] = c10._spot("C15_CtrlB", UL(CTRL_B + Vector3(-0.4, 1.1, 0)), Vector3(0.9, 1.4, 1.4), _control.bind("B"))
 	its["ctrl_C"] = c10._spot("C15_CtrlC", UL(CTRL_C + Vector3(0, 1.1, -0.5)), Vector3(1.6, 1.6, 0.8), _control.bind("C"))
@@ -362,7 +371,7 @@ func _setup_below() -> void:
 
 
 func _b(p: Vector3, size: Vector3, mat: String) -> StaticBody3D:
-	return c12._box(below, "C15", UL(p), size, mat)
+	return VeilPlaces.undraw(c12._box(below, "C15", UL(p), size, mat)) as StaticBody3D
 
 
 ## Standing places for people: for each name, the nearest spot to its anchor where the floor is clear of anything solid (the real collision: furniture, walls,
@@ -636,8 +645,8 @@ func _refresh_prompts() -> void:
 	var ch := Game.has_flag("ch15_chamber_reached") and not Game.has_flag("ch15_decided")
 	var c: Dictionary = st().get("controls", {})
 	_setp("ctrl_A", "[E] Pull the Old Lever" if ch and not c.has("A") else "")
-	_setp("ctrl_B", "[E] Turn the Wheel" if ch and not c.has("B") else "")
-	_setp("ctrl_C", "[E] Engage the Mechanism" if ch and c.has("A") and c.has("B") and not c.has("C") else "")
+	_setp("ctrl_B", "[E] Pull the Second Lever" if ch and not c.has("B") else "")
+	_setp("ctrl_C", "[E] Turn the Seal Wheel" if ch and c.has("A") and c.has("B") and not c.has("C") else "")
 	var seen: Dictionary = st().get("clues", {})
 	for k in CLUES:
 		_setp("clue_" + k, ("[E] " + String(CLUES[k][1])) if Game.has_flag("ch15_chamber_reached") and not seen.get(k, false) and not _busy.get("final", false) else "")
@@ -655,7 +664,7 @@ func _guide() -> void:
 			label = "SERVICE TUNNEL - GO"
 		elif _busy.get("seal_mode", false):
 			t = UL((CTRL_A if int(st().get("seal_steps", 0)) == 0 else CTRL_B) + Vector3(0, 1.2, 0))
-			label = "CONTROL - PULL IT" if int(st().get("seal_steps", 0)) == 0 else "CONTROL - TURN IT"
+			label = "FIRST LEVER - PULL IT" if int(st().get("seal_steps", 0)) == 0 else "SECOND LEVER - PULL IT"
 		if hud.has_method("set_marker"):
 			hud.set_marker(t, label)
 		return
@@ -690,14 +699,14 @@ func _guide() -> void:
 		label = "THE PASSAGE"
 	elif not Game.has_flag("ch15_gap_cleared"):
 		t = UL(GAP + Vector3(0, 1.2, 0))
-		label = "RUBBLE"
+		label = "GAP IN THE RUBBLE"
 	elif not Game.has_flag("ch15_chamber_reached"):
 		t = UL(GREAT + Vector3(0, 1.4, -10.0))
-		label = "BELOW"
+		label = "THE GREAT CHAMBER"
 	elif not Game.has_flag("ch15_mechanism_done"):
 		var c: Dictionary = st().get("controls", {})
 		t = UL((CTRL_A if not c.has("A") else (CTRL_B if not c.has("B") else CTRL_C)) + Vector3(0, 1.2, 0))
-		label = "CONTROL"
+		label = "FIRST LEVER" if not c.has("A") else ("SECOND LEVER" if not c.has("B") else "SEAL WHEEL")
 	if hud.has_method("set_marker"):
 		hud.set_marker(t, label)
 
@@ -1294,15 +1303,8 @@ func _build_rubble_wall() -> void:
 	# corridor x 10.8 .. 13.2: the wall's solid left part, the low hole on the right (x 11.9 .. 13.2, 1.35 m high), a heavy lintel above it
 	var parts := [[Vector3(11.35, 1.5, z), Vector3(1.1, 3.0, 1.3)], [Vector3(12.55, 2.2, z), Vector3(1.3, 1.7, 1.3)]]
 	for p in parts:
-		c12._box(_rubble, "Rubble", UL(p[0]), p[1], "concrete")
-	# loose masonry: tilted chunks piled on both sides and in the hole's mouth (visual only)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 16:
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var pos := Vector3(rng.randf_range(10.9, 13.1), rng.randf_range(0.08, 0.45), z + side * rng.randf_range(0.8, 1.4))
-		c12._box(_rubble, "Chunk", UL(pos), Vector3(rng.randf_range(0.25, 0.6), rng.randf_range(0.15, 0.4), rng.randf_range(0.25, 0.5)), "concrete", false,
-			Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0, 3.0), rng.randf_range(-0.5, 0.5))))
+		VeilPlaces.undraw(c12._box(_rubble, "Rubble", UL(p[0]), p[1], "concrete"))
+	VeilPlaces.put(_rubble, "rubble_hole", Transform3D(Basis(), UL(Vector3(12.0, 0.0, z))))
 	c13._play("scrape", UL(c13.COLLAPSE), 2.0)
 
 
@@ -1392,6 +1394,17 @@ func _examine(_b: Node, k: String) -> void:
 	_refresh_prompts()
 
 
+## The levers and the wheel as they were left: a lever leans back until it is pulled; what was worked has its channel in the floor lit.
+func _controls_state() -> void:
+	var c: Dictionary = st().get("controls", {})
+	for k in ["A", "B"]:
+		var lv := VeilPlaces.part(ctrl_models.get(k), "Lever")
+		if lv:
+			lv.rotation.x = deg_to_rad(LEVER_ON if c.has(k) else LEVER_OFF)
+	for k in ["A", "B", "C"]:
+		VeilPlaces.light(deep, "line_" + k.to_lower(), c.has(k))
+
+
 ## The mechanism: two control points, then the final mechanism (falling stone between them).
 func _control(_b: Node, k: String) -> void:
 	if _busy.get("seal_mode", false):
@@ -1434,7 +1447,7 @@ func _control_done_look(k: String) -> void:
 		var lv0 := m.find_child("Lever", true, false) as Node3D
 		if lv0:
 			var tl0 := create_tween()
-			tl0.tween_property(lv0, "rotation:x", deg_to_rad(35.0), 0.7).set_trans(Tween.TRANS_BACK)
+			tl0.tween_property(lv0, "rotation:x", deg_to_rad(LEVER_ON), 0.7).set_trans(Tween.TRANS_BACK)
 			await tl0.finished
 	Sfx.play("pickup", player.global_position, -4.0, 0.6)
 	# 2. its runes light
@@ -1447,6 +1460,7 @@ func _control_done_look(k: String) -> void:
 		var r := m.find_child("Rune%d" % (i + 1), true, false) as MeshInstance3D
 		if r:
 			r.material_override = lamp
+	VeilPlaces.light(deep, "line_" + k.to_lower(), true)     # (and the channel from it across the floor)
 	await get_tree().create_timer(0.5).timeout           # 3. a beat, then the world answers
 
 
@@ -1636,13 +1650,14 @@ func _ending_b() -> void:
 		var f: VeilCompanionFollow = c9.follows[k]
 		f.stop()
 		world.npc_walk(k, UL(ts[k]), 2.6)                       # by the tunnel, out of its mouth, each at a clear spot
-	_hint("Back to the controls. The lever first, then the wheel.")
+	_hint("Back to the levers. Pull the marked one first, then the one across the chamber.")
 	st()["seal_steps"] = 0
 	var c: Dictionary = st().get("controls", {})
 	c.erase("A")
 	c.erase("B")
 	st()["controls"] = c
 	_busy["seal_mode"] = true
+	_controls_state()                                  # (both have sprung back)
 	_refresh_seal_prompts()
 	while int(st().get("seal_steps", 0)) < 2:
 		await get_tree().process_frame
@@ -1676,7 +1691,7 @@ func _refresh_seal_prompts() -> void:
 	_guide()
 	var s := int(st().get("seal_steps", 0))
 	_setp("ctrl_A", "[E] PULL THE LEVER" if _busy.get("seal_mode", false) and s == 0 else "")
-	_setp("ctrl_B", "[E] TURN THE WHEEL" if _busy.get("seal_mode", false) and s == 1 else "")
+	_setp("ctrl_B", "[E] PULL THE SECOND LEVER" if _busy.get("seal_mode", false) and s == 1 else "")
 
 
 ## B and C: the last pulls (A then B), under falling stone.
@@ -1685,6 +1700,10 @@ func _seal_step(k: String) -> void:
 	if not _busy.get("seal_mode", false) or (k == "A" and s != 0) or (k == "B" and s != 1):
 		return
 	st()["seal_steps"] = s + 1
+	var lv := VeilPlaces.part(ctrl_models.get(k), "Lever")
+	if lv:
+		lv.create_tween().tween_property(lv, "rotation:x", deg_to_rad(LEVER_ON), 0.6).set_trans(Tween.TRANS_BACK)
+	VeilPlaces.light(deep, "line_" + k.to_lower(), true)
 	Sfx.play("door_open", player.global_position, 4.0, 0.35)
 	c12._shake(0.8, 0.05)
 	_refresh_seal_prompts()
@@ -1706,7 +1725,8 @@ func _ending_c() -> void:
 	c.erase("B")
 	st()["controls"] = c
 	_busy["seal_mode"] = true
-	_hint("Hold the passage. The lever first, then the wheel.")
+	_controls_state()                                  # (both have sprung back)
+	_hint("Hold the passage. Pull both levers: the marked one first, then the one across the chamber.")
 	_refresh_seal_prompts()
 	while int(st().get("seal_steps", 0)) < 2:
 		await get_tree().process_frame

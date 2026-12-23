@@ -621,19 +621,19 @@
    "id": "c12_fuse",
    "flag": "ch12_fuse_found",
    "goal": "act5_truth",
-   "text": "Find a way to restore power"
+   "text": "Find a spare main fuse in the stores"
   },
   {
    "id": "c12_power",
    "flag": "ch12_power_on",
    "goal": "act5_truth",
-   "text": "Restore power to the lower level"
+   "text": "Put the fuse in the control room and switch the power on"
   },
   {
    "id": "c12_access",
    "flag": "ch12_access_open",
    "goal": "act5_truth",
-   "text": "Open the access door"
+   "text": "Push the door button by the lower access"
   },
   {
    "id": "c12_descend",
@@ -657,7 +657,7 @@
    "id": "c12_escape",
    "flag": "ch12_door_secured",
    "goal": "act5_truth",
-   "text": "Get back up and shut the access door"
+   "text": "Get back up and hit the door button"
   },
   {
    "id": "c12_choice",
@@ -711,13 +711,13 @@
    "id": "c13_gate",
    "flag": "ch13_gate_open",
    "goal": "act5_veil",
-   "text": "Open the checkpoint gate"
+   "text": "Find the gate crank and open the checkpoint gate"
   },
   {
    "id": "c13_passage",
    "flag": "ch13_in_passage",
    "goal": "act5_veil",
-   "text": "Get to the maintenance passage"
+   "text": "Get to the stairs behind the yard"
   },
   {
    "id": "c13_chamber",
@@ -729,7 +729,7 @@
    "id": "c13_entrance",
    "flag": "ch13_entrance_open",
    "goal": "act5_veil",
-   "text": "Find a way through the sealed entrance"
+   "text": "Open the doorway: turn the slab hoist and shift the girder"
   },
   {
    "id": "c13_choice",
@@ -741,7 +741,7 @@
    "id": "c13_out",
    "flag": "ch13_out_of_passage",
    "goal": "act5_veil",
-   "text": "Get out through the damaged passage"
+   "text": "Get out through the broken wall"
   },
   {
    "id": "c13_escape",
@@ -855,7 +855,7 @@
    "id": "c15_mechanism",
    "flag": "ch15_mechanism_done",
    "goal": "act6_remains",
-   "text": "Restore the ancient barrier"
+   "text": "Pull both levers, then turn the seal wheel"
   },
   {
    "id": "c15_decide",

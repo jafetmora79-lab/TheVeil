@@ -168,12 +168,8 @@ func _run() -> void:
 					open.append("side@%s" % gp)
 	ok("tunnels_enclosed", open.is_empty(), str(open.slice(0, 5)))
 	# the chamber's plaque reads the right way (faces into the chamber, single-sided), as every fixed sign
-	var plaque: Label3D = null
-	for l in w.find_children("*", "Label3D", true, false):
-		if String((l as Label3D).text).begins_with("GREYHAVEN PUBLIC WORKS\nSERVICE GALLERY"):
-			plaque = l
-	ok("plaque_faces_chamber", plaque != null and plaque.global_basis.z.x > 0.99 and not plaque.double_sided,
-		str(plaque.global_basis.z if plaque else null))
+	var plaque := w.find_child("Sign_plaque", true, false) as Node3D
+	ok("plaque_faces_chamber", plaque != null and plaque.global_basis.z.x > 0.99, str(plaque.global_basis if plaque else null))
 	ok("no_double_sided_signs", w.find_children("*", "Label3D", true, false).all(func(l): return l.billboard != BaseMaterial3D.BILLBOARD_DISABLED or not l.double_sided))
 	# past the doorway: the passage into the Veil is closed all round (no sky, no town), dark mist layers in it
 	var seen_out := []
