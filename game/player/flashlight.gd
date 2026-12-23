@@ -61,6 +61,7 @@ func add_spares(n: int) -> void:
 
 func set_on(v: bool) -> void:
 	on = v and charge > 0.0
+	_fail_t = 0.0
 	spot.visible = on
 	_store()
 
@@ -182,7 +183,23 @@ func _process(delta: float) -> void:
 	charge = 1.0
 	if not on:
 		return
+	if _fail_t > 0.0:                                   # it dies for a moment: a stutter, dark, a stutter, back
+		_fail_t -= delta
+		var stutter := _fail_t < 0.25 or _fail_t > _fail_len - 0.3
+		spot.visible = _fail_t <= 0.0 or stutter and fmod(_fail_t, 0.12) < 0.05
 	spot.light_energy = float(cfg["energy"])
+
+
+var _fail_t := 0.0
+var _fail_len := 0.0
+
+
+## The fear director: the torch gives out for a second or two and comes back by itself.
+func fail(seconds: float) -> void:
+	if on:
+		_fail_len = seconds + 0.55
+		_fail_t = _fail_len
+		Sfx.play("pickup", player.global_position + Vector3(0, 1.2, 0), -10.0, 1.6)
 
 
 func _build_ui() -> void:

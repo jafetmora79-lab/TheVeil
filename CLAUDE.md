@@ -196,6 +196,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   (test `inspect_case_test`).
 - Chapter tests: `walk_aid.gd` walks the robot round obstacles, `choice_hand.gd` answers the choices.
 
+## The fear director (2026-12-23, scare plan step 1) - on branch `claude/confident-archimedes-l9gzf1`
+- `game/world/fear_director.gd` (`world.fear`): from the first night on, every 40 - 95 s of free play the sound sinks away (`Sfx.hush`) and one small wrong thing happens, or (1 in 4) nothing: steps overhead, a scrape, steps that follow, knocks,
+  a door the player shut standing open, a rattling pane, a Skitter crossing or watching, the torch dying. Its header lists the rules. Frequency: `GAP`, `NOTHING`, `WEIGHT`; places: `prepare()`; story set pieces it stays out of: `SET_PIECES`
+  (**add the flags of any new chase / siege there**). `-- fear_fast` (TheVeil_ScareTest.bat): five times as often. It replaces the random far sounds of `veil_score.gd` once `p3_doors_shut` is set.
+- Ceilings and roofs have NO collision: "is there a roof over this spot" is `fear.ceiling_over(p)` (house floor plans), not a ray.
+- Tests: `fear_director_test` (every event, and that no shape comes or goes in view), `fear_soak_test` (left to itself). How scary it is needs the owner. Still to do: step 2 (six big jumpscares: Chapters 6, 8, 11, 12, 13, 14) and step 3
+  (less predictable attacks, a Scare intensity setting).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

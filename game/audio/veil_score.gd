@@ -23,6 +23,7 @@ var _danger := 0.0                      ## 0..1 smoothed
 var _boost := 0.0                       ## a jumpscare's thunder (seconds left)
 var _flash: ColorRect
 var _hush_tw: Tween
+var _hush_left := 0.0
 var _mute := 0.0                        ## 0..1: how much the layers are cut (the hush before / after a hit)
 
 
@@ -213,7 +214,8 @@ func _process(delta: float) -> void:
 	want = maxf(want, clampf(float(Sfx.danger_level) / 6.0, 0.0, 0.6))
 	_danger = move_toward(_danger, want, delta * (1.2 if want > _danger else 0.25))
 	_boost = maxf(_boost - delta, 0.0)
-	_mute = move_toward(_mute, 0.0, delta * 0.45)
+	_hush_left = maxf(_hush_left - delta, 0.0)
+	_mute = move_toward(_mute, 0.0, delta * 0.45) if _hush_left <= 0.0 or _mute > 0.8 else move_toward(_mute, 0.8, delta * 0.6)
 	# layers: silent before the Veil; under it a steady dread bed, quieter indoors, swelling with the danger
 	var base := -34.0 if veil else -80.0
 	if indoors:
@@ -231,7 +233,7 @@ func _process(delta: float) -> void:
 	if _lp != null and _boost <= 0.0 and _mute <= 0.0:
 		_lp.cutoff_hz = lerpf(_lp.cutoff_hz, lerpf(20500.0, 2600.0, _danger * 0.8), minf(1.0, delta * 2.0))
 	# something out there, now and then
-	if veil and not _scene_busy():
+	if veil and not (w != null and w.get("fear") != null and Game.has_flag("p3_doors_shut")) and not _scene_busy():      # (from the first night on: the fear director's)
 		_event_t -= delta * (1.6 if _danger < 0.2 else 0.5)
 		if _event_t <= 0.0:
 			_event_t = randf_range(9.0, 24.0)
@@ -307,6 +309,15 @@ func jumpscare(kind := "generic") -> void:
 		ft.tween_property(cam, "fov", f0 - 16.0, 0.05)
 		ft.tween_property(cam, "fov", f0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_flash_screen(0.5 if kind != "burst" else 0.18)
+
+
+## The beds sink away for `seconds` (the fear director: something is about to happen, or not).
+func hush(seconds: float) -> void:
+	_hush_left = seconds
+
+
+func stream(id: String) -> AudioStream:
+	return _streams.get(id)
 
 
 func _play(stream: AudioStream, db: float) -> void:

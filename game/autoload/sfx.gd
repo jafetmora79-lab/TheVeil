@@ -16,6 +16,35 @@ func jumpscare(kind := "generic") -> void:
 		_score.jumpscare(kind)
 
 
+## The world holds its breath: the beds, the wind and the quiet music sink away for `seconds`, then come back.
+func hush(seconds: float) -> void:
+	if _score != null:
+		_score.hush(seconds)
+	trim_music(-24.0)
+	var amb := create_tween()
+	if _ambience != null and _ambience.playing:
+		amb.tween_property(_ambience, "volume_db", _amb_db - 22.0, 1.5)
+	if _cue == "mu_explore":
+		create_tween().tween_property(_chan[_chan_i], "volume_db", -40.0, 1.5)
+	amb.tween_interval(maxf(seconds - 1.5, 0.1))
+	amb.tween_callback(func():
+		trim_music(0.0)
+		if _cue == "mu_explore":
+			create_tween().tween_property(_chan[_chan_i], "volume_db", CUE_DB, 3.0))
+	if _ambience != null and _ambience.playing:
+		amb.tween_property(_ambience, "volume_db", _amb_db, 3.0)
+
+
+func knock_at(at: Vector3, db := 0.0) -> void:
+	if _score != null:
+		play_stream_at(_score.stream("knock"), at, db, randf_range(0.85, 0.95), 5.0)
+
+
+func play_creak(at: Vector3, db := 0.0) -> void:
+	if _score != null:
+		play_stream_at(_score.stream("creak"), at, db, randf_range(0.75, 1.0), 5.0)
+
+
 ## A one-shot of a given stream at a point (a synthesised or loaded stream), low-passed with distance like everything in the fog.
 func play_stream_at(stream: AudioStream, at: Vector3, volume_db := 0.0, pitch := 1.0, unit := 6.0) -> AudioStreamPlayer3D:
 	var tree := get_tree()

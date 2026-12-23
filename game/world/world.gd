@@ -186,6 +186,10 @@ func _ready() -> void:
 	street_life.name = "StreetLife"
 	add_child(street_life)
 	street_life.setup.call_deferred(self)
+	fear = load("res://game/world/fear_director.gd").new()                                            # the quiet stretches are not safe (scare plan, step 1)
+	fear.name = "FearDirector"
+	add_child(fear)
+	fear.setup.call_deferred(self)
 	var mailboxes = load("res://game/world/mailboxes.gd").new()                 # the street mailboxes can be checked (review note #133)
 	mailboxes.name = "Mailboxes"
 	add_child(mailboxes)
@@ -5248,6 +5252,7 @@ func _web_autotest() -> void:
 
 
 var _world_live := false
+var fear: Node                                       ## game/world/fear_director.gd
 var _save_pending := false
 
 
