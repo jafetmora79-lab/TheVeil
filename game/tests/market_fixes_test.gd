@@ -25,6 +25,10 @@ func _run() -> void:
 			none.append(n.name)
 	ok("fixture_models_found", none.is_empty(), str(none))
 	var smi: MeshInstance3D = w.game_shop.get_node("Furnishing/COM_GameShop_Furnishing/COM_GameShop_Furnishing_Mesh")
+	var shelf := ""
+	for s in smi.mesh.get_surface_count():
+		shelf += smi.mesh.surface_get_material(s).resource_name + ("(empty) " if (smi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty() else " ")
+	ok("shelves_keep_their_materials", smi.mesh.surface_get_material(0).resource_name == "M_Com4_Atlas" and not shelf.contains("empty") and not shelf.contains("Com4_Glow"), shelf)
 	ok("old_shop_fixtures_removed", _left(smi, w.game_shop, load("res://game/world/market_fixes.gd").SHOP_CUTS) == 0)
 	# the old fixtures' triangles are gone from the furnishing mesh: nothing of it is left in the cut regions
 	var mi: MeshInstance3D = w.market.get_node("Furnishing/COM_Supermarket_Furnishing/COM_Supermarket_Furnishing_Mesh")

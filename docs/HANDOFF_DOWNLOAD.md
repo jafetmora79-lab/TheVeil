@@ -60,6 +60,7 @@ unzip Godot_v4.3-stable_linux.x86_64.zip
 mkdir -p out/TheVeil && unzip -j Godot_v4.3-stable_export_templates.tpz templates/windows_release_x86_64.exe -d out
 mv out/windows_release_x86_64.exe out/TheVeil/TheVeil.exe                        # the stock template IS the exe
 ./Godot_v4.3-stable_linux.x86_64 --headless --path . --import                    # once (imports assets)
+./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://game/tools/check_import_textures.gd -- fix   # must say PASS; if not, run the --import line again and repeat
 ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-pack "Windows Desktop" out/TheVeil/TheVeil.pck
 cd out && zip -r TheVeil_Windows.zip TheVeil
 ```

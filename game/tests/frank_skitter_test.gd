@@ -63,7 +63,7 @@ func _run() -> void:
 	ok("F_order", st == ["run", "hunt", "dive", "grab", "carry", "gone"], str(st))      # (the Grimtalon takes him; `-- old_monsters` plays the Skitter's attack)
 	ok("F_carried_into_the_sky", float(r.get("carried_to_m", 0.0)) > 40.0, "%.1f m up" % float(r.get("carried_to_m", 0.0)))
 	await frames(5)
-	ok("F_cleaned_up", w.get_node_or_null("LT_Skitter") == null and not lt.people["Frank"]["body"].visible and game.has_flag("lt_frank_done"))
+	ok("F_cleaned_up", w.get_node_or_null("LT_Skitter") == null and not lt.people["Officer"]["body"].visible and game.has_flag("lt_frank_done"))
 	ok("F_control_back", p.controls_enabled or w._cine != null)
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

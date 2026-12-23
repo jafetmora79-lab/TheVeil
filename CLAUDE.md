@@ -180,6 +180,10 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   Made by the scripts in `game/tools/blender/` (Python `bpy`, no Meshy): `make_shop_art.py` > `make_shop_products.py --tris` > `game/tools/restock_shops.py` (what stands on which shelf: `MERCH_LAYOUT.json`) ;
   `make_fixture_art.py` > `make_shop_fixtures.py`. Loaded by `game/world/store_merch.gd` (products) and `game/world/market_fixes.gd` (fixtures: cuts the old ones out of the furnishing mesh; colliders stay the pack's own).
   Paper goods, cleaners, cooking stuff, games and films can be looked at, not taken (`store_merch.look_of`). Tests: `shelf_pick_test`, `market_fixes_test`.
+- **Before every export** (and after importing a fresh copy): `godot --headless --path . --script res://game/tools/check_import_textures.gd -- fix`, then `--import` again, until it says PASS. A model imported before its
+  images silently has no texture (the white ground in the first build of 2026-12-23).
+- `python3 game/tools/check_wall_gaps.py -v`: cracks between walls, ceilings and floors in the houses (run it after a change to `house.py` / `plans.py`).
+- Frank is no longer in the town (he only had the old model): the police officer plays his scene. `-- old_npcs` still has him.
 - A full `--import` of the repository can hang on the `.blend` files in `creatures/` when Blender is not set up; import a copy without that folder.
 
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"

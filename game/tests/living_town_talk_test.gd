@@ -26,7 +26,7 @@ func _run() -> void:
 	for i in 30:
 		await process_frame
 	var lt = w.living
-	for nm in ["Frank", "Joan", "Officer", "Civilian_A", "Civilian_B", "Res_Walker", "Res_Neighbour", "Res_Driveway"]:
+	for nm in ["Joan", "Officer", "Civilian_A", "Civilian_B", "Res_Walker", "Res_Neighbour", "Res_Driveway"]:
 		if not nm.begins_with("Res_"):                      # (the neighbours are placed on the real ground and may come a moment later)
 			ok("person_" + nm, lt.people.has(nm))
 		var texts := {}

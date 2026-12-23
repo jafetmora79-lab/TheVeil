@@ -343,8 +343,9 @@ func _update_prompts() -> void:
 
 func _spawn_people() -> void:
 	var sw := 5.4                                   # the shop-row sidewalk (z), between the doors and the kerb
-	_person("Frank", FRANK, "T_Face_Frank.png", Vector3(8.0, 0.2, sw))
-	people["Frank"]["route"] = [Vector3(8.0, 0.2, sw), Vector3(21.0, 0.2, sw)]
+	if not VeilMeshyNpcs.enabled():                 # (`-- old_npcs`: Frank has no new model, so he is not in the town any more: the owner, 2026-12-23)
+		_person("Frank", FRANK, "T_Face_Frank.png", Vector3(8.0, 0.2, sw))
+		people["Frank"]["route"] = [Vector3(8.0, 0.2, sw), Vector3(21.0, 0.2, sw)]
 	_person("Civilian_A", CASHIER, "T_Face_Cashier.png", Vector3(30.0, 0.2, sw), Color(0.9, 0.9, 0.9))
 	people["Civilian_A"]["route"] = [Vector3(30.0, 0.2, sw), Vector3(48.0, 0.2, sw)]
 	# the woman who used to pace the car park is shopping inside the supermarket: she browses the aisles (market-local; measured with a sphere sweep of the shop floor: the racks run north-south in pairs, the aisles between them are 1 m wide at x -4 and x 2, the free cross-aisles are z 7-7.5 at the front and z 12.5-13 at the back, the back wall's fridges start at z 13.5)
@@ -958,8 +959,9 @@ func _lying(feet: Vector3, head_dir: Vector3) -> Transform3D:
 func _frank() -> void:
 	if _busy != "":
 		return
-	# the one taken: the officer, if the Colossus scene stood him across the street (he watched it with them); else Frank
-	var victim := "Officer" if (people.has("Officer") and people["Officer"].get("keep_in_shot", false) and is_instance_valid(people["Officer"]["body"])) else "Frank"
+	# the one taken: the officer (standing across the street if the Colossus scene put him there, else running into view); Frank only with the old characters
+	var staged: bool = people.has("Officer") and people["Officer"].get("keep_in_shot", false) and is_instance_valid(people["Officer"]["body"])
+	var victim := "Officer" if staged or not people.has("Frank") else "Frank"
 	if not people.has(victim) or not is_instance_valid(people[victim]["body"]):
 		Game.set_flag("lt_frank_done")
 		return
@@ -990,7 +992,7 @@ func _frank() -> void:
 	var start := _ground(pin + side * 13.0)
 	var mid := _ground(pin + side * 5.0)
 	frank_report["pin"] = pin
-	if victim == "Officer" and VeilMeshyNpcs.monsters_enabled():
+	if staged and VeilMeshyNpcs.monsters_enabled():
 		await _frank_taken_by_grimtalon(p, body, a, pin, fwd, side, true)
 		return
 	# --- run: across the view, a look back, a stumble
@@ -1002,14 +1004,14 @@ func _frank() -> void:
 	a.set_mood("scared")
 	p["state"] = "event"
 	a.walk_to([mid], 4.4)
-	_say("lt_frank_help")
+	_say("lt_officer_help" if victim == "Officer" else "lt_frank_help")
 	while a.is_walking():
 		await get_tree().process_frame
 	a.face_towards(start)                              # a look back over his shoulder
 	await get_tree().create_timer(0.3).timeout
 	a.walk_to([pin], 3.2)                              # the stumble: he loses his pace
 	if VeilMeshyNpcs.monsters_enabled():
-		await _frank_taken_by_grimtalon(p, body, a, pin, fwd, side)
+		await _frank_taken_by_grimtalon(p, body, a, pin, fwd, side, false, victim == "Officer")
 		return
 	# --- hunt: from cover, a fast scuttle and a hiss
 	var cover := _cover_near(pin)
@@ -1144,14 +1146,14 @@ func _frank() -> void:
 
 
 ## The Grimtalon version: after the Colossus a winged thing drops out of the mist onto the stumbling man, takes him by the shoulders and climbs into the sky with him.
-func _frank_taken_by_grimtalon(p: Dictionary, body: Node3D, a, pin: Vector3, fwd: Vector3, side: Vector3, officer := false) -> void:
+func _frank_taken_by_grimtalon(p: Dictionary, body: Node3D, a, pin: Vector3, fwd: Vector3, side: Vector3, staged := false, officer := staged) -> void:
 	var t := 0.0
-	if officer:
+	if staged:
 		# he walks from where he watched, across the street, to the spot - at the Walking clip's own pace (no sliding) - looking up at the sky
 		p["state"] = "event"
 		a.set_mood("scared")
 		a.walk_to([pin], 3.4)                              # review note #132: at a jog - the taking is immediate once the Colossus is in view
-	while a.is_walking() and t < (5.0 if officer else 4.0):
+	while a.is_walking() and t < (5.0 if staged else 4.0):
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	a.walk_to([], 0.0)

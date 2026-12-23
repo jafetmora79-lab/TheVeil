@@ -355,7 +355,7 @@ class House:
                 cap = MB()
                 zz0, zz1 = -EXT_T / 2, -INT_T / 2
                 pts = [[u, y_floor, zz0], [u, y_floor, zz1], [u, y_ceil, zz1], [u, y_ceil, zz0]]
-                cap.quad(wall_in, *pts, n=(1 if k == 0 else -1, 0, 0))
+                cap.quad(wall_in, *pts, n=(-1 if k == 0 else 1, 0, 0))        # faces the partition side: turned the other way it is not drawn and you see outside
                 self.inner.merge(cap, M)
             for (a, b, v0, v1, o) in ops:
                 self.place_opening(o, M, a, b, v0, v1, y_floor, side_rooms=(None, r["id"]), exterior=True,

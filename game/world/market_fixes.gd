@@ -133,6 +133,8 @@ static func _cut(mi: MeshInstance3D, market: Node3D, cuts := CUTS) -> int:
 				removed += 1
 			else:
 				keep.append(idx[t]); keep.append(idx[t + 1]); keep.append(idx[t + 2])
+		if keep.is_empty():
+			continue                                                  # nothing left of this material: an empty surface is not added, and its material would land on the surface before it (the white glowing shelves)
 		arr[Mesh.ARRAY_INDEX] = keep
 		out.add_surface_from_arrays(src.surface_get_primitive_type(s), arr)
 		out.surface_set_material(out.get_surface_count() - 1, mat)

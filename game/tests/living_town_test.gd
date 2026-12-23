@@ -54,7 +54,7 @@ func _run() -> void:
 	p = w.player
 	p.controls_enabled = true
 	# ---- before the Veil
-	ok("people_spawned", lt.people.size() <= 8 and lt.people.size() >= 7 and lt.people.has("Frank") and lt.people.has("Officer") and lt.people.has("Joan"), str(lt.people.keys()))
+	ok("people_spawned", lt.people.size() <= 7 and lt.people.size() >= 6 and not lt.people.has("Frank") and lt.people.has("Officer") and lt.people.has("Joan"), str(lt.people.keys()))
 	ok("road_found", lt.report.has("road_span"), "centre z %.1f %s" % [lt.road_z, str(lt.report.get("road_span", []))])
 	var space: PhysicsDirectSpaceState3D = w.get_world_3d().direct_space_state
 	var bad := []
@@ -140,8 +140,8 @@ func _run() -> void:
 		await frames(60 * 5)
 		var gap: float = car0.global_position.distance_to(ahead) if is_instance_valid(car0) else 99.0
 		ok("R3_brakes_for_car_ahead", is_instance_valid(car0) and gap > 4.0 and float(c0["v"]) < 0.5, "gap %.1f m, speed %.1f" % [gap, float(c0["v"])])
-	# pedestrians: the player's car on Frank's sidewalk -> his route goes round it, not through
-	var fp: Dictionary = lt.people["Frank"]
+	# pedestrians: the player's car on the walker's sidewalk -> his route goes round it, not through
+	var fp: Dictionary = lt.people["Civilian_A"]
 	var mid: Vector3 = ((fp["route"][0] as Vector3) + (fp["route"][1] as Vector3)) * 0.5
 	w.sedan.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5), mid + Vector3(0, 0.1, 0))
 	await frames(10)
@@ -170,7 +170,7 @@ func _run() -> void:
 	# neighbours, talking, no look-alikes
 	ok("R5_neighbours", ["Res_Walker", "Res_Neighbour", "Res_Driveway"].filter(func(n): return lt.people.has(n)).size() >= 2, "spots %s" % str(lt.report.get("home_spots", -1)))
 	await wait_until(func(): return lt.can_talk("Officer"), 10.0)
-	ok("R6_talk_available", lt.can_talk("Frank") and lt.people["Frank"]["it"].get_prompt() != "" or lt.can_talk("Officer"))
+	ok("R6_talk_available", lt.can_talk("Civilian_A") and lt.people["Civilian_A"]["it"].get_prompt() != "" or lt.can_talk("Officer"))
 	lt._talk("Officer")
 	ok("R6_talk_says_line", int(lt.report.get("talks", 0)) >= 1)
 	var sig := {}
@@ -198,7 +198,7 @@ func _run() -> void:
 	await _put(w.game_shop.to_global(Vector3(-3.2, 0.3, -1.6)))   # on the sidewalk outside the shop
 	var fr := await wait_until(func(): return game.has_flag("lt_frank_done"), 25.0)
 	ok("E1_frank_once", fr and lt.report["events"].count("frank") == 1, str(lt.report["events"]))
-	ok("E1_frank_taken", lt.people["Frank"]["state"] == "taken" and not lt.people["Frank"]["body"].visible)
+	ok("E1_frank_taken", lt.people["Officer"]["state"] == "taken" and not lt.people["Officer"]["body"].visible)
 	# ---- 2. the crash follows when the player is outdoors
 	var cr := await wait_until(func(): return game.has_flag("lt_crash_done"), 25.0)
 	ok("E4_crash_once", cr and game.world_state.has("lt_crash") and lt.report["events"].count("crash") == 1, str(lt.report.get("crash_at", "")))
