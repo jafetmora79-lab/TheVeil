@@ -293,6 +293,9 @@ func set_survival(on: bool) -> void:
 func damage(amount: float, from_pos: Vector3) -> void:
 	if not survival_active or health <= 0.0:
 		return
+	var w := get_tree().get_first_node_in_group("veil_world") if is_inside_tree() else null
+	if w != null and w.has_method("in_talk") and w.in_talk():
+		return                                       # in the middle of a talk or a choice nobody is hurt (world.player_held)
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(health, MAX_HEALTH)
 	var away := (global_position - from_pos) * Vector3(1, 0, 1)

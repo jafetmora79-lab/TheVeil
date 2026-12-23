@@ -583,7 +583,7 @@
    "flag": "ch12_house19_entered",
    "when": "ch12_rescue_started",
    "goal": "act5_truth",
-   "text": "Go to HOUSE_19 at first light"
+   "text": "Cross the field to the farmhouse with the light"
   },
   {
    "id": "c12n_knock",

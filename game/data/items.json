@@ -109,7 +109,7 @@
    "category": "key",
    "weight": 0.6,
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_SmallBackpack.glb",
-   "description": "Noah's backpack, found in an abandoned car near the old service road. Marcus bought it for him. Inside: a small keepsake Marcus recognised at once, and a folded handwritten note."
+   "description": "Noah's backpack, found in an abandoned car near the old service road. Marcus bought it for him. A little bus hangs from the zip, one eye missing. Inside: a small keepsake Marcus recognised at once, and a folded handwritten note."
   },
   "noahs_note": {
    "name": "Noah's Note",

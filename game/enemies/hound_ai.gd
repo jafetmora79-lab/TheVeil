@@ -133,6 +133,53 @@ func setup(p_body: CharacterBody3D, p_player: CharacterBody3D, points: Array) ->
 	add_to_group("veil_hunter")
 
 
+## While a scene holds the player (world.player_held: a talk, a choice, a held moment) nothing attacks them: the creature backs off into the mist and
+## waits, facing them. After a talk it has lost interest; after a short hold it goes on, but not with a bite in the first moments.
+const KEEP_OFF := 11.0
+const GRACE := 2.0
+var scene_rule := true              ## false: a scene drives this creature while the player is held
+var kept_off := 0.0                 ## seconds it has been held back (tests)
+
+
+func _keeps_off(delta: float) -> bool:
+	if not scene_rule or state == "RECOVER" or (flee and state == "RETURN"):
+		return false
+	if _world == null or not is_instance_valid(_world):
+		_world = get_tree().get_first_node_in_group("veil_world")
+	if _world == null or not _world.has_method("player_held") or not _world.player_held():
+		return false
+	kept_off += delta
+	_bite_t = maxf(_bite_t, GRACE)
+	if _world.in_talk():
+		awareness = 0.0
+		if state in ["CHASE", "SUSPICIOUS", "SEARCH", "INVESTIGATE"]:
+			state = "RETURN"
+			lost.emit()
+	var away := (body.global_position - player.global_position) * Vector3(1, 0, 1)
+	if away.length() < KEEP_OFF:
+		away = away.normalized() if away.length() > 0.05 else -body.global_transform.basis.z
+		_back_off(_free_dir(away, 1.6, [50.0, -50.0, 90.0, -90.0]) if _blocked(away, 1.2) else away, walk_speed * 1.5)
+	else:
+		_idle(delta, "Alert")
+		_face(-away)
+	return true
+
+
+## Called away: it breaks off whatever it is doing and runs for `to`, blind to the player, and is gone once it is far and out of sight.
+func leave(to: Vector3) -> void:
+	hold = false
+	patrol = [to]
+	home = to
+	leash = 9999.0
+	awareness = 0.0
+	flee = true
+	state = "RETURN"
+	leaving = true
+
+
+var leaving := false
+
+
 func reset_to_patrol(far_from: Vector3) -> void:
 	# loads / checkpoints: back on patrol, unaware, at the nearest patrol point that is still a safe distance
 	# (>= 12 m) from the player, so the encounter goes on instead of counting as escaped
@@ -162,6 +209,11 @@ func _physics_process(delta: float) -> void:
 		return
 	voice.tick(delta, state, Vector2(body.velocity.x, body.velocity.z).length() > 0.2)
 	_bite_t = maxf(_bite_t - delta, 0.0)
+	if leaving and _flat(body.global_position, player.global_position) > 34.0 and (_world == null or not _world.on_screen(body.global_position)):
+		body.queue_free()
+		return
+	if _keeps_off(delta):
+		return
 	var to_p := _tp() - body.global_position
 	var dist := Vector2(to_p.x, to_p.z).length()
 	var sees := _can_see(dist)

@@ -7528,23 +7528,14 @@
   ]
  },
  "car_lost": {
-
   "lines": [
-
    {
-
     "speaker": "",
-
     "text": "They are all over it. I guess I lost my car now.",
-
     "time": 3.0
-
    }
-
   ]
-
  },
-
  "shop_staff_only": {
   "lines": [
    {
@@ -7760,11 +7751,11 @@
    {
     "speaker": "Eddie",
     "text": "You're sure? Alone?",
-    "time": 1.9
+    "time": 2.1
    },
    {
     "speaker": "",
-    "text": "Three people crossing a field is a noise. One's a shadow.",
+    "text": "Two people crossing a field is a noise. One's a shadow.",
     "time": 4.0
    }
   ]
@@ -7775,12 +7766,22 @@
    {
     "speaker": "Marcus",
     "text": "I'm coming. Don't argue.",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "Then you stop at the last chalked post. He won't open to boots and shouting.",
+    "time": 5.0
+   },
+   {
+    "speaker": "Marcus",
+    "text": "...And when he opens?",
     "time": 2.2
    },
    {
     "speaker": "",
-    "text": "Then you wait at the fence. He won't open for a voice.",
-    "time": 3.9
+    "text": "Then you run.",
+    "time": 1.9
    }
   ]
  },
@@ -7789,13 +7790,13 @@
   "lines": [
    {
     "speaker": "Marcus",
-    "text": "I'm not going in until he opens it.",
-    "time": 2.8
+    "text": "This is me. I'll stay down, here, by the post.",
+    "time": 3.5
    },
    {
     "speaker": "",
-    "text": "He won't open for a voice. He'll open for a knock.",
-    "time": 3.6
+    "text": "Watch the door.",
+    "time": 1.9
    }
   ]
  },
@@ -7803,14 +7804,14 @@
   "source": "Chapter 13 opening: the Noah rescue (story pass B4 13.0, approved)",
   "lines": [
    {
-    "speaker": "Ruth",
-    "text": "It's circling the same two houses. It has a rhythm.",
-    "time": 3.7
+    "speaker": "Eddie",
+    "text": "Back. Back, back. Okay. It goes round the house. It's got a rhythm.",
+    "time": 4.5
    },
    {
-    "speaker": "Ruth",
-    "text": "Wait for the gap.",
-    "time": 1.8
+    "speaker": "Eddie",
+    "text": "We wait for the gap.",
+    "time": 2.2
    }
   ]
  },
@@ -8641,6 +8642,51 @@
     "speaker": "Officer",
     "text": "I mean it. Inside, lock the door, and don't open it for anything.",
     "time": 3.0
+   }
+  ]
+ },
+ "c12_solo_marcus": {
+  "source": "Chapter 13 opening: the Noah rescue (story pass B4 13.0, approved)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "You're sure? Just you two?",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "Every pair of boots out there is a noise. Look after Ruth and Sarah.",
+    "time": 4.6
+   }
+  ]
+ },
+ "c12_try_again_solo": {
+  "source": "Chapter 13 opening: the Noah rescue (story pass B4 13.0, approved)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "It goes round the house. There's a rhythm to it.",
+    "time": 3.6
+   },
+   {
+    "speaker": "",
+    "text": "Wait for the gap.",
+    "time": 2.0
+   }
+  ]
+ },
+ "c12_knock_answered": {
+  "source": "Chapter 13 opening: the Noah rescue (story pass B4 13.0, approved)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Something answered. Far off.",
+    "time": 2.6
+   },
+   {
+    "speaker": "",
+    "text": "It's leaving...",
+    "time": 1.9
    }
   ]
  }

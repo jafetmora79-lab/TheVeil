@@ -55,9 +55,13 @@ func use_item(model_path: String, kind: String, effect: Callable) -> void:
 	# normalise: centre the model on the hand and scale it to a hand-sized object
 	var box := Interactable.aabb_of(model)
 	if box.size.length() > 0.001:
-		var s := 0.20 / maxf(box.size.x, maxf(box.size.y, box.size.z))
-		model.scale = Vector3.ONE * s
-		model.position = -box.get_center() * s
+		var grip := VeilViewHands.grip_of(model_path)
+		var s: float = float(VeilViewHands.SIZE.get(grip, 0.16)) / maxf(box.size.x, maxf(box.size.y, box.size.z))
+		var lie := Basis(Vector3.RIGHT, PI / 2.0) if grip == "bar" else Basis.IDENTITY        # a bar is held upright
+		model.basis = lie * s
+		model.position = -(lie * box.get_center()) * s
+		if grip != "":
+			VeilViewHands.add(_view, grip)            # the hand that was closed on this model
 	for gi in _view.find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cam.add_child(_view)

@@ -83,6 +83,7 @@ func through_rescue(lost: bool) -> void:
 	ok("n_open_" + tag, n.rescue_open() and not n.active() and game.current_step().get("id", "") == "c12_talk", game.current_step().get("id", ""))
 	ok("n_eddie_prompt_" + tag, c12.its["npc_Eddie"].prompt_text == "[E] Talk")
 	c12.its["npc_Eddie"].interact(world.player)
+	n.report["hound_left"] = false
 	ok("n_ribbon_" + tag, await wait_talk(func(): return game.has_flag("ch12_ribbon_read") and p4.choice.is_open(), 60.0) and game.has_item("noahs_ribbon"))
 	ok("n_ribbon_line_" + tag, said.has("A trick doesn't know the knock.") if not lost else said.has("It's a kid's code."))
 	ok("n_step_go_" + tag, game.current_step().get("id", "") == "c12n_go", game.current_step().get("id", ""))
@@ -94,22 +95,52 @@ func through_rescue(lost: bool) -> void:
 	var out: Vector3 = n._outward()
 	await place(porch + out * 50.0 + Vector3(0, 0.3, 0))
 	ok("n_hound_spawns_" + tag, await wait_until(func(): return n.hound != null and is_instance_valid(n.hound), 120))
-	n.hound.process_mode = Node.PROCESS_MODE_DISABLED               # (the stealth itself is for the owner's playtest; here it only has to exist)
+	var beast: Node3D = n.hound
+	beast.process_mode = Node.PROCESS_MODE_DISABLED                # (the stealth itself is for the owner's playtest)
+	# bitten on the field: back to the last chalked post, once, with a line said by somebody who is there
+	n.report["hound_bit"] = 1
+	ok("n_bite_resets_" + tag, await wait_talk(func(): return int(n.report["hound_resets"]) == 1 and not n._busy.get("reset", false) and world.player.controls_enabled, 20.0))
+	ok("n_bite_line_" + tag, await wait_talk(func(): return said.has("We wait for the gap."), 10.0) and not said.has("Wait for the gap."))
+	await place(porch + out * 45.0 + Vector3(0, 0.3, 0))
+	ok("n_hound_back_" + tag, await wait_until(func(): return n.hound != null and is_instance_valid(n.hound), 120))
+	beast = n.hound
+	beast.process_mode = Node.PROCESS_MODE_DISABLED
 	if not lost:
 		await place(porch + out * 20.0 + Vector3(0, 0.3, 0))
-		ok("n_marcus_at_the_gate", await wait_until(func(): return n.report["marcus_at_gate"], 120) and not c9.follows["Marcus"].active)
+		ok("n_marcus_at_the_gate", await wait_until(func(): return n._busy.get("marcus_gate", false), 120) and not c9.follows["Marcus"].active)
+		await wait_talk(func(): return not world.animators["Marcus"].is_walking(), 15.0)
+		var post: Vector3 = porch + out * 22.0
+		c12._node("Marcus").global_position = n._ground(post)      # (the test jumps the field; in play he has walked here)
 	await place(porch + Vector3(0, 0.3, 0))
 	ok("n_entered_" + tag, await wait_until(func(): return game.has_flag("ch12_house19_entered") and n.knock_it != null, 120))
 	ok("n_knock_prompt_" + tag, await wait_talk(func(): return n.knock_it.prompt_text.begins_with("[E] Knock"), 30.0), n.knock_it.prompt_text)
+	# from the knock on nothing may cut the scene: the Hound is awake, at the player's back and in full chase as he knocks
+	beast.global_position = n._ground(porch + out * 7.0)
+	beast.process_mode = Node.PROCESS_MODE_INHERIT
+	var hp0: float = world.player.health
+	var here: Vector3 = world.player.global_position
+	watch = {"Noah": 0.0, "Marcus": 0.0, "player": 0.0}
 	n.knock_it.interact(world.player)
+	n.hound_ai._start_chase()
 	ok("n_test_asked_" + tag, await wait_talk(func(): return p4.choice.is_open(), 60.0) and said.has("Say what's wrong with the bag."))
 	p4.choice.pick(1)                                              # "The zipper."  (wrong: Noah says no, and the keychain is offered)
+	n.report["hound_bit"] = 3
+	await frames(30)
+	ok("n_no_reset_in_the_talk_" + tag, int(n.report["hound_resets"]) == 1 and not n._busy.get("reset", false))
+	ok("n_hound_called_away_" + tag, n.report["hound_left"] and (not is_instance_valid(beast) or beast.get_node("AI").leaving))
 	ok("n_wrong_" + tag, await wait_talk(func(): return n.report["test_wrong"] == 1 and p4.choice.is_open(), 30.0) and said.has("Nope."))
 	p4.choice.pick(3)                                              # the keychain
 	if lost:
 		ok("n_bereave_" + tag, await wait_talk(func(): return said.has("Where's my dad?") and p4.choice.is_open(), 60.0))
 		p4.choice.pick(2)                                          # hand him the backpack
 	ok("n_found_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_found") and world.player.controls_enabled, 120.0))
+	ok("n_unhurt_" + tag, world.player.health >= hp0 and world.player.global_position.distance_to(here) < 1.5, "%.0f/%.0f moved %.2f" % [world.player.health, hp0, world.player.global_position.distance_to(here)])
+	ok("n_hound_is_gone_" + tag, not is_instance_valid(beast) or beast.global_position.distance_to(world.player.global_position) > 30.0, "gone" if not is_instance_valid(beast) else str(beast.global_position.distance_to(world.player.global_position)))
+	ok("n_nobody_blinks_" + tag, float(watch["Noah"]) < 0.6 and (lost or float(watch["Marcus"]) < 0.6), str(watch))
+	ok("n_noah_at_his_door_" + tag, n.noah.global_position.distance_to(porch) < 3.2, "%.2f" % n.noah.global_position.distance_to(porch))
+	if not lost:
+		ok("n_marcus_ran_up", n.report.get("marcus_ran_up", false), "%.2f" % c12._node("Marcus").global_position.distance_to(porch))
+	watch = {}
 	ok("n_found_state_" + tag, game.has_item("farmers_journal") and String(game.world_state["noah"]["status"]) == "found" and n.noah != null and n.noah.visible)
 	ok("n_checkpoint_" + tag, FileAccess.file_exists(game.checkpoint_path("chapter12_noah")))
 	ok("n_account_" + tag, said.has("He never told me his name.") and said.has("The old man took me to his brother's place for fuel. I heard something at night. We went back."))
@@ -123,10 +154,28 @@ func through_rescue(lost: bool) -> void:
 	var mill: Vector3 = c10.hl(c10.PORCH)
 	await place(mill + Vector3(0, 0.3, 0.5))
 	n.noah.global_position = mill + Vector3(1.5, 0.0, 1.5)
+	c12._node("Eddie").global_position = mill + Vector3(-1.5, 0.0, 1.5)
 	ok("n_home_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_home") and game.has_flag("ch12_below_explained") and world.player.controls_enabled, 120.0))
 	ok("n_home_in_the_house_" + tag, c10.inside_room(n.noah) and not n.noah_follow.active)
 	ok("n_below_lines_" + tag, said.has("That's not a fog. That's a tide.") and said.has("The creepy road to the creepy place. Fine. Fine."))
 	ok("n_step_talk_" + tag, game.current_step().get("id", "") == "c12_talk", game.current_step().get("id", ""))
+
+
+## The largest step anybody took in one frame (a person who blinks from place to place).
+var watch := {}
+var _was := {}
+func _process(_d: float) -> bool:
+	if watch.is_empty() or world == null or not is_instance_valid(world) or n == null:
+		_was = {}
+		return false
+	for k in ["Noah", "Marcus"]:
+		var b: Node3D = n.noah if k == "Noah" else c12._node("Marcus")
+		if b == null or not is_instance_valid(b) or not b.visible:
+			continue
+		if _was.has(k):
+			watch[k] = maxf(watch[k], b.global_position.distance_to(_was[k]))
+		_was[k] = b.global_position
+	return false
 
 
 func _initialize() -> void:

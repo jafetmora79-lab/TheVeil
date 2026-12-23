@@ -882,6 +882,23 @@ func converse_extern(ids: Array, nm: String, anim) -> void:
 	_talk_extra.erase(nm)
 
 
+## THE RULE FOR EVERY ATTACK: is the player in the hands of a scene (a talk, a choice, a held moment) and so unable to answer one? Nothing may bite,
+## grab or send them back then. The creature AI (hound_ai.gd) keeps off by itself; anything else that attacks asks this first.
+## Not a scene: a struggle, the car, and what the player opened of their own accord (the bag, the map).
+func player_held() -> bool:
+	if player == null or in_car:
+		return false
+	if in_talk():
+		return true
+	if player.controls_enabled or Sfx.struggling:
+		return false
+	return not (hud != null and hud.inv_panel != null and hud.inv_panel.visible) and not (nav != null and nav.get("open") == true)
+
+
+func in_talk() -> bool:
+	return conversing or _choice_open()
+
+
 func _choice_open() -> bool:
 	if phase4 != null and is_instance_valid(phase4) and phase4.get("choice") != null and phase4.choice.is_open():
 		return true
