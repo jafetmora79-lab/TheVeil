@@ -17,12 +17,14 @@ func _init() -> void:
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(46.0)
 	floor_constant_speed = true
+	platform_floor_layers = 1                       # carried along by the world only: two people who stood on each other's heads carried each other into the sky
 	capsule.radius = RADIUS
 	capsule.height = HEIGHT
 	var collider := CollisionShape3D.new()
 	collider.shape = capsule
 	collider.position.y = HEIGHT * 0.5 + FOOT_CLEARANCE
 	add_child(collider)
+	add_to_group("veil_survivor")
 	visibility_changed.connect(_sync_collision_visibility)
 
 ## Safety net: something solid that appears on a standing survivor (a counter or crate built after they were placed, a prop
@@ -54,8 +56,12 @@ func _physics_process(delta: float) -> void:
 	_overlap_seen = 0
 	var safe := nearest_safe(global_position, 1.5)
 	if safe.is_finite() and safe.distance_to(global_position) > 0.03:
-		global_position = safe
 		unsticks += 1
+		var frame := get_parent_node_3d()
+		if an != null and frame != null and an.has_method("slip_to"):
+			an.slip_to(frame.to_local(safe))                 # a step out of it, not a jump
+		else:
+			global_position = safe
 
 
 func _sync_collision_visibility() -> void:
@@ -78,8 +84,31 @@ func clearance_at(point: Vector3) -> PhysicsShapeQueryParameters3D:
 	query.transform.origin = point + Vector3.UP * (HEIGHT * 0.5 + FOOT_CLEARANCE)
 	return query
 
+## Did the last move_and_slide of `body` touch a person (a survivor or the player)? One slide can touch several things at once: the floor and somebody.
+static func touched_somebody(body: CharacterBody3D) -> bool:
+	for i in body.get_slide_collision_count():
+		var hit := body.get_slide_collision(i)
+		for k in hit.get_collision_count():
+			var c := hit.get_collider(k)
+			if c is VeilSurvivorBody or (c is Node and (c as Node).is_in_group("veil_player")):
+				return true
+	return false
+
+
 func is_clear(point: Vector3) -> bool:
+	for n in get_tree().get_nodes_in_group("veil_survivor"):
+		var other := n as VeilSurvivorBody                   # (somebody put there in this same tick is not in the physics space yet)
+		if other == null or other == self or other.collision_layer == 0:
+			continue
+		var d := other.global_position - point
+		if absf(d.y) < HEIGHT and Vector2(d.x, d.z).length() < RADIUS * 2.0 - 0.02:
+			return false
 	return get_world_3d().direct_space_state.intersect_shape(clearance_at(point), 1).is_empty()
+
+func is_clear_of_people(point: Vector3) -> bool:
+	var query := clearance_at(point)
+	query.collision_mask = LAYER | 2
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func nearest_safe(requested: Vector3, max_distance := 3.0) -> Vector3:
 	var space := get_world_3d().direct_space_state

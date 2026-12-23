@@ -1031,7 +1031,8 @@ func _panel_sequence() -> void:
 		Sfx.play("door_close", L(PANEL) + Vector3(-0.2, 0.8, -0.5 + 0.5 * i), -4.0, 1.7)
 		await get_tree().create_timer(0.3).timeout
 		_lamp(2 + i, Color(1.0, 0.7, 0.1))
-		await t2.finished
+		if t2.is_running():                       # (one that is over already never says so: the wait would not end)
+			await t2.finished
 	await get_tree().create_timer(0.6).timeout
 	# the main lever
 	var lever := panel_node.find_child("MainLever", true, false) as Node3D

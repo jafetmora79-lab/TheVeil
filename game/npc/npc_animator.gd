@@ -342,6 +342,94 @@ func is_jumping() -> bool:
 func walk_to(points: Array, speed := 1.25) -> void:
 	_path = points.duplicate()
 	walk_speed = speed
+	_face_after = Vector3.INF
+	_on_arrival = Callable()
+
+
+## What to do once the walk that is under way ends (sit down, lie down): forgotten when another walk replaces it. Not walking: at once.
+var _on_arrival := Callable()
+var _face_after := Vector3.INF
+func when_there(what: Callable) -> void:
+	if _path.is_empty():
+		what.call()
+	else:
+		_on_arrival = what
+
+
+## The end of a walk: turned to where the scene asked for, then the pose that was waiting for it.
+func _arrive() -> void:
+	_settle_clear()
+	if not _path.is_empty():
+		return                                       # one more step, off somebody's toes: arrives after that
+	arrived.emit()
+	if not _path.is_empty():
+		return
+	if _face_after.is_finite():
+		face_towards(_face_after)
+	var then := _on_arrival
+	_on_arrival = Callable()
+	if then.is_valid():
+		then.call()
+
+
+## Somebody in the way (another survivor, or the player in a doorway) holds a walk up for 1.5 s at most: after that the walker goes
+## through them, and only them. Walls, doors and furniture still stop him. It ends once he stands clear of everybody.
+const PEOPLE_WAIT := 1.5
+var _people_t := 0.0
+var _pass_t := 0.0
+var _passing := false
+var passes := 0                                 ## tests
+
+
+func passing_people() -> bool:
+	return _passing
+
+
+func pass_people() -> void:
+	var body := root as VeilSurvivorBody
+	if body == null or not body.is_inside_tree():
+		return
+	_people_t = 0.0
+	_pass_t = 0.6
+	if _passing:
+		return
+	_passing = true
+	passes += 1
+	body.collision_mask &= ~VeilSurvivorBody.LAYER
+	for p in body.get_tree().get_nodes_in_group("veil_player"):
+		if p is PhysicsBody3D:
+			body.add_collision_exception_with(p)
+
+
+func _update_people(body: VeilSurvivorBody, moved: float, step: float, delta: float) -> void:
+	if not _passing:
+		var held := false
+		if step > 0.0 and moved < step * 0.35:
+			held = _people_t > 0.0 or VeilSurvivorBody.touched_somebody(body)      # (once held up by somebody, any further standstill counts)
+		_people_t = _people_t + delta if held else maxf(_people_t - delta * 0.5, 0.0)
+		if _people_t >= PEOPLE_WAIT:
+			pass_people()
+
+
+func _end_passing(delta: float) -> void:
+	_pass_t -= delta
+	if _pass_t > 0.0:
+		return
+	_pass_t = 0.25
+	var body := root as VeilSurvivorBody
+	if body.is_visible_in_tree() and not body.is_clear_of_people(body.global_position):
+		return
+	_passing = false
+	body.collision_mask |= VeilSurvivorBody.LAYER
+	for p in body.get_tree().get_nodes_in_group("veil_player"):
+		if p is PhysicsBody3D:
+			body.remove_collision_exception_with(p)
+
+
+## A few steps out of something that appeared on him: nothing holds them (he is already inside it).
+func slip_to(local_point: Vector3) -> void:
+	walk_to([local_point], 1.2)
+	_ghost_left = 2.5
 
 
 func is_walking() -> bool:
@@ -353,6 +441,8 @@ func face_towards(world_pos: Vector3) -> void:
 	d.y = 0.0
 	if d.length() > 0.01:
 		_turn_goal = d.normalized()
+	if not _path.is_empty():
+		_face_after = world_pos                      # still walking: turned that way on arrival
 
 
 func world_forward() -> Vector3:
@@ -522,6 +612,8 @@ func _native_step() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _passing and root != null and root.is_inside_tree():
+		_end_passing(delta)
 	if _uses_physics() and skel != null and root.is_visible_in_tree():
 		_update_walk(delta)
 
@@ -605,8 +697,7 @@ func _update_walk(delta: float) -> void:
 	if d.length() < 0.08:
 		_path.pop_front()
 		if _path.is_empty():
-			_settle_clear()
-			arrived.emit()
+			_arrive()
 		return
 	_walk = move_toward(_walk, 1.0, delta * 3.0)
 	_gap_t = 0.0
@@ -634,7 +725,9 @@ func _update_walk(delta: float) -> void:
 		if root is VeilSurvivorBody and root.is_inside_tree():
 			_snap_to_floor()
 	var moved := before.distance_to(root.global_position)
-	if body != null and not physical:
+	if body != null and not body.step_target.is_finite():
+		_update_people(body, moved, step, delta)
+	if body != null and not physical and _people_t <= 0.0:
 		# jam detection for scripted walks only (a companion has its own stuck recovery)
 		if moved < step * 0.2 and step > 0.0:
 			_jam_t += delta

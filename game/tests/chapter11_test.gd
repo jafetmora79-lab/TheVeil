@@ -47,7 +47,22 @@ func wait_talk(cond: Callable, max_seconds := 90.0) -> bool:
 	return r
 
 
+## A player waits for a talk or a small scene to let go before walking on (Sarah's six rounds, the map, the supply talks can start by themselves after a load).
+func idle(max_s := 40.0) -> void:
+	var t := 0.0
+	while t < max_s and is_instance_valid(world) and world.player.visible:
+		var open := false
+		for c in get_nodes_in_group("veil_choice_panel"):
+			if c.is_open():
+				open = true
+		if open or not (world.conversing or not world.player.controls_enabled or paused):
+			break
+		await process_frame
+		t += 1.0 / 60.0
+
+
 func walk_to(target: Vector3, timeout := 30.0) -> bool:
+	await idle()
 	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
 		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
@@ -93,6 +108,7 @@ func walk_world(pts: Array) -> bool:
 
 
 func aim(it: Node3D, dirs: Array, dist := 1.2) -> bool:
+	await idle()
 	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
 		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
@@ -173,6 +189,7 @@ func _initialize() -> void:
 
 ## aim() with directions in world space (this chapter happens outside the supermarket).
 func aim_w(it: Node3D, dirs: Array, dist := 1.2) -> bool:
+	await idle()
 	var player = world.player
 	var c: Vector3 = it.global_position
 	for cs in it.get_children():
@@ -247,6 +264,7 @@ func read_item(id: String) -> bool:
 
 
 func _run() -> void:
+	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")

@@ -465,9 +465,10 @@ func _seat_on(n: Node3D, box: Node3D, at: Vector3, toward: Vector3) -> void:
 	to2.y = 0.0
 	a.walk_to([])
 	world.place_survivor(n, at)
-	a.turn_to_face = false
-	n.rotate_y(a.world_forward().signed_angle_to((market.global_transform.basis * to2).normalized(), Vector3.UP))
-	a.set_downed("side")                            # hurt on the floor, not on a chair
+	a.when_there(func():                            # (walked there when the player is looking on)
+		a.turn_to_face = false
+		n.rotate_y(a.world_forward().signed_angle_to((market.global_transform.basis * to2).normalized(), Vector3.UP))
+		a.set_downed("side"))                       # hurt on the floor, not on a chair
 	a.set_mood("scared")
 
 
@@ -977,7 +978,8 @@ func _hound_burst() -> void:
 			drag.play()
 			await get_tree().create_timer(maxf(7.0 - win_t, 1.2)).timeout
 	else:
-		await drag.finished
+		if drag.is_running():                       # (one that is over already never says so: the wait would not end)
+			await drag.finished
 	st()["cashier_tried"] = reached
 	if saved:
 		drag.kill()
@@ -1347,7 +1349,10 @@ func _shove_aisle(from_t: float, to_t: float, title: String, hint: String) -> vo
 			dirv.y = 0.0
 			player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-dirv.x, -dirv.z), minf(1.0, 8.0 * dt)), -0.12)
 			if ea:
-				eddie.global_position = ml(_pusher_spot(pos_t, -0.9))
+				var es := ml(_pusher_spot(pos_t, -0.9))
+				if not ea.is_walking() or eddie.global_position.distance_to(es) < 0.6:
+					ea.walk_to([])
+					eddie.global_position = eddie.global_position.move_toward(es, 3.0 * dt)       # still on his way over: he gets there on foot
 				ea.face_towards(pal.global_position)
 			if int(t * 2.0) != int((t - dt) * 2.0):
 				p4._play("scrape", ml(pal.position), -6.0 + 3.0 * pr)

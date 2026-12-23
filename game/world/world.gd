@@ -73,6 +73,7 @@ var interactables := {}
 
 func _ready() -> void:
 	add_to_group("veil_world")
+	get_tree().paused = false                                # a panel that was open when another save was loaded does not leave the new world paused
 	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 2.5)     # in-game exploration (seamless loop)
 	# a conversation cut off by a load / quit never resumes half-way: no queued lines, no confirm mode, no lock
 	Dialogue.clear()
@@ -700,7 +701,10 @@ func _setup_town() -> void:
 	shop_merch = _merch(game_shop, "video_game_store", "shop")
 	shop_merch.taken.connect(func(_g, i): _note_unpaid("shop", i))
 	shop_merch.taken.connect(func(g, _i): if g == "horror_game":
-		_game_pick_scene()
+		if shop_merch.just_inspected:
+			Dialogue.say("game_pick", false, true)          # (he has just had it in his hands: no second look)
+		else:
+			_game_pick_scene()
 		shop_merch.set_glow("horror_game", null))
 	if not Game.has_item("horror_game") and not Game.has_flag("game_bought"):
 		shop_merch.set_glow("horror_game", _glow_mat(Color(1.0, 0.35, 0.3)))
@@ -1085,6 +1089,11 @@ func place_survivor(npc: Node3D, local_point: Vector3) -> bool:
 		if floor_point.is_finite() and floor_point.distance_to(point) < 0.15 \
 				and point.distance_to(requested) <= 30.0 and body.is_clear(floor_point):
 			restored = body.place_at(floor_point)
+	if not restored and _walks_there(body, animator, requested):
+		if body.get_parent() == market:
+			body.set_meta("shelter_home", key)
+			body.set_meta("shelter_feet", requested)
+		return true
 	var ok := restored or body.place_at(requested)
 	if ok and body.get_parent() == market:
 		body.set_meta("shelter_home", key)
@@ -1092,6 +1101,54 @@ func place_survivor(npc: Node3D, local_point: Vector3) -> bool:
 	if not ok and not body.is_clear(body.global_position):
 		body.hide()
 	return ok
+
+
+func screen_dark() -> bool:
+	return hud == null or hud.fade.color.a * hud.fade.modulate.a > 0.9
+
+
+## Is this spot on screen: in the camera's view and not behind a wall?
+func on_screen(p: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(p) > 45.0:
+		return false
+	for h in [1.5, 0.6]:
+		var q := p + Vector3(0, h, 0)
+		if not cam.is_position_in_frustum(q):
+			continue
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, q, 1, [player.get_rid()]))
+		if hit.is_empty() or (hit["position"] as Vector3).distance_to(q) < 0.6:
+			return true
+	return false
+
+
+## Nobody blinks from one place to another while the game is being played: a person who is already in the scene WALKS to the new spot. They are put
+## there only on a load, behind a black screen, when they were not there before, or when it is far off (or in a cut) and neither end is on screen.
+const WALK_MAX := 32.0
+var walked_instead := 0                                       ## tests
+func _walks_there(body: VeilSurvivorBody, animator: NpcAnimator, target: Vector3) -> bool:
+	if animator == null or _restoring_survivors or not _world_live or screen_dark() or not body.is_visible_in_tree() or not body._placement_valid or not is_instance_valid(player):
+		return false
+	var d := body.global_position.distance_to(target)
+	if d < 0.12:
+		return false
+	var seen := on_screen(body.global_position) or on_screen(target)
+	if not seen and (d > WALK_MAX or not player.controls_enabled):
+		return false
+	var frame := body.get_parent_node_3d()
+	var safe := body.nearest_safe(target)
+	if safe.is_finite():
+		target = safe
+	var path := npc_route(frame, body.position, frame.to_local(target), body, false, true) if d <= WALK_MAX else []
+	if path.is_empty():
+		path = npc_route(frame, body.position, frame.to_local(target), body, true)
+	if path.is_empty():
+		return false
+	animator.set_seated(false)
+	animator.set_downed("")
+	animator.walk_to(path, clampf(d / 3.0, 1.5, 4.2))
+	walked_instead += 1
+	return true
 
 
 ## Soft pulsing rim highlight (additive overlay) on everything under `n`.
@@ -1963,7 +2020,7 @@ func _p3_tick(_delta: float) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			mist_ceiling.global_position = Vector3(cam.global_position.x, 0.0, cam.global_position.z)
-	if not player.visible or in_car or _encounter_running or conversing:   # the Veil waits for a conversation to end
+	if not player.visible or in_car or _encounter_running or conversing or (shop_merch != null and shop_merch.inspecting != null):   # the Veil waits for a conversation to end, and for the case in his hands to go back
 		return
 	if not Game.has_flag("p3_mist"):
 		if Game.has_flag("groceries_done") and Game.has_flag("game_bought"):
@@ -3800,9 +3857,12 @@ func _shop_seated_talk() -> void:
 		t += get_process_delta_time()
 	for pair in [["Eddie", EDDIE_STAND], ["Marcus", MARCUS_DOOR_WAIT]]:
 		if not inside.call(pair[0]):                       # never left outside: put in (rare; logged)
-			animators[pair[0]].walk_to([])
-			animators[pair[0]].root.position = pair[1]
 			seated_report["snapped_inside"] = seated_report.get("snapped_inside", 0) + 1
+			animators[pair[0]].slip_to(pair[1])                # (straight through whatever held him up, on foot)
+			t = 0.0
+			while t < 2.5 and not inside.call(pair[0]):
+				await get_tree().process_frame
+				t += get_process_delta_time()
 	seated_report["others_in_first"] = inside.call("Eddie") and inside.call("Marcus")
 	if animators.has("Marcus"):
 		animators["Marcus"].walk_to([])
@@ -3831,7 +3891,8 @@ func _shop_seated_talk() -> void:
 	if animators.has("Eddie"):
 		animators["Eddie"].walk_to([])
 		animators["Eddie"].face_towards(X * STOCK_CIRCLE)
-	await tw_sit.finished
+	if tw_sit.is_running():                       # (one that is over already never says so: the wait would not end)
+		await tw_sit.finished
 	await _fp_look(cam, circle, 0.5)
 	seated_report["seated"] = animators.has("Marcus") and animators["Marcus"].seated
 	seated_report["anchor"] = true
@@ -4198,18 +4259,16 @@ func npc_walk(speaker: String, to: Vector3, speed := 1.3) -> void:
 ## Put an NPC at `to` (its parent's frame) once neither its spot nor the target is in view.
 func _place_unseen(n: Node3D, to: Vector3) -> void:
 	var par := n.get_parent_node_3d()
-	for i in 600:
-		var cam := get_viewport().get_camera_3d()
-		if cam == null or not (cam.is_position_in_frustum(n.global_position + Vector3(0, 1, 0)) or cam.is_position_in_frustum(par.to_global(to) + Vector3(0, 1, 0))):
-			break
+	while is_instance_valid(n) and n.is_inside_tree() and (on_screen(n.global_position) or on_screen(par.to_global(to))) and not screen_dark():
 		await get_tree().create_timer(0.1).timeout
 	if is_instance_valid(n) and n.has_method("place_at"):
-		place_survivor(n, to)
+		n.place_at(par.to_global(to))
 
 
 ## Reuse the local XZ grid search for survivor capsules and cinematic camera routes.
 ## Survivor searches return an empty path when the requested route is obstructed.
-func npc_route(frame: Node3D, from: Vector3, to: Vector3, body: VeilSurvivorBody = null, static_only := false) -> Array:
+## `past_people`: other survivors do not close the way (they are walked round or, after 1.5 s, through).
+func npc_route(frame: Node3D, from: Vector3, to: Vector3, body: VeilSurvivorBody = null, static_only := false, past_people := false) -> Array:
 	var space := get_world_3d().direct_space_state
 	var sph := SphereShape3D.new()
 	sph.radius = 0.28
@@ -4224,8 +4283,11 @@ func npc_route(frame: Node3D, from: Vector3, to: Vector3, body: VeilSurvivorBody
 		body = null
 	q.shape = body.capsule if body else sph
 	q.collision_mask = 1 if static_only else (VeilSurvivorBody.SOLIDS if body else 1 | VeilSurvivorBody.LAYER)
+	if past_people:
+		q.collision_mask &= ~VeilSurvivorBody.LAYER
 	q.exclude = ex_rid
-	var heights := [VeilSurvivorBody.HEIGHT * 0.5 + VeilSurvivorBody.FOOT_CLEARANCE] if body else [0.5, 1.3]
+	var heights := [VeilSurvivorBody.HEIGHT * 0.5 + VeilSurvivorBody.FOOT_CLEARANCE + 0.07] if body else [0.5, 1.3]
+	# (0.07 up: a round foot on the ramp of a flight of steps cuts 4 cm into it)
 	var X := frame.global_transform
 	var y := from.y
 	var CELL := 0.3
@@ -4234,12 +4296,22 @@ func npc_route(frame: Node3D, from: Vector3, to: Vector3, body: VeilSurvivorBody
 		var end := Vector2(to.x, to.z)
 		lo = end + (lo - end).snapped(Vector2.ONE * CELL)
 	var cache := {}
-	var free_at := func(c: Vector2i) -> bool:
+	# the floor under every cell, found from the cell next to it: the way goes down a porch's steps and up into a house
+	# (with one height for the whole way nobody inside a raised house ever had a route out of it, nor the other way round)
+	var level := {}
+	var Xi := X.affine_inverse()
+	var free_at := func(c: Vector2i, by: Vector2i) -> bool:
 		if cache.has(c):
 			return cache[c]
-		var p := Vector3(lo.x + c.x * CELL, y, lo.y + c.y * CELL)
-		var ok := not body or VeilSurvivorBody.floor_at(space, X * p).is_finite()
-		for h in heights:
+		var p := Vector3(lo.x + c.x * CELL, level.get(by, y), lo.y + c.y * CELL)
+		var ok := true
+		if body:
+			var fl := VeilSurvivorBody.floor_at(space, X * p)
+			ok = fl.is_finite()
+			if ok:
+				p.y = (Xi * fl).y
+				level[c] = p.y
+		for h in heights if ok else []:
 			q.transform = Transform3D(Basis(), X * (p + Vector3(0, h, 0)))
 			if not space.intersect_shape(q, 1).is_empty():
 				ok = false
@@ -4271,9 +4343,9 @@ func npc_route(frame: Node3D, from: Vector3, to: Vector3, body: VeilSurvivorBody
 			break
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 			var nb: Vector2i = cur + d
-			if nb.x < 0 or nb.y < 0 or nb.x >= w or nb.y >= hgt or not free_at.call(nb):
+			if nb.x < 0 or nb.y < 0 or nb.x >= w or nb.y >= hgt or not free_at.call(nb, cur):
 				continue
-			if d.x != 0 and d.y != 0 and (not free_at.call(Vector2i(cur.x + d.x, cur.y)) or not free_at.call(Vector2i(cur.x, cur.y + d.y))):
+			if d.x != 0 and d.y != 0 and (not free_at.call(Vector2i(cur.x + d.x, cur.y), cur) or not free_at.call(Vector2i(cur.x, cur.y + d.y), cur)):
 				continue
 			var nc: float = cost[cur] + (1.414 if d.x != 0 and d.y != 0 else 1.0)
 			if not cost.has(nb) or nc < cost[nb]:
@@ -4291,6 +4363,7 @@ func npc_route(frame: Node3D, from: Vector3, to: Vector3, body: VeilSurvivorBody
 	if pts.size() == 1:
 		return [to]
 	pts[-1] = to
+	var floors: Array = cells.map(func(c): return level.get(c, y))           # (only for the sweeps: the way itself keeps one height, walkers find their own floor)
 	# String pulling: keep only the waypoints needed for clear shape sweeps.
 	pts[0] = from
 	var out: Array = []
@@ -4298,11 +4371,17 @@ func npc_route(frame: Node3D, from: Vector3, to: Vector3, body: VeilSurvivorBody
 	while i < pts.size() - 1:
 		var j := pts.size() - 1
 		while j > i + 1:
-			q.transform = Transform3D(Basis(), X * (pts[i] + Vector3(0, heights[0] if body else 0.8, 0)))
-			q.motion = X.basis * (pts[j] - pts[i])
-			var r := space.cast_motion(q)
-			q.motion = Vector3.ZERO
-			if r.size() > 0 and r[0] >= 1.0:
+			var a0 := Vector3(pts[i].x, floors[i], pts[i].z)
+			var clear := true
+			for h in heights:                                # (every height that was searched: one sweep at 0.8 m cut the corner over chairs and low tables)
+				q.transform = Transform3D(Basis(), X * (a0 + Vector3(0, h, 0)))
+				q.motion = X.basis * (Vector3(pts[j].x, floors[j], pts[j].z) - a0)
+				var r := space.cast_motion(q)
+				q.motion = Vector3.ZERO
+				if r.size() == 0 or r[0] < 1.0:
+					clear = false
+					break
+			if clear:
 				break
 			j -= 1
 		out.append(pts[j])
@@ -4985,6 +5064,8 @@ func save_checkpoint(checkpoint: String) -> void:
 
 
 func save(path := "") -> void:
+	if player == null:
+		return                                       # the world is still being built (the quick slots fill themselves in while a save loads)
 	if path == "" and world_edge and world_edge.get("state") != "idle":
 		return                                       # never a checkpoint out at the world's edge (retry = back in town)
 	var positions := {}

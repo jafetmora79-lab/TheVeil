@@ -527,7 +527,7 @@ func _companion_tick(delta: float) -> void:
 	var seen: bool = cam != null and cam.is_position_in_frustum(follow.npc.global_position + Vector3(0, 1, 0))
 	if follow.lag() > 22.0 and not seen and not world.in_car and passenger == "" and not _recovered:
 		_recovered = true
-		follow.recover_behind(3.0)                           # separated (stuck or lost): back on the trail, unseen
+		follow.rejoin_unseen(3.0)                            # separated (stuck or lost): back on the trail, unseen
 		report["recoveries"] += 1
 	_hint_t -= delta
 	if _hint_t <= 0.0 and not Dialogue.is_busy():

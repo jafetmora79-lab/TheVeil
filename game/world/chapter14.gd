@@ -1430,7 +1430,8 @@ func _tragedy(k: String) -> void:
 		Sfx.play("hurt", c + Vector3(0, 1, 0), 3.0 - i, 0.8)
 		c12._shake(0.5, 0.03)
 		await get_tree().create_timer(0.6).timeout
-	await tw.finished
+	if tw.is_running():                       # (one that is over already never says so: the wait would not end)
+		await tw.finished
 	var cam := world.get_viewport().get_camera_3d()
 	var blk := StaticBody3D.new()                                   # no going back for them: the way is shut behind the player
 	blk.name = "C14_NoGoingBack"

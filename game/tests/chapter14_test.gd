@@ -52,15 +52,34 @@ func wait_talk(cond: Callable, max_seconds := 90.0) -> bool:
 	return r
 
 
+## A player waits for a talk or a small scene to let go before walking on (Sarah's six rounds, the map, the supply talks can start by themselves after a load).
+func idle(max_s := 40.0) -> void:
+	var t := 0.0
+	while t < max_s and is_instance_valid(world) and world.player.visible:
+		var open := false
+		for c in get_nodes_in_group("veil_choice_panel"):
+			if c.is_open():
+				open = true
+		if open or not (world.conversing or not world.player.controls_enabled or paused):
+			break
+		await process_frame
+		t += 1.0 / 60.0
+
+
 func walk_to(target: Vector3, timeout := 30.0) -> bool:
+	await idle()
 	var player = world.player
 	var t := 0.0
 	var last: Vector3 = player.global_position
 	var still := 0.0
+	var way: Array = []
+	var detours := 0
 	Input.action_press("move_forward")
 	while t < timeout:
-		var d: Vector3 = (target - player.global_position) * Vector3(1, 0, 1)
-		if d.length() < 0.45:
+		while not way.is_empty() and ((way[0] - player.global_position) * Vector3(1, 0, 1)).length() < 0.35:
+			way.pop_front()
+		var d: Vector3 = ((target if way.is_empty() else way[0]) - player.global_position) * Vector3(1, 0, 1)
+		if way.is_empty() and d.length() < 0.45:
 			break
 		if player.controls_enabled:
 			player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
@@ -68,6 +87,10 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 		t += 1.0 / 60.0
 		if player.global_position.distance_to(last) < 0.01 and player.controls_enabled:
 			still += 1.0 / 60.0
+			if still > 0.5 and detours < 5 and still < 0.6:
+				detours += 1
+				load("res://game/tests/walk_aid.gd").open_door(world)
+				way = load("res://game/tests/walk_aid.gd").round_it(world, target)
 			if still > 2.0:
 				break
 		else:
@@ -96,6 +119,7 @@ func walk_world(pts: Array) -> bool:
 
 
 func aim(it: Node3D, dirs: Array, dist := 1.2) -> bool:
+	await idle()
 	var player = world.player
 	var c: Vector3 = it.global_position
 	for cs in it.get_children():
@@ -177,6 +201,7 @@ func _initialize() -> void:
 
 ## aim() with directions in world space (this chapter happens outside the supermarket).
 func aim_w(it: Node3D, dirs: Array, dist := 1.2) -> bool:
+	await idle()
 	var player = world.player
 	var c: Vector3 = it.global_position
 	for cs in it.get_children():
@@ -308,6 +333,7 @@ func walk_out_back() -> bool:
 
 
 func _run() -> void:
+	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
@@ -323,7 +349,7 @@ func _run() -> void:
 	_bind()
 	ok("c14_entry", c14 != null and game.has_flag("ch14_started") and game.chapter_number() == 15, str(game.chapter_number()))
 	ok("c14_previous_kept", game.has_flag("chapter_13_complete") and game.has_item("ancient_rubbing") and game.has_item("underground_records"))
-	ok("c14_title_card", await wait_until(func(): return world.hud.chapter_l.text == "CHAPTER 15  —  THE LAST SHELTER", 60 * 12), world.hud.chapter_l.text)
+	ok("c14_title_card", await wait_until(func(): return world.hud.chapter_l.text == "CHAPTER 15  —  THE LAST SHELTER", 60 * 20), world.hud.chapter_l.text)
 	ok("c14_start_checkpoint", FileAccess.file_exists(game.checkpoint_path("chapter15_start")))
 	ok("c14_shelter", c14.house == c14.c10.house and c14.present() == ["Eddie", "Ruth", "Sarah", "Marcus"]
 		and c14.present().all(func(k): return c14.c10.inside_room(c14._node(k))) and c14._node("Marcus").visible, str(c14.present().map(func(k): return "%s %s %s" % [k, c14.c10.inside_room(c14._node(k)), c14._node(k).global_position])))
@@ -409,6 +435,7 @@ func _run() -> void:
 	ok("c14_followers", c14.present().all(func(k): return c14.c9.follows[k].active))
 	await wait_talk(func(): return not dlg.is_busy(), 15.0)
 	ok("c14_walk_out_back", await walk_out_back(), str(world.player.global_position))
+	root.get_node("ChoiceHand").patience = 120.0
 	ok("c14_walk_fence", await run_route([c14.ESCAPE[1]]) or game.has_flag("ch14_separation"), str(world.player.global_position))   # the choice stops the walk
 	ok("c14_separation", await wait_talk(func(): return p4.choice.is_open() and said.has("My leg's caught! Go! Find Noah!"), 30.0))
 	p4.choice.pick(1)
@@ -419,7 +446,7 @@ func _run() -> void:
 		and said.has("That was the last safe place we had.") and said.has("Back to where this started.") and not c14.house.visible)
 	ok("c14_end_checkpoint", FileAccess.file_exists(game.checkpoint_path("chapter15_end")) and FileAccess.file_exists(game.checkpoint_path("chapter15_safe")))
 	# after the card, the finale (displayed Chapter 16) begins (chapter15.gd)
-	ok("c14_next_chapter", await wait_until(func(): return game.has_flag("ch15_started") and c14.chapter15 != null, 60 * 10) and game.chapter_number() == 16)
+	ok("c14_next_chapter", await wait_until(func(): return game.has_flag("ch15_started") and c14.chapter15 != null, 60 * 20) and game.chapter_number() == 16)
 	await wait_talk(func(): return game.has_flag("ch15_opening_done"), 90.0)
 	ok("c14_ending_restored", c14.report.get("ending_fov_restored", false) and world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera)
 

@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 	if flat.length() < PERSONAL:
 		_step_aside(flat)
 		return
-	if _queue_behind_other():
+	if _queue_behind_other(flat.length()):
 		return
 	if end <= start and flat.length() > gap + 1.5 and not trail.is_empty():
 		# too little trail to follow (it was restarted after the leader was moved) yet he is not near: walk at the leader's last spot
@@ -194,7 +194,7 @@ func _watchdog(leader_floor: Vector3) -> bool:
 		var cam := get_viewport().get_camera_3d()
 		var seen := cam != null and cam.is_position_in_frustum(npc.global_position + Vector3(0, 1.0, 0)) 			and cam.global_position.distance_to(npc.global_position) < 40.0
 		if allow_recover and (not seen or dist > VERY_FAR * 2.0):
-			recover_behind(maxf(gap, 2.4))
+			rejoin_unseen(maxf(gap, 2.4))
 			watchdog_recoveries += 1
 			recoveries += 1
 			_lost = false
@@ -256,7 +256,7 @@ func _stuck_check(to_leader: float) -> void:
 		and cam.global_position.distance_to(npc.global_position) < 40.0
 	if seen:
 		return
-	recover_behind(3.0)                               # behind the leader = behind the camera
+	rejoin_unseen(3.0)
 	recoveries += 1
 	_stuck_t = 0.0
 	_stuck_at = npc.global_position
@@ -289,7 +289,14 @@ func _world_route_to_leader() -> void:
 const SPACING := 0.9
 
 
-func _queue_behind_other() -> bool:
+var _queue_t := 0.0
+var _overtake_t := 0.0
+
+
+func _queue_behind_other(to_leader: float) -> bool:
+	_overtake_t -= 0.25
+	if _overtake_t > 0.0:
+		return false
 	var mine := npc.global_position.distance_to(leader.global_position)
 	for f in get_tree().get_nodes_in_group("veil_companion_follow"):
 		var other := f as VeilCompanionFollow
@@ -302,7 +309,15 @@ func _queue_behind_other() -> bool:
 			_step_aside(-d)
 		elif anim.is_walking():
 			anim.walk_to([])
+		if to_leader > gap + 1.5:
+			_queue_t += 0.25
+			if _queue_t > NpcAnimator.PEOPLE_WAIT:         # they are not moving on and the leader is: past them
+				_queue_t = 0.0
+				_overtake_t = 2.5
+				anim.pass_people()
+				return false
 		return true
+	_queue_t = maxf(_queue_t - 0.25, 0.0)
 	return false
 
 
@@ -384,6 +399,32 @@ func _step_aside(to_leader: Vector3) -> void:
 			steps_aside += 1
 			return
 	anim.walk_to([])
+
+
+## In play, for a companion no route brings back: he comes up from behind, on foot. He is put on the leader's own trail 9 to 16 m back, on a
+## spot the camera cannot see, and runs the rest; only without such a spot is he put close behind.
+const REJOIN_NEAR := 9.0
+const REJOIN_FAR := 16.0
+var rejoined_on_trail := 0                             ## tests
+
+
+func rejoin_unseen(dist: float) -> void:
+	var body := npc as VeilSurvivorBody
+	var cam := get_viewport().get_camera_3d()
+	if body != null and cam != null:
+		var back := 0.0
+		for i in range(trail.size() - 2, -1, -1):
+			back += (trail[i] as Vector3).distance_to(trail[i + 1])
+			if back > REJOIN_FAR:
+				break
+			if back < REJOIN_NEAR or cam.is_position_in_frustum(trail[i] + Vector3(0, 1.0, 0)):
+				continue
+			var safe := body.nearest_safe(trail[i], 0.6)
+			if safe.is_finite() and body.place_at(safe):
+				trail = trail.slice(i)
+				rejoined_on_trail += 1
+				return
+	recover_behind(dist)
 
 
 ## Loads only (screen faded): put the companion back on the trail behind the leader, on solid floor.

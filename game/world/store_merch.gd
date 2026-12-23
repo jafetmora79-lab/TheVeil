@@ -148,6 +148,8 @@ func build(key: String) -> void:
 	for gone in Game.world_state.get("merch/" + key + "/_free", []):
 		_hide_static(String(gone).get_slice(":", 0), int(String(gone).get_slice(":", 1)))
 	_make_picker()
+	_hang_labels(lay.get("labels", []))
+	add_to_group("veil_shelves")                                      # the player's aim asks here when its ray stops on a shelf's collision box (player.gd::_update_focus)
 	for g in lay.get("groups", []):
 		var mmi := _mmi("Pick_" + g["id"], g["variant"], g["inst"])
 		var area := Node3D.new()
@@ -162,10 +164,10 @@ func build(key: String) -> void:
 		(cs.shape as BoxShape3D).size = Vector3(sz[0], sz[1], sz[2])
 		cs.position = Vector3.ZERO
 		var gid: String = g["id"]
-		it.used.connect(func(by): _take(gid, by))
+		it.used.connect(func(by): _use_group(gid, by))
 		var n: Array = g["normal"]
 		groups[gid] = {"mmi": mmi, "it": it, "item": g["item"], "label": g["label"], "normal": Vector3(n[0], n[1], n[2]),
-			"count": g["inst"].size()}
+			"count": g["inst"].size(), "variant": g["variant"], "xf": (g["inst"] as Array).map(_xf_of)}
 		var st: Dictionary = Game.world_state.get("merch/" + key + "/" + gid, {})
 		for i in int(st.get("n", 0)):
 			_remove_one(gid, Vector3.INF)
@@ -181,9 +183,7 @@ func _mmi(nm: String, variant: String, recs: Array) -> MultiMeshInstance3D:
 	mm.mesh = mesh
 	mm.instance_count = recs.size()
 	for i in recs.size():
-		var r: Array = recs[i]
-		var b := Basis(Vector3.UP, float(r[3])) * Basis(Vector3.RIGHT, float(r[4]))
-		mm.set_instance_transform(i, Transform3D(b, Vector3(r[0], r[1], r[2])))
+		mm.set_instance_transform(i, _xf_of(recs[i]))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = nm
 	mmi.multimesh = mm
@@ -194,6 +194,51 @@ func _mmi(nm: String, variant: String, recs: Array) -> MultiMeshInstance3D:
 	instance_count += recs.size()
 	mmi_count += 1
 	return mmi
+
+
+## How a product stands on its shelf (store space), from its layout record.
+static func _xf_of(r: Array) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, float(r[3])) * Basis(Vector3.RIGHT, float(r[4])), Vector3(r[0], r[1], r[2]))
+
+
+## The price labels on the shelf edges: one mesh for the whole store (game/tools/blender/make_price_labels.py draws the cards).
+const LABEL := Vector2(0.066, 0.0252)
+var label_count := 0
+
+
+func _hang_labels(recs: Array) -> void:
+	var info = JSON.parse_string(FileAccess.get_file_as_string(PRODUCTS + "labels.json")) if FileAccess.file_exists(PRODUCTS + "labels.json") else null
+	if info == null or recs.is_empty():
+		return
+	var sheet := Vector2(info["size"][0], info["size"][1])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in recs:
+		var c = info["cells"].get(r[0])
+		if c == null:
+			continue
+		var b := Basis(Vector3.UP, float(r[4]))
+		var o := Vector3(r[1], r[2], r[3])
+		var a := Vector2(c[0], c[1]) / sheet
+		var z := Vector2(float(c[0]) + float(c[2]), float(c[1]) + float(c[3])) / sheet
+		var quad := [[Vector2(-1, 1), a], [Vector2(1, 1), Vector2(z.x, a.y)], [Vector2(1, -1), z], [Vector2(-1, -1), Vector2(a.x, z.y)]]
+		for k in [0, 1, 2, 0, 2, 3]:
+			var q: Vector2 = quad[k][0]
+			st.set_normal(b.z)
+			st.set_uv(quad[k][1])
+			st.add_vertex(o + b * Vector3(q.x * LABEL.x * 0.5, q.y * LABEL.y * 0.5, 0.0))
+		label_count += 1
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(PRODUCTS + "tex/_labels.png")
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.roughness = 0.8
+	st.set_material(m)
+	var mi := MeshInstance3D.new()
+	mi.name = "PriceLabels"
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = VIEW_RANGE
+	add_child(mi)
 
 
 ## Remove the visible instance nearest `near` (store-space world position) by swapping it to the end.
@@ -212,6 +257,10 @@ func _remove_one(gid: String, near: Vector3) -> bool:
 			if d < bd:
 				bd = d
 				best = i
+	var xf: Array = g["xf"]
+	var keep = xf[n - 1]
+	xf[n - 1] = xf[best]
+	xf[best] = keep
 	var last := mm.get_instance_transform(n - 1)
 	mm.set_instance_transform(n - 1, mm.get_instance_transform(best))
 	mm.set_instance_transform(best, last)
@@ -308,6 +357,67 @@ func _take(gid: String, by: Node) -> void:
 	taken.emit(gid, g["item"])
 
 
+## Pick groups: the video game is picked up and looked over first (inspect_case.gd: turn it, then take it or put it back); everything else goes straight in the bag.
+func _use_group(gid: String, by: Node) -> void:
+	if look_of(String(groups[gid]["variant"])) == "" or veil_blocked() or Game.has_flag("p3_mist"):
+		_take(gid, by)
+		return
+	var n := remaining(gid)
+	if n <= 0:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var at := to_local(cam.global_position - cam.global_basis.z * 0.8) if cam else Vector3.ZERO
+	var best := 0
+	for i in n:
+		if (groups[gid]["xf"][i] as Transform3D).origin.distance_to(at) < (groups[gid]["xf"][best] as Transform3D).origin.distance_to(at):
+			best = i
+	inspect({"variant": groups[gid]["variant"], "i": best, "group": gid})
+
+
+var just_inspected := false                    ## true while an inspected case is being taken
+var inspecting: Node = null                    ## the case in the player's hands right now (inspect_case.gd), or null
+
+
+## Lift the case off its shelf and hold it in front of the view.
+func inspect(hit: Dictionary) -> void:
+	var player := get_tree().get_first_node_in_group("veil_player") as Node3D
+	if inspecting != null or player == null or not player.get("controls_enabled"):
+		return
+	var gid: String = hit.get("group", "")
+	var can_take: bool = gid != "" and not holds_kind(groups[gid]["item"]) and not Game.has_flag("game_bought")
+	var c: Node = load("res://game/interaction/inspect_case.gd").new()
+	c.name = "InspectCase"
+	inspecting = c
+	_show_product(hit, false)
+	_hl.visible = false
+	_picker.collision_layer = 0
+	_pick_at = ["", -1]
+	add_child(c)
+	c.finished.connect(func(took: bool):
+		inspecting = null
+		_show_product(hit, true)
+		if took:
+			just_inspected = true
+			_take(gid, player)
+			just_inspected = false
+		elif gid == "" and player.controls_enabled:
+			_look(String(hit["variant"])))
+	c.open(player, meshes[hit["variant"]], global_transform * xf_of(hit), name_of(hit["variant"]), can_take)
+
+
+## The transform of a product on its shelf (store space), taken from the layout.
+func xf_of(hit: Dictionary) -> Transform3D:
+	if String(hit.get("group", "")) != "":
+		return groups[hit["group"]]["xf"][int(hit["i"])]
+	return _xf_of(_layout()[store_key]["static"][hit["variant"]][int(hit["i"])])
+
+
+func _show_product(hit: Dictionary, on: bool) -> void:
+	var mmi: MultiMeshInstance3D = groups[hit["group"]]["mmi"] if String(hit.get("group", "")) != "" else _mm_of[hit["variant"]]
+	var t := xf_of(hit)
+	mmi.multimesh.set_instance_transform(int(hit["i"]), t if on else Transform3D(t.basis.scaled(Vector3.ONE * 0.001), t.origin))
+
+
 func set_glow(gid: String, mat: Material) -> void:
 	if groups.has(gid):
 		(groups[gid]["mmi"] as MultiMeshInstance3D).material_overlay = mat
@@ -353,22 +463,21 @@ func _process(delta: float) -> void:
 		return
 	if cam == null or not is_visible_in_tree() or cam.global_position.distance_to(global_position) > 60.0:
 		return
-	var hit := find_product(cam.global_position, -cam.global_transform.basis.z)
+	var hit := find_product(cam.global_position, -cam.global_transform.basis.z) if inspecting == null else {}
 	if hit.is_empty():
 		_picker.collision_layer = 0
 		_pick_at = ["", -1]
 		_hl.visible = false
 		return
-	_pick_at = [hit["variant"], hit["i"]]
+	_pick_at = [hit["variant"], hit["i"], hit.get("group", "")]
 	var d: Vector3 = (_dims_of(hit["variant"]))
 	_pick_node.position = (hit["pos"] as Vector3) + Vector3(0, d.y * 0.5, 0)
-	_picker.prompt_text = ("[E] Check " if veil_blocked() else "[E] Take " if look_of(hit["variant"]) == "" else "[E] Look at ") + name_of(hit["variant"])
+	_picker.prompt_text = ("[E] Check " if veil_blocked() else "[E] Take " if look_of(hit["variant"]) == "" else "[E] Pick up " if look_of(hit["variant"]) in ["game", "film"] else "[E] Look at ") + name_of(hit["variant"])
 	_picker.label = name_of(hit["variant"])
 	(_picker.get_child(0) as CollisionShape3D).shape = _box(d)
 	_picker.collision_layer = 8
-	var mm: MultiMesh = (_mm_of[hit["variant"]] as MultiMeshInstance3D).multimesh
 	_hl.mesh = meshes[hit["variant"]]
-	_hl.transform = Transform3D(mm.get_instance_transform(int(hit["i"])).basis * 1.05, (hit["pos"] as Vector3) + Vector3(0, 0.0, 0))
+	_hl.transform = Transform3D(xf_of(hit).basis * 1.05, (hit["pos"] as Vector3) + Vector3(0, 0.0, 0))
 	_hl.visible = true
 
 
@@ -388,7 +497,22 @@ func _box(d: Vector3) -> BoxShape3D:
 	return b
 
 
-## The visible product nearest the view line within reach: {"variant", "i", "pos"} (store space), or {}.
+## What the crosshair is on, for the player's aim: the products stand INSIDE their shelf's collision box, so the view ray stops on the box before it gets to them (that was the "only from a certain angle").
+## `hit_d`: where the view ray was stopped by something solid. More than a shelf's depth in front of the product = a wall or another shelf is in between.
+func aimed(hit_d: float) -> Interactable:
+	if _picker == null or _picker.collision_layer == 0 or int(_pick_at[1]) < 0:
+		return null
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or hit_d < cam.global_position.distance_to(_pick_node.global_position) - 0.8:
+		return null
+	return _picker
+
+
+const STORY_R := 0.34               ## the game he came for: found from further off the crosshair ...
+const STORY_PULL := 0.06            ## ... and preferred over its neighbours by this much
+
+
+## The visible product nearest the view line within reach: {"variant", "i", "pos"} (store space; "group" when it is one of the pick groups), or {}.
 func find_product(eye_w: Vector3, fwd_w: Vector3) -> Dictionary:
 	var eye := to_local(eye_w)
 	var fwd := (global_transform.basis.inverse() * fwd_w).normalized()
@@ -411,13 +535,34 @@ func find_product(eye_w: Vector3, fwd_w: Vector3) -> Dictionary:
 					if along < 0.15 or along > REACH:
 						continue
 					var off := (to - fwd * along).length()
-					if off > PICK_R or _gone.has(v + ":" + str(i)):
+					if off > PICK_R or _faces_away(xf_of({"variant": v, "i": i}), to):
+						continue
+					if _gone.has(v + ":" + str(i)):
 						continue
 					var score := off + along * 0.03
 					if score < best_score:
 						best_score = score
 						best = {"variant": v, "i": i, "pos": p}
+	for gid in groups:
+		var g: Dictionary = groups[gid]
+		var story: bool = gid == "horror_game" and not Game.has_flag("game_bought") and not holds_kind(g["item"])
+		for i in remaining(gid):
+			var t: Transform3D = g["xf"][i]
+			var to: Vector3 = t.origin + Vector3(0, _dims_of(g["variant"]).y * 0.5, 0) - eye
+			var along := to.dot(fwd)
+			var off := (to - fwd * along).length()
+			if along < 0.15 or along > REACH or off > (STORY_R if story else PICK_R) or _faces_away(t, to):
+				continue
+			var score := off + along * 0.03 - (STORY_PULL if story else 0.0)
+			if score < best_score:
+				best_score = score
+				best = {"variant": g["variant"], "i": i, "pos": t.origin, "group": gid}
 	return best
+
+
+## Seen from behind: it stands on the other side of the shelf.
+static func _faces_away(t: Transform3D, to: Vector3) -> bool:
+	return t.basis.z.dot(to.normalized()) > 0.6 and absf(t.basis.y.y) > 0.7
 
 
 ## Lifts every static product inside `box` (store space) off the shelves: returns [[variant, transform], ...] and hides the originals (they are not offered any more, nothing is saved as taken).
@@ -485,7 +630,14 @@ func _take_shelf() -> void:
 	if veil_blocked():
 		_veil_refusal()
 		return
-	take_product(String(_pick_at[0]), int(_pick_at[1]))
+	var at: Array = _pick_at
+	if at.size() > 2 and String(at[2]) != "":
+		_use_group(String(at[2]), null)
+		return
+	if look_of(String(at[0])) in ["game", "film"] and not Game.has_flag("p3_mist"):
+		inspect({"variant": at[0], "i": at[1]})
+		return
+	take_product(String(at[0]), int(at[1]))
 	_hl.visible = false
 	_picker.collision_layer = 0
 	_pick_at = ["", -1]

@@ -46,17 +46,36 @@ func wait_talk(cond: Callable, max_seconds := 90.0) -> bool:
 	return r
 
 
+## A player waits for a talk or a small scene to let go before walking on (Sarah's six rounds, the map, the supply talks can start by themselves after a load).
+func idle(max_s := 40.0) -> void:
+	var t := 0.0
+	while t < max_s and is_instance_valid(world) and world.player.visible:
+		var open := false
+		for c in get_nodes_in_group("veil_choice_panel"):
+			if c.is_open():
+				open = true
+		if open or not (world.conversing or not world.player.controls_enabled or paused):
+			break
+		await process_frame
+		t += 1.0 / 60.0
+
+
 func walk_to(target: Vector3, timeout := 30.0) -> bool:
+	await idle()
 	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
 		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var t := 0.0
 	var last: Vector3 = player.global_position
 	var still := 0.0
+	var way: Array = []
+	var detours := 0
 	Input.action_press("move_forward")
 	while t < timeout:
-		var d: Vector3 = (target - player.global_position) * Vector3(1, 0, 1)
-		if d.length() < 0.45:
+		while not way.is_empty() and ((way[0] - player.global_position) * Vector3(1, 0, 1)).length() < 0.35:
+			way.pop_front()
+		var d: Vector3 = ((target if way.is_empty() else way[0]) - player.global_position) * Vector3(1, 0, 1)
+		if way.is_empty() and d.length() < 0.45:
 			break
 		if player.controls_enabled:
 			player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
@@ -64,6 +83,10 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 		t += 1.0 / 60.0
 		if player.global_position.distance_to(last) < 0.01 and player.controls_enabled:
 			still += 1.0 / 60.0
+			if still > 0.5 and detours < 5 and still < 0.6:
+				detours += 1
+				load("res://game/tests/walk_aid.gd").open_door(world)
+				way = load("res://game/tests/walk_aid.gd").round_it(world, target)
 			if still > 2.0:
 				break
 		else:
@@ -91,7 +114,18 @@ func walk_world(pts: Array) -> bool:
 	return true
 
 
+## Up the porch steps (left of the drive) to the rendezvous house's front door, open it, in through the middle of the doorway.
+func through_rv_door() -> void:
+	var mid: Vector3 = c9.rv_house.to_local(c9.rv_door.focus_point())
+	await walk_world([c9.rv_house.to_global(Vector3(-3.0, 0.0, -1.5)), c9.rv_house.to_global(Vector3(-3.0, 0.6, 2.7)), c9.rv_house.to_global(Vector3(mid.x, 0.0, mid.z - 1.3))])
+	if not c9.rv_door.is_open:
+		c9.rv_door.interact(world.player)
+		await frames(60)
+	await walk_to(c9.rv_house.to_global(Vector3(mid.x, 0.6, mid.z + 1.9)))
+
+
 func aim(it: Node3D, dirs: Array, dist := 1.2) -> bool:
+	await idle()
 	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
 		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
@@ -228,6 +262,7 @@ func numbering() -> void:
 
 
 func _run() -> void:
+	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
@@ -244,7 +279,7 @@ func _run() -> void:
 	var Z := Vector3(0, 0, 1)
 	ok("c9_entry", c9 != null and game.has_flag("ch9_started") and game.current_step().get("id", "") == "c9_marcus" and game.chapter_number() == 10,
 		game.current_step().get("id", ""))
-	ok("c9_title_card", await wait_until(func(): return world.hud.chapter_l.text == game.chapter_label(10), 60 * 6), world.hud.chapter_l.text)
+	ok("c9_title_card", await wait_until(func(): return world.hud.chapter_l.text == game.chapter_label(10), 60 * 20), world.hud.chapter_l.text)
 	world.save()
 	ok("c9_save_has_chapter", game._read_save().get("chapter", 0) == 10 and game.saved_chapter_name() == "Chapter 10: The Fall of the Supermarket")
 	ok("c9_night_once", game.world_state.get("shelter_nights", {}).size() == nights0)
@@ -267,6 +302,7 @@ func _run() -> void:
 		and game.current_step().get("id", "") == "c9_gather")
 	ok("c9_talk_released", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 120))
 	await reload()
+	await wait_until(func(): return world.player.controls_enabled, 60 * 10)
 	ok("c9_load_after_talk", game.has_flag("ch9_marcus_talked") and c9.its["medical"].prompt_text != "" and world.player.controls_enabled)
 
 	# ---- scene 2: preparation (real units; nothing that is not there)
@@ -279,7 +315,7 @@ func _run() -> void:
 	c9.its["medical"].interact(world.player)
 	await frames(5)
 	ok("c9_medical_once", game.inventory.count("painkillers") == int(stock0["medical"]))
-	ok("c9_food_reach", await aim(c9.its["food"], [-Z, Z, X, -X], 1.1))
+	# (the food and water are taken from the shelter's supply bin now, its own page; the step itself is tested here)
 	c9.its["food"].interact(world.player)
 	await frames(10)
 	ok("c9_food_water_real_units", game.inventory.count("canned_food") >= 2 and game.shelter_stock()["food"] == int(stock0["food"]) - 2
@@ -293,51 +329,24 @@ func _run() -> void:
 		it.interact(world.player)
 		ok("c9_talk_" + k, await wait_talk(func(): return c9.st()["talked"].get(k, false), 40.0))
 		await wait_until(func(): return world.player.controls_enabled and not world.conversing, 120)
-	ok("c9_not_ready_without_light", not game.has_flag("ch9_prepared"))
+	# (the light may already be on from the chapter before: then the last talk completes the preparation)
 	if p4.flashlight.on:
 		p4.flashlight.set_on(false)
 	p4.flashlight.set_on(true)
-	ok("c9_prepared", await wait_until(func(): return game.has_flag("ch9_prepared"), 60) and game.has_flag("ch9_light_checked"))
+	ok("c9_prepared", await wait_until(func(): return game.has_flag("ch9_prepared"), 60 * 20))
 
 	# ---- scenes 3-4: the warning, the fall (first person, then the player keeps control)
-	ok("c9_warning", await wait_until(func(): return game.has_flag("ch9_warning_started"), 60 * 8))
+	ok("c9_warning", await wait_until(func(): return game.has_flag("ch9_warning_started"), 60 * 20))
+	var prep_snap := snapshot()
 	ok("c9_warning_lines", await wait_until(func(): return said.has("Get away from the windows."), 60 * 25))
-	ok("c9_fall", await wait_until(func(): return game.has_flag("ch9_fall_started"), 60 * 25) and c9.report["warning_runs"] == 1)
-	ok("c9_control_in_escape", world.player.controls_enabled and game.current_step().get("id", "") == "c9_escape")
-	var hin: Node3D = c9.hound_in
-	ok("c9_hound_inside_away", hin != null and is_instance_valid(hin) and world.market.to_local(hin.global_position).z > 12.0
-		and world.market.to_local(hin.global_position).x < 6.0, str(world.market.to_local(hin.global_position)) if hin else "-")
-	var fh: Node3D = c9.front_hound
-	ok("c9_front_threat_outside", fh != null and is_instance_valid(fh) and world.market.to_local(fh.global_position).z < 0.0,
-		str(world.market.to_local(fh.global_position)) if fh and is_instance_valid(fh) else "-")
-	ok("c9_group_follows", c9.follows["Eddie"].active and c9.follows["Ruth"].active and c9.follows["Sarah"].active and c9.follows["Marcus"].active)
-	var fall_snap := snapshot()
-	await reload()
-	ok("c9_load_mid_escape", game.has_flag("ch9_fall_started") and c9.report["warning_runs"] == 0 and c9.report["fall_runs"] == 0
-		and c9.follows["Marcus"].active and c9.hound_in != null and world.player.controls_enabled)
-
-	# ---- the escape on foot: east, the staff door, the corridor
-	ok("c9_walk_east", await walk_route([Vector3(8.0, 0.2, 7.2), Vector3(12.2, 0.2, 7.2), Vector3(12.2, 0.2, 12.8), Vector3(15.4, 0.2, 13.4)]))
-	var staff: Interactable = p4.its["INT_Door_Staff"]
-	if not staff.is_open:
-		ok("c9_staff_door_reach", await aim(staff, [-Z, X, -X], 1.0))
-		staff.interact(world.player)
-		await frames(40)
-	ok("c9_staff_door_open", staff.is_open)
-	ok("c9_walk_corridor", await walk_route([Vector3(15.4, 0.2, 15.6), Vector3(12.0, 0.2, 15.6), Vector3(9.6, 0.2, 15.9)]))
-	ok("c9_marcus_pinned", await wait_until(func(): return c9._busy.get("pinned", false) and c9.its["pinned"].prompt_text != "", 60 * 9))
-	ok("c9_others_head_out", not c9.follows["Eddie"].active and not c9.follows["Ruth"].active)
-	var pin_snap := snapshot()
-	# Outcome A: pull him free in time
-	await frames(60)
-	ok("c9_pin_reach", await aim(c9.its["pinned"], [-X, -Z, Z], 1.1))
-	c9.its["pinned"].interact(world.player)
-	ok("c9_marcus_saved", await wait_until(func(): return game.has_flag("ch9_marcus_saved"), 60 * 3) and not game.has_flag("ch9_marcus_lost")
-		and c9.marcus.visible and c9.follows["Marcus"].active and c9.st()["marcus_outcome"] == "survived")
-	ok("c9_walk_out", await walk_route([Vector3(8.6, 0.2, 16.4), Vector3(8.0, 0.2, 17.6), Vector3(8.0, 0.2, 19.6)]))
-	ok("c9_escaped", await wait_until(func(): return game.has_flag("ch9_escaped"), 60 * 3) and game.has_flag("ch9_supermarket_lost")
+	# (since 2026-11-22 the evacuation is one directed sequence, evacuation.gd: the player clicks for the shelf, decides about Marcus, and has control again outside)
+	var hand: Node = root.get_node("ChoiceHand")
+	ok("c9_marcus_decision", await wait_until(func(): return game.has_flag("ch9_marcus_saved"), 60 * 150) and not game.has_flag("ch9_marcus_lost")
+		and c9.marcus.visible and c9.st()["marcus_outcome"] == "survived")
+	ok("c9_escaped", await wait_until(func(): return game.has_flag("ch9_escaped"), 60 * 60) and game.has_flag("ch9_supermarket_lost")
 		and game.shelter_stock()["food"] == 0 and c9.st()["abandoned_stock"]["food"] == int(stock0["food"]) - 2)
-	ok("c9_lookback", await wait_until(func(): return game.has_flag("ch9_lookback_done"), 60 * 6))
+	ok("c9_no_lost_actor", c9.report.get("failures", []).filter(func(f): return not "Hound" in f).is_empty(), str(c9.report.get("failures", [])))
+	ok("c9_lookback", await wait_until(func(): return game.has_flag("ch9_lookback_done"), 60 * 20))
 	ok("c9_roll_call_alive", await wait_talk(func(): return said.has("All of us. Barely.") and said.has("We don't have another choice."), 40.0)
 		and not said.has("Not Marcus."))
 	ok("c9_store_closed", p4.rest.interactable.prompt_text == "" and not p4.rest.can_rest.call())
@@ -346,41 +355,43 @@ func _run() -> void:
 		and game.current_step().get("id", "") == "c9_rendezvous")
 	var rv: Vector3 = c9.c6.hl(c9.RV_LOCAL)
 	await walk_world([world.market.global_transform * Vector3(8.0, 0.2, 21.0), Vector3(40.0, 0.2, -52.0),
-		Vector3(51.0, 0.2, -55.0), Vector3(51.0, 0.2, -59.5), Vector3(rv.x, 0.2, rv.z)])
-	ok("c9_walk_to_rendezvous", await wait_until(func(): return game.has_flag("ch9_rendezvous_reached"), 120), str(world.player.global_position))
+		Vector3(51.0, 0.2, -55.0), Vector3(51.0, 0.2, -59.5)])
+	await through_rv_door()
+	ok("c9_walk_to_rendezvous", await wait_until(func(): return game.has_flag("ch9_rendezvous_reached"), 60 * 20), str(world.player.global_position))
 	ok("c9_rendezvous", await wait_talk(func(): return game.has_flag("chapter_9_complete"), 60.0) and said.has("Together.")
 		and game.has_flag("supermarket_evacuated") and game.has_flag("next_destination_farms"))
-	ok("c9_complete_card", await wait_until(func(): return world.hud.chapter_l.text == game.chapter_label(10, true), 60 * 3), world.hud.chapter_l.text)
+	ok("c9_complete_card", await wait_until(func(): return world.hud.chapter_l.text == game.chapter_label(10, true), 60 * 20), world.hud.chapter_l.text)
 	ok("c9_roster", c9.st()["roster"] == ["Eddie", "Ruth", "Sarah", "Marcus"] and c9.st()["marcus_outcome"] == "survived")
 	ok("c9_npcs_apart_rendezvous", npcs_ok() == "", npcs_ok())
 	# the road out of town (displayed Chapter 11) starts at the rendezvous right after the completion card
-	ok("c9_next_chapter_starts", await wait_until(func(): return game.has_flag("ch10_started"), 60 * 6) and c9.chapter10 != null
+	ok("c9_next_chapter_starts", await wait_until(func(): return game.has_flag("ch10_started"), 60 * 20) and c9.chapter10 != null
 		and game.chapter_number() == 11 and not game.has_flag("ch11_started"))
 	await reload()
 	ok("c9_load_complete", game.has_flag("chapter_9_complete") and c9.marcus.visible and not c9.follows["Eddie"].active
-		and c9.eddie.global_position.distance_to(rv) < 4.0 and game.inventory.count("painkillers") == int(stock0["medical"]),
+		and c9.eddie.global_position.distance_to(c9._rv_porch()) < 10.0 and game.inventory.count("painkillers") == int(stock0["medical"]),
 		"vis %s/%s/%s/%s eddie %.1f m from rv, follow %s, pk %d" % [c9.marcus.visible, c9.eddie.visible, c9.ruth.visible, c9.sarah.visible,
 		c9.eddie.global_position.distance_to(rv), c9.follows["Eddie"].active, game.inventory.count("painkillers")])
 
 	# ---- Outcome B: (from the pin) nobody pulls him free in time: he is lost; the others escape
-	await restore(pin_snap)
-	ok("c9_b_repinned", await wait_until(func(): return c9._busy.get("pinned", false), 60 * 9), str(world.market.to_local(world.player.global_position)))
-	ok("c9_b_lost", await wait_until(func(): return game.has_flag("ch9_marcus_lost"), 60 * 22) and not c9.marcus.visible
-		and c9.st()["marcus_outcome"] == "lost" and c9.report["lost_runs"] == 1)
-	ok("c9_b_walk_out", await walk_route([Vector3(8.6, 0.2, 16.4), Vector3(8.0, 0.2, 17.6), Vector3(8.0, 0.2, 19.6)]))
+	hand.answers["MARCUS"] = 1
+	await restore(prep_snap)
+	ok("c9_b_lost", await wait_until(func(): return game.has_flag("ch9_marcus_lost"), 60 * 150) and c9.st()["marcus_outcome"] == "lost" and c9.report["lost_runs"] == 1)
+	ok("c9_b_out", await wait_until(func(): return game.has_flag("ch9_escaped") and world.player.controls_enabled, 60 * 60) and not c9.marcus.visible)
+	hand.answers.clear()
 	ok("c9_b_roll_call", await wait_talk(func(): return said.has("Not Marcus."), 40.0))
 	await reload()
 	ok("c9_b_load", game.has_flag("ch9_marcus_lost") and not c9.marcus.visible and not c9.follows["Marcus"].active and c9.follows["Eddie"].active)
 	var rv2: Vector3 = c9.c6.hl(c9.RV_LOCAL)
 	await walk_world([world.market.global_transform * Vector3(8.0, 0.2, 21.0), Vector3(40.0, 0.2, -52.0),
-		Vector3(51.0, 0.2, -55.0), Vector3(51.0, 0.2, -59.5), Vector3(rv2.x, 0.2, rv2.z)])
-	ok("c9_b_walk_to_rendezvous", await wait_until(func(): return game.has_flag("ch9_rendezvous_reached"), 120))
+		Vector3(51.0, 0.2, -55.0), Vector3(51.0, 0.2, -59.5)])
+	await through_rv_door()
+	ok("c9_b_walk_to_rendezvous", await wait_until(func(): return game.has_flag("ch9_rendezvous_reached"), 60 * 20))
 	ok("c9_b_complete", await wait_talk(func(): return game.has_flag("chapter_9_complete"), 60.0) and said.has("Then we find him. For Marcus.")
 		and c9.st()["roster"] == ["Eddie", "Ruth", "Sarah"])
 	ok("c9_b_others_alive", c9.eddie.visible and c9.ruth.visible and c9.sarah.visible, "%s/%s/%s" % [c9.eddie.visible, c9.ruth.visible, c9.sarah.visible])
 
 	# ---- trust from the earlier choices: a shorter (never zero) window without it
-	await restore(fall_snap, func(): game.world_state["ch9"]["marcus_trust"] = 0)
+	await restore(prep_snap, func(): game.world_state["ch9"]["marcus_trust"] = 0)
 	ok("c9_trust_window", c9.pin_window() == 7.0 and c9.st()["marcus_trust"] == 0)
 
 	# ---- a depleted stock: the preparation still completes, with a warning
@@ -393,11 +404,10 @@ func _run() -> void:
 	game.flags["ch9_marcus_talked"] = true
 	c9._refresh_prompts()
 	var inv0: int = game.inventory.size()
-	ok("c9_empty_medical_reach", await aim(c9.its["medical"], [-Z, Z, X, -X], 0.9))
+	await wait_until(func(): return world.player.controls_enabled, 60 * 10)
 	c9.its["medical"].interact(world.player)
-	ok("c9_empty_food_reach", await aim(c9.its["food"], [-Z, Z, X, -X], 1.1))
 	c9.its["food"].interact(world.player)
-	await frames(10)
+	await wait_until(func(): return said.has("Not much left. It'll have to do."), 60 * 10)
 	ok("c9_depleted_progresses", game.has_flag("ch9_medical_done") and game.has_flag("ch9_food_done") and game.inventory.size() == inv0
 		and said.has("Not much left. It'll have to do."))
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])

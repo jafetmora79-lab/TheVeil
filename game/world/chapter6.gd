@@ -27,8 +27,8 @@ const EDDIE_SHELTER := Vector3(6.2, 0.04, 4.05)
 const RUTH_SPOT := Vector3(8.6, 0.04, 6.8)
 const SARAH_SPOT := Vector3(2.5, 0.04, 3.5)             # by the front doors, just inside: she waits there to hand over the gun the morning after she is taken in
 # HOUSE_06-local
-const RUTH_DOOR := Vector3(2.6, 0.6, 4.2)
-const SARAH_DOOR := Vector3(1.9, 0.6, 4.9)
+const RUTH_DOOR := Vector3(2.75, 0.6, 4.05)                 # both can be seen through the open door from the path up to it
+const SARAH_DOOR := Vector3(2.3, 0.6, 4.75)
 const YARD := [Vector3(0.0, 1.5, -1.6), Vector3(10.0, 3.0, 9.2)]   # front yard, from the fence gap to the porch
 # world (measured on the collision map: open alley z -76..-77 behind the first house row, side street x 56-67)
 const INVESTIGATE_SPOT := Vector3(47.0, 0.2, -77.0)
@@ -153,6 +153,8 @@ func _setup_ruth_sarah() -> void:
 		_door.collision_layer = 0
 		var block := StaticBody3D.new()
 		block.name = "C6_RuthSarahDoorway"
+		block.collision_layer = 512                    # player.gd PLAYER_ONLY: Ruth and Sarah themselves come out through it when they are invited
+		block.collision_mask = 0
 		block.add_to_group("veil_talk_transparent")    # keeps the player out, not the conversation
 		var cs := CollisionShape3D.new()
 		var bb := BoxShape3D.new()
@@ -378,7 +380,9 @@ func _ruth_sarah() -> void:
 		_door.set_open(true)
 	# they talk once the protagonist can actually see them (the yard trigger fires at the fence, where the house
 	# corner still hides the door): the shared talk camera frames Ruth then; plain lines only if that never happens
-	await c5._wait_for(func(): return world.can_talk(ruth), 12.0)
+	await c5._wait_for(func(): return world.can_talk(ruth) and world.can_talk(sarah), 12.0)
+	if not world.can_talk(ruth):
+		await c5._wait_for(func(): return world.can_talk(ruth), 6.0)
 	c5._talk_start("c6_ruth_sarah", ruth)
 
 
@@ -398,6 +402,7 @@ func _on_choices(id: String, choices: Array) -> void:
 			await get_tree().create_timer(1.0).timeout
 			if _door and _door.is_open:
 				_door.set_open(false)
+				await get_tree().create_timer(1.2).timeout              # shut first: nobody vanishes in an open doorway
 			ruth.visible = false
 			sarah.visible = false
 		Game.set_flag("ch6_ruth_sarah_met")

@@ -712,11 +712,14 @@ func _assist_gate() -> void:
 
 ## Every companion MEASURED past the gate (x < -45.8 on the far side), not assumed.
 func _group_past_gate() -> bool:
+	# half of them: they walk in a line several metres long, and with "all of them" a player who simply kept walking was round the corner before
+	# the last one was through, and never saw what follows them
+	var through := 0
 	for k in group():
 		var c: Vector3 = _node(k).global_position
-		if not (c.x < GATE_CLEAR.x and c.z < FENCE_Z0):
-			return false
-	return true
+		if c.x < GATE_CLEAR.x and c.z < FENCE_Z0:
+			through += 1
+	return through * 2 >= group().size()
 
 
 func _sarah_near() -> bool:

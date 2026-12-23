@@ -447,10 +447,7 @@ def build_decals(at):
     D["conveyor"] = r
     r = at.alloc("pricetags", 64, 8)
     x, y = r[0], r[1]
-    at.rect(x, y, 64, 8, C("paint_white", 4))
-    for i in range(0, 64, 16):
-        at.rect(x + i + 2, y + 1, 9, 6, C("sign_yellow", 3))
-        at.text("99", x + i + 3, y + 1, C("paint_black", 0))
+    at.rect(x, y, 64, 8, C("concrete", 3))                       # a plain rail: the price labels that hang on it are game/tools/blender/make_price_labels.py
     D["pricetags"] = r
     r = at.alloc("coffee_machine", 32, 32)
     x, y = r[0], r[1]

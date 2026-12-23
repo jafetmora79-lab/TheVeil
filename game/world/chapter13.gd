@@ -1279,7 +1279,8 @@ func _mist_reacts() -> void:
 	tw.tween_property(doorway_slab, "global_position", UL(DOORWAY + Vector3(0, -4.2, 0)), 3.5).set_trans(Tween.TRANS_SINE)
 	_play("scrape", UL(DOORWAY), 4.0)
 	await c8._turn_to(UL(DOORWAY), 1.6)
-	await tw.finished
+	if tw.is_running():                       # (one that is over already never says so: the wait would not end)
+		await tw.finished
 	Game.set_flag("ch13_entrance_open")
 	_veil_tentacles()
 	var flow: CPUParticles3D = _mist_flow(UL(Vector3(12.0, 1.0, 34.0)), Vector3(0, 0, 1))

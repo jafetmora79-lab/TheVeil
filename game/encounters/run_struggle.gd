@@ -164,7 +164,9 @@ func _run_allies(allies: Array, u: float, v: float, dt: float, _chasers: Array) 
 		# placed exactly on the slot every frame (right behind the player, never lagging, never left outside); the animator is told he is running so the legs and arms go
 		anim.walk_speed = maxf(v, 4.5)
 		anim.walk_to([slot + (pd[1] as Vector3) * 1.0])
-		root.global_position = slot
+		# at a run, never with a jump: from wherever he was when it began, and round the corners of the path (his slot swings across there)
+		var off := root.global_position.distance_to(slot)
+		root.global_position = root.global_position.move_toward(slot, (maxf(v, 4.5) * 1.6 + maxf(off - 2.5, 0.0) * 3.0) * dt)
 		al["react_t"] = float(al["react_t"]) - dt
 		if float(al["react_t"]) <= 0.0:
 			al["react_t"] = randf_range(1.0, 1.8)

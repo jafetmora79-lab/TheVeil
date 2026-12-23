@@ -574,7 +574,7 @@ func _eddie_holds_door() -> void:
 		var dz: float = c5._door_spot().z
 		c5._reparent(eddie, market)
 		_eddie_prev = eddie.position
-		eddie.position = Vector3(-1.9, 0.04, dz + 0.9)             # inside the vestibule, left of the way in (the way in is on the right)
+		world.place_survivor(eddie, Vector3(-1.9, 0.04, dz + 0.9))             # inside the vestibule, left of the way in (the way in is on the right)
 		ea.face_towards(market.to_global(Vector3(0, 0, dz - 6.0)))
 		Dialogue.say("c7_pack_eddie", false, true)
 

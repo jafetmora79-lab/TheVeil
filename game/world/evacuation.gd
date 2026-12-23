@@ -1227,9 +1227,10 @@ func _saved_finish() -> void:
 	for k in 3:
 		p4._play("scrape", ml(c8._secure_pallet.position), -4.0)
 		await get_tree().create_timer(0.7).timeout
-	await tw2.finished
+	if tw2.is_running():                       # (one that is over already never says so: the wait would not end)
+		await tw2.finished
 	_attach(0.0, 0.0)
-	p4._play("door_close", ml(Vector3(AISLE_CLOSED_X, 1.0, AISLE_Z)), 2.0)
+	Sfx.play("door_close", ml(Vector3(AISLE_CLOSED_X, 1.0, AISLE_Z)), 2.0, 0.7)
 	p4._play("impact", ml(Vector3(AISLE_CLOSED_X - 1.5, 1.0, AISLE_Z - 0.8)), 6.0)
 	_hound_b_ready = false
 

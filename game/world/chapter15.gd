@@ -1588,7 +1588,7 @@ func _to_outer(and_player: bool) -> void:
 func _ending_a() -> void:
 	report["ending_runs"] += 1
 	_busy["final"] = true
-	_hint("Ending A: LEAVE. Follow the marker into the service tunnel, everyone together.")
+	_hint("Into the service tunnel. Everyone, together.")
 	_busy["outer_open"] = true
 	_refresh_prompts()
 	_guide()
@@ -1619,7 +1619,7 @@ func _ending_b() -> void:
 		var f: VeilCompanionFollow = c9.follows[k]
 		f.stop()
 		world.npc_walk(k, UL(ts[k]), 2.6)                       # by the tunnel, out of its mouth, each at a clear spot
-	_hint("Ending B: SEAL IT. Back to the controls: pull the lever, then turn the wheel (follow the marker).")
+	_hint("Back to the controls. The lever first, then the wheel.")
 	st()["seal_steps"] = 0
 	var c: Dictionary = st().get("controls", {})
 	c.erase("A")
@@ -1689,7 +1689,7 @@ func _ending_c() -> void:
 	c.erase("B")
 	st()["controls"] = c
 	_busy["seal_mode"] = true
-	_hint("Ending C: HOLD THE PASSAGE. Stay and work the controls: pull the lever, then turn the wheel (follow the marker).")
+	_hint("Hold the passage. The lever first, then the wheel.")
 	_refresh_seal_prompts()
 	while int(st().get("seal_steps", 0)) < 2:
 		await get_tree().process_frame

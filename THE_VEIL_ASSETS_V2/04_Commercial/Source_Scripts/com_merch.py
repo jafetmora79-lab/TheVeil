@@ -500,6 +500,14 @@ class Lay:
         self.rng = np.random.default_rng(seed)
         self.static = {}
         self.groups = []
+        self.labels = []            # [product, x, y, z, yaw]: a price label on a shelf edge, facing its yaw
+
+    def label(self, variant, inst, lx, ly, lz, lyaw):
+        p, yaw = _to_loc(inst, lx, ly, lz, lyaw)
+        for q in self.labels[-3:]:                                    # two labels never overlap
+            if abs(q[2] - p[1]) < 0.02 and math.hypot(q[1] - p[0], q[3] - p[2]) < LABEL_W + 0.004:
+                return
+        self.labels.append([variant] + [round(float(t), 4) for t in (*p, yaw)])
 
     def put(self, variant, p, yaw, pitch=0.0, group=None):
         rec = [round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4), round(float(yaw), 4), round(float(pitch), 4)]
@@ -515,19 +523,32 @@ def _to_loc(inst, lx, ly, lz, lyaw):
     return (inst["x"] + c * lx + s * lz, inst["y"] + ly, inst["z"] - s * lx + c * lz), inst["yaw"] + lyaw
 
 
+LABEL_W = 0.066                 # price labels: 6.6 x 2.5 cm
+
+
 def _run(lay, inst, variants, x0, x1, y, z_front, face, depth_rows, rows_step, gap=0.012, jitter=0.012, skip=0.04, group=None,
-         group_take=0, block=4, spine_out=False):
+         group_take=0, block=4, spine_out=False, label_at=None):
     """fill a shelf run along fixture-local x with facings of `variants` (cycled in blocks), front at z_front facing
     +z (face=1) or -z (face=-1), `depth_rows` deep."""
     x = x0
     k = 0
     taken = 0
+    run_x = None                                                     # (product, where its facings start, where they end) -> one label under the middle of them
+
+    def tag():
+        if label_at is not None and run_x is not None:
+            lay.label(run_x[0], inst, (run_x[1] + run_x[2]) / 2, label_at[0], label_at[1], 0.0 if face > 0 else math.pi)
     while True:
         v = variants[(k // block) % len(variants)]
         w, h, d = dims(v)
         span = d if spine_out else w
         if x + span > x1:
+            tag()
             break
+        if run_x is None or run_x[0] != v or k % block == 0:
+            tag()
+            run_x = (v, x, x + span)
+        run_x = (v, run_x[1], x + span)
         if lay.rng.random() < skip and group is None:
             x += span + gap
             k += 1
@@ -603,6 +624,7 @@ def supermarket(inst):
                 y = GONDOLA_LEVELS[lvl]
                 vs = _fam(fam)
                 zf = side * 0.47
+                edge = (y - 0.015, side * 0.4825)
                 group = None
                 if gi == 1 and side == -1 and lvl == 2:          # aisle 1, eye level: soup -> the grocery-list can
                     vs = ["can_soup"]
@@ -610,10 +632,10 @@ def supermarket(inst):
                                    (0.85, 0.16, 0.3), (0, side))
                 rows_step = max(dims(v)[2] for v in vs) + 0.01
                 if group:
-                    _run(lay, g, vs, -L / 2 + 0.06, -0.75, y, zf, side, 2, rows_step, group=group, skip=0)
-                    _run(lay, g, vs + ["can_tomato"], -0.7, L / 2 - 0.06, y, zf, side, 2, rows_step)
+                    _run(lay, g, vs, -L / 2 + 0.06, -0.75, y, zf, side, 2, rows_step, group=group, skip=0, label_at=edge)
+                    _run(lay, g, vs + ["can_tomato"], -0.7, L / 2 - 0.06, y, zf, side, 2, rows_step, label_at=edge)
                 else:
-                    _run(lay, g, vs, -L / 2 + 0.06, L / 2 - 0.06, y, zf, side, 2, rows_step)
+                    _run(lay, g, vs, -L / 2 + 0.06, L / 2 - 0.06, y, zf, side, 2, rows_step, label_at=edge)
         # end caps: power displays facing +-x
         for sx in (-1, 1):
             fam = END_CAPS[gi]
@@ -627,6 +649,8 @@ def supermarket(inst):
                         lx = xc + sx * (0.13 - d / 2 - r * (d + 0.01))
                         p, yaw = _to_loc(g, lx, y, zz + w / 2, sx * math.pi / 2 + float(lay.rng.uniform(-0.04, 0.04)))
                         lay.put(v, p, yaw)
+                for v in vs[:2] if len(vs) > 1 else vs:
+                    lay.label(v, g, sx * (L / 2 + 0.3215), y - 0.015, -0.2 if v == vs[0] else 0.2, sx * math.pi / 2)
     # beverage coolers (separately instanced, interactive glass doors): 3 doors x 4 shelves, bottles 2 deep
     coolers = sorted([i for i in inst if i["model"] == "COM_Cooler_Beverage"], key=lambda i: i["x"])
     door_w, cd = 0.78, 0.8
@@ -704,6 +728,7 @@ def game_shop(inst):
                     for j in range(4):
                         p, yaw = _to_loc(rack, -0.8 + j * 0.15 + 0.07, y, z_out - 0.035, 0.0)
                         lay.put(HERO, p, yaw, pitch=-0.14, group=group)
+                        lay.label(HERO, rack, -0.8 + j * 0.15 + 0.07, y - 0.0105, z_out + 0.0015, 0.0)
                     x0 = -0.15
                 pool = games if ri == 0 else games[::-1]
                 xx = x0
@@ -716,6 +741,7 @@ def game_shop(inst):
                     v = pool[j % len(pool)]
                     p, yaw = _to_loc(rack, xx + 0.0675, y, z_out - side * 0.035, (0.0 if side > 0 else math.pi) + float(lay.rng.uniform(-0.03, 0.03)))
                     lay.put(v, p, yaw, pitch=-0.14)
+                    lay.label(v, rack, xx + 0.0675, y - 0.0105, z_out + side * 0.0015, 0.0 if side > 0 else math.pi)
                     xx += 0.15
                     j += 1
     walls = sorted([i for i in inst if i["model"].startswith("COM_GameWallShelf_Empty") or i["model"] == "COM_GameWallShelf_Movies"],
@@ -730,23 +756,30 @@ def game_shop(inst):
                     if j in (3, 7):
                         continue
                     v = pool[(j + wi * 4) % len(pool)]
-                    p, yaw = _to_loc(wall, -Lw / 2 + 0.16 + j * 0.21, y, -dw / 2 + 0.05, 0.0)
+                    w, h, d = dims(v)                                 # the case leans back ON the back panel (its front is 4 cm into the unit), not through it
+                    p, yaw = _to_loc(wall, -Lw / 2 + 0.16 + j * 0.21, y + d / 2 * math.sin(0.2), -dw / 2 + 0.043 + d / 2 / math.cos(0.2) + h * math.sin(0.2), 0.0)
                     lay.put(v, p, yaw, pitch=-0.2)
+                    lay.label(v, wall, -Lw / 2 + 0.16 + j * 0.21, y - 0.015, dw / 2 + 0.0025, 0.0)
                 continue
             xx = -Lw / 2 + 0.05
             j = k * 7 + wi * 3
             while xx + 0.016 < Lw / 2 - 0.05:
                 blk = int(lay.rng.integers(5, 11))
                 v = pool[j % len(pool)]
+                x_first = xx
+                turn = float(lay.rng.uniform(-0.02, 0.02))            # a row of cases stands (or leans round) as one: each with its own turn cut into the next
+                xx += abs(math.sin(turn)) * dims(v)[0]
                 for b in range(blk):
                     if xx + 0.016 > Lw / 2 - 0.05:
                         break
                     w, h, d = dims(v)
-                    p, yaw = _to_loc(wall, xx + d / 2, y, dw / 2 - 0.02 - w / 2, math.pi / 2 + float(lay.rng.uniform(-0.02, 0.02)))
+                    p, yaw = _to_loc(wall, xx + d / 2, y, dw / 2 - 0.02 - w / 2, math.pi / 2 + turn)
                     lay.put(v, p, yaw)
-                    xx += d + 0.002
+                    xx += d + 0.0012
+                lay.label(v, wall, (x_first + xx) / 2, y - 0.015, dw / 2 + 0.0025, 0.0)
                 j += 1
-                if lay.rng.random() < 0.18:                             # a gap, a lying stack in it
+                xx += abs(math.sin(turn)) * dims(v)[0]
+                if lay.rng.random() < 0.18 and xx + 0.18 < Lw / 2 - 0.05:                             # a gap, a lying stack in it
                     if lay.rng.random() < 0.5:
                         for s in range(3):
                             v2 = pool[(j + s) % len(pool)]
@@ -768,6 +801,6 @@ def game_shop(inst):
 
 
 def layout_dict(lay):
-    return dict(static=lay.static, groups=lay.groups,
+    return dict(static=lay.static, groups=lay.groups, labels=lay.labels,
                 counts=dict(instances=sum(len(v) for v in lay.static.values()) + sum(len(g["inst"]) for g in lay.groups),
                             variants=len(set(lay.static) | {g["variant"] for g in lay.groups})))

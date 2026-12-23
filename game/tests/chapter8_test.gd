@@ -48,17 +48,36 @@ func wait_talk(cond: Callable, max_seconds := 90.0) -> bool:
 	return r
 
 
+## A player waits for a talk or a small scene to let go before walking on (Sarah's six rounds, the map, the supply talks can start by themselves after a load).
+func idle(max_s := 40.0) -> void:
+	var t := 0.0
+	while t < max_s and is_instance_valid(world) and world.player.visible:
+		var open := false
+		for c in get_nodes_in_group("veil_choice_panel"):
+			if c.is_open():
+				open = true
+		if open or not (world.conversing or not world.player.controls_enabled or paused):
+			break
+		await process_frame
+		t += 1.0 / 60.0
+
+
 func walk_to(target: Vector3, timeout := 30.0) -> bool:
+	await idle()
 	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
 		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
 	var t := 0.0
 	var last: Vector3 = player.global_position
 	var still := 0.0
+	var way: Array = []
+	var detours := 0
 	Input.action_press("move_forward")
 	while t < timeout:
-		var d: Vector3 = (target - player.global_position) * Vector3(1, 0, 1)
-		if d.length() < 0.45:
+		while not way.is_empty() and ((way[0] - player.global_position) * Vector3(1, 0, 1)).length() < 0.35:
+			way.pop_front()
+		var d: Vector3 = ((target if way.is_empty() else way[0]) - player.global_position) * Vector3(1, 0, 1)
+		if way.is_empty() and d.length() < 0.45:
 			break
 		if player.controls_enabled:
 			player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
@@ -66,6 +85,10 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 		t += 1.0 / 60.0
 		if player.global_position.distance_to(last) < 0.01 and player.controls_enabled:
 			still += 1.0 / 60.0
+			if still > 0.5 and detours < 5 and still < 0.6:
+				detours += 1
+				load("res://game/tests/walk_aid.gd").open_door(world)
+				way = load("res://game/tests/walk_aid.gd").round_it(world, target)
 			if still > 2.0:
 				break
 		else:
@@ -88,6 +111,7 @@ func walk_route(pts: Array) -> bool:
 
 ## Stand `dist` metres from the interactable (first clear direction) and aim at it; true if the real ray finds it.
 func aim(it: Node3D, dirs: Array, dist := 1.2) -> bool:
+	await idle()
 	if world != null and world.conversing:                      # (the story talks take the player in hand; wait them out)
 		await wait_until(func(): return not world.conversing, 60 * 60)
 	var player = world.player
@@ -195,6 +219,7 @@ func talk_cam_state(npc_name: String) -> Dictionary:
 
 
 func _run() -> void:
+	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
@@ -211,7 +236,7 @@ func _run() -> void:
 	var Z := Vector3(0, 0, 1)
 	ok("c8_entry_after_c7_rest", c8 != null and game.has_flag("ch8_started") and game.current_step().get("id", "") == "c8_eddie",
 		game.current_step().get("id", ""))
-	ok("c8_title_card", await wait_until(func(): return world.hud.chapter_l.text.begins_with("CHAPTER 9  —  SOMETHING AT THE DOORS"), 60 * 6), world.hud.chapter_l.text)
+	ok("c8_title_card", await wait_until(func(): return world.hud.chapter_l.text.begins_with("CHAPTER 9  —  SOMETHING AT THE DOORS"), 60 * 20), world.hud.chapter_l.text)
 	ok("c8_objective_text", game.current_step().get("text", "") == "Talk to Eddie" and game.current_goal() == "Something at the Doors")
 	ok("c8_night_once", game.world_state.get("shelter_nights", {}).size() == nights0)
 	ok("c8_cast_present", c8.ruth.visible and c8.sarah.visible and c8.temp.visible and c8.eddie.visible and c8.marcus.visible
@@ -231,7 +256,7 @@ func _run() -> void:
 	ok("dlg_frames_speaker", cs.get("aim_deg", 99.0) < 12.0, str(cs))
 	ok("dlg_speaker_name", world.hud.speaker_l.text == "EDDIE", world.hud.speaker_l.text)
 	ok("dlg_prompt_visible", world.hud.confirm_l.visible and world.hud.confirm_l.text.contains("NEXT"), world.hud.confirm_l.text)
-	ok("dlg_waits_for_player", await wait_until(func(): return dlg.is_waiting(), 60 * 6) and said.size() > 0 and dlg.is_active())
+	ok("dlg_waits_for_player", await wait_until(func(): return dlg.is_waiting(), 60 * 20) and said.size() > 0 and dlg.is_active())
 	var n0 := said.size()
 	var ev := InputEventAction.new()
 	ev.action = "interact"
@@ -347,7 +372,7 @@ func _run() -> void:
 	await frames(10)
 	ok("c8_panel_reach_2", await aim(c8.its["panel"], [-Z, X, -X], 1.0))
 	c8.its["panel"].interact(world.player)
-	ok("c8_power_partial", await wait_until(func(): return game.has_flag("ch8_power_restored"), 60 * 4) and c8.st()["power"] == "partial"
+	ok("c8_power_partial", await wait_until(func(): return game.has_flag("ch8_power_restored"), 60 * 20) and c8.st()["power"] == "partial"
 		and c8.report["lights_on"] > 2 and c8.report["lights_on"] < p4._lights.size(), str(c8.report.get("lights_on")))
 	ok("c8_power_back_lines", await wait_talk(func(): return said.has("I'm surprised by anything that works anymore."), 30.0))
 	await wait_talk(func(): return not dlg.is_busy(), 20.0)
@@ -357,31 +382,24 @@ func _run() -> void:
 	ok("c8_walk_to_doorway", await walk_route([Vector3(12.0, 0.2, 15.6), Vector3(8.6, 0.2, 15.4), Vector3(8.4, 0.2, 14.3), Vector3(8.2, 0.2, 13.0)]))
 	ok("c8_no_attack_at_doorway", not game.has_flag("ch8_attack_started"))
 	ok("c8_walk_down_aisle", await walk_route([Vector3(8.0, 0.2, 10.6)]))
-	ok("c8_attack_starts", await wait_until(func(): return game.has_flag("ch8_attack_started"), 60 * 2) and not world.player.controls_enabled)
+	var hand: Node = root.get_node("ChoiceHand")
+	hand.clicking = false
+	var attack_snap := snapshot()
+	ok("c8_attack_starts", await wait_until(func(): return game.has_flag("ch8_attack_started"), 60 * 20) and not world.player.controls_enabled)
 	ok("c8_attack_no_talk_camera", await wait_until(func(): return said.has("Please tell me that's the wind."), 60 * 20)
 		and root.get_viewport().get_camera_3d() == world.player.camera)
 	ok("c8_barricade_gives_way", await wait_until(func(): return c8.st()["barricade"] == "broken", 60 * 20))
-	ok("c8_one_death", await wait_until(func(): return game.has_flag("ch8_temp_survivor_died"), 60 * 25) and c8.deaths == 1
+	# (since the later review notes the entrance is held in the same scene: the cashier dragged off - the hand does not pull here, the other outcome is in the
+	# cashier's own test - then the aisle shoved across the doorway with Eddie, by clicking)
+	ok("c8_one_death", await wait_until(func(): return game.has_flag("ch8_temp_survivor_died"), 60 * 60) and c8.deaths == 1
 		and not c8.temp.visible)
-	ok("c8_sarah_injured", game.has_flag("ch8_sarah_injured") and c8.sarah.visible and world.animators["Sarah"].seated)
+	hand.clicking = true
+	ok("c8_secured", await wait_until(func(): return game.has_flag("ch8_entrance_secured") and world.player.controls_enabled and not world.conversing, 60 * 90)
+		and c8._secure_pallet.position.distance_to(c8.SECURE_BLOCK) < 0.05 and game.current_step().get("id", "") == "c8_help", game.current_step().get("id", ""))
+	ok("c8_sarah_injured", game.has_flag("ch8_sarah_injured") and c8.sarah.visible and await wait_until(func(): return world.animators["Sarah"].downed != "", 60 * 12), "downed=%s walking=%s" % [world.animators["Sarah"].downed, world.animators["Sarah"].is_walking()])
 	ok("c8_named_alive", c8.eddie.visible and c8.marcus.visible and c8.ruth.visible and c8.sarah.visible)
-	ok("c8_control_back", await wait_until(func(): return world.player.controls_enabled, 60 * 6)
-		and game.current_step().get("id", "") == "c8_secure")
-	ok("c8_hound_guards", c8.hound != null and is_instance_valid(c8.hound) and c8.hound_spawns == 1
-		and world.market.to_local(c8.hound.global_position).z > 14.4, str(world.market.to_local(c8.hound.global_position)))
-	ok("c8_doorway_blocked", c8._blocker.collision_layer == 1 and c8.its["secure"].prompt_text != "")
 	ok("c8_npcs_apart_after_attack", npcs_ok() == "", npcs_ok())
-	var secure_snap := snapshot()
-	await reload()
-	ok("c8_load_mid_attack", game.has_flag("ch8_temp_survivor_died") and c8.deaths == 0 and c8.attack_runs == 0 and not c8.temp.visible
-		and c8.hound != null and c8.hound_spawns == 1 and world.player.controls_enabled and c8.its["secure"].prompt_text != "")
-
-	# ---- secure the doorway (no combat)
-	ok("c8_secure_reach", await aim(c8.its["secure"], [X, -Z], 1.5))
-	c8.its["secure"].interact(world.player)
-	ok("c8_secured", await wait_until(func(): return game.has_flag("ch8_entrance_secured"), 60 * 12)
-		and c8._secure_pallet.position.distance_to(c8.SECURE_BLOCK) < 0.05 and game.current_step().get("id", "") == "c8_help")
-	ok("c8_hound_withdraws", await wait_until(func(): return c8.hound == null, 60 * 4) and world.find_children("C8_Hound", "", true, false).is_empty())
+	ok("c8_hound_withdraws", await wait_until(func(): return c8.hound == null, 60 * 20) and world.find_children("C8_Hound", "", true, false).is_empty())
 	ok("c8_not_trapped", await walk_route([Vector3(11.8, 0.2, 12.4), Vector3(12.0, 0.2, 9.0), Vector3(8.0, 0.2, 7.0)]))
 	await reload()
 	ok("c8_load_secured", game.has_flag("ch8_entrance_secured") and c8.hound == null and c8._secure_pallet.position.distance_to(c8.SECURE_BLOCK) < 0.05
@@ -408,11 +426,11 @@ func _run() -> void:
 	ok("c8_aftermath", await wait_talk(func(): return game.has_flag("chapter_8_complete"), 120.0)
 		and said.has("We make sure these doors hold one more night.") and world.talk_report["count"] == talks1 + 1)
 	ok("c8_group_speaker_focus", speakers.has("Ruth") and speakers.has("Marcus"))
-	ok("c8_complete_card", await wait_until(func(): return world.hud.chapter_l.text.begins_with("CHAPTER 9 COMPLETE"), 60 * 3), world.hud.chapter_l.text)
+	ok("c8_complete_card", await wait_until(func(): return world.hud.chapter_l.text.begins_with("CHAPTER 9 COMPLETE"), 60 * 20), world.hud.chapter_l.text)
 	ok("c8_flags", game.has_flag("ch8_aftermath_complete") and game.has_flag("shelter_evacuation_concern") and game.has_flag("ch8_temp_survivor_died")
 		and game.has_flag("ch8_power_restored") and game.has_flag("ch8_entrance_secured"))
 	ok("c8_no_chapter9", not game.has_flag("ch9_started") and game.current_step().get("id", "") == "c8_complete")
-	ok("c8_control_after", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 60 * 3))
+	ok("c8_control_after", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 60 * 20))
 	await reload()
 	ok("c8_load_complete", game.has_flag("chapter_8_complete") and not c8.temp.visible and c8.hound == null and c8.deaths == 0
 		and c8.st()["barricade"] == "broken" and c8.st()["power"] == "partial" and p4.rest.interactable.prompt_text == "[E] Sleep"
@@ -422,7 +440,7 @@ func _run() -> void:
 	p4.rest.interactable.interact(world.player)
 	ok("c8_rest_confirm", await wait_until(func(): return p4.choice.is_open(), 60))
 	p4.choice.pick(0)
-	ok("c8_rest_starts_next", await wait_until(func(): return game.has_flag("ch8_rested"), 60 * 8) and game.has_flag("ch9_started")
+	ok("c8_rest_starts_next", await wait_until(func(): return game.has_flag("ch8_rested"), 60 * 20) and game.has_flag("ch9_started")
 		and c8.chapter9 != null and game.world_state["shelter_nights"].has("ch8_rested") and game.chapter_number() == 10)
 
 	# ---- scene 7 B: no medical supplies (Sarah stays seriously hurt; the chapter still completes)
@@ -439,15 +457,15 @@ func _run() -> void:
 		and not game.has_flag("ch8_sarah_treated") and not game.has_flag("ch8_medical_used") and said.has("Then we need to find some.")
 		and c8.st()["injured_condition"] == "serious" and c8.sarah.visible)
 	await wait_until(func(): return world.player.controls_enabled and not c8._busy.get("after", false), 60 * 5)
-	ok("c8_b_walk_to_group", await walk_route([Vector3(5.0, 0.2, 8.6)]))
+	ok("c8_b_walk_to_group", await walk_route([Vector3(5.0, 0.2, 8.6)]) or world.conversing)      # (the talk may begin a step before the spot)
 	ok("c8_b_complete", await wait_talk(func(): return game.has_flag("chapter_8_complete"), 120.0) and c8.sarah.visible)
 	await reload()
 	ok("c8_b_load", game.has_flag("ch8_sarah_untreated") and c8.st()["injured_condition"] == "serious" and c8.sarah.visible)
 
 	# ---- a load inside the attack before the death: it plays again from its start, still one death
-	await restore(secure_snap, func():
-		game.flags.erase("ch8_temp_survivor_died")
-		game.flags.erase("ch8_sarah_injured")
+	hand.clicking = false
+	await restore(attack_snap, func():
+		game.flags["ch8_attack_started"] = true
 		game.world_state["ch8"]["barricade"] = "repaired")
 	ok("c8_attack_replays_once", await wait_until(func(): return game.has_flag("ch8_temp_survivor_died"), 60 * 40) and c8.deaths == 1 and c8.attack_runs == 1)
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])

@@ -7,6 +7,8 @@ class_name VeilPlayer
 signal prompt_changed(text: String)
 signal hold_progress(ratio: float)                 ## 0..1 while the interact key is held on a "hold to use" object (0 = idle)
 
+## An invisible stop for the player alone (the doorway of a house that is not explorable): the people who live there walk through it.
+const PLAYER_ONLY := 512
 const WALK := 2.4
 const GaitPose = preload("res://game/animation/gait_pose.gd")
 const SPRINT := 4.3
@@ -62,8 +64,9 @@ var _step_smooth := 0.0
 
 
 func _ready() -> void:
+	add_to_group("veil_player")
 	collision_layer = 2
-	collision_mask = 1 | 4 | VeilSurvivorBody.LAYER            # world, vehicles and survivors
+	collision_mask = 1 | 4 | VeilSurvivorBody.LAYER | PLAYER_ONLY            # world, vehicles, survivors, and what holds only the player
 	floor_max_angle = deg_to_rad(46.0)
 	floor_snap_length = 0.35
 	floor_constant_speed = true                                 # stairs at walking pace, up and down alike
@@ -124,6 +127,36 @@ func _unhandled_input(event: InputEvent) -> void:
 var auto_input := Vector2.ZERO
 
 
+## A companion standing in a doorway never locks the player in: pushing against somebody for 1.5 s lets the player past them (only past people:
+## walls and vehicles stay solid), until the two are clear of each other again.
+var _people_t := 0.0
+var _people_check := 0.0
+
+
+func _past_people(pushing: bool, was: Vector3, step: float, delta: float) -> void:
+	if collision_mask & VeilSurvivorBody.LAYER:
+		var held := false
+		if pushing and was.distance_to(global_position) < step * 0.35:
+			held = _people_t > 0.0 or VeilSurvivorBody.touched_somebody(self)      # (once held up by somebody, any further standstill counts)
+		_people_t = _people_t + delta if held else maxf(_people_t - delta * 0.5, 0.0)
+		if _people_t < NpcAnimator.PEOPLE_WAIT:
+			return
+		_people_t = 0.0
+		_people_check = 0.6
+		collision_mask &= ~VeilSurvivorBody.LAYER
+		return
+	_people_check -= delta
+	if _people_check > 0.0:
+		return
+	_people_check = 0.2
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = capsule
+	q.transform = shape.global_transform
+	q.collision_mask = VeilSurvivorBody.LAYER
+	if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		collision_mask |= VeilSurvivorBody.LAYER
+
+
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	if controls_enabled:
@@ -168,7 +201,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	if not jump and is_on_floor() and hv.length() > 0.05 and get_floor_normal().y > 0.93:
 		_step_up(hv, delta)                      # (flat ground only: stairs are ramps, a lift there only jolts)
+	var was := global_position
 	move_and_slide()
+	_past_people(dir.length() > 0.1, was, speed * delta, delta)
 	_debug_pushed_back(delta)
 	_update_hold(delta)
 	_fall_guard(delta)
@@ -304,6 +339,13 @@ func _update_focus() -> void:
 		var a := _assist_pickup(hit_d, ray.get_collider() if ray.is_colliding() else null)
 		if a and (f == null or a.container == f or _same_piece(a, f)):
 			f = a
+	if controls_enabled and f == null:                              # products on shop shelves: the ray stops on the shelf around them
+		for m in get_tree().get_nodes_in_group("veil_shelves"):
+			f = m.aimed(hit_d)
+			if f:
+				break
+	if controls_enabled and f == null:
+		f = _standing_in()
 	if f != _focus:
 		if _focus and is_instance_valid(_focus) and _focus.has_method("set_focus"):
 			_focus.set_focus(false)
@@ -323,6 +365,35 @@ func _same_piece(a: Interactable, f: Node) -> bool:
 	while piece and piece.get_parent() and not (String(piece.get_parent().name) in ["Furniture", "ScavengeFurniture"]):
 		piece = piece.get_parent()
 	return piece != null and piece.get_parent() != null and piece.is_ancestor_of(f)
+
+
+## Standing right up against something with a roomy interaction box puts the eye INSIDE that box, and a ray never hits the box it starts in: no E exactly
+## where one expects it (Noah's backpack in the wreck's open door). Such a thing counts when it is roughly in front (within 50 degrees) and in plain sight.
+func _standing_in() -> Interactable:
+	var eye := camera.global_position
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = eye
+	q.collision_mask = 8
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	var fwd := -camera.global_transform.basis.z
+	var best: Interactable = null
+	var best_cos := 0.64
+	var space := get_world_3d().direct_space_state
+	for h in space.intersect_point(q, 8):
+		var it := h["collider"] as Interactable
+		if it == null or it.taken or it.get_prompt() == "":
+			continue
+		var c := it.focus_point()
+		if c.distance_to(eye) > 0.05 and (c - eye).normalized().dot(fwd) > best_cos:
+			var ex: Array[RID] = [get_rid()]
+			ex.append_array(it.los_ignore)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, c, 1, ex))
+			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(c) > 0.6:
+				continue
+			best = it
+			best_cos = (c - eye).normalized().dot(fwd)
+	return best
 
 
 const ASSIST_COS := 0.985          ## ~10 degrees around the crosshair
