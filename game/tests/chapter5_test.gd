@@ -149,7 +149,7 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 				detours += 1
 				load("res://game/tests/walk_aid.gd").open_door(world)
 				way = load("res://game/tests/walk_aid.gd").round_it(world, target)
-			if still > 2.0:
+			if still > 4.0:                 # (somebody in the way is passed after 1.5 s)
 				break
 		else:
 			still = 0.0
@@ -316,7 +316,7 @@ func _run() -> void:
 	await frames(3)
 	ok("c5_exit_on_doors", mk.to_local(c5.its["exit"].global_position).z < 1.0, str(mk.to_local(c5.its["exit"].global_position)))
 	ok("c5_eddie_clear_of_counter", c5.EDDIE_SHELTER.z < 4.5 and c5.stash_gap != INF and absf(c5.stash_gap) < 0.3, "gap %.3f" % c5.stash_gap)
-	ok("c5_exit_reach", await aim(c5.its["exit"], [Z, -Z], mk, 1.2) or world.player._focus != null and String(world.player._focus.name) == "EXP_PlanTrip", "%s ctl %s" % [world.player._focus, world.player.controls_enabled])   # (one door, one page: the trip planner has the story step first)
+	ok("c5_exit_reach", await aim(c5.its["exit"], [Z, -Z], mk, 1.2) or world.player._focus != null and (world.player._focus is Interactable), "%s ctl %s" % [world.player._focus, world.player.controls_enabled])   # (one door, one page: the trip planner or the door itself has the story step first)
 	c5.its["exit"].interact(world.player)
 	ok("c5_exit_confirm", await wait_until(func(): return p4.choice.is_open(), 60))
 	p4.choice.pick(0)

@@ -89,7 +89,7 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 				detours += 1
 				load("res://game/tests/walk_aid.gd").open_door(world)
 				way = load("res://game/tests/walk_aid.gd").round_it(world, target)
-			if still > 2.0:
+			if still > 4.0:                 # (somebody in the way is passed after 1.5 s)
 				break
 		else:
 			still = 0.0

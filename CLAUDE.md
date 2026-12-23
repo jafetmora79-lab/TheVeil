@@ -186,6 +186,16 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Frank is no longer in the town (he only had the old model): the police officer plays his scene. `-- old_npcs` still has him.
 - A full `--import` of the repository can hang on the `.blend` files in `creatures/` when Blender is not set up; import a copy without that folder.
 
+## People walk, shop cases, dead ends (2026-12-23) - on branch `claude/confident-archimedes-l9gzf1`
+- **Nobody blinks in live play.** `world.place_survivor` and `companion_follow.recover_behind` make a person who is in the scene WALK there (`_walks_there`, `walks_up`); they are put there only on a load, behind black, or when far off
+  and unseen. Never set an NPC's position directly in a scene: use these, `animator.walk_to` or `slip_to`; what comes after a walk goes in `animator.when_there(...)`.
+- Somebody in the way holds a walker (or the player) for 1.5 s (`NpcAnimator.PEOPLE_WAIT`), then they go through that person; walls, doors and furniture stay solid. Test: `pass_people_test`.
+- `world.npc_route` finds the floor under each cell from the one before, so ways go up and down porch steps. A blocker meant only for the player goes on layer 512 (`PLAYER_ONLY` in `player.gd`).
+- **Never `await tween.finished` on a tween that may be over**: it waits for ever (this froze Chapter 14 after "Keep moving"). Guard with `if tw.is_running():`. Check: `python3 game/tools/check_tween_waits.py`.
+- Shop shelves: labels come from `game/tools/blender/make_price_labels.py`; `python3 game/tools/check_shop_shelves.py` finds products sunk into each other or a shelf. Picking a game or film up, turning it and putting it back: `game/interaction/inspect_case.gd`
+  (test `inspect_case_test`).
+- Chapter tests: `walk_aid.gd` walks the robot round obstacles, `choice_hand.gd` answers the choices.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

@@ -424,11 +424,15 @@ func rejoin_unseen(dist: float) -> void:
 				trail = trail.slice(i)
 				rejoined_on_trail += 1
 				return
-	recover_behind(dist)
+	recover_behind(dist, true)
 
 
-## Loads only (screen faded): put the companion back on the trail behind the leader, on solid floor.
-func recover_behind(dist := 2.4) -> void:
+## Loads only (screen faded): put the companion back on the trail behind the leader, on solid floor. In live play a companion who is already in
+## the scene is never put anywhere: they walk up from where they stand (`lost`: no route brought them back and nobody is looking).
+func recover_behind(dist := 2.4, lost := false) -> void:
+	var w := get_tree().get_first_node_in_group("veil_world") if is_inside_tree() else null
+	if not lost and w != null and w.has_method("walks_up") and w.walks_up(npc, leader.global_position):
+		return
 	var back := -leader.global_transform.basis.z
 	back.y = 0.0
 	back = (-back).normalized() if back.length() > 0.01 else Vector3.BACK

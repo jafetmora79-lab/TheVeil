@@ -111,8 +111,14 @@ func _run() -> void:
 				var goal := wall + dir * 2.5
 				var an: NpcAnimator = eddie.get_node("Animator")
 				an.walk_to([eddie.get_parent_node_3d().to_local(Vector3(goal.x, start.y, goal.z))], 2.0)
-				await frames(60 * 6)
-				var through := eddie.global_position.distance_to(start) > wall.distance_to(start) + 0.6
+				# (the far side may be reached on foot round the wall: only a step through something solid counts)
+				var through := false
+				var last := eddie.global_position
+				for i in 60 * 6:
+					await frames(1)
+					var up := Vector3(0, 0.9, 0)
+					through = through or not space.intersect_ray(PhysicsRayQueryParameters3D.create(last + up, eddie.global_position + up, 1)).is_empty()
+					last = eddie.global_position
 				# a wall may only be crossed as the declared last resort (no detour exists): then the walk recorded a jam
 				ok("scripted_walk_stopped_by_wall", not through or an.jams > 0, "walked %.1f m, wall at %.1f m, jams=%d" % [eddie.global_position.distance_to(start), wall.distance_to(start), an.jams])
 				print("NOTE walk through=%s jams=%d" % [through, an.jams])

@@ -721,7 +721,7 @@ func _run() -> void:
 	ok("market_walk_from_lot_over_curb", lot_walk > (m_in - lot).length() - 0.1, "walked %.2f of %.2f m, end y %.2f" % [lot_walk, (m_in - lot).length(), player.global_position.y])
 	# checkout refuses an empty basket
 	var pay = world.interactables.get("market/cashier")
-	ok("cashier_faces_aisle", world.animators["Cashier"].world_forward().dot(mk.global_transform.basis.x) > 0.9)
+	ok("cashier_faces_aisle", world.animators["Cashier"].world_forward().dot(mk.global_transform.basis.x) > 0.9, "%s walking %s at %s player %s" % [mk.global_transform.basis.inverse() * world.animators["Cashier"].world_forward(), world.animators["Cashier"].is_walking(), mk.to_local(world.animators["Cashier"].root.global_position), mk.to_local(player.global_position)])
 	ok("cashier_present", world.cashier != null and world.cashier.visible and world.faces.has("Cashier") and (world.faces["Cashier"].get("_mat") != null or world.faces["Cashier"].get("face") != null))
 	var lane: Vector3 = ((mk.get_node("NavTargets/Checkout_4") as Node3D).global_position - pay.global_position) * Vector3(1, 0, 1)
 	ok("cashier_reach", await aim_at(player, pay, lane, lane.length()))     # from the lane's checkout spot, across the belt

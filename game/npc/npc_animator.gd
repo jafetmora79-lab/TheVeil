@@ -428,6 +428,11 @@ func _end_passing(delta: float) -> void:
 
 ## A few steps out of something that appeared on him: nothing holds them (he is already inside it).
 func slip_to(local_point: Vector3) -> void:
+	var off := (local_point - root.position) * Vector3(1, 0, 1)
+	if off.length() < 0.6 and _path.is_empty() and root.is_inside_tree():
+		var tw := root.create_tween()                  # half a step aside: no turning round for that, he keeps facing where he faced
+		tw.tween_property(root, "position", Vector3(local_point.x, root.position.y, local_point.z), 0.25 + off.length()).set_trans(Tween.TRANS_SINE)
+		return
 	walk_to([local_point], 1.2)
 	_ghost_left = 2.5
 

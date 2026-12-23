@@ -69,10 +69,14 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 	var t := 0.0
 	var last: Vector3 = player.global_position
 	var still := 0.0
+	var way: Array = []
+	var detours := 0
 	Input.action_press("move_forward")
 	while t < timeout:
-		var d: Vector3 = (target - player.global_position) * Vector3(1, 0, 1)
-		if d.length() < 0.45:
+		while not way.is_empty() and ((way[0] - player.global_position) * Vector3(1, 0, 1)).length() < 0.35:
+			way.pop_front()
+		var d: Vector3 = ((target if way.is_empty() else way[0]) - player.global_position) * Vector3(1, 0, 1)
+		if way.is_empty() and d.length() < 0.45:
 			break
 		if player.controls_enabled:
 			player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
@@ -80,7 +84,11 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 		t += 1.0 / 60.0
 		if player.global_position.distance_to(last) < 0.01 and player.controls_enabled:
 			still += 1.0 / 60.0
-			if still > 2.0:
+			if still > 0.5 and detours < 5 and still < 0.6:
+				detours += 1
+				load("res://game/tests/walk_aid.gd").open_door(world)
+				way = load("res://game/tests/walk_aid.gd").round_it(world, target)
+			if still > 4.0:                 # (somebody in the way is passed after 1.5 s)
 				break
 		else:
 			still = 0.0

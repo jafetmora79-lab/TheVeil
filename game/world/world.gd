@@ -1122,6 +1122,13 @@ func on_screen(p: Vector3) -> bool:
 	return false
 
 
+## Does this person simply walk to the player when they start to follow? Yes in live play, when they are in the scene and not far off.
+func walks_up(n: Node3D, to: Vector3) -> bool:
+	var body := n as VeilSurvivorBody
+	return body != null and _world_live and not _restoring_survivors and not screen_dark() and body.is_visible_in_tree() and body._placement_valid \
+			and body.global_position.distance_to(to) < WALK_MAX
+
+
 ## Nobody blinks from one place to another while the game is being played: a person who is already in the scene WALKS to the new spot. They are put
 ## there only on a load, behind a black screen, when they were not there before, or when it is far off (or in a cut) and neither end is on screen.
 const WALK_MAX := 32.0
