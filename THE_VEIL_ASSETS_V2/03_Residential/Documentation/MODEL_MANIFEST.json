@@ -5946,7 +5946,7 @@
    "glb": "03_Residential/Interior_Modules/RES_Int_Stair_Storey_3.0m.glb",
    "obj": "03_Residential/Interior_Modules/OBJ/RES_Int_Stair_Storey_3.0m.obj",
    "triangles": 338,
-   "collision_triangles": 4,
+   "collision_triangles": 2,
    "collision": [
     "colonly"
    ],
@@ -5983,7 +5983,7 @@
    "glb": "03_Residential/Interior_Modules/RES_Int_Stair_Basement_2.7m.glb",
    "obj": "03_Residential/Interior_Modules/OBJ/RES_Int_Stair_Basement_2.7m.obj",
    "triangles": 302,
-   "collision_triangles": 4,
+   "collision_triangles": 2,
    "collision": [
     "colonly"
    ],
@@ -6020,7 +6020,7 @@
    "glb": "03_Residential/Interior_Modules/RES_Int_Stair_Attic_Steep.glb",
    "obj": "03_Residential/Interior_Modules/OBJ/RES_Int_Stair_Attic_Steep.obj",
    "triangles": 242,
-   "collision_triangles": 4,
+   "collision_triangles": 2,
    "collision": [
     "colonly"
    ],
@@ -6761,12 +6761,12 @@
    ],
    "bounds_max": [
     6.45,
-    4.923,
+    5.034,
     12.8
    ],
    "dimensions": [
     12.02,
-    4.923,
+    5.034,
     12.8
    ],
    "interactables": {
@@ -6876,7 +6876,7 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Ranch_Furnishing.glb",
    "obj": null,
-   "triangles": 5793,
+   "triangles": 6612,
    "collision_triangles": 360,
    "collision": [
     "colonly"
@@ -6894,52 +6894,51 @@
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
     "M_Res_Gingham",
+    "M_Furn_WoodPainted",
+    "M_Res_Formica",
     "M_Town_PaintWhite",
     "M_Res_Porcelain",
     "M_Furn_Cardboard",
     "M_Furn_Rubber",
     "M_Res_EnamelHarvest",
-    "M_Furn_WoodPainted",
-    "M_Res_Formica",
     "M_Arch_WindowGlassDirty",
+    "M_Town_PaintRed",
+    "M_Town_PaintNavy",
+    "M_Furn_Denim",
     "M_Int_DrywallLight",
     "M_Res_Mirror",
-    "M_Town_PaintNavy",
     "M_Res_Quilt",
-    "M_Furn_Denim",
     "M_Furn_FabricUpholstery",
-    "M_Com_MetalShelving",
     "M_Res_Pegboard",
-    "M_Town_PaintYellow",
-    "M_Town_PaintRed"
+    "M_Com_MetalShelving"
    ],
    "bounds_min": [
-    -4.95,
+    -4.885,
     0.02,
-    2.475
+    2.5
    ],
    "bounds_max": [
-    5.925,
-    2.75,
-    11.745
+    5.885,
+    2.794,
+    11.685
    ],
    "dimensions": [
-    10.875,
-    2.73,
-    9.27
+    10.77,
+    2.774,
+    9.185
    ],
    "kind": "furnishing",
    "design": "Ranch",
    "mirrored": false,
-   "pieces": 39
+   "pieces": 48
   },
   {
    "name": "RES_House_TwoStorey",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_TwoStorey.obj",
-   "triangles": 10256,
-   "collision_triangles": 1706,
+   "triangles": 10450,
+   "collision_triangles": 1668,
    "collision": [
     "colonly",
     "convcolonly"
@@ -6963,31 +6962,29 @@
     "M_Res_WoodPanel",
     "M_Int_DrywallLight",
     "M_Int_TilesBathroom",
-    "M_Com_StorageConcrete",
     "M_Furn_WoodPainted",
     "M_Int_FloorboardsOld",
     "M_Int_CarpetWorn",
     "M_Int_TilesKitchen",
     "M_Int_Linoleum",
-    "M_Int_BasementConcrete",
     "M_Res_BulbGlow",
     "M_Furn_MetalBrushed",
     "M_Res_DetailAtlas",
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -5.16,
-    -2.102,
+    -6.86,
+    0.0,
     1.1
    ],
    "bounds_max": [
-    4.85,
+    6.55,
     9.423,
     12.4
    ],
    "dimensions": [
-    10.01,
-    11.525,
+    13.41,
+    9.423,
     11.3
    ],
    "interactables": {
@@ -7016,7 +7013,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.8799999999999999,
+     "width": 0.8800000000000003,
      "height": 2.08
     },
     "INT_Door_Kitchen": {
@@ -7044,7 +7041,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.7799999999999998,
+     "width": 0.7800000000000002,
      "height": 2.08
     },
     "INT_Door_Bath": {
@@ -7054,11 +7051,11 @@
      "width": 0.7799999999999999,
      "height": 2.08
     },
-    "INT_Door_Utility": {
+    "INT_Door_Closet": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": -95.0,
-     "width": 0.8800000000000001,
+     "open_deg": 95.0,
+     "width": 0.8799999999999999,
      "height": 2.08
     },
     "INT_LightSwitch_FOY": {
@@ -7124,11 +7121,11 @@
      "axis": "x",
      "open_deg": 25
     },
-    "INT_LightSwitch_BREC": {
+    "INT_LightSwitch_BED3": {
      "veil_interact": "switch",
-     "room": "BREC"
+     "room": "BED3"
     },
-    "INT_LightSwitch_BREC_Toggle": {
+    "INT_LightSwitch_BED3_Toggle": {
      "veil_interact": "toggle",
      "axis": "x",
      "open_deg": 25
@@ -7139,17 +7136,17 @@
    "colorway": "A",
    "mirrored": false,
    "title": "Two-storey suburban family house",
-   "rooms": 13,
+   "rooms": 12,
    "doors": 13,
-   "stairs": 2
+   "stairs": 1
   },
   {
    "name": "RES_House_TwoStorey_Furnishing",
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey_Furnishing.glb",
    "obj": null,
-   "triangles": 7135,
-   "collision_triangles": 504,
+   "triangles": 11998,
+   "collision_triangles": 708,
    "collision": [
     "colonly"
    ],
@@ -7163,54 +7160,55 @@
     "M_Furn_FabricUpholstery",
     "M_Furn_Cardboard",
     "M_Furn_MetalBrushed",
+    "M_Res_EnamelHarvest",
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
-    "M_Res_Gingham",
-    "M_Furn_Rubber",
-    "M_Res_EnamelHarvest",
     "M_Res_Porcelain",
+    "M_Town_PaintNavy",
+    "M_Furn_Rubber",
     "M_Furn_PlasticDirty",
+    "M_Res_RugBraided",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
     "M_Arch_WindowGlassDirty",
+    "M_Res_Gingham",
+    "M_Town_PaintRed",
     "M_Town_PaintWhite",
     "M_Furn_Denim",
+    "M_Furn_LeatherWorn",
     "M_Int_DrywallLight",
     "M_Res_Quilt",
     "M_Res_Mirror",
-    "M_Furn_LeatherWorn",
-    "M_Com_MetalShelving",
-    "M_Town_PaintYellow",
     "M_Com_SignageBacking",
-    "M_Res_Pegboard"
+    "M_Com_MetalShelving"
    ],
    "bounds_min": [
-    -4.413,
-    -2.1,
-    3.495
+    -6.113,
+    0.6,
+    3.51
    ],
    "bounds_max": [
-    4.4,
-    5.61,
+    6.098,
+    5.844,
     11.298
    ],
    "dimensions": [
-    8.813,
-    7.71,
-    7.803
+    12.211,
+    5.244,
+    7.788
    ],
    "kind": "furnishing",
    "design": "TwoStorey",
    "mirrored": false,
-   "pieces": 44
+   "pieces": 87
   },
   {
    "name": "RES_House_Farmhouse",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Farmhouse.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Farmhouse.obj",
-   "triangles": 11032,
-   "collision_triangles": 1736,
+   "triangles": 11386,
+   "collision_triangles": 1744,
    "collision": [
     "colonly",
     "convcolonly"
@@ -7244,17 +7242,17 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -5.76,
+    -7.36,
     0.0,
     0.5
    ],
    "bounds_max": [
-    6.82,
+    8.42,
     10.501,
     14.0
    ],
    "dimensions": [
-    12.58,
+    15.78,
     10.501,
     13.5
    ],
@@ -7291,7 +7289,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.8799999999999999,
+     "width": 0.8800000000000001,
      "height": 2.08
     },
     "INT_Door_Mud": {
@@ -7414,8 +7412,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Farmhouse_Furnishing.glb",
    "obj": null,
-   "triangles": 5151,
-   "collision_triangles": 432,
+   "triangles": 9788,
+   "collision_triangles": 672,
    "collision": [
     "colonly"
    ],
@@ -7423,53 +7421,58 @@
     "M_Res_RugBraided",
     "M_Furn_WoodDark",
     "M_Furn_LeatherWorn",
-    "M_Furn_FabricUpholstery",
-    "M_Res_FabricPlaid",
     "M_Furn_WoodLight",
     "M_Res_DetailAtlas",
+    "M_Furn_FabricUpholstery",
+    "M_Res_FabricPlaid",
     "M_Res_DetailAtlasGlow",
-    "M_Res_Gingham",
-    "M_Furn_MetalBrushed",
-    "M_Town_PaintRed",
     "M_Furn_Cardboard",
-    "M_Furn_Rubber",
-    "M_Town_PaintWhite",
+    "M_Furn_MetalBrushed",
+    "M_Res_Lampshade",
+    "M_Res_BulbGlow",
+    "M_Town_PaintRed",
     "M_Res_Porcelain",
+    "M_Town_PaintNavy",
+    "M_Furn_Rubber",
     "M_Furn_PlasticDirty",
-    "M_Res_EnamelHarvest",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
+    "M_Town_PaintWhite",
+    "M_Res_EnamelHarvest",
     "M_Arch_WindowGlassDirty",
+    "M_Res_Gingham",
     "M_Furn_Denim",
+    "M_Res_Mirror",
     "M_Int_DrywallLight",
-    "M_Res_Quilt"
+    "M_Res_Quilt",
+    "M_Com_MetalShelving"
    ],
    "bounds_min": [
-    -4.913,
+    -6.513,
     0.6,
-    3.115
+    3.2
    ],
    "bounds_max": [
-    4.9,
+    6.49,
     6.689,
-    13.025
+    13.116
    ],
    "dimensions": [
-    9.813,
+    13.003,
     6.089,
-    9.91
+    9.916
    ],
    "kind": "furnishing",
    "design": "Farmhouse",
    "mirrored": false,
-   "pieces": 33
+   "pieces": 64
   },
   {
    "name": "RES_House_Bungalow",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Bungalow.obj",
-   "triangles": 6246,
+   "triangles": 6296,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
@@ -7503,18 +7506,18 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -5.21,
+    -5.91,
     0.0,
     0.5
    ],
    "bounds_max": [
-    5.07,
-    5.976,
+    5.67,
+    6.351,
     12.3
    ],
    "dimensions": [
-    10.28,
-    5.976,
+    11.58,
+    6.351,
     11.8
    ],
    "interactables": {
@@ -7627,8 +7630,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_Furnishing.glb",
    "obj": null,
-   "triangles": 4201,
-   "collision_triangles": 288,
+   "triangles": 5614,
+   "collision_triangles": 324,
    "collision": [
     "colonly"
    ],
@@ -7647,43 +7650,46 @@
     "M_Res_BulbGlow",
     "M_Res_Gingham",
     "M_Furn_Cardboard",
-    "M_Res_EnamelHarvest",
     "M_Res_Porcelain",
-    "M_Furn_Rubber",
+    "M_Town_PaintNavy",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
+    "M_Res_EnamelHarvest",
+    "M_Furn_Rubber",
     "M_Town_PaintWhite",
     "M_Arch_WindowGlassDirty",
+    "M_Town_PaintRed",
     "M_Int_DrywallLight",
-    "M_Res_Quilt"
+    "M_Res_Quilt",
+    "M_Res_Mirror"
    ],
    "bounds_min": [
-    -4.385,
+    -5.09,
     0.6,
     3.305
    ],
    "bounds_max": [
-    4.435,
-    2.607,
-    10.875
+    4.985,
+    2.794,
+    11.295
    ],
    "dimensions": [
-    8.82,
-    2.007,
-    7.57
+    10.075,
+    2.194,
+    7.99
    ],
    "kind": "furnishing",
    "design": "Bungalow",
    "mirrored": false,
-   "pieces": 23
+   "pieces": 40
   },
   {
    "name": "RES_House_Abandoned",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Abandoned.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Abandoned.obj",
-   "triangles": 5076,
-   "collision_triangles": 1084,
+   "triangles": 5188,
+   "collision_triangles": 1094,
    "collision": [
     "colonly",
     "convcolonly"
@@ -7720,12 +7726,12 @@
     0.9
    ],
    "bounds_max": [
-    3.85,
+    6.35,
     9.701,
     12.3
    ],
    "dimensions": [
-    7.7,
+    10.2,
     9.701,
     11.4
    ],
@@ -7823,8 +7829,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Abandoned_Furnishing.glb",
    "obj": null,
-   "triangles": 2295,
-   "collision_triangles": 192,
+   "triangles": 3497,
+   "collision_triangles": 240,
    "collision": [
     "colonly"
    ],
@@ -7834,44 +7840,46 @@
     "M_Furn_WoodDark",
     "M_Furn_FabricUpholstery",
     "M_Res_FabricPlaid",
-    "M_Int_DrywallLight",
     "M_Furn_WoodLight",
+    "M_Furn_MetalBrushed",
     "M_Town_PaintWhite",
     "M_Furn_Rubber",
     "M_Furn_PlasticDirty",
     "M_Arch_WindowGlassDirty",
-    "M_Furn_MetalBrushed",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
     "M_Res_Porcelain",
-    "M_Res_EnamelHarvest"
+    "M_Res_EnamelHarvest",
+    "M_Int_DrywallLight",
+    "M_Furn_Denim",
+    "M_Res_Gingham"
    ],
    "bounds_min": [
-    -2.78,
+    -3.28,
     0.6,
     3.505
    ],
    "bounds_max": [
-    3.385,
-    4.65,
+    5.895,
+    5.61,
     11.285
    ],
    "dimensions": [
-    6.165,
-    4.05,
+    9.175,
+    5.01,
     7.78
    ],
    "kind": "furnishing",
    "design": "Abandoned",
    "mirrored": false,
-   "pieces": 15
+   "pieces": 19
   },
   {
    "name": "RES_House_SplitLevel",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_SplitLevel.obj",
-   "triangles": 7684,
+   "triangles": 7734,
    "collision_triangles": 1378,
    "collision": [
     "colonly",
@@ -8075,8 +8083,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel_Furnishing.glb",
    "obj": null,
-   "triangles": 5681,
-   "collision_triangles": 420,
+   "triangles": 7447,
+   "collision_triangles": 516,
    "collision": [
     "colonly"
    ],
@@ -8091,24 +8099,27 @@
     "M_Furn_MetalBrushed",
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
+    "M_Furn_Cardboard",
+    "M_Furn_WoodPainted",
+    "M_Res_Formica",
     "M_Town_PaintWhite",
     "M_Res_Porcelain",
     "M_Furn_PlasticDirty",
-    "M_Furn_Cardboard",
     "M_Furn_Rubber",
     "M_Res_EnamelHarvest",
-    "M_Furn_WoodPainted",
-    "M_Res_Formica",
     "M_Arch_WindowGlassDirty",
     "M_Town_PaintRed",
     "M_Furn_LeatherWorn",
-    "M_Com_SignageBacking",
     "M_Res_Pegboard",
     "M_Com_MetalShelving",
+    "M_Town_PaintNavy",
     "M_Town_PaintYellow",
+    "M_Com_SignageBacking",
+    "M_Furn_Denim",
     "M_Int_DrywallLight",
     "M_Res_Quilt",
-    "M_Res_Gingham"
+    "M_Res_Gingham",
+    "M_Res_Mirror"
    ],
    "bounds_min": [
     -7.385,
@@ -8128,15 +8139,15 @@
    "kind": "furnishing",
    "design": "SplitLevel",
    "mirrored": false,
-   "pieces": 30
+   "pieces": 44
   },
   {
    "name": "RES_House_Cottage",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Cottage.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Cottage.obj",
-   "triangles": 4918,
-   "collision_triangles": 880,
+   "triangles": 5144,
+   "collision_triangles": 916,
    "collision": [
     "colonly",
     "convcolonly"
@@ -8169,17 +8180,17 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -4.1,
+    -5.55,
     0.0,
     1.3
    ],
    "bounds_max": [
-    4.32,
+    5.77,
     7.42,
     12.3
    ],
    "dimensions": [
-    8.42,
+    11.32,
     7.42,
     11.0
    ],
@@ -8195,7 +8206,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": -95.0,
-     "width": 0.8800000000000001,
+     "width": 0.8799999999999999,
      "height": 2.08
     },
     "INT_Door_Bed": {
@@ -8208,15 +8219,8 @@
     "INT_Door_Bath": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
+     "open_deg": -95.0,
      "width": 0.7799999999999999,
-     "height": 2.08
-    },
-    "INT_Door_KitHall": {
-     "veil_interact": "hinge",
-     "axis": "y",
-     "open_deg": 95.0,
-     "width": 0.8300000000000001,
      "height": 2.08
     },
     "INT_Door_Bed2": {
@@ -8260,7 +8264,7 @@
    "mirrored": false,
    "title": "Compact cottage",
    "rooms": 6,
-   "doors": 7,
+   "doors": 8,
    "stairs": 0
   },
   {
@@ -8268,8 +8272,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_Furnishing.glb",
    "obj": null,
-   "triangles": 3075,
-   "collision_triangles": 252,
+   "triangles": 6328,
+   "collision_triangles": 372,
    "collision": [
     "colonly"
    ],
@@ -8277,57 +8281,59 @@
     "M_Res_RugBraided",
     "M_Furn_WoodDark",
     "M_Furn_LeatherWorn",
+    "M_Furn_WoodLight",
+    "M_Res_DetailAtlas",
     "M_Furn_FabricUpholstery",
     "M_Res_FabricPlaid",
+    "M_Furn_MetalBrushed",
     "M_Com_SignageBacking",
     "M_Res_DetailAtlasGlow",
     "M_Furn_PlasticDirty",
-    "M_Furn_MetalBrushed",
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
-    "M_Res_Gingham",
     "M_Res_EnamelHarvest",
-    "M_Res_Porcelain",
-    "M_Furn_Cardboard",
-    "M_Furn_Rubber",
-    "M_Res_DetailAtlas",
+    "M_Res_Gingham",
+    "M_Furn_Denim",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
+    "M_Furn_Rubber",
     "M_Arch_WindowGlassDirty",
+    "M_Res_Porcelain",
+    "M_Furn_Cardboard",
+    "M_Town_PaintRed",
     "M_Int_DrywallLight",
     "M_Res_Quilt",
     "M_Town_PaintWhite",
-    "M_Furn_WoodLight",
-    "M_Furn_Denim",
-    "M_Int_TilesBathroom"
+    "M_Res_Mirror",
+    "M_Town_PaintNavy"
    ],
    "bounds_min": [
-    -3.9,
+    -5.113,
     0.6,
-    2.66
+    2.78
    ],
    "bounds_max": [
-    3.635,
-    2.61,
-    11.285
+    5.085,
+    2.844,
+    11.31
    ],
    "dimensions": [
-    7.535,
-    2.01,
-    8.625
+    10.198,
+    2.244,
+    8.53
    ],
    "kind": "furnishing",
    "design": "Cottage",
    "mirrored": false,
-   "pieces": 17
+   "pieces": 47
   },
   {
    "name": "RES_House_MillWorker",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_MillWorker.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_MillWorker.obj",
-   "triangles": 6188,
-   "collision_triangles": 974,
+   "triangles": 6326,
+   "collision_triangles": 972,
    "collision": [
     "colonly",
     "convcolonly"
@@ -8357,18 +8363,18 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -3.57,
+    -4.17,
     0.0,
     0.7
    ],
    "bounds_max": [
-    3.57,
-    8.911,
+    4.17,
+    9.451,
     12.5
    ],
    "dimensions": [
-    7.14,
-    8.911,
+    8.34,
+    9.451,
     11.8
    ],
    "interactables": {
@@ -8390,7 +8396,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.8800000000000001,
+     "width": 0.8800000000000003,
      "height": 2.08
     },
     "INT_Door_Bath": {
@@ -8456,8 +8462,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_MillWorker_Furnishing.glb",
    "obj": null,
-   "triangles": 3259,
-   "collision_triangles": 228,
+   "triangles": 4587,
+   "collision_triangles": 288,
    "collision": [
     "colonly"
    ],
@@ -8465,46 +8471,47 @@
     "M_Res_RugBraided",
     "M_Furn_WoodDark",
     "M_Res_FabricPlaid",
-    "M_Furn_WoodLight",
-    "M_Res_DetailAtlas",
     "M_Furn_FabricUpholstery",
     "M_Res_DetailAtlasGlow",
+    "M_Res_DetailAtlas",
     "M_Furn_MetalBrushed",
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
-    "M_Res_EnamelHarvest",
-    "M_Res_Porcelain",
-    "M_Furn_PlasticDirty",
-    "M_Furn_Cardboard",
-    "M_Furn_Rubber",
+    "M_Furn_WoodLight",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
     "M_Town_PaintWhite",
+    "M_Furn_Rubber",
+    "M_Furn_PlasticDirty",
     "M_Arch_WindowGlassDirty",
+    "M_Res_EnamelHarvest",
+    "M_Res_Porcelain",
+    "M_Furn_Cardboard",
     "M_Res_Gingham",
+    "M_Res_Mirror",
     "M_Int_DrywallLight",
     "M_Res_Quilt",
     "M_Furn_Denim"
    ],
    "bounds_min": [
-    -2.885,
+    -3.55,
     0.6,
     3.305
    ],
    "bounds_max": [
-    2.885,
+    3.513,
     5.61,
     11.505
    ],
    "dimensions": [
-    5.77,
+    7.063,
     5.01,
     8.2
    ],
    "kind": "furnishing",
    "design": "MillWorker",
    "mirrored": false,
-   "pieces": 16
+   "pieces": 24
   },
   {
    "name": "RES_PlayerHome",
@@ -8706,8 +8713,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_PlayerHome_Furnishing.glb",
    "obj": null,
-   "triangles": 7088,
-   "collision_triangles": 372,
+   "triangles": 7188,
+   "collision_triangles": 384,
    "collision": [
     "colonly"
    ],
@@ -8751,18 +8758,18 @@
    ],
    "bounds_max": [
     6.385,
-    2.75,
-    11.498
+    2.794,
+    11.525
    ],
    "dimensions": [
     12.798,
-    2.73,
-    9.156
+    2.774,
+    9.183
    ],
    "kind": "furnishing",
    "design": "PlayerHome",
    "mirrored": false,
-   "pieces": 51
+   "pieces": 52
   },
   {
    "name": "RES_House_Ranch_Mirror",
@@ -8809,12 +8816,12 @@
    ],
    "bounds_max": [
     5.57,
-    4.923,
+    5.034,
     12.8
    ],
    "dimensions": [
     12.02,
-    4.923,
+    5.034,
     12.8
    ],
    "interactables": {
@@ -8828,7 +8835,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": -95.0,
-     "width": 0.98,
+     "width": 0.9799999999999998,
      "height": 2.13
     },
     "INT_Door_Back": {
@@ -8924,7 +8931,7 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Ranch_Mirror_Furnishing.glb",
    "obj": null,
-   "triangles": 5793,
+   "triangles": 6612,
    "collision_triangles": 360,
    "collision": [
     "colonly"
@@ -8942,44 +8949,43 @@
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
     "M_Res_Gingham",
+    "M_Furn_WoodPainted",
+    "M_Res_Formica",
     "M_Town_PaintWhite",
     "M_Res_Porcelain",
     "M_Furn_Cardboard",
     "M_Furn_Rubber",
     "M_Res_EnamelHarvest",
-    "M_Furn_WoodPainted",
-    "M_Res_Formica",
     "M_Arch_WindowGlassDirty",
+    "M_Town_PaintRed",
+    "M_Town_PaintNavy",
+    "M_Furn_Denim",
     "M_Int_DrywallLight",
     "M_Res_Mirror",
-    "M_Town_PaintNavy",
     "M_Res_Quilt",
-    "M_Furn_Denim",
     "M_Furn_FabricUpholstery",
-    "M_Com_MetalShelving",
     "M_Res_Pegboard",
-    "M_Town_PaintYellow",
-    "M_Town_PaintRed"
+    "M_Com_MetalShelving"
    ],
    "bounds_min": [
-    -5.925,
+    -5.885,
     0.02,
-    2.475
+    2.5
    ],
    "bounds_max": [
-    4.95,
-    2.75,
-    11.745
+    4.885,
+    2.794,
+    11.685
    ],
    "dimensions": [
-    10.875,
-    2.73,
-    9.27
+    10.77,
+    2.774,
+    9.185
    ],
    "kind": "furnishing",
    "design": "Ranch",
    "mirrored": true,
-   "pieces": 39
+   "pieces": 48
   },
   {
    "name": "RES_House_Ranch_B",
@@ -9026,12 +9032,12 @@
    ],
    "bounds_max": [
     6.45,
-    4.923,
+    5.034,
     12.8
    ],
    "dimensions": [
     12.02,
-    4.923,
+    5.034,
     12.8
    ],
    "interactables": {
@@ -9141,8 +9147,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey_B.glb",
    "obj": null,
-   "triangles": 10256,
-   "collision_triangles": 1706,
+   "triangles": 10450,
+   "collision_triangles": 1668,
    "collision": [
     "colonly",
     "convcolonly"
@@ -9166,31 +9172,29 @@
     "M_Res_WoodPanel",
     "M_Int_DrywallLight",
     "M_Int_TilesBathroom",
-    "M_Com_StorageConcrete",
     "M_Furn_WoodPainted",
     "M_Int_FloorboardsOld",
     "M_Int_CarpetWorn",
     "M_Int_TilesKitchen",
     "M_Int_Linoleum",
-    "M_Int_BasementConcrete",
     "M_Res_BulbGlow",
     "M_Furn_MetalBrushed",
     "M_Res_DetailAtlas",
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -5.16,
-    -2.102,
+    -6.86,
+    0.0,
     1.1
    ],
    "bounds_max": [
-    4.85,
+    6.55,
     9.423,
     12.4
    ],
    "dimensions": [
-    10.01,
-    11.525,
+    13.41,
+    9.423,
     11.3
    ],
    "interactables": {
@@ -9219,7 +9223,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.8799999999999999,
+     "width": 0.8800000000000003,
      "height": 2.08
     },
     "INT_Door_Kitchen": {
@@ -9247,7 +9251,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.7799999999999998,
+     "width": 0.7800000000000002,
      "height": 2.08
     },
     "INT_Door_Bath": {
@@ -9257,11 +9261,11 @@
      "width": 0.7799999999999999,
      "height": 2.08
     },
-    "INT_Door_Utility": {
+    "INT_Door_Closet": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": -95.0,
-     "width": 0.8800000000000001,
+     "open_deg": 95.0,
+     "width": 0.8799999999999999,
      "height": 2.08
     },
     "INT_LightSwitch_FOY": {
@@ -9327,11 +9331,11 @@
      "axis": "x",
      "open_deg": 25
     },
-    "INT_LightSwitch_BREC": {
+    "INT_LightSwitch_BED3": {
      "veil_interact": "switch",
-     "room": "BREC"
+     "room": "BED3"
     },
-    "INT_LightSwitch_BREC_Toggle": {
+    "INT_LightSwitch_BED3_Toggle": {
      "veil_interact": "toggle",
      "axis": "x",
      "open_deg": 25
@@ -9342,16 +9346,16 @@
    "colorway": "B",
    "mirrored": false,
    "title": "Two-storey suburban family house",
-   "rooms": 13,
+   "rooms": 12,
    "doors": 13,
-   "stairs": 2
+   "stairs": 1
   },
   {
    "name": "RES_House_Bungalow_Mirror",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_Mirror.glb",
    "obj": null,
-   "triangles": 6246,
+   "triangles": 6296,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
@@ -9385,18 +9389,18 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -5.07,
+    -5.67,
     0.0,
     0.5
    ],
    "bounds_max": [
-    5.21,
-    5.976,
+    5.91,
+    6.351,
     12.3
    ],
    "dimensions": [
-    10.28,
-    5.976,
+    11.58,
+    6.351,
     11.8
    ],
    "interactables": {
@@ -9509,8 +9513,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_Mirror_Furnishing.glb",
    "obj": null,
-   "triangles": 4201,
-   "collision_triangles": 288,
+   "triangles": 5614,
+   "collision_triangles": 324,
    "collision": [
     "colonly"
    ],
@@ -9529,42 +9533,45 @@
     "M_Res_BulbGlow",
     "M_Res_Gingham",
     "M_Furn_Cardboard",
-    "M_Res_EnamelHarvest",
     "M_Res_Porcelain",
-    "M_Furn_Rubber",
+    "M_Town_PaintNavy",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
+    "M_Res_EnamelHarvest",
+    "M_Furn_Rubber",
     "M_Town_PaintWhite",
     "M_Arch_WindowGlassDirty",
+    "M_Town_PaintRed",
     "M_Int_DrywallLight",
-    "M_Res_Quilt"
+    "M_Res_Quilt",
+    "M_Res_Mirror"
    ],
    "bounds_min": [
-    -4.435,
+    -4.985,
     0.6,
     3.305
    ],
    "bounds_max": [
-    4.385,
-    2.607,
-    10.875
+    5.09,
+    2.794,
+    11.295
    ],
    "dimensions": [
-    8.82,
-    2.007,
-    7.57
+    10.075,
+    2.194,
+    7.99
    ],
    "kind": "furnishing",
    "design": "Bungalow",
    "mirrored": true,
-   "pieces": 23
+   "pieces": 40
   },
   {
    "name": "RES_House_Bungalow_B_Mirror",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_B_Mirror.glb",
    "obj": null,
-   "triangles": 6246,
+   "triangles": 6296,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
@@ -9599,18 +9606,18 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -5.07,
+    -5.67,
     0.0,
     0.5
    ],
    "bounds_max": [
-    5.21,
-    5.976,
+    5.91,
+    6.351,
     12.3
    ],
    "dimensions": [
-    10.28,
-    5.976,
+    11.58,
+    6.351,
     11.8
    ],
    "interactables": {
@@ -9723,8 +9730,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_B.glb",
    "obj": null,
-   "triangles": 4918,
-   "collision_triangles": 880,
+   "triangles": 5144,
+   "collision_triangles": 916,
    "collision": [
     "colonly",
     "convcolonly"
@@ -9757,17 +9764,17 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -4.1,
+    -5.55,
     0.0,
     1.3
    ],
    "bounds_max": [
-    4.32,
+    5.77,
     7.42,
     12.3
    ],
    "dimensions": [
-    8.42,
+    11.32,
     7.42,
     11.0
    ],
@@ -9783,7 +9790,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": -95.0,
-     "width": 0.8800000000000001,
+     "width": 0.8799999999999999,
      "height": 2.08
     },
     "INT_Door_Bed": {
@@ -9796,15 +9803,8 @@
     "INT_Door_Bath": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
+     "open_deg": -95.0,
      "width": 0.7799999999999999,
-     "height": 2.08
-    },
-    "INT_Door_KitHall": {
-     "veil_interact": "hinge",
-     "axis": "y",
-     "open_deg": 95.0,
-     "width": 0.8300000000000001,
      "height": 2.08
     },
     "INT_Door_Bed2": {
@@ -9848,7 +9848,7 @@
    "mirrored": false,
    "title": "Compact cottage",
    "rooms": 6,
-   "doors": 7,
+   "doors": 8,
    "stairs": 0
   },
   {
@@ -9896,12 +9896,12 @@
    ],
    "bounds_max": [
     5.57,
-    4.923,
+    5.034,
     12.8
    ],
    "dimensions": [
     12.02,
-    4.923,
+    5.034,
     12.8
    ],
    "interactables": {
@@ -9915,7 +9915,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": -95.0,
-     "width": 0.98,
+     "width": 0.9799999999999998,
      "height": 2.13
     },
     "INT_Door_Back": {
@@ -10011,8 +10011,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_B_Mirror.glb",
    "obj": null,
-   "triangles": 4918,
-   "collision_triangles": 880,
+   "triangles": 5144,
+   "collision_triangles": 916,
    "collision": [
     "colonly",
     "convcolonly"
@@ -10045,17 +10045,17 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -4.32,
+    -5.77,
     0.0,
     1.3
    ],
    "bounds_max": [
-    4.1,
+    5.55,
     7.42,
     12.3
    ],
    "dimensions": [
-    8.42,
+    11.32,
     7.42,
     11.0
    ],
@@ -10064,14 +10064,14 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": -95.0,
-     "width": 0.98,
+     "width": 0.9799999999999995,
      "height": 2.13
     },
     "INT_Door_Back": {
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.8800000000000001,
+     "width": 0.8799999999999999,
      "height": 2.08
     },
     "INT_Door_Bed": {
@@ -10084,15 +10084,8 @@
     "INT_Door_Bath": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": -95.0,
-     "width": 0.7799999999999998,
-     "height": 2.08
-    },
-    "INT_Door_KitHall": {
-     "veil_interact": "hinge",
-     "axis": "y",
-     "open_deg": -95.0,
-     "width": 0.8300000000000001,
+     "open_deg": 95.0,
+     "width": 0.7799999999999999,
      "height": 2.08
     },
     "INT_Door_Bed2": {
@@ -10136,7 +10129,7 @@
    "mirrored": true,
    "title": "Compact cottage",
    "rooms": 6,
-   "doors": 7,
+   "doors": 8,
    "stairs": 0
   },
   {
@@ -10144,8 +10137,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_Mirror_Furnishing.glb",
    "obj": null,
-   "triangles": 3075,
-   "collision_triangles": 252,
+   "triangles": 6328,
+   "collision_triangles": 372,
    "collision": [
     "colonly"
    ],
@@ -10153,57 +10146,59 @@
     "M_Res_RugBraided",
     "M_Furn_WoodDark",
     "M_Furn_LeatherWorn",
+    "M_Furn_WoodLight",
+    "M_Res_DetailAtlas",
     "M_Furn_FabricUpholstery",
     "M_Res_FabricPlaid",
+    "M_Furn_MetalBrushed",
     "M_Com_SignageBacking",
     "M_Res_DetailAtlasGlow",
     "M_Furn_PlasticDirty",
-    "M_Furn_MetalBrushed",
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
-    "M_Res_Gingham",
     "M_Res_EnamelHarvest",
-    "M_Res_Porcelain",
-    "M_Furn_Cardboard",
-    "M_Furn_Rubber",
-    "M_Res_DetailAtlas",
+    "M_Res_Gingham",
+    "M_Furn_Denim",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
+    "M_Furn_Rubber",
     "M_Arch_WindowGlassDirty",
+    "M_Res_Porcelain",
+    "M_Furn_Cardboard",
+    "M_Town_PaintRed",
     "M_Int_DrywallLight",
     "M_Res_Quilt",
     "M_Town_PaintWhite",
-    "M_Furn_WoodLight",
-    "M_Furn_Denim",
-    "M_Int_TilesBathroom"
+    "M_Res_Mirror",
+    "M_Town_PaintNavy"
    ],
    "bounds_min": [
-    -3.635,
+    -5.085,
     0.6,
-    2.66
+    2.78
    ],
    "bounds_max": [
-    3.9,
-    2.61,
-    11.285
+    5.113,
+    2.844,
+    11.31
    ],
    "dimensions": [
-    7.535,
-    2.01,
-    8.625
+    10.198,
+    2.244,
+    8.53
    ],
    "kind": "furnishing",
    "design": "Cottage",
    "mirrored": true,
-   "pieces": 17
+   "pieces": 47
   },
   {
    "name": "RES_House_TwoStorey_Mirror",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey_Mirror.glb",
    "obj": null,
-   "triangles": 10256,
-   "collision_triangles": 1706,
+   "triangles": 10450,
+   "collision_triangles": 1668,
    "collision": [
     "colonly",
     "convcolonly"
@@ -10227,31 +10222,29 @@
     "M_Res_WoodPanel",
     "M_Int_DrywallLight",
     "M_Int_TilesBathroom",
-    "M_Com_StorageConcrete",
     "M_Furn_WoodPainted",
     "M_Int_FloorboardsOld",
     "M_Int_CarpetWorn",
     "M_Int_TilesKitchen",
     "M_Int_Linoleum",
-    "M_Int_BasementConcrete",
     "M_Res_BulbGlow",
     "M_Furn_MetalBrushed",
     "M_Res_DetailAtlas",
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -4.85,
-    -2.102,
+    -6.55,
+    0.0,
     1.1
    ],
    "bounds_max": [
-    5.16,
+    6.86,
     9.423,
     12.4
    ],
    "dimensions": [
-    10.01,
-    11.525,
+    13.41,
+    9.423,
     11.3
    ],
    "interactables": {
@@ -10280,7 +10273,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": -95.0,
-     "width": 0.8800000000000001,
+     "width": 0.8800000000000003,
      "height": 2.08
     },
     "INT_Door_Kitchen": {
@@ -10318,11 +10311,11 @@
      "width": 0.8799999999999999,
      "height": 2.08
     },
-    "INT_Door_Utility": {
+    "INT_Door_Closet": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
-     "width": 0.8800000000000003,
+     "open_deg": -95.0,
+     "width": 0.8799999999999999,
      "height": 2.08
     },
     "INT_LightSwitch_FOY": {
@@ -10388,11 +10381,11 @@
      "axis": "x",
      "open_deg": 25
     },
-    "INT_LightSwitch_BREC": {
+    "INT_LightSwitch_BED3": {
      "veil_interact": "switch",
-     "room": "BREC"
+     "room": "BED3"
     },
-    "INT_LightSwitch_BREC_Toggle": {
+    "INT_LightSwitch_BED3_Toggle": {
      "veil_interact": "toggle",
      "axis": "x",
      "open_deg": 25
@@ -10403,17 +10396,17 @@
    "colorway": "A",
    "mirrored": true,
    "title": "Two-storey suburban family house",
-   "rooms": 13,
+   "rooms": 12,
    "doors": 13,
-   "stairs": 2
+   "stairs": 1
   },
   {
    "name": "RES_House_TwoStorey_Mirror_Furnishing",
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey_Mirror_Furnishing.glb",
    "obj": null,
-   "triangles": 7135,
-   "collision_triangles": 504,
+   "triangles": 11998,
+   "collision_triangles": 708,
    "collision": [
     "colonly"
    ],
@@ -10427,54 +10420,55 @@
     "M_Furn_FabricUpholstery",
     "M_Furn_Cardboard",
     "M_Furn_MetalBrushed",
+    "M_Res_EnamelHarvest",
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
-    "M_Res_Gingham",
-    "M_Furn_Rubber",
-    "M_Res_EnamelHarvest",
     "M_Res_Porcelain",
+    "M_Town_PaintNavy",
+    "M_Furn_Rubber",
     "M_Furn_PlasticDirty",
+    "M_Res_RugBraided",
     "M_Furn_WoodPainted",
     "M_Res_Formica",
     "M_Arch_WindowGlassDirty",
+    "M_Res_Gingham",
+    "M_Town_PaintRed",
     "M_Town_PaintWhite",
     "M_Furn_Denim",
+    "M_Furn_LeatherWorn",
     "M_Int_DrywallLight",
     "M_Res_Quilt",
     "M_Res_Mirror",
-    "M_Furn_LeatherWorn",
-    "M_Com_MetalShelving",
-    "M_Town_PaintYellow",
     "M_Com_SignageBacking",
-    "M_Res_Pegboard"
+    "M_Com_MetalShelving"
    ],
    "bounds_min": [
-    -4.4,
-    -2.1,
-    3.495
+    -6.098,
+    0.6,
+    3.51
    ],
    "bounds_max": [
-    4.413,
-    5.61,
+    6.113,
+    5.844,
     11.298
    ],
    "dimensions": [
-    8.813,
-    7.71,
-    7.803
+    12.211,
+    5.244,
+    7.788
    ],
    "kind": "furnishing",
    "design": "TwoStorey",
    "mirrored": true,
-   "pieces": 44
+   "pieces": 87
   },
   {
    "name": "RES_House_MillWorker_B",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_MillWorker_B.glb",
    "obj": null,
-   "triangles": 6188,
-   "collision_triangles": 974,
+   "triangles": 6326,
+   "collision_triangles": 972,
    "collision": [
     "colonly",
     "convcolonly"
@@ -10504,18 +10498,18 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -3.57,
+    -4.17,
     0.0,
     0.7
    ],
    "bounds_max": [
-    3.57,
-    8.911,
+    4.17,
+    9.451,
     12.5
    ],
    "dimensions": [
-    7.14,
-    8.911,
+    8.34,
+    9.451,
     11.8
    ],
    "interactables": {
@@ -10537,7 +10531,7 @@
      "veil_interact": "hinge",
      "axis": "y",
      "open_deg": 95.0,
-     "width": 0.8800000000000001,
+     "width": 0.8800000000000003,
      "height": 2.08
     },
     "INT_Door_Bath": {
@@ -10603,7 +10597,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel_Mirror.glb",
    "obj": null,
-   "triangles": 7684,
+   "triangles": 7734,
    "collision_triangles": 1378,
    "collision": [
     "colonly",
@@ -10807,8 +10801,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel_Mirror_Furnishing.glb",
    "obj": null,
-   "triangles": 5681,
-   "collision_triangles": 420,
+   "triangles": 7447,
+   "collision_triangles": 516,
    "collision": [
     "colonly"
    ],
@@ -10823,24 +10817,27 @@
     "M_Furn_MetalBrushed",
     "M_Res_Lampshade",
     "M_Res_BulbGlow",
+    "M_Furn_Cardboard",
+    "M_Furn_WoodPainted",
+    "M_Res_Formica",
     "M_Town_PaintWhite",
     "M_Res_Porcelain",
     "M_Furn_PlasticDirty",
-    "M_Furn_Cardboard",
     "M_Furn_Rubber",
     "M_Res_EnamelHarvest",
-    "M_Furn_WoodPainted",
-    "M_Res_Formica",
     "M_Arch_WindowGlassDirty",
     "M_Town_PaintRed",
     "M_Furn_LeatherWorn",
-    "M_Com_SignageBacking",
     "M_Res_Pegboard",
     "M_Com_MetalShelving",
+    "M_Town_PaintNavy",
     "M_Town_PaintYellow",
+    "M_Com_SignageBacking",
+    "M_Furn_Denim",
     "M_Int_DrywallLight",
     "M_Res_Quilt",
-    "M_Res_Gingham"
+    "M_Res_Gingham",
+    "M_Res_Mirror"
    ],
    "bounds_min": [
     -6.885,
@@ -10860,14 +10857,14 @@
    "kind": "furnishing",
    "design": "SplitLevel",
    "mirrored": true,
-   "pieces": 30
+   "pieces": 44
   },
   {
    "name": "RES_House_SplitLevel_B",
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel_B.glb",
    "obj": null,
-   "triangles": 7684,
+   "triangles": 7734,
    "collision_triangles": 1378,
    "collision": [
     "colonly",
@@ -11111,12 +11108,12 @@
    ],
    "bounds_max": [
     6.45,
-    4.923,
+    5.034,
     12.8
    ],
    "dimensions": [
     12.02,
-    4.923,
+    5.034,
     12.8
    ],
    "interactables": {
@@ -11226,7 +11223,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_B.glb",
    "obj": null,
-   "triangles": 6246,
+   "triangles": 6296,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
@@ -11261,18 +11258,18 @@
     "M_Furn_PlasticDirty"
    ],
    "bounds_min": [
-    -5.21,
+    -5.91,
     0.0,
     0.5
    ],
    "bounds_max": [
-    5.07,
-    5.976,
+    5.67,
+    6.351,
     12.3
    ],
    "dimensions": [
-    10.28,
-    5.976,
+    11.58,
+    6.351,
     11.8
    ],
    "interactables": {
@@ -11999,7 +11996,15 @@
     [
      -0.45,
      0.6,
-     7.5
+     7.2
+    ]
+   ],
+   [
+    "Hall_via1",
+    [
+     -1.05,
+     0.6,
+     7.15
     ]
    ],
    [
@@ -12007,7 +12012,7 @@
     [
      -1.55,
      0.6,
-     7.5
+     7.2
     ]
    ],
    [
@@ -12100,7 +12105,7 @@
    ]
   ],
   "keys": [
-   -1.15,
+   -1.25,
    2.268,
    2.432
   ],
@@ -12110,122 +12115,66 @@
    -2.0
   ],
   "lights": 7,
-  "furniture": 51,
-  "unique_models": 50
+  "furniture": 52,
+  "unique_models": 51
  },
  "furnishing_notes": {
-  "RES_House_Ranch": [
-   "moved RES_Sofa_Plaid in LIV to wall F",
-   "dropped RES_Armchair_Recliner in LIV",
-   "moved RES_DiningChair_Wood in KIT by 0.15 m",
-   "moved RES_DiningChair_Wood in KIT by 0.15 m",
-   "moved RES_Bathtub in BATH to wall R",
-   "moved RES_Toilet in BATH to wall F",
-   "moved RES_Wardrobe in BED1 to wall B",
-   "dropped RES_LaundryBasket in LAU",
-   "moved RES_WashingMachine in GAR to wall L",
-   "moved RES_Dryer in GAR to wall L",
-   "moved RES_Workbench in GAR to wall R"
-  ],
+  "RES_House_Ranch": [],
   "RES_House_TwoStorey": [
-   "moved RES_TV_CRT_Console in LIV by 0.45 m",
-   "dropped RES_Armchair_Wingback in LIV",
-   "moved RES_DiningTable_Round in DIN by 0.30 m",
-   "moved RES_DiningChair_Wood in DIN by 0.60 m",
-   "moved RES_Armchair_Recliner in DEN by 0.15 m",
-   "moved RES_TrashCan_Pedal in KIT to wall F",
-   "dropped RES_ShoeRack in BHAL"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
+   "moved RES_Lamp_Floor in DEN by 1.25 m",
+   "moved RES_StorageBin in BED3 by 0.15 m"
   ],
   "RES_House_Farmhouse": [
-   "moved RES_Armchair_Wingback in PAR by 0.30 m",
-   "moved RES_DiningChair_Vinyl in DIN by 0.15 m",
-   "moved RES_DiningChair_Vinyl in DIN by 0.15 m",
-   "moved RES_DiningTable_Round in KIT by 0.15 m",
-   "dropped RES_Dryer in MUD",
-   "moved RES_ShoeRack in MUD to wall L",
-   "moved RES_Bathtub in BATH to wall F"
+   "moved RES_CoffeeTable_Wood in PAR by 0.15 m",
+   "moved RES_Dryer in MUD to wall F",
+   "moved RES_LaundryBasket in MUD to wall B"
   ],
   "RES_House_Bungalow": [
-   "moved RES_Armchair_Recliner in LIV by 0.15 m",
-   "moved RES_DiningChair_Wood in DIN by 0.15 m",
-   "moved RES_DiningChair_Wood in DIN by 0.15 m",
-   "moved RES_Counter_Base_1.2 in KIT to wall R",
-   "moved RES_Stove_Electric in KIT to wall F",
-   "moved RES_Bed_Single in BED2 to wall F",
-   "moved RES_Dresser in BED2 to wall R",
-   "substituted RES_Wardrobe -> RES_Dresser in BED2"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
+   "dropped RES_DiningChair_Wood in DIN"
   ],
-  "RES_House_Abandoned": [
-   "moved RES_Armchair_Wingback in LIV by 0.15 m",
-   "moved RES_DiningTable_Rect in ROOM by 0.15 m",
-   "moved RES_CardboardBox_Closed in BED2 by 0.30 m"
-  ],
+  "RES_House_Abandoned": [],
   "RES_House_SplitLevel": [
-   "moved RES_CoffeeTable_Wood in LIV by 0.30 m",
-   "moved RES_Armchair_Recliner in LIV by 0.80 m",
-   "moved RES_DiningChair_Vinyl in KIT by 0.15 m",
-   "moved RES_DiningChair_Vinyl in KIT by 0.15 m"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
+   "moved RES_Dresser in BED2 to wall F",
+   "moved RES_Bookshelf_Low in BED3 to wall L"
   ],
   "RES_House_Cottage": [
-   "moved RES_Armchair_Wingback in LIV by 0.15 m",
-   "moved RES_Bed_Single in BED2 to wall F"
+   "moved RES_CoffeeTable_Wood in LIV by 0.30 m",
+   "moved RES_Stove_Harvest in KIT to wall F",
+   "moved RES_DiningTable_Round in KIT by 0.15 m",
+   "moved RES_StorageBin in BED2 by 0.80 m"
   ],
-  "RES_House_MillWorker": [
-   "moved RES_Lamp_Floor in PAR by 1.50 m",
-   "moved RES_DiningTable_Round in KIT by 0.45 m"
-  ],
+  "RES_House_MillWorker": [],
   "RES_PlayerHome": [
    "moved RES_Armchair_Recliner in LIV by 0.60 m",
-   "moved RES_DiningChair_Wood in KIT by 1.00 m",
-   "moved RES_DiningChair_Wood in KIT by 0.15 m",
-   "moved RES_Toilet in BATH to wall F",
+   "moved RES_Bathtub in BATH to wall B",
    "moved RES_BathSink_Pedestal in BATH to wall F",
-   "dropped RES_LaundryBasket in LAU",
    "moved RES_CardboardBox_Stack in GAR by 2.20 m",
    "moved RES_WashingMachine in GAR to wall L",
    "moved RES_StorageBin in GAR by 1.50 m"
   ],
-  "RES_House_Ranch_Mirror": [
-   "moved RES_Sofa_Plaid in LIV to wall F",
-   "dropped RES_Armchair_Recliner in LIV",
-   "moved RES_DiningChair_Wood in KIT by 0.15 m",
-   "moved RES_DiningChair_Wood in KIT by 0.15 m",
-   "moved RES_Bathtub in BATH to wall R",
-   "moved RES_Toilet in BATH to wall F",
-   "moved RES_Wardrobe in BED1 to wall B",
-   "dropped RES_LaundryBasket in LAU",
-   "moved RES_WashingMachine in GAR to wall L",
-   "moved RES_Dryer in GAR to wall L",
-   "moved RES_Workbench in GAR to wall R"
-  ],
+  "RES_House_Ranch_Mirror": [],
   "RES_House_Bungalow_Mirror": [
-   "moved RES_Armchair_Recliner in LIV by 0.15 m",
-   "moved RES_DiningChair_Wood in DIN by 0.15 m",
-   "moved RES_DiningChair_Wood in DIN by 0.15 m",
-   "moved RES_Counter_Base_1.2 in KIT to wall R",
-   "moved RES_Stove_Electric in KIT to wall F",
-   "moved RES_Bed_Single in BED2 to wall F",
-   "moved RES_Dresser in BED2 to wall R",
-   "substituted RES_Wardrobe -> RES_Dresser in BED2"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
+   "dropped RES_DiningChair_Wood in DIN"
   ],
   "RES_House_Cottage_Mirror": [
-   "moved RES_Armchair_Wingback in LIV by 0.15 m",
-   "moved RES_Bed_Single in BED2 to wall F"
+   "moved RES_CoffeeTable_Wood in LIV by 0.30 m",
+   "moved RES_Stove_Harvest in KIT to wall F",
+   "moved RES_DiningTable_Round in KIT by 0.15 m",
+   "moved RES_StorageBin in BED2 by 0.80 m"
   ],
   "RES_House_TwoStorey_Mirror": [
-   "moved RES_TV_CRT_Console in LIV by 0.45 m",
-   "dropped RES_Armchair_Wingback in LIV",
-   "moved RES_DiningTable_Round in DIN by 0.30 m",
-   "moved RES_DiningChair_Wood in DIN by 0.60 m",
-   "moved RES_Armchair_Recliner in DEN by 0.15 m",
-   "moved RES_TrashCan_Pedal in KIT to wall F",
-   "dropped RES_ShoeRack in BHAL"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
+   "moved RES_Lamp_Floor in DEN by 1.25 m",
+   "moved RES_StorageBin in BED3 by 0.15 m"
   ],
   "RES_House_SplitLevel_Mirror": [
-   "moved RES_CoffeeTable_Wood in LIV by 0.30 m",
-   "moved RES_Armchair_Recliner in LIV by 0.80 m",
-   "moved RES_DiningChair_Vinyl in KIT by 0.15 m",
-   "moved RES_DiningChair_Vinyl in KIT by 0.15 m"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
+   "moved RES_Dresser in BED2 to wall F",
+   "moved RES_Bookshelf_Low in BED3 to wall L"
   ]
  }
 }

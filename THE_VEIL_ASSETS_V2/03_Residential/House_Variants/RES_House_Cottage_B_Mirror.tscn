@@ -14,37 +14,37 @@ metadata/veil_house = {
 "id": "LIV",
 "type": "living",
 "level": 0,
-"rect": [-0.8, 3.4, 3.75, 7.0],
+"rect": [-0.8, 3.4, 5.2, 7.0],
 "floor_y": 0.6
 }, {
 "id": "BED",
 "type": "bedroom",
 "level": 0,
-"rect": [-3.75, 2.4, -0.8, 7.0],
+"rect": [-5.2, 2.4, -0.8, 7.0],
 "floor_y": 0.6
 }, {
 "id": "KIT",
 "type": "kitchen",
 "level": 0,
-"rect": [0.0, 7.0, 3.75, 11.4],
-"floor_y": 0.6
-}, {
-"id": "BATH",
-"type": "bathroom",
-"level": 0,
-"rect": [-1.8, 7.0, 0.0, 9.4],
+"rect": [0.8, 7.0, 5.2, 11.4],
 "floor_y": 0.6
 }, {
 "id": "HALL",
 "type": "hall",
 "level": 0,
-"rect": [-1.8, 9.4, 0.0, 11.4],
+"rect": [-0.8, 7.0, 0.8, 11.4],
+"floor_y": 0.6
+}, {
+"id": "BATH",
+"type": "bathroom",
+"level": 0,
+"rect": [-5.2, 7.0, -0.8, 8.9],
 "floor_y": 0.6
 }, {
 "id": "BED2",
 "type": "bedroom",
 "level": 0,
-"rect": [-3.75, 7.0, -1.8, 11.4],
+"rect": [-5.2, 8.9, -0.8, 11.4],
 "floor_y": 0.6
 }],
 "doors": [{
@@ -58,13 +58,19 @@ metadata/veil_house = {
 "kind": "door",
 "rooms": ["OUT", "HALL"],
 "exterior": true,
-"center": [-0.9, 0.6, 11.4]
+"center": [0.0, 0.6, 11.4]
 }, {
 "name": "INT_Arch_LivKit",
 "kind": "arch",
 "rooms": ["KIT", "LIV"],
 "exterior": false,
-"center": [2.0, 0.6, 7.0]
+"center": [3.2, 0.6, 7.0]
+}, {
+"name": "INT_Arch_LivHall",
+"kind": "arch",
+"rooms": ["HALL", "LIV"],
+"exterior": false,
+"center": [0.0, 0.6, 7.0]
 }, {
 "name": "INT_Door_Bed",
 "kind": "door",
@@ -72,28 +78,28 @@ metadata/veil_house = {
 "exterior": false,
 "center": [-0.8, 0.6, 5.2]
 }, {
-"name": "INT_Door_Bath",
-"kind": "door",
-"rooms": ["BATH", "KIT"],
-"exterior": false,
-"center": [0.0, 0.6, 8.5]
-}, {
-"name": "INT_Door_KitHall",
-"kind": "door",
+"name": "INT_Arch_KitHall",
+"kind": "arch",
 "rooms": ["HALL", "KIT"],
 "exterior": false,
-"center": [0.0, 0.6, 10.4]
+"center": [0.8, 0.6, 10.2]
+}, {
+"name": "INT_Door_Bath",
+"kind": "door",
+"rooms": ["BATH", "HALL"],
+"exterior": false,
+"center": [-0.8, 0.6, 7.9]
 }, {
 "name": "INT_Door_Bed2",
 "kind": "door",
 "rooms": ["BED2", "HALL"],
 "exterior": false,
-"center": [-1.8, 0.6, 10.4]
+"center": [-0.8, 0.6, 10.4]
 }],
 "stairs": 0,
-"windows": 8,
-"lights": ["LIV", "BED", "KIT", "BATH", "HALL", "BED2"],
-"furniture_pieces": 17
+"windows": 9,
+"lights": ["LIV", "BED", "KIT", "HALL", "BATH", "BED2"],
+"furniture_pieces": 47
 }
 metadata/veil_interactables = [{
 "node": "INT_Door_Front",
@@ -105,7 +111,7 @@ metadata/veil_interactables = [{
 "height": 2.13
 }, {
 "node": "INT_Door_Back",
-"pos": [-0.46, 0.61, 11.47],
+"pos": [0.44, 0.61, 11.47],
 "veil_interact": "hinge",
 "axis": "y",
 "open_deg": 95.0,
@@ -121,23 +127,15 @@ metadata/veil_interactables = [{
 "height": 2.08
 }, {
 "node": "INT_Door_Bath",
-"pos": [0.03, 0.61, 8.89],
+"pos": [-0.83, 0.61, 8.29],
 "veil_interact": "hinge",
 "axis": "y",
-"open_deg": -95.0,
+"open_deg": 95.0,
 "width": 0.78,
 "height": 2.08
 }, {
-"node": "INT_Door_KitHall",
-"pos": [0.03, 0.61, 10.815],
-"veil_interact": "hinge",
-"axis": "y",
-"open_deg": -95.0,
-"width": 0.83,
-"height": 2.08
-}, {
 "node": "INT_Door_Bed2",
-"pos": [-1.83, 0.61, 10.815],
+"pos": [-0.83, 0.61, 10.815],
 "veil_interact": "hinge",
 "axis": "y",
 "open_deg": 95.0,
@@ -156,23 +154,23 @@ metadata/veil_interactables = [{
 "open_deg": 25
 }, {
 "node": "INT_LightSwitch_HALL",
-"pos": [-1.57, 1.8, 11.295],
+"pos": [-0.67, 1.8, 11.295],
 "veil_interact": "switch",
 "room": "HALL"
 }, {
 "node": "INT_LightSwitch_HALL_Toggle",
-"pos": [-1.57, 1.8, 11.283],
+"pos": [-0.67, 1.8, 11.283],
 "veil_interact": "toggle",
 "axis": "x",
 "open_deg": 25
 }, {
 "node": "INT_LightSwitch_KIT",
-"pos": [0.065, 1.8, 7.88],
+"pos": [0.865, 1.8, 9.53],
 "veil_interact": "switch",
 "room": "KIT"
 }, {
 "node": "INT_LightSwitch_KIT_Toggle",
-"pos": [0.077, 1.8, 7.88],
+"pos": [0.877, 1.8, 9.53],
 "veil_interact": "toggle",
 "axis": "x",
 "open_deg": 25

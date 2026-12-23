@@ -371,20 +371,20 @@ func _run() -> void:
 		and await wait_until(func(): return c11.group().all(func(k): return c11.in_area(c11._node(k), "living")), 60 * 14) and npcs_ok() == "",
 		npcs_ok() + str(c11.group().map(func(k): return c11.farm.to_local(c11._node(k).global_position).snapped(Vector3.ONE * 0.1))))
 	ok("c11_search_living", c11.searched().get("living", false))
-	ok("c11_walk_kitchen", await walk_world([c11.fl(Vector3(-1.0, 0.7, 4.6)), c11.fl(Vector3(1.0, 0.7, 5.8)), c11.fl(Vector3(1.75, 0.7, 7.6)),
-		c11.fl(Vector3(1.75, 0.7, 9.4)), c11.fl(Vector3(0.6, 0.7, 10.0))])
+	ok("c11_walk_kitchen", await walk_world([c11.fl(Vector3(-1.0, 0.7, 4.8)), c11.fl(Vector3(0.6, 0.7, 6.0)), c11.fl(Vector3(2.4, 0.7, 6.0)), c11.fl(Vector3(3.0, 0.7, 7.6)),
+		c11.fl(Vector3(3.0, 0.7, 9.6)), c11.fl(Vector3(1.4, 0.7, 10.0))])
 		and c11.searched().get("kitchen", false), str(c11.farm.to_local(world.player.global_position)))
 	ok("c11_rear_reach", await aim_w(c11.its["rear"], [c11.farm.global_transform.basis.z * -1.0], 0.9))
 	c11.its["rear"].interact(world.player)
 	await frames(5)
 	ok("c11_rear_checked", c11.searched().get("rear", false))
-	await walk_world([c11.fl(Vector3(1.75, 0.7, 9.4)), c11.fl(Vector3(1.75, 0.7, 7.6)), c11.fl(Vector3(1.0, 0.7, 5.8)), c11.fl(Vector3(-1.0, 0.7, 4.6)),
+	await walk_world([c11.fl(Vector3(3.0, 0.7, 9.6)), c11.fl(Vector3(3.0, 0.7, 7.6)), c11.fl(Vector3(2.4, 0.7, 6.0)), c11.fl(Vector3(0.6, 0.7, 6.0)), c11.fl(Vector3(-1.0, 0.7, 4.6)),
 		c11.fl(Vector3(-2.0, 0.7, 4.1)), c11.fl(Vector3(-3.0, 0.7, 3.95))])
 	await align(Vector3(-3.0, 0.65, 3.95))                     # onto the narrow stair's centre line
 	for z in [5.6, 7.2, 8.9]:
 		await walk_world([c11.fl(Vector3(-3.0, 0.0, z))])
 		await align(Vector3(-3.0, c11.farm.to_local(world.player.global_position).y + 0.05, z))
-	ok("c11_walk_upstairs", await walk_world([c11.fl(Vector3(-1.9, 3.7, 8.7)), c11.fl(Vector3(-1.9, 3.7, 4.9))])
+	ok("c11_walk_upstairs", await walk_world([c11.fl(Vector3(-2.9, 3.7, 9.2)), c11.fl(Vector3(-1.7, 3.7, 9.2)), c11.fl(Vector3(-1.7, 3.7, 4.9))])
 		and c11.farm.to_local(world.player.global_position).y > 3.0,
 		str(c11.farm.to_local(world.player.global_position)))
 	var bed1: Interactable = c11.its["INT_Door_Bed1"]
@@ -407,9 +407,9 @@ func _run() -> void:
 		and c11.group().all(func(k): return c11.in_area(c11._node(k), "living")))
 
 	# ---- back to the group, the encounter, the escape
-	await walk_world([c11.fl(Vector3(-0.5, 3.7, 4.75))])
-	await align(Vector3(-0.5, 3.65, 4.75))
-	await walk_world([c11.fl(Vector3(-1.9, 3.7, 4.75)), c11.fl(Vector3(-1.9, 3.7, 8.7)), c11.fl(Vector3(-2.97, 3.7, 9.1))])
+	await walk_world([c11.fl(Vector3(-0.5, 3.7, 4.4))])
+	await align(Vector3(-0.5, 3.65, 4.4))
+	await walk_world([c11.fl(Vector3(-1.7, 3.7, 4.4)), c11.fl(Vector3(-1.7, 3.7, 9.2)), c11.fl(Vector3(-2.97, 3.7, 9.2))])
 	for z in [9.1, 7.2, 5.6, 4.0]:
 		await walk_world([c11.fl(Vector3(-3.0, 0.0, z))])
 		await align(Vector3(-3.0, c11.farm.to_local(world.player.global_position).y + 0.05, z))

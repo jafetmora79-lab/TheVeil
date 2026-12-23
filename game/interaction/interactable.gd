@@ -275,6 +275,10 @@ func _store() -> void:
 
 ## Helper: build an Interactable whose box covers the meshes under `node` (in node-local space).
 static func attach(node: Node3D, cfg: Dictionary) -> Interactable:
+	for old in node.get_children():                        # the "Try the Door" of a house nobody can enter (house_doors.gd) gives way to the story's own door
+		if old is Interactable and old.has_meta("why"):
+			node.remove_child(old)
+			old.queue_free()
 	var it := Interactable.new()
 	it.name = "Interact"
 	for k in cfg:

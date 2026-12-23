@@ -5,9 +5,64 @@ Entries (house-local frame, rooms from plans.py):
   ("Model", ROOM, "wall", side, at, extra)      extra: dict(off=+m from the wall, yaw=deg added)
   ("Model", ROOM, "c", (x, z), yaw_deg)         free-standing at an absolute point
   ("Model", ROOM, "mount", side, at, y)         wall-mounted (y = height above the room floor; default from the model)
-  ("Model", ROOM, "on", index, (dx, dz), yaw)   sits on top of a previously placed item (index in this list)
+  ("Model", ROOM, "on", index, (dx, dz), yaw)   sits on top of a previously placed item (index in this list, or the
+                                                model name of the latest earlier piece of that kind in the room)
+  ("Model", ROOM, "seat", "Table", deg)         a chair pushed up to the latest `Table` in the room, `deg` round it
+  ("Model", ROOM, "over", "Sink")               wall piece centred above the latest `Sink` (follows it when it slides)
+
+Every piece you open or stand at keeps its FRONT distance clear, and every bed keeps one long side free: a piece
+that cannot have that slides along the walls until it can, or is left out. `check()` and `walk_check()` enforce it.
 """
 import math
+
+# metres kept free in front of a piece (doors, drawers, room to stand)
+FRONT = {"Wardrobe": 0.75, "Dresser": 0.7, "Fridge": 0.8, "Stove": 0.8, "Counter": 0.75, "Toilet": 0.48, "BathSink": 0.6,
+         "WashingMachine": 0.7, "Dryer": 0.7, "Bookshelf": 0.5, "Desk": 0.75, "StorageChest": 0.6, "Bathtub": 0.5,
+         "ShowerStall": 0.55, "Workbench": 0.7, "Shelving": 0.6, "Nightstand": 0.3, "ShoeRack": 0.4, "Sofa": 0.35, "TV": 0.6}
+BED_SIDE = 0.6
+NO_BLOCK = ("Chair",)                           # chairs are pushed aside, they block nothing
+
+
+def clear_rects(model, x, z, yaw, w, d):
+    """Alternatives (any one is enough) of floor rects a piece needs free; [] when it needs none."""
+    if any(q in model for q in NO_BLOCK) or "RES_TV_CRT_Small" in model:
+        return []
+    fx, fz = round(math.sin(yaw)), round(math.cos(yaw))
+    if abs(math.sin(yaw) - fx) > 0.05 or abs(math.cos(yaw) - fz) > 0.05:
+        return []
+    ex, ez = (w / 2, d / 2) if fz else (d / 2, w / 2)
+    if "RES_Bed_" in model:
+        a, b = -d / 2 + 0.5, d / 2 - 0.2        # along the bed, from the pillow end
+        out = []
+        for s in (-1, 1):
+            p, q = s * w / 2, s * (w / 2 + BED_SIDE)
+            pts = [(x + fz * u + fx * v, z - fx * u + fz * v) for u in (p, q) for v in (a, b)]
+            out.append((min(t[0] for t in pts), min(t[1] for t in pts), max(t[0] for t in pts), max(t[1] for t in pts)))
+        return out
+    need = next((v for k, v in FRONT.items() if "RES_" + k in model), None)
+    if need is None:
+        return []
+    if fz:
+        zz = sorted((z + fz * ez, z + fz * (ez + need)))
+        return [(x - ex + 0.04, zz[0], x + ex - 0.04, zz[1])]
+    xx = sorted((x + fx * ex, x + fx * (ex + need)))
+    return [(xx[0], z - ez + 0.04, xx[1], z + ez - 0.04)]
+
+
+def _hits(a, b, m=0.01):
+    return min(a[2], b[2]) - max(a[0], b[0]) > m and min(a[3], b[3]) - max(a[1], b[1]) > m
+
+
+def usable(o, others, room):
+    """True when `o` (a placed instance) has its clearance inside its room and free of `others`."""
+    alts = o.get("clear") or []
+    if not alts:
+        return True
+    x0, z0, x1, z1 = room
+    solid = [q["footprint"] for q in others if q is not o and q["footprint"] and abs(q["floor_y"] - o["floor_y"]) < 0.05
+             and not any(k in q["model"] for k in NO_BLOCK)]
+    return any(r[0] >= x0 + 0.04 and r[1] >= z0 + 0.04 and r[2] <= x1 - 0.04 and r[3] <= z1 - 0.04
+               and not any(_hits(r, f) for f in solid) for r in alts)
 
 SIDE_YAW = {"F": 0.0, "B": math.pi, "L": math.pi / 2, "R": -math.pi / 2}
 
@@ -73,6 +128,7 @@ def place_all(house, layout, fmeta, report=None):
     rooms = {r["id"]: r for r in house.p["rooms"]}
     zones = _door_zone_points(house)
     stairs = _stair_rects(house)
+    stair_solid = [(s["y_from"], tuple(s["foot"])) for s in house.meta["stairs"]] + [(s["y_to"], tuple(s["void"])) for s in house.meta["stairs"]]
     out = []
     report = report if report is not None else []
 
@@ -81,7 +137,7 @@ def place_all(house, layout, fmeta, report=None):
         ex, ez = (w * c + d * s_) / 2, (w * s_ + d * c) / 2
         return (pos[0] - ex, pos[1] - ez, pos[0] + ex, pos[1] + ez)
 
-    def ok(fp, r, fy, model):
+    def ok(fp, r, fy, model, pose=None):
         a, b, c, d = fp
         x0, z0, x1, z1 = r.get("walk", r["rect"])
         if a < x0 + 0.05 or b < z0 + 0.05 or c > x1 - 0.05 or d > z1 - 0.05:
@@ -100,7 +156,18 @@ def place_all(house, layout, fmeta, report=None):
         for (sy, (e, f, g, h)) in stairs:
             if abs(sy - fy) < 0.05 and min(c, g) - max(a, e) > 0 and min(d, h) - max(b, f) > 0:
                 return False
+        if pose is not None:                       # usable itself, and it leaves everything already there usable
+            me = dict(model=model, footprint=fp, floor_y=fy, clear=clear_rects(model, *pose))
+            if not usable(me, out + solids(fy), r.get("walk", r["rect"])):
+                return False
+            if not any(k in model for k in NO_BLOCK):
+                for o in out:
+                    if o["room"] == r["id"] and o.get("clear") and not usable(o, out + [me] + solids(fy), rooms[o["room"]].get("walk", r["rect"])):
+                        return False
         return True
+
+    def solids(fy):                                # stair flights / stairwells count as walls for clearances
+        return [dict(model="stair", footprint=q, floor_y=fy) for (sy, q) in stair_solid if abs(sy - fy) < 0.05]
 
     FALLBACK = {"RES_Sofa_Plaid": "RES_Sofa_Loveseat_Leather", "RES_Bathtub": "RES_ShowerStall",
                 "RES_Bed_Double": "RES_Bed_Single", "RES_Bed_Double_Unmade": "RES_Bed_Single", "RES_Counter_Base_1.2": "RES_Counter_Base_0.6",
@@ -110,6 +177,16 @@ def place_all(house, layout, fmeta, report=None):
     for e in layout:
         expanded.append(e)
     for e in expanded:
+        if e[2] in ("seat", "over"):
+            res = _place_with(e, out, rooms, house, fmeta, ok, fp_of)
+            if res is None:
+                report.append(f"dropped {e[0]} in {e[1]}")
+            else:
+                res["_idx"] = None
+                out.append(res)
+            continue
+        if e[2] == "on" and isinstance(e[3], str):
+            e = e[:3] + (max((i for i, x in enumerate(layout) if x[0] == e[3] and x[1] == e[1]), default=len(layout)),) + e[4:]
         res = _place_one(e, layout, out, rooms, house, fmeta, ok, fp_of, report)
         tried = [e[0]]
         while res is None and e[2] in ("wall", "c") and FALLBACK.get(e[0]) and FALLBACK[e[0]] not in tried:
@@ -121,9 +198,69 @@ def place_all(house, layout, fmeta, report=None):
         if res is None:
             report.append(f"dropped {tried[0]} in {e[1]}")
             continue
-        res["_idx"] = layout.index(next(x for x in layout if x[1:] == e[1:] or x is e)) if any(x[1:] == e[1:] for x in layout) else None
+        res["_idx"] = next((n for n, x in enumerate(layout) if x[1:] == e[1:]), None)
+        w_, d_, _ = fmeta[res["model"]]["size"]
+        res["clear"] = clear_rects(res["model"], res["x"], res["z"], res["yaw"], w_, d_) if res["footprint"] else []
         out.append(res)
     return out
+
+
+def _wall_free(house, r, side, at, w, y, h, meta, out, pos):
+    """A wall piece must hang on bare wall: no window, doorway, corner or other wall piece behind it."""
+    x0, z0, x1, z1 = r["rect"]
+    lo, hi = (x0, x1) if side in "FB" else (z0, z1)
+    if at - w / 2 < lo + 0.12 or at + w / 2 > hi - 0.12:
+        return False
+    c = {"F": z0, "B": z1, "L": x0, "R": x1}[side]
+    for d in house.meta["doors"] + house.meta["windows"]:
+        if "center" not in d:
+            continue
+        q = d["center"]
+        across, along = (q[2], q[0]) if side in "FB" else (q[0], q[2])
+        if abs(across - c) < 0.2 and abs(q[1] - r_floor(house, r)) < 2.4 and abs(along - at) < (w + d["w"]) / 2 + 0.14:
+            return False
+    for o in out:
+        if o["mount"] and o["room"] == r["id"] and math.hypot(o["x"] - pos[0], o["z"] - pos[1]) < w / 2 + 0.35:
+            return False
+    return True
+
+
+def r_floor(house, r):
+    return house.floor_y(r)
+
+
+def _place_with(e, out, rooms, house, fmeta, ok, fp_of):
+    """Pieces that belong to another one: chairs at a table / desk ("seat"), mirrors above a sink ("over")."""
+    model, rid, mode, want = e[:4]
+    base = next((o for o in reversed(out) if o["room"] == rid and want in o["model"]), None)
+    if base is None:
+        return None
+    w, d, h = fmeta[model]["size"]
+    bw, bd, _ = fmeta[base["model"]]["size"]
+    fy = house.floor_y(rooms[rid])
+    by = base["yaw"]
+    if mode == "over":
+        y = fy + (e[4] if len(e) > 4 else fmeta[model].get("mount_y", 1.5))
+        back = -bd / 2 - 0.013 + d / 2
+        return dict(model=model, x=base["x"] + math.sin(by) * back, y=y, z=base["z"] + math.cos(by) * back, yaw=by, room=rid,
+                    footprint=None, floor_y=fy, top_y=y + h, mount=True, on=False)
+    a = math.radians(e[4])
+    reach = abs(math.sin(a)) * bw / 2 + abs(math.cos(a)) * bd / 2 + 0.2
+    if "Desk" in want:
+        reach = bd / 2 + 0.3
+    side = e[5] if len(e) > 5 else 0.0             # along the table edge
+    ox, oz = math.sin(a) * reach + math.cos(a) * side, math.cos(a) * reach - math.sin(a) * side
+    x = base["x"] + math.cos(by) * ox + math.sin(by) * oz
+    z = base["z"] - math.sin(by) * ox + math.cos(by) * oz
+    yaw = by + a + math.pi
+    fp = fp_of((x, z), yaw, w, d)
+    base_fp, base["footprint"] = base["footprint"], None
+    fine = ok(fp, rooms[rid], fy, model)
+    base["footprint"] = base_fp
+    if not fine:
+        return None
+    return dict(model=model, x=float(x), y=float(fy), z=float(z), yaw=float(yaw), room=rid, footprint=fp, floor_y=fy, top_y=fy + h,
+                mount=False, on=False, clear=[])
 
 
 def _place_one(e, layout, out, rooms, house, fmeta, ok, fp_of, report, quiet=False, idx=None):
@@ -158,7 +295,9 @@ def _place_one(e, layout, out, rooms, house, fmeta, ok, fp_of, report, quiet=Fal
                 if not (span[0] <= a2 <= span[1]):
                     continue
                 pos = {"F": (a2, z0 + off), "B": (a2, z1 - off), "L": (x0 + off, a2), "R": (x1 - off, a2)}[side]
-                if not floor_item or ok(fp_of(pos, yaw, w, d), r, fy, model):
+                if mode == "mount" and "Curtains" not in model and not _wall_free(house, r, side, a2, w, y, h, meta, out, pos):
+                    continue
+                if not floor_item or ok(fp_of(pos, yaw, w, d), r, fy, model, (pos[0], pos[1], yaw, w, d)):
                     placed = pos
                     break
               if placed is not None:
@@ -175,7 +314,7 @@ def _place_one(e, layout, out, rooms, house, fmeta, ok, fp_of, report, quiet=Fal
                                     for t in [k * math.pi / 6 for k in range(12)]]
             for (dx, dz) in cands:
                 pos = (base[0] + dx, base[1] + dz)
-                if not floor_item or ok(fp_of(pos, yaw, w, d), r, fy, model):
+                if not floor_item or ok(fp_of(pos, yaw, w, d), r, fy, model, (pos[0], pos[1], yaw, w, d)):
                     placed = pos
                     break
             if placed is None:
@@ -203,250 +342,7 @@ def _place_one(e, layout, out, rooms, house, fmeta, ok, fp_of, report, quiet=Fal
     return out
 
 
-L = {}
-
-L["Ranch"] = [
-    ("RES_Rug_Oval", "LIV", "c", (1.1, 4.3), 90), ("RES_Sofa_Plaid", "LIV", "wall", "L", 4.3),
-    ("RES_CoffeeTable_Wood", "LIV", "c", (0.75, 4.3), 90), ("RES_TVStand", "LIV", "wall", "R", 3.35),
-    ("RES_TV_CRT_Small", "LIV", "on", 3, (0.0, -0.05), 0), ("RES_Armchair_Recliner", "LIV", "c", (2.3, 5.4), -150),
-    ("RES_Lamp_Floor", "LIV", "c", (-0.65, 2.8), 0), ("RES_Curtains_Gingham", "LIV", "mount", "F", 2.3, 0.0),
-    ("RES_Picture_Family", "LIV", "mount", "L", 4.3), ("RES_WallClock", "LIV", "mount", "B", 2.0),
-    ("RES_Fridge_TopFreezer", "KIT", "wall", "B", -0.52), ("RES_Counter_Sink", "KIT", "wall", "B", 0.5),
-    ("RES_Stove_Electric", "KIT", "wall", "B", 1.6), ("RES_WallCabinet_0.8", "KIT", "mount", "B", 1.65),
-    ("RES_DiningTable_Round", "KIT", "c", (0.6, 8.3), 0), ("RES_DiningChair_Wood", "KIT", "c", (0.6, 7.55), 0),
-    ("RES_DiningChair_Wood", "KIT", "c", (0.6, 9.05), 180), ("RES_DishRack", "KIT", "on", 11, (0.3, 0.0), 0),
-    ("RES_TrashCan_Pedal", "KIT", "wall", "R", 6.6),
-    ("RES_Bed_Single", "BED2", "wall", "R", 3.7), ("RES_Nightstand", "BED2", "wall", "R", 5.0),
-    ("RES_Dresser", "BED2", "wall", "B", 4.75), ("RES_Poster_Band", "BED2", "mount", "B", 4.75, 1.7),
-    ("RES_Bathtub", "BATH", "wall", "B", 4.7), ("RES_Toilet", "BATH", "wall", "R", 6.85), ("RES_BathSink_Pedestal", "BATH", "wall", "F", 5.2),
-    ("RES_Mirror_Bathroom", "BATH", "mount", "F", 5.2), ("RES_TowelRack", "BATH", "mount", "R", 6.55),
-    ("RES_Bed_Double", "BED1", "wall", "R", 10.1), ("RES_Nightstand", "BED1", "wall", "R", 8.95),
-    ("RES_Nightstand", "BED1", "wall", "R", 11.25), ("RES_Wardrobe", "BED1", "wall", "L", 10.9), ("RES_Lamp_Table", "BED1", "on", 29, (0, 0), 0),
-    ("RES_LaundryBasket", "LAU", "wall", "L", 10.0), ("RES_Shelving_Metal", "GAR", "wall", "B", -4.35),
-    ("RES_WashingMachine", "GAR", "wall", "B", -3.3), ("RES_Dryer", "GAR", "wall", "B", -2.55), ("RES_Workbench", "GAR", "wall", "L", 6.2),
-    ("RES_WaterHeater", "GAR", "wall", "L", 4.4), ("RES_ElectricalPanel", "GAR", "mount", "L", 3.2), ("RES_Toolbox", "GAR", "on", 37, (0.4, 0.0), 0),
-]
-
-L["TwoStorey"] = [
-    ("RES_Rug_Rect", "LIV", "c", (-3.0, 7.0), 0), ("RES_Sofa_Plaid", "LIV", "wall", "L", 7.0),
-    ("RES_CoffeeTable_Wood", "LIV", "c", (-3.2, 7.0), 90), ("RES_TV_CRT_Console", "LIV", "wall", "R", 7.3),
-    ("RES_Bookshelf_Tall", "LIV", "wall", "F", -3.9),
-    ("RES_Lamp_Floor", "LIV", "c", (-1.6, 3.8), 0), ("RES_Painting_Barn", "LIV", "mount", "L", 4.2, 1.7),
-    ("RES_DiningTable_Round", "DIN", "c", (-3.3, 9.7), 0), ("RES_DiningChair_Wood", "DIN", "c", (-3.3, 8.95), 0),
-    ("RES_DiningChair_Wood", "DIN", "c", (-4.05, 9.8), 90), ("RES_Curtains_Plaid", "DIN", "mount", "B", -2.85, 0.0),
-    ("RES_Desk", "DEN", "wall", "R", 5.1), ("RES_DeskChair_Office", "DEN", "c", (3.5, 5.1), 90),
-    ("RES_Bookshelf_Low", "DEN", "wall", "F", 2.85, dict(off=0.0)), ("RES_Armchair_Recliner", "DEN", "c", (2.0, 4.8), 120),
-    ("RES_Fridge_Retro", "KIT", "wall", "R", 7.5), ("RES_Counter_Base_1.2", "KIT", "wall", "R", 8.6),
-    ("RES_Stove_Harvest", "KIT", "wall", "B", 3.95), ("RES_Counter_Sink", "KIT", "wall", "B", 2.85),
-    ("RES_Microwave", "KIT", "on", 16, (0.0, 0.0), 0),
-    ("RES_WallCabinet_0.8", "KIT", "mount", "B", 1.75), ("RES_TrashCan_Pedal", "KIT", "wall", "B", 1.6),
-    ("RES_CoatRack_Wall", "FOY", "mount", "L", 3.9), ("RES_ShoeRack", "BHAL", "wall", "L", 10.4),
-    ("RES_Bed_Double", "BED1", "wall", "L", 5.5), ("RES_Nightstand", "BED1", "wall", "L", 4.3), ("RES_Dresser_Mirror", "BED1", "wall", "R", 6.2),
-    ("RES_Bed_Single", "BED2", "wall", "L", 9.4), ("RES_Desk", "BED2", "wall", "B", -2.6), ("RES_StorageChest", "BED2", "c", (-3.5, 8.3), 0),
-    ("RES_Bed_Single", "BED3", "wall", "R", 5.4), ("RES_Wardrobe", "BED3", "wall", "F", 1.95),
-    ("RES_Bathtub", "BATH2", "wall", "B", 3.6), ("RES_Toilet", "BATH2", "wall", "R", 8.2), ("RES_BathSink_Vanity", "BATH2", "wall", "F", 3.3),
-    ("RES_MedicineCabinet", "BATH2", "mount", "F", 3.3),
-]
-
-L["Farmhouse"] = [
-    ("RES_Rug_Oval", "PAR", "c", (-3.1, 5.0), 0), ("RES_Sofa_Loveseat_Leather", "PAR", "wall", "L", 5.0),
-    ("RES_Armchair_Wingback", "PAR", "c", (-2.0, 4.0), -120), ("RES_CoffeeTable_Wood", "PAR", "c", (-3.3, 5.0), 90),
-    ("RES_TV_CRT_Console", "PAR", "wall", "B", -3.1), ("RES_Painting_Barn", "PAR", "mount", "L", 5.0, 1.75),
-    ("RES_DiningTable_Round", "DIN", "c", (-3.5, 8.5), 0), ("RES_DiningChair_Vinyl", "DIN", "c", (-3.5, 7.75), 0),
-    ("RES_DiningChair_Vinyl", "DIN", "c", (-4.25, 8.6), 90), ("RES_Bookshelf_Tall", "STU", "wall", "R", 4.3),
-    ("RES_Desk", "STU", "wall", "F", 3.0), ("RES_DeskChair_Office", "STU", "c", (3.0, 4.2), 180),
-    ("RES_Fridge_TopFreezer", "KIT", "wall", "R", 7.2), ("RES_Counter_Sink", "KIT", "wall", "R", 8.4), ("RES_Stove_Harvest", "KIT", "wall", "R", 9.5),
-    ("RES_DiningTable_Round", "KIT", "c", (2.6, 8.0), 0), ("RES_WashingMachine", "MUD", "wall", "L", 12.6), ("RES_Dryer", "MUD", "wall", "L", 11.8),
-    ("RES_ShoeRack", "MUD", "wall", "B", 1.9, dict(off=0.0)), ("RES_Bathtub", "BATH", "wall", "R", 11.6, dict(yaw=0)), ("RES_Toilet", "BATH", "wall", "B", 4.4),
-    ("RES_Bed_Double", "BED1", "wall", "L", 5.0), ("RES_Wardrobe", "BED1", "wall", "R", 6.4), ("RES_Nightstand", "BED1", "wall", "L", 3.7),
-    ("RES_Bed_Single", "BED2", "wall", "L", 8.5), ("RES_Dresser", "BED2", "wall", "B", -3.0),
-    ("RES_BathSink_Pedestal", "BATH2", "wall", "R", 4.0), ("RES_Toilet", "BATH2", "wall", "F", 4.4),
-    ("RES_StorageChest", "STOR", "wall", "R", 6.0), ("RES_CardboardBox_Stack", "STOR", "c", (4.4, 8.9), 10),
-    ("RES_CardboardBox_Open", "ATTIC", "c", (-2.5, 6.5), 25), ("RES_CardboardBox_Closed", "ATTIC", "c", (-3.3, 6.9), -10),
-    ("RES_StorageChest", "ATTIC", "c", (3.4, 6.6), 90), ("RES_Mattress_Bare", "ATTIC", "c", (-0.5, 7.0), 85),
-]
-
-L["Bungalow"] = [
-    ("RES_Rug_Oval", "LIV", "c", (-2.0, 5.1), 0), ("RES_Sofa_Plaid", "LIV", "wall", "L", 5.1),
-    ("RES_CoffeeTable_Wood", "LIV", "c", (-3.0, 5.1), 90), ("RES_TVStand", "LIV", "wall", "R", 6.2),
-    ("RES_TV_CRT_Small", "LIV", "on", 3, (0, -0.05), 0), ("RES_Armchair_Recliner", "LIV", "c", (-0.75, 4.05), -90),
-    ("RES_Lamp_Floor", "LIV", "c", (-4.1, 6.6), 0), ("RES_Curtains_Gingham", "LIV", "mount", "F", -0.6, 0.0),
-    ("RES_DiningTable_Rect", "DIN", "c", (-2.95, 9.6), 90), ("RES_DiningChair_Wood", "DIN", "c", (-3.55, 9.3), 90),
-    ("RES_DiningChair_Wood", "DIN", "c", (-2.35, 9.9), -90), ("RES_Bookshelf_Low", "DIN", "wall", "L", 8.2),
-    ("RES_Counter_Sink", "KIT", "wall", "F", -0.75), ("RES_Fridge_Retro", "KIT", "wall", "R", 7.45),
-    ("RES_Stove_Electric", "KIT", "wall", "R", 8.35), ("RES_Counter_Base_0.6", "KIT", "wall", "R", 9.15),
-    ("RES_Bed_Double", "BED1", "wall", "R", 4.9), ("RES_Nightstand", "BED1", "wall", "R", 3.75), ("RES_Dresser", "BED1", "wall", "F", 1.4, dict(off=0.0)),
-    ("RES_Bathtub", "BATH", "wall", "R", 7.7, dict(yaw=0)), ("RES_Toilet", "BATH", "wall", "B", 4.0), ("RES_BathSink_Pedestal", "BATH", "wall", "F", 4.0),
-    ("RES_Bed_Single", "BED2", "wall", "R", 10.1), ("RES_Wardrobe", "BED2", "wall", "B", 2.7),
-]
-
-L["Abandoned"] = [
-    ("RES_CardboardBox_Open", "LIV", "c", (0.1, 4.0), 30), ("RES_Newspaper", "LIV", "c", (-1.0, 5.6), 40),
-    ("RES_Armchair_Wingback", "LIV", "c", (0.05, 7.95), 200), ("RES_Mattress_Bare", "BED2", "c", (1.4, 8.7), 92),
-    ("RES_DiningTable_Rect", "ROOM", "c", (2.05, 6.0), 90), ("RES_DiningChair_Wood", "ROOM", "c", (1.4, 4.6), 70),
-    ("RES_CardboardBox_Stack", "ROOM", "c", (3.0, 7.9), 12), ("RES_Stove_Electric", "KIT", "wall", "B", -2.4),
-    ("RES_Counter_Sink", "KIT", "wall", "B", -0.9), ("RES_Fridge_TopFreezer", "KIT", "wall", "R", 10.0),
-    ("RES_Bed_Single", "BED1", "wall", "R", 5.4), ("RES_Dresser", "BED1", "wall", "F", 1.3, dict(off=0.0)),
-    ("RES_CardboardBox_Closed", "BED2", "c", (2.5, 8.6), 15), ("RES_Toilet", "BATH", "wall", "R", 10.5),
-    ("RES_BathSink_Pedestal", "BATH", "wall", "B", 0.0),
-]
-
-L["SplitLevel"] = [
-    ("RES_Rug_Rect", "LIV", "c", (-4.4, 5.0), 0), ("RES_Sofa_Plaid", "LIV", "wall", "L", 5.0),
-    ("RES_CoffeeTable_Wood", "LIV", "c", (-6.4, 5.0), 90), ("RES_TV_CRT_Console", "LIV", "c", (-2.4, 5.2), -90),
-    ("RES_Armchair_Recliner", "LIV", "c", (-3.6, 3.9), -160), ("RES_Lamp_Floor", "LIV", "c", (-7.1, 3.4), 0),
-    ("RES_Fridge_TopFreezer", "KIT", "wall", "L", 7.8), ("RES_Counter_Sink", "KIT", "wall", "B", -3.0),
-    ("RES_Stove_Electric", "KIT", "wall", "B", -4.3), ("RES_Counter_Base_1.2", "KIT", "wall", "B", -1.85),
-    ("RES_DiningTable_Rect", "KIT", "c", (-5.0, 8.9), 0), ("RES_DiningChair_Vinyl", "KIT", "c", (-5.4, 8.25), 0),
-    ("RES_DiningChair_Vinyl", "KIT", "c", (-4.6, 9.55), 180),
-    ("RES_Sofa_Loveseat_Leather", "DEN", "wall", "L", 7.8), ("RES_TV_CRT_Small", "DEN", "c", (1.55, 7.8), -90),
-    ("RES_Bookshelf_Low", "DEN", "wall", "B", 0.3), ("RES_Workbench", "GAR", "wall", "B", 5.0), ("RES_Shelving_Metal", "GAR", "wall", "R", 6.5),
-    ("RES_WashingMachine", "LAU", "wall", "B", 6.4), ("RES_Dryer", "LAU", "wall", "B", 4.3), ("RES_WaterHeater", "LAU", "wall", "R", 9.0),
-    ("RES_Bed_Double", "BED1", "wall", "B", 0.45), ("RES_Nightstand", "BED1", "wall", "B", -0.7),
-    ("RES_Bed_Single", "BED2", "wall", "R", 4.6), ("RES_Dresser", "BED2", "wall", "F", 5.5),
-    ("RES_Bed_Single", "BED3", "wall", "L", 8.2), ("RES_Desk", "BED3", "wall", "B", 0.5),
-    ("RES_Bathtub", "BATH", "wall", "R", 7.8, dict(yaw=0)), ("RES_Toilet", "BATH", "wall", "B", 5.6), ("RES_BathSink_Vanity", "BATH", "wall", "F", 6.0, dict(off=0.0)),
-]
-
-L["Cottage"] = [
-    ("RES_Rug_Oval", "LIV", "c", (-1.5, 5.2), 90), ("RES_Sofa_Loveseat_Leather", "LIV", "wall", "L", 5.2),
-    ("RES_Armchair_Wingback", "LIV", "c", (-0.2, 4.2), -130), ("RES_TV_CRT_Small", "LIV", "c", (-0.3, 6.3), -110),
-    ("RES_Lamp_Floor", "LIV", "c", (-3.3, 3.9), 0), ("RES_Curtains_Gingham", "LIV", "mount", "F", -3.0, 0.0),
-    ("RES_Fridge_Retro", "KIT", "wall", "L", 8.0), ("RES_Counter_Sink", "KIT", "wall", "B", -1.8), ("RES_Stove_Harvest", "KIT", "wall", "B", -3.0),
-    ("RES_DiningTable_Round", "KIT", "c", (-1.5, 8.55), 0),     # clear of the chimney stack (x -1.2, z 9.4)
-    ("RES_Bed_Double", "BED", "wall", "R", 3.55), ("RES_Nightstand", "BED", "wall", "R", 4.75), ("RES_Wardrobe", "BED", "wall", "B", 1.6, dict(off=0.0)),
-    ("RES_ShowerStall", "BATH", "wall", "F", 1.3),
-    ("RES_Toilet", "BATH", "wall", "B", 1.3), ("RES_BathSink_Pedestal", "BATH", "wall", "F", 0.4),
-    ("RES_Bed_Single", "BED2", "wall", "R", 8.4),
-]
-
-# ---- reconstruction pass: lived-in additions, appended so every earlier placement (and the story coordinates
-# taken from it) stays exactly where it was. ("on", "<model>") sits on the latest earlier piece of that model in
-# the same room.
-def _extend(key, items):
-    lay = L[key]
-    for e in items:
-        if e[2] == "on" and isinstance(e[3], str):
-            e = e[:3] + (max(i for i, x in enumerate(lay) if x[0] == e[3] and x[1] == e[1]),) + e[4:]
-        lay.append(e)
-
-
-# Cottage - a small working-class home: a lived-in front room, a working kitchen, one couple's bedroom and a
-# spare room used for storage and a single bed
-_extend("Cottage", [
-    ("RES_CoffeeTable_Wood", "LIV", "c", (-2.45, 5.2), 90), ("RES_Newspaper", "LIV", "on", "RES_CoffeeTable_Wood", (0.1, 0.0), 20),
-    ("RES_SideTable_Drawer", "LIV", "c", (-3.4, 6.55), 0), ("RES_Lamp_Table", "LIV", "on", "RES_SideTable_Drawer", (0.0, 0.0), 0),
-    ("RES_Picture_Landscape", "LIV", "mount", "L", 4.1, 1.65), ("RES_WallClock", "LIV", "mount", "B", 0.25),
-    ("RES_DiningChair_Wood", "KIT", "c", (-1.5, 7.8), 0),
-    ("RES_WallCabinet_0.8", "KIT", "mount", "B", -0.55),
-    ("RES_DishRack", "KIT", "on", "RES_Counter_Sink", (0.3, 0.0), 0), ("RES_Kettle", "KIT", "on", "RES_Stove_Harvest", (-0.15, 0.1), 30),
-    ("RES_TrashCan_Pedal", "KIT", "wall", "L", 10.85), ("RES_WallCalendar", "KIT", "mount", "L", 7.4),
-    ("RES_MedicineCabinet", "BATH", "mount", "F", 0.4, 1.55), ("RES_TowelRack", "BATH", "mount", "R", 8.3),
-    ("RES_Lamp_Table", "BED", "on", "RES_Nightstand", (0.0, 0.0), 0), ("RES_Picture_Family", "BED", "mount", "L", 3.2, 1.6),
-    ("RES_Nightstand", "BED2", "wall", "R", 9.75), ("RES_AlarmClock", "BED2", "on", "RES_Nightstand", (0.0, 0.0), -15),
-    ("RES_Poster_Band", "BED2", "mount", "L", 8.3, 1.7),
-    ("RES_CoatRack_Wall", "HALL", "mount", "F", 0.9), ("RES_ShoeRack", "HALL", "wall", "F", 0.9, dict(off=0.0)),
-])
-
-# TwoStorey - a family residence: furnished halls, a full dining set, a kitchen table, three distinct bedrooms
-# (parents, a teenager, a younger child) and a used basement
-_extend("TwoStorey", [
-    ("RES_SideTable_Drawer", "LIV", "c", (-4.1, 4.35), 0), ("RES_Lamp_Table", "LIV", "on", "RES_SideTable_Drawer", (0.0, 0.0), 0),
-    ("RES_Curtains_Plaid", "LIV", "mount", "F", -2.85, 0.0), ("RES_Picture_Family", "LIV", "mount", "R", 7.4, 1.6),
-    ("RES_WallClock", "LIV", "mount", "B", -1.6), ("RES_Newspaper", "LIV", "on", "RES_CoffeeTable_Wood", (0.1, -0.1), 35),
-    ("RES_DiningChair_Wood", "DIN", "c", (-2.55, 9.7), -90), ("RES_DiningChair_Wood", "DIN", "c", (-3.3, 10.45), 180),
-    ("RES_Dishes_Set", "DIN", "on", "RES_DiningTable_Round", (0.0, 0.0), 0), ("RES_Picture_Landscape", "DIN", "mount", "R", 9.2, 1.6),
-    ("RES_Bookshelf_Tall", "DEN", "wall", "L", 5.6), ("RES_Lamp_Floor", "DEN", "c", (1.6, 3.85), 0),
-    ("RES_Radio", "DEN", "on", "RES_Desk", (0.35, 0.0), 0), ("RES_WallCalendar", "DEN", "mount", "L", 4.1),
-    ("RES_WallCabinet_0.4", "KIT", "mount", "B", 4.05),
-    ("RES_Kettle", "KIT", "on", "RES_Stove_Harvest", (-0.15, 0.1), 20), ("RES_DishRack", "KIT", "on", "RES_Counter_Sink", (0.3, 0.0), 0),
-    ("RES_Picture_Landscape", "FOY", "mount", "L", 8.3, 1.6),
-    ("RES_Picture_Family", "UHAL", "mount", "L", 7.4, 1.6), ("RES_Bookshelf_Low", "UHAL", "wall", "B", -0.5),
-    ("RES_Nightstand", "BED1", "wall", "L", 6.75), ("RES_Lamp_Table", "BED1", "on", "RES_Nightstand", (0.0, 0.0), 0),
-    ("RES_Wardrobe", "BED1", "wall", "B", -3.7), ("RES_Curtains_Gingham", "BED1", "mount", "F", -2.85, 0.0),
-    ("RES_Nightstand", "BED2", "wall", "L", 10.75), ("RES_Lamp_Table", "BED2", "on", "RES_Desk", (0.3, 0.0), 0),
-    ("RES_Poster_Band", "BED2", "mount", "R", 8.4, 1.7), ("RES_Bookshelf_Low", "BED2", "wall", "F", -2.2),
-    ("RES_GameConsole", "BED2", "on", "RES_Desk", (-0.25, 0.0), 0),
-    ("RES_Nightstand", "BED3", "wall", "R", 6.65), ("RES_AlarmClock", "BED3", "on", "RES_Nightstand", (0.0, 0.0), 15),
-    ("RES_Dresser", "BED3", "wall", "B", 3.4), ("RES_Picture_Landscape", "BED3", "mount", "L", 6.4, 1.6),
-    ("RES_StorageBin", "BED3", "c", (2.0, 6.7), 0),
-    ("RES_TowelRack", "BATH2", "mount", "L", 8.5), ("RES_LaundryBasket", "BATH2", "wall", "F", 1.9),
-])
-
-
-L["MillWorker"] = [
-    ("RES_Rug_Oval", "PAR", "c", (0.6, 6.2), 0), ("RES_Sofa_Plaid", "PAR", "wall", "R", 6.0),
-    ("RES_CoffeeTable_Wood", "PAR", "c", (1.4, 6.0), 90), ("RES_Armchair_Recliner", "PAR", "c", (2.2, 4.1), -140),
-    ("RES_TV_CRT_Console", "PAR", "c", (-1.0, 6.2), 90), ("RES_Lamp_Floor", "PAR", "c", (2.5, 3.7), 0),
-    ("RES_Fridge_Retro", "KIT", "wall", "L", 9.2), ("RES_Counter_Sink", "KIT", "wall", "B", -0.6), ("RES_Stove_Electric", "KIT", "wall", "B", 0.6, dict(off=0.0)),
-    ("RES_DiningTable_Round", "KIT", "c", (-0.6, 9.6), 0), ("RES_Toilet", "BATH", "wall", "B", 2.2), ("RES_BathSink_Pedestal", "BATH", "wall", "R", 9.2),
-    ("RES_Bed_Double", "BED1", "wall", "R", 5.4), ("RES_Dresser", "BED1", "wall", "F", 0.7, dict(off=0.0)),
-    ("RES_Bed_Single", "BED2", "wall", "R", 9.4), ("RES_Wardrobe", "BED2", "wall", "B", 0.6),
-]
-
-# ---------------------------------------------------------------------------
-# PLAYER HOME - lived-in, ordinary Friday evening (environmental storytelling)
-# ---------------------------------------------------------------------------
-L["PlayerHome"] = [
-    # living room: TV left on (evening news), plaid sofa, newspaper, game console, keys by the front door
-    ("RES_Rug_Oval", "LIV", "c", (-4.1, 4.4), 90),                         # 0
-    ("RES_Sofa_Plaid", "LIV", "wall", "L", 4.4),                            # 1
-    ("RES_CoffeeTable_Wood", "LIV", "c", (-4.7, 4.4), 90),                 # 2
-    ("RES_Newspaper", "LIV", "on", 2, (0.1, 0.2), 15),                     # 3
-    ("RES_TVStand", "LIV", "wall", "R", 3.2),                               # 4
-    ("RES_TV_CRT_Small", "LIV", "on", 4, (0.0, -0.05), 0),                 # 5  (on: evening news)
-    ("RES_GameConsole", "LIV", "c", (-1.9, 4.0), -90),  # 6
-    ("RES_Armchair_Recliner", "LIV", "c", (-2.6, 5.5), -125),              # 7
-    ("RES_Lamp_Floor", "LIV", "c", (-6.05, 2.7), 0),                       # 8
-    ("RES_Curtains_Gingham", "LIV", "mount", "F", -5.0, 0.0),              # 9
-    ("RES_Picture_Family", "LIV", "mount", "L", 2.9, 1.6),                 # 10 (off the side window)
-    ("RES_CoatRack_Wall", "LIV", "mount", "F", -1.45, 1.65),  # 11 car keys
-    ("RES_ShoeRack", "LIV", "wall", "R", 2.75),  # 12
-    ("RES_WallClock", "LIV", "mount", "B", -5.4),                          # 13
-    # kitchen / dining: dishes in the rack, cereal box, kettle, calendar with Friday circled, radio
-    ("RES_Fridge_Retro", "KIT", "wall", "L", 7.25),                         # 14
-    ("RES_Counter_Base_1.2", "KIT", "wall", "B", -6.0 + 0.6),             # 15
-    ("RES_Counter_Sink", "KIT", "wall", "B", -4.2),                         # 16
-    ("RES_Stove_Electric", "KIT", "wall", "B", -3.2),                       # 17
-    ("RES_WallCabinet_0.8", "KIT", "mount", "B", -5.95),                   # 18 (off the kitchen window)
-    ("RES_DishRack", "KIT", "on", 16, (0.32, 0.0), 0),                     # 19
-    ("RES_Kettle", "KIT", "on", 17, (-0.15, 0.1), 30),                     # 20
-    ("RES_CerealBox", "KIT", "on", 15, (-0.3, 0.05), 10),                  # 21
-    ("RES_Radio", "KIT", "on", 15, (0.25, -0.1), -5),                      # 22
-    ("RES_DiningTable_Round", "KIT", "c", (-4.6, 8.5), 0),                 # 23
-    ("RES_DiningChair_Wood", "KIT", "c", (-4.6, 7.75), 0),                 # 24
-    ("RES_DiningChair_Wood", "KIT", "c", (-5.35, 8.6), 90),                # 25
-    ("RES_Dishes_Set", "KIT", "on", 23, (0.15, 0.1), 0),                   # 26
-    ("RES_WallCalendar", "KIT", "mount", "R", 7.4),                        # 27
-    ("RES_TrashCan_Pedal", "KIT", "wall", "R", 10.9),                       # 28
-    # bedroom: where the player wakes - unmade bed, alarm clock 6:47 PM, desk with PC, posters, dresser
-    ("RES_Bed_Double_Unmade", "BED", "wall", "R", 6.9),                    # 29
-    ("RES_Nightstand", "BED", "wall", "R", 5.5),                            # 30
-    ("RES_AlarmClock", "BED", "on", 30, (0.0, 0.05), 0),                   # 31
-    ("RES_Lamp_Table", "BED", "on", 30, (0.12, -0.05), 0),                 # 32
-    ("RES_Desk_Computer", "BED", "wall", "F", 0.9),  # 33  under the front window
-    ("RES_DeskChair_Office", "BED", "c", (0.9, 5.6), 0),                   # 34
-    ("RES_Dresser", "BED", "wall", "L", 5.8),  # 35
-    ("RES_Poster_Band", "BED", "mount", "B", 1.3, 1.7),                    # 36
-    ("RES_Blanket_Folded", "BED", "on", 35, (0.2, 0.0), 0),                # 37
-    # bathroom
-    ("RES_Bathtub", "BATH", "wall", "B", 0.6),                              # 38
-    ("RES_Toilet", "BATH", "wall", "L", 10.4),                              # 39
-    ("RES_BathSink_Pedestal", "BATH", "wall", "R", 10.2),                   # 40
-    ("RES_MedicineCabinet", "BATH", "mount", "R", 10.2),                   # 41
-    ("RES_TowelRack", "BATH", "mount", "F", 0.6),                          # 42
-    # laundry / mudroom
-    ("RES_LaundryBasket", "LAU", "wall", "L", 10.6),  # 43
-    # garage: workbench, shelves, water heater, breaker panel, boxes, toolbox
-    ("RES_Workbench", "GAR", "wall", "R", 9.4),                             # 44
-    ("RES_Toolbox", "GAR", "on", 44, (0.4, 0.0), 0),                       # 45
-    ("RES_Shelving_Metal", "GAR", "wall", "B", 5.6),                        # 46
-    ("RES_WaterHeater", "GAR", "wall", "R", 7.2),                           # 47
-    ("RES_ElectricalPanel", "GAR", "mount", "R", 6.0),                     # 48
-    ("RES_CardboardBox_Stack", "GAR", "c", (3.4, 5.4), 15),                # 49
-    ("RES_WashingMachine", "GAR", "wall", "B", 4.0),                        # 50
-    ("RES_StorageBin", "GAR", "c", (3.4, 6.2), 0),  # 51
-]
+from layouts import L  # noqa: E402  (the room-by-room furniture lists)
 
 
 # ---------------------------------------------------------------------------
@@ -470,6 +366,11 @@ def check(house, inst, fmeta):
             ox, oz = min(c, g) - max(a, e), min(d, h) - max(b, f)
             if ox > 0.03 and oz > 0.03 and not (fmeta[i["model"]].get("chairs") or fmeta[j["model"]].get("chairs")):
                 issues.append(f"{i['model']} overlaps {j['model']} in {i['room']}")
+    st = [dict(model="stair", footprint=tuple(s[k]), floor_y=s[y]) for s in house.meta["stairs"] for k, y in (("foot", "y_from"), ("void", "y_to"))]
+    for i in fl:
+        if not usable(i, fl + st, rooms[i["room"]].get("walk", rooms[i["room"]]["rect"])):
+            issues.append(f"{i['model']} in {i['room']} cannot be used (no room in front / beside it)")
+    issues += walk_check(house, fl, st)
     for dr in house.meta["doors"]:
         if dr["kind"] == "garage":
             continue
@@ -493,6 +394,52 @@ def check(house, inst, fmeta):
             a, b, c, d = i["footprint"]
             if any(a < p[0] < c and b < p[1] < d for p in pts):
                 issues.append(f"{i['model']} in {i['room']} blocks {dr['name']}")
+    return issues
+
+
+HALL_MIN = 1.45                                 # wall centre to wall centre
+
+
+def walk_check(house, fl, st, radius=0.36, cell=0.05):
+    """Halls are wide enough, and in every room a person (0.72 m wide) can walk from each door to every other door and
+    to the front of every piece that is used."""
+    import numpy as np
+    from scipy import ndimage
+    issues = []
+    for r in house.p["rooms"]:
+        x0, z0, x1, z1 = r.get("walk", r["rect"])
+        if r["type"] == "hall" and min(x1 - x0, z1 - z0) < HALL_MIN:
+            issues.append(f"hall {r['id']} is only {min(x1 - x0, z1 - z0):.2f} m wide")
+        if r["type"] == "attic":
+            continue
+        fy = house.floor_y(r)
+        X, Z = np.meshgrid(np.arange(x0 + 0.06, x1 - 0.05, cell), np.arange(z0 + 0.06, z1 - 0.05, cell))
+        occ = np.zeros(X.shape, bool)
+        for o in fl + st:
+            if abs(o["floor_y"] - fy) < 0.05 and not any(k in o["model"] for k in NO_BLOCK):
+                a, b, c, d = o["footprint"]
+                occ |= (X > a) & (X < c) & (Z > b) & (Z < d)
+        dist = ndimage.distance_transform_edt(np.pad(~occ, 1))[1:-1, 1:-1] * cell
+        lab, _ = ndimage.label(dist >= radius)
+
+        def comps(px, pz, reach):
+            m = (np.hypot(X - px, Z - pz) < reach) & (lab > 0)
+            return set(np.unique(lab[m]))
+        targets = []
+        for d in house.meta["doors"]:
+            cx, cy, cz = d["center"]
+            if d["kind"] != "garage" and abs(cy - fy) < 0.9 and x0 - 0.2 < cx < x1 + 0.2 and z0 - 0.2 < cz < z1 + 0.2:
+                targets.append((d["name"], comps(cx, cz, 0.6)))
+        for o in fl:
+            if o["room"] == r["id"] and o.get("clear") and not any(k in o["model"] for k in ("Sofa", "ShoeRack")):
+                got = set()
+                for q in o["clear"]:
+                    got |= comps((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, 0.85 if "Nightstand" in o["model"] else 0.55)
+                targets.append((o["model"], got))
+        main = targets[0][1] if targets else set()
+        for n, c in targets:
+            if not (c & main):
+                issues.append(f"{n} in {r['id']} cannot be reached on foot")
     return issues
 
 

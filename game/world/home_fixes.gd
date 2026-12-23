@@ -18,14 +18,8 @@ static func apply(home: Node3D) -> Dictionary:
 	var report := {}
 	var furn := home.get_node_or_null("Furniture")
 	if furn:
-		var chair := furn.get_node_or_null("DiningChair_Wood_01") as Node3D
-		if chair:
-			chair.rotation.y = -PI * 0.5                      # (its mate, _02, is a quarter turn the other way: back to the west; this one is on the east side of the table)
-			report["chair"] = true
-		var cur := furn.get_node_or_null("Curtains_Gingham_01") as Node3D
-		if cur:
-			cur.position.y += 0.25                            # rod above the window's top edge, panels down past the sill
-			report["curtains"] = true
+		report["chair"] = furn.get_node_or_null("DiningChair_Wood_01") != null      # (#2, #4: since 2026-12-23 the house generator itself seats the chairs at
+		report["curtains"] = furn.get_node_or_null("Curtains_Gingham_01") != null   #  the table and hangs the rod above the window)
 	var house := home.get_node_or_null("House/RES_PlayerHome")
 	if house:
 		var ext := house.find_child("RES_PlayerHome_Exterior", true, false) as MeshInstance3D

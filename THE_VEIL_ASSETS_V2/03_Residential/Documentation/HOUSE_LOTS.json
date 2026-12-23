@@ -321,10 +321,10 @@
    "design": "MillWorker",
    "colorway": "A",
    "mirrored": false,
-   "shift": -1.65,
+   "shift": -2.25,
    "yaw": 3.141593,
    "origin": [
-    -46.35,
+    -45.75,
     0.15,
     -116.0
    ],
@@ -334,12 +334,12 @@
    ],
    "scene": "03_Residential/House_Variants/RES_House_MillWorker.tscn",
    "front_door_world": [
-    -46.95,
+    -46.35,
     -119.2
    ],
    "walkway": [
     [
-     -1.05,
+     -1.65,
      0.1
     ],
     [
@@ -529,10 +529,10 @@
    "design": "MillWorker",
    "colorway": "B",
    "mirrored": false,
-   "shift": -1.65,
+   "shift": -2.25,
    "yaw": 3.141593,
    "origin": [
-    15.65,
+    16.25,
     0.15,
     -116.0
    ],
@@ -542,12 +542,12 @@
    ],
    "scene": "03_Residential/House_Variants/RES_House_MillWorker_B.tscn",
    "front_door_world": [
-    15.05,
+    15.65,
     -119.2
    ],
    "walkway": [
     [
-     -1.05,
+     -1.65,
      0.1
     ],
     [

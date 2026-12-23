@@ -72,10 +72,10 @@ const WINDOW_VIEW := Vector3(-1.3, 0.61, 4.6)           ## house-local: a short 
 ##  ENTER       the player in the main room / the companions enter in order through the open door / the room / free / all inside, at their places, stopped (MEASURED door crossings) -> the refuge talk -> ch10_refuge_talk_done
 ##  REST        E on the rest spot / the player / the window / E / the call has played and landed -> chapter_10_complete, then chapter 11 takes over
 enum Scene { NONE, PLAN, CAR, ROADBLOCK, HOUND, SKITTER, SARAH, OUTSKIRTS, ENTER, REST }
-# ---- house-local (RES_House_MillWorker: living room x -3..3, z 3.2..8.4, floor y 0.61; front door at x 0.6)
+# ---- house-local (RES_House_MillWorker: living room x -3.6..3.6, z 3.2..8.4, floor y 0.61; front door at x 0.6)
 const PORCH := Vector3(0.6, 0.0, 0.4)                  # in front of the porch steps (ground)
-const ROOM := [Vector3(0.0, 1.6, 6.0), Vector3(5.4, 2.0, 4.2)]
-const SPOTS := {"Eddie": Vector3(-1.6, 0.61, 7.3), "Ruth": Vector3(0.0, 0.61, 7.6), "Sarah": Vector3(1.7, 0.61, 7.3),
+const ROOM := [Vector3(0.0, 1.6, 6.0), Vector3(6.6, 2.0, 4.2)]
+const SPOTS := {"Eddie": Vector3(-1.6, 0.61, 7.3), "Ruth": Vector3(0.05, 0.61, 7.25), "Sarah": Vector3(1.7, 0.61, 7.3),
 	"Marcus": Vector3(-1.4, 0.61, 4.6)}
 const REST_SPOT := [Vector3(1.4, 1.0, 6.0), Vector3(1.0, 0.9, 1.3)]
 const WINDOW := Vector3(-1.4, 1.5, 3.2)                 # the front window of the living room (toward the fields)

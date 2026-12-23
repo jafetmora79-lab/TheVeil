@@ -76,7 +76,7 @@ metadata/zone_id = "HOUSE_09"
 metadata/variant = "RES_House_Ranch_C_Mirror"
 
 [node name="HOUSE_10" parent="Houses" instance=ExtResource("10_RES_House_MillWorker")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -46.35, 0.15, -116)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -45.75, 0.15, -116)
 metadata/zone_id = "HOUSE_10"
 metadata/variant = "RES_House_MillWorker"
 
@@ -101,7 +101,7 @@ metadata/zone_id = "HOUSE_15"
 metadata/variant = "RES_House_Cottage"
 
 [node name="HOUSE_16" parent="Houses" instance=ExtResource("14_RES_House_MillWorker_B")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 15.65, 0.15, -116)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 16.25, 0.15, -116)
 metadata/zone_id = "HOUSE_16"
 metadata/variant = "RES_House_MillWorker_B"
 
@@ -130,10 +130,10 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -74, 0.15, -68)
 metadata/zone_id = "HOUSE_21"
 metadata/variant = "RES_House_SplitLevel_B"
 
-[node name="HOUSE_22" parent="Houses" instance=ExtResource("18_RES_House_Ranch_C")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 74, 0.15, -65.65)
+[node name="HOUSE_22" parent="Houses" instance=ExtResource("6_RES_House_Bungalow_Mirror")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 74, 0.15, -66.25)
 metadata/zone_id = "HOUSE_22"
-metadata/variant = "RES_House_Ranch_C"
+metadata/variant = "RES_House_Bungalow_Mirror"
 
 [node name="HOUSE_23" parent="Houses" instance=ExtResource("19_RES_House_Bungalow_B")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 74, 0.15, -88.25)
@@ -176,7 +176,7 @@ metadata/zone_id = "EXT_HOUSE_04"
 metadata/variant = "RES_House_Ranch"
 
 [node name="EXT_HOUSE_05" parent="Houses" instance=ExtResource("2_RES_House_TwoStorey")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 231.7145, 0.15, 426)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 232.0145, 0.15, 426)
 metadata/zone_id = "EXT_HOUSE_05"
 metadata/variant = "RES_House_TwoStorey"
 
@@ -186,7 +186,7 @@ metadata/zone_id = "EXT_HOUSE_06"
 metadata/variant = "RES_House_Ranch_C_Mirror"
 
 [node name="EXT_HOUSE_07" parent="Houses" instance=ExtResource("14_RES_House_MillWorker_B")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 316.3785, 0.15, 450)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 315.7785, 0.15, 450)
 metadata/zone_id = "EXT_HOUSE_07"
 metadata/variant = "RES_House_MillWorker_B"
 
@@ -216,14 +216,14 @@ metadata/zone_id = "EXT_HOUSE_12"
 metadata/variant = "RES_House_Ranch_B"
 
 [node name="EXT_HOUSE_13" parent="Houses" instance=ExtResource("10_RES_House_MillWorker")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 184.3785, 0.15, 426)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 183.7785, 0.15, 426)
 metadata/zone_id = "EXT_HOUSE_13"
 metadata/variant = "RES_House_MillWorker"
 
-[node name="EXT_HOUSE_14" parent="Houses" instance=ExtResource("2_RES_House_TwoStorey")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 168.2855, 0.15, 426)
+[node name="EXT_HOUSE_14" parent="Houses" instance=ExtResource("12_RES_House_TwoStorey_Mirror")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 167.9355, 0.15, 426)
 metadata/zone_id = "EXT_HOUSE_14"
-metadata/variant = "RES_House_TwoStorey"
+metadata/variant = "RES_House_TwoStorey_Mirror"
 
 [node name="EXT_HOUSE_15" parent="Houses" instance=ExtResource("2_RES_House_TwoStorey")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 151.1425, 0.15, 426)
@@ -265,10 +265,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116.8575, 0.15, 450)
 metadata/zone_id = "EXT_HOUSE_22"
 metadata/variant = "RES_House_TwoStorey_B"
 
-[node name="EXT_HOUSE_23" parent="Houses" instance=ExtResource("2_RES_House_TwoStorey")]
+[node name="EXT_HOUSE_23" parent="Houses" instance=ExtResource("11_RES_House_Cottage_B_Mirror")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99.7145, 0.15, 450)
 metadata/zone_id = "EXT_HOUSE_23"
-metadata/variant = "RES_House_TwoStorey"
+metadata/variant = "RES_House_Cottage_B_Mirror"
 
 [node name="EXT_HOUSE_24" parent="Houses" instance=ExtResource("11_RES_House_Cottage_B_Mirror")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.275, 0.15, 450)
@@ -281,7 +281,7 @@ metadata/zone_id = "EXT_HOUSE_25"
 metadata/variant = "RES_House_Ranch_Mirror"
 
 [node name="EXT_HOUSE_26" parent="Houses" instance=ExtResource("10_RES_House_MillWorker")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 212, 0.15, 392.4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 212, 0.15, 391.8)
 metadata/zone_id = "EXT_HOUSE_26"
 metadata/variant = "RES_House_MillWorker"
 
@@ -311,7 +311,7 @@ metadata/zone_id = "EXT_HOUSE_32"
 metadata/variant = "RES_House_TwoStorey"
 
 [node name="EXT_HOUSE_33" parent="Houses" instance=ExtResource("14_RES_House_MillWorker_B")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 80, 0.15, 524.4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 80, 0.15, 523.75)
 metadata/zone_id = "EXT_HOUSE_33"
 metadata/variant = "RES_House_MillWorker_B"
 
@@ -345,8 +345,8 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 56, 0.15, 525.5)
 metadata/zone_id = "EXT_HOUSE_39"
 metadata/variant = "RES_House_TwoStorey"
 
-[node name="EXT_HOUSE_40" parent="Houses" instance=ExtResource("10_RES_House_MillWorker")]
+[node name="EXT_HOUSE_40" parent="Houses" instance=ExtResource("4_RES_House_Cottage")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 56, 0.15, 543.6)
 metadata/zone_id = "EXT_HOUSE_40"
-metadata/variant = "RES_House_MillWorker"
+metadata/variant = "RES_House_Cottage"
 

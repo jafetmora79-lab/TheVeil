@@ -268,6 +268,12 @@ func _run() -> void:
 	ok("c10_load_following", game.has_flag("ch10_plan_done") and c10.c9.follows["Ruth"].active and world.find_children("Eddie", "", true, false).size() == 1)
 
 	# ---- the walk out, the abandoned sedan
+	var rv: Node3D = c10.c9.rv_house                  # out by the front door first (the house is wider than it was)
+	world.player.global_position = rv.to_global(Vector3(-0.3, 0.7, 4.8))       # (the test's own aim put the player in the doorway's wall)
+	if not c10.c9.rv_door.is_open:
+		c10.c9.rv_door.interact(world.player)
+	await frames(60)
+	await walk_world([rv.to_global(Vector3(-0.3, 0.7, 2.5)), rv.to_global(Vector3(-3.0, 0.7, 2.5)), rv.to_global(Vector3(-3.0, 0.1, 0.4)), Vector3(38.0, 0.2, -55.0), Vector3(48.0, 0.2, -55.0)])
 	ok("c10_walk_to_car", await walk_world(c10.ROUTE), str(world.player.global_position))
 	ok("c10_car_found", await wait_until(func(): return game.has_flag("ch10_car_found"), 60 * 3) and game.current_step().get("id", "") == "c10_car")
 	ok("c10_npcs_apart_road", npcs_ok() == "", npcs_ok())

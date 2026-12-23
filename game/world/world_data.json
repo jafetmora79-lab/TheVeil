@@ -532,7 +532,7 @@
    "zone": "HOUSE_10",
    "variant": "RES_House_MillWorker",
    "origin": [
-    -46.35,
+    -45.75,
     0.15,
     -116.0
    ],
@@ -582,7 +582,7 @@
    "zone": "HOUSE_16",
    "variant": "RES_House_MillWorker_B",
    "origin": [
-    15.65,
+    16.25,
     0.15,
     -116.0
    ],
@@ -640,11 +640,11 @@
   },
   {
    "zone": "HOUSE_22",
-   "variant": "RES_House_Ranch_C",
+   "variant": "RES_House_Bungalow_Mirror",
    "origin": [
     74.0,
     0.15,
-    -65.65
+    -66.25
    ],
    "yaw": 1.570796
   },
@@ -732,7 +732,7 @@
    "zone": "EXT_HOUSE_05",
    "variant": "RES_House_TwoStorey",
    "origin": [
-    231.714,
+    232.014,
     0.15,
     426.0
    ],
@@ -752,7 +752,7 @@
    "zone": "EXT_HOUSE_07",
    "variant": "RES_House_MillWorker_B",
    "origin": [
-    316.378,
+    315.779,
     0.15,
     450.0
    ],
@@ -812,7 +812,7 @@
    "zone": "EXT_HOUSE_13",
    "variant": "RES_House_MillWorker",
    "origin": [
-    184.378,
+    183.778,
     0.15,
     426.0
    ],
@@ -820,9 +820,9 @@
   },
   {
    "zone": "EXT_HOUSE_14",
-   "variant": "RES_House_TwoStorey",
+   "variant": "RES_House_TwoStorey_Mirror",
    "origin": [
-    168.286,
+    167.936,
     0.15,
     426.0
    ],
@@ -910,7 +910,7 @@
   },
   {
    "zone": "EXT_HOUSE_23",
-   "variant": "RES_House_TwoStorey",
+   "variant": "RES_House_Cottage_B_Mirror",
    "origin": [
     99.715,
     0.15,
@@ -944,7 +944,7 @@
    "origin": [
     212.0,
     0.15,
-    392.4
+    391.8
    ],
    "yaw": 1.570796
   },
@@ -1004,7 +1004,7 @@
    "origin": [
     80.0,
     0.15,
-    524.4
+    523.75
    ],
    "yaw": 1.570796
   },
@@ -1070,7 +1070,7 @@
   },
   {
    "zone": "EXT_HOUSE_40",
-   "variant": "RES_House_MillWorker",
+   "variant": "RES_House_Cottage",
    "origin": [
     56.0,
     0.15,

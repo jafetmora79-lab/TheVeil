@@ -19,8 +19,8 @@ const FLOOR := 0.6
 const SINK_Z := 11.0                                  # the right wall (the back wall has the window)
 const SINK_STAND := Vector3(0.6, 0.6, 11.0)           # in front of the sink, facing the mirror (+x)
 const TOWEL_RACK := Vector3(1.288, 1.8, 10.1)         # right wall above the toilet, facing -x
-const ROUTE := [Vector3(-0.4, 0.6, 7.5), Vector3(-1.6, 0.6, 7.5), Vector3(-1.7, 0.6, 8.95), Vector3(-0.6, 0.6, 8.95),
-	Vector3(0.25, 0.6, 9.1), Vector3(0.35, 0.6, 10.1), Vector3(0.5, 0.6, 10.7), SINK_STAND]
+const ROUTE := [Vector3(-0.4, 0.6, 7.2), Vector3(-1.6, 0.6, 7.2), Vector3(-1.7, 0.6, 8.75), Vector3(-0.6, 0.6, 8.75),
+	Vector3(0.25, 0.6, 8.9), Vector3(0.35, 0.6, 10.1), Vector3(0.5, 0.6, 10.7), SINK_STAND]
 const EYE := 1.62
 const PROTAG := "res://THE_VEIL_ASSETS_V2/06_Characters/Protagonist/CHR_Protagonist.glb"
 const PROTAG_FACE := "res://THE_VEIL_ASSETS_V2/06_Characters/Facial/Faces/T_Face_Protagonist.png"

@@ -20,7 +20,7 @@ metadata/veil_house = {
 "id": "BED",
 "type": "bedroom",
 "level": 0,
-"rect": [-1.0, 4.6, 2.8, 8.4],
+"rect": [-1.0, 4.6, 2.8, 8.0],
 "floor_y": 0.6
 }, {
 "id": "KIT",
@@ -38,7 +38,7 @@ metadata/veil_house = {
 "id": "HALL2",
 "type": "hall",
 "level": 0,
-"rect": [-1.0, 8.4, 2.8, 9.5],
+"rect": [-1.0, 8.0, 2.8, 9.5],
 "floor_y": 0.6
 }, {
 "id": "BATH",
@@ -94,13 +94,13 @@ metadata/veil_house = {
 "kind": "door",
 "rooms": ["HALL", "BED"],
 "exterior": false,
-"center": [-1.0, 0.6, 7.5]
+"center": [-1.0, 0.6, 7.2]
 }, {
 "name": "INT_Arch_Halls",
 "kind": "arch",
 "rooms": ["HALL2", "HALL"],
 "exterior": false,
-"center": [-1.0, 0.6, 8.95]
+"center": [-1.0, 0.6, 8.75]
 }, {
 "name": "INT_Door_Bathroom",
 "kind": "door",
@@ -123,7 +123,7 @@ metadata/veil_house = {
 "stairs": 0,
 "windows": 8,
 "lights": ["LIV", "BED", "KIT", "HALL", "HALL2", "BATH", "LAU", "GAR"],
-"furniture_pieces": 51
+"furniture_pieces": 52
 }
 metadata/veil_interactables = [{
 "node": "INT_Door_Front",
@@ -192,7 +192,7 @@ metadata/veil_interactables = [{
 "distance": 0.19
 }, {
 "node": "INT_Door_Bedroom",
-"pos": [-0.97, 0.61, 7.94],
+"pos": [-0.97, 0.61, 7.64],
 "veil_interact": "hinge",
 "axis": "y",
 "open_deg": -95.0,
@@ -246,23 +246,23 @@ metadata/veil_interactables = [{
 "open_deg": 25
 }, {
 "node": "INT_LightSwitch_BED",
-"pos": [-0.935, 1.8, 6.83],
+"pos": [-0.935, 1.8, 6.53],
 "veil_interact": "switch",
 "room": "BED"
 }, {
 "node": "INT_LightSwitch_BED_Toggle",
-"pos": [-0.923, 1.8, 6.83],
+"pos": [-0.923, 1.8, 6.53],
 "veil_interact": "toggle",
 "axis": "x",
 "open_deg": 25
 }, {
 "node": "INT_LightSwitch_HALL",
-"pos": [-1.065, 1.8, 9.645],
+"pos": [-1.065, 1.8, 9.57],
 "veil_interact": "switch",
 "room": "HALL"
 }, {
 "node": "INT_LightSwitch_HALL_Toggle",
-"pos": [-1.077, 1.8, 9.645],
+"pos": [-1.077, 1.8, 9.57],
 "veil_interact": "toggle",
 "axis": "x",
 "open_deg": 25

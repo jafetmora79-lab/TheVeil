@@ -27,8 +27,8 @@ const HOUND_AI := preload("res://game/enemies/hound_ai.gd")
 # ---- the mill-worker house (house-local; floor y 0.61): living room x -3..3, z 3.2..8.4; kitchen behind it
 const BED := Vector3(1.4, 0.61, 6.0)                   # where the protagonist slept (No Safe Road's rest spot)
 const FRONT_IN := Vector3(1.1, 0.61, 4.3)              # just inside the front door
-const BACK_IN := Vector3(-2.25, 0.61, 10.6)            # just inside the back door (kitchen)
-const BACK_OUT := Vector3(-2.25, 0.0, 13.6)
+const BACK_IN := Vector3(-1.9, 0.61, 10.6)            # just inside the back door (kitchen)
+const BACK_OUT := Vector3(-1.9, 0.0, 13.6)
 const FRONT_OUT := Vector3(1.1, 0.0, 1.6)
 const WINDOW_OUT := Vector3(-1.4, 0.0, 1.8)
 const SUPPLIES := Vector3(2.4, 0.61, 7.6)

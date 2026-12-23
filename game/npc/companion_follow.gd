@@ -161,6 +161,8 @@ var watchdog_recoveries := 0         ## tests
 var allow_recover := true            ## tests: false = only the walking route may bring him back
 
 
+var _lost_from := Vector3.INF         # where he was when the count began: a companion who covers ground is not lost, he only cannot close the gap
+const HEADWAY := 3.0
 var _lost := false                   # in "lost" mode the watchdog owns his walking until he is back near the leader
 
 
@@ -175,8 +177,14 @@ func _watchdog(leader_floor: Vector3) -> bool:
 	if dist < _best - 1.0:
 		_best = dist                                   # getting closer: all well
 		_lost_t = 0.0
+		_lost_from = npc.global_position
 	else:
 		_lost_t += 0.25
+		if not _lost_from.is_finite():
+			_lost_from = npc.global_position
+		elif _lost_t >= LOST_RECOVER and dist < VERY_FAR and npc.global_position.distance_to(_lost_from) > HEADWAY:
+			_lost_t = LOST_ROUTE                         # the leader keeps walking at his pace, so the distance stays the same: he is following, never move him
+			_lost_from = npc.global_position
 	if _lost_t >= LOST_ROUTE:
 		_lost = true                                   # no headway for a while (or the leader was moved): the watchdog takes over
 	if not _lost:

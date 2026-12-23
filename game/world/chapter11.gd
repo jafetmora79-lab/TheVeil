@@ -49,12 +49,12 @@ const SAFE_SPOTS := {"Eddie": Vector3(-105.6, 0.2, -98.0), "Ruth": Vector3(-102.
 	"Marcus": Vector3(-105.2, 0.2, -101.0)}
 const FARM := "HOUSE_20"
 const FAR_FARM := "HOUSE_19"
-# ---- house-local (RES_House_Abandoned: living room x -3.5..0.6, dining 0.6..3.5, z 3.4..8.6; kitchen z 8.6..11.4;
+# ---- house-local (RES_House_Abandoned: living room x -3.5..1.4, dining 1.4..6.0, z 3.4..8.6; kitchen z 8.6..11.4;
 # upstairs hall x -3.5..-1.3, bedroom 1 x -1.3..3.5, z 3.4..7.6, floor 3.61; front door x -1.3, back door x 0.56)
 const PORCH := Vector3(-1.8, 0.05, 0.8)
-const AREAS := {"living": [Vector3(0.0, 1.6, 6.0), Vector3(7.0, 2.0, 4.6)], "kitchen": [Vector3(0.0, 1.6, 10.0), Vector3(6.6, 2.0, 2.4)],
-	"bedroom": [Vector3(1.1, 4.6, 5.5), Vector3(4.4, 2.0, 3.8)]}
-const REAR_SPOT := [Vector3(0.56, 1.5, 10.95), Vector3(1.3, 2.0, 0.6)]
+const AREAS := {"living": [Vector3(1.25, 1.6, 6.0), Vector3(9.4, 2.0, 4.6)], "kitchen": [Vector3(1.25, 1.6, 10.0), Vector3(9.0, 2.0, 2.4)],
+	"bedroom": [Vector3(2.65, 4.6, 5.2), Vector3(6.3, 2.0, 3.2)]}
+const REAR_SPOT := [Vector3(1.0, 1.5, 10.95), Vector3(1.3, 2.0, 0.6)]
 const MESSAGE_AT := Vector3(1.6, 5.4, 5.8)              # dropped onto whatever is below in bedroom 1
 ## clear of the ways through the room (front door -> kitchen arch at x 1.5..2, z 8.6; front door -> the stairs at x -3)
 const WAIT_SPOTS := {"Eddie": Vector3(-1.6, 0.61, 7.6), "Ruth": Vector3(2.9, 0.61, 6.6), "Sarah": Vector3(2.9, 0.61, 5.0),
@@ -63,8 +63,8 @@ const WAIT_SPOTS := {"Eddie": Vector3(-1.6, 0.61, 7.6), "Ruth": Vector3(2.9, 0.6
 const SIDE_WINDOW := Vector3(0.0, 1.5, 3.4)
 const WINDOW_VIEW := Vector3(0.3, 0.0, 6.9)            # where the player is eased to before the turn (clear sightline)
 const WINDOW_PASS := [Vector3(-6.5, 0.0, 2.0), Vector3(-3.0, 0.0, 0.3), Vector3(6.5, 0.0, 0.3)]
-const BACK_DOOR := Vector3(0.56, 1.0, 11.3)
-const CHASE_SPAWN := Vector3(5.2, 0.0, 6.0)             # outside, east of the house
+const BACK_DOOR := Vector3(1.0, 1.0, 11.3)
+const CHASE_SPAWN := Vector3(7.3, 0.0, 6.0)             # outside, east of the house
 const FAR_LIGHT := Vector3(1.5, 1.75, 4.4)              # inside HOUSE_19, behind its front wall
 
 var world: Node
@@ -742,7 +742,7 @@ func _spawn_chaser(chasing: bool) -> void:
 	hound_ai.name = "AI"
 	hound.add_child(hound_ai)
 	hound_ai.leash = 26.0
-	hound_ai.setup(hound, player, [hound.global_position, fl(Vector3(5.2, 0.0, 12.0))])
+	hound_ai.setup(hound, player, [hound.global_position, fl(Vector3(7.3, 0.0, 12.0))])
 	hound_ai.bit.connect(func(_d): report["bites"] = int(report["bites"]) + 1)
 	if chasing:
 		hound_ai.set("_last_seen", player.global_position)
