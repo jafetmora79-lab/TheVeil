@@ -134,10 +134,10 @@ metadata/veil_interactables = [{
 "note": "sectional: raise along Y"
 }, {
 "node": "INT_Door_Front",
-"pos": [-0.79, 0.61, 2.47],
+"pos": [0.19, 0.61, 2.47],
 "veil_interact": "hinge",
 "axis": "y",
-"open_deg": -95.0,
+"open_deg": 95.0,
 "width": 0.98,
 "height": 2.13
 }, {

@@ -18,6 +18,7 @@ var instance_count := 0
 var mmi_count := 0
 
 const FOOD_DIR := "res://game/prototypes/food/"
+const PRODUCTS := "res://game/prototypes/shop_products/"      ## every product of both shops (Blender: game/tools/blender/make_shop_products.py): one GLB, one texture sheet each
 const REACH := 2.6                  ## how far the player can take a product off a shelf
 const PICK_R := 0.27                ## ... within this distance of the view line
 static var _lib_cache: Dictionary = {}
@@ -31,9 +32,12 @@ static func _library() -> Dictionary:
 		for mi in scene.find_children("*", "MeshInstance3D", true, false):
 			_lib_cache[String(mi.name)] = (mi as MeshInstance3D).mesh
 		scene.free()
-		for v in _lib_cache.keys():                  # the supermarket's own food models (Blender, game/tools/blender/make_food_models.py) replace the pack's where we made one
+		var made := _load_products()
+		for v in made:
+			_lib_cache[v] = made[v]
+		for v in _lib_cache.keys():                  # anything the shop products do not have: the older food model, else the pack's own
 			var path: String = FOOD_DIR + "FOOD_" + String(v) + ".glb"
-			if ResourceLoader.exists(path):
+			if not made.has(v) and ResourceLoader.exists(path):
 				var fs := (load(path) as PackedScene).instantiate()
 				var fm := fs.find_children("*", "MeshInstance3D", true, false)
 				if not fm.is_empty():
@@ -42,8 +46,46 @@ static func _library() -> Dictionary:
 	return _lib_cache
 
 
+static func _load_products() -> Dictionary:
+	var out := {}
+	if not ResourceLoader.exists(PRODUCTS + "shop_products.glb"):
+		return out
+	var scene := (load(PRODUCTS + "shop_products.glb") as PackedScene).instantiate()
+	for n in scene.find_children("*", "MeshInstance3D", true, false):
+		var v := String(n.name)
+		var mesh := (n as MeshInstance3D).mesh
+		if ResourceLoader.exists(PRODUCTS + "tex/" + v + ".png"):
+			var m := StandardMaterial3D.new()
+			m.resource_name = "Product_" + v
+			m.albedo_texture = load(PRODUCTS + "tex/" + v + ".png")
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+			m.roughness = 0.75
+			for i in mesh.get_surface_count():
+				mesh.surface_set_material(i, m)
+			out[v] = mesh
+	scene.free()
+	return out
+
+
+## Products that are there to be looked at, not taken: "house" (paper, cleaners, pet food), "cook" (needs a kitchen), "game" / "film" (the shop's stock; the one game to buy is its own pick group). "" = it can be taken.
+static func look_of(variant: String) -> String:
+	for h in ["roll_", "jug_", "spray_", "box_tissue", "bag_dogfood", "can_dogfood"]:
+		if variant.begins_with(h):
+			return "house"
+	for h in ["btl_", "bag_flour", "bag_sugar", "box_cake", "box_tea", "can_coffee"]:
+		if variant.begins_with(h):
+			return "cook"
+	if variant.begins_with("game_"):
+		return "game"
+	return "film" if variant.begins_with("movie_") else ""
+
+
 ## What a product off the shelf is in the inventory: every item keeps one of the game's own ids, so food counts, the shelter and the errands all just work.
 static func item_of(variant: String) -> String:
+	if look_of(variant) != "":
+		return ""
+	if variant.begins_with("soda_"):
+		return "cola_bottle"
 	if variant.begins_with("bottle_"):
 		return "water_bottle" if variant in ["bottle_water", "bottle_sport", "bottle_tea"] else "cola_bottle"
 	if variant.begins_with("candy_bar"):
@@ -76,7 +118,7 @@ static func holds_kind(item: String) -> bool:
 
 static func name_of(variant: String) -> String:
 	if _names == null:
-		_names = JSON.parse_string(FileAccess.get_file_as_string(FOOD_DIR + "names.json"))
+		_names = JSON.parse_string(FileAccess.get_file_as_string(PRODUCTS + "names.json"))
 	return String(_names.get(variant, variant.replace("_", " ").capitalize()))
 
 
@@ -205,7 +247,7 @@ func loot() -> void:
 			continue
 		var v := String(mmi.name).to_lower()
 		var essential := v.contains("water") or v.contains("can") or v.contains("soup") or v.contains("med") or v.contains("pill") \
-			or v.contains("battery") or v.contains("bottle")
+			or v.contains("battery") or v.contains("bottle") or v.contains("soda") or v.contains("jar_") or v.contains("bread")
 		var gone := 80 if essential else 45
 		var mm := mmi.multimesh
 		for i in mm.instance_count:
@@ -320,7 +362,7 @@ func _process(delta: float) -> void:
 	_pick_at = [hit["variant"], hit["i"]]
 	var d: Vector3 = (_dims_of(hit["variant"]))
 	_pick_node.position = (hit["pos"] as Vector3) + Vector3(0, d.y * 0.5, 0)
-	_picker.prompt_text = ("[E] Check " if veil_blocked() else "[E] Take ") + name_of(hit["variant"])
+	_picker.prompt_text = ("[E] Check " if veil_blocked() else "[E] Take " if look_of(hit["variant"]) == "" else "[E] Look at ") + name_of(hit["variant"])
 	_picker.label = name_of(hit["variant"])
 	(_picker.get_child(0) as CollisionShape3D).shape = _box(d)
 	_picker.collision_layer = 8
@@ -408,6 +450,9 @@ func _hide_static(v: String, i: int) -> void:
 func take_product(v: String, i: int) -> String:
 	if _gone.has(v + ":" + str(i)) or not _pos.has(v):
 		return ""
+	if item_of(v) == "":
+		_look(v)
+		return ""
 	if holds_kind(item_of(v)):                                      # one of each kind: a snack, a candy, a drink
 		Dialogue.say("merch_have_one", false, true)
 		return ""
@@ -421,6 +466,17 @@ func take_product(v: String, i: int) -> String:
 	Sfx.play("pickup", to_global(_pos[v][i]))
 	taken.emit("shelf_" + v, item)
 	return item
+
+
+var _looks := 0
+
+
+func _look(v: String) -> void:
+	_looks += 1
+	if Game.has_flag("p3_mist"):
+		Dialogue.say("shop_look_veil", false, true)
+	else:
+		Dialogue.say("shop_look_%s_%d" % [look_of(v), _looks % 2 + 1], false, true)
 
 
 func _take_shelf() -> void:

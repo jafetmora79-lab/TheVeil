@@ -627,7 +627,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.667, 2.1, 7.4)
 metadata/room = "KIT"
 
 [node name="TrashCan_Pedal_01" parent="Furniture" instance=ExtResource("46_RES_TrashCan_Pedal")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.875, 0.6, 8.4)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.875, 0.6, 9.8)
 metadata/room = "KIT"
 
 [node name="Bed_Double_Unmade_01" parent="Furniture" instance=ExtResource("6_RES_Bed_Double_Unmade")]

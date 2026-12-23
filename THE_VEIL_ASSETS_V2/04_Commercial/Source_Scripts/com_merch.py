@@ -11,7 +11,7 @@ Fictional brands and titles only. Products are separate instances, never baked i
 Front of every product = +Z, origin = centre of its footprint on the shelf (y = 0 is the bottom).
 Layout records are [x, y, z, yaw, pitch] in the store's local frame; basis = Ry(yaw) * Rx(pitch).
 """
-import math
+import json, math
 import os
 import sys
 
@@ -479,6 +479,8 @@ def dims(n):
     if n in BOTTLES:
         s = BOTTLES[n][5]
         return (0.064 * s ** 0.5, 0.228 * s, 0.064 * s ** 0.5)
+    if n in EXTRA:
+        return EXTRA[n]
     if n in CANS:
         return (0.075, 0.11, 0.075)
     if n in BAGS:
@@ -554,19 +556,35 @@ def _group(lay, gid, item, label, variant, inst, lx, ly, lz, size, normal_local)
     return g
 
 
-GONDOLA_PLAN = {   # gondola index (x = -11.5 + 3k) -> {side: [level0, level1, level2, level3]} product families
-    0: {-1: ["bag_rice", "box_pasta", "box_cereal", "box_cereal"], 1: ["bag_beans", "can_beans", "can_soup", "can_tomato"]},
-    1: {-1: ["can_corn", "can_tuna", "can_soup", "can_peach"], 1: ["bag_rice", "box_pasta", "box_crackers", "box_crackers"]},
-    2: {-1: ["bag_beans", "box_pasta", "box_cookies", "box_snack"], 1: ["box_cereal", "box_cereal", "box_snack", "box_cookies"]},
-    3: {-1: ["box_cereal", "box_snack", "box_cereal", "box_snack"], 1: ["bag_tortilla", "bag_chips", "bag_chips", "bag_tortilla"]},
-    4: {-1: ["bag_chips", "bag_tortilla", "bag_chips", "bag_chips"], 1: ["box_cookies", "box_crackers", "box_cookies", "box_snack"]},
-    5: {-1: ["box_crackers", "box_cookies", "box_snack", "box_crackers"], 1: ["can_tomato", "can_beans", "can_corn", "can_soup"]},
-    6: {-1: ["can_peach", "can_tuna", "can_soup", "can_beans"], 1: ["bag_rice", "bag_beans", "box_pasta", "box_pasta"]},
-    7: {-1: ["bag_beans", "bag_rice", "box_pasta", "box_cereal"], 1: ["box_cereal", "box_snack", "box_crackers", "box_cookies"]},
+# The products made for the shops later (game/tools/blender/make_shop_products.py): their sizes are in its sheets.json. The pack's own library does not hold them.
+_SHEETS = os.path.join(V2, "..", "game", "prototypes", "shop_products", "sheets.json")
+EXTRA = {}
+if os.path.exists(_SHEETS):
+    EXTRA = {k: tuple(v["dims"]) for k, v in json.load(open(_SHEETS)).items()
+             if not any(k in d for d in (BOTTLES, CANS, BAGS, BOXES, CANDY, GAMES, MOVIES))}
+# Gondola index (x = -11.5 + 3k) -> {side: [level0, level1, level2, level3]} product families. Aisle k (its sign) runs between gondola k-1's side +1 and gondola k's
+# side -1: 1 cereal, 2 canned food, 3 pasta & rice, 4 snacks, 5 drinks, 6 baking, 7 home. A tuple = several products next to each other on that shelf.
+GONDOLA_PLAN = {
+    0: {-1: ["bag_rice", "bag_beans", "bag_bread", "bag_bread"], 1: ["box_cereal", "box_cereal", "box_cereal", ("box_tea", "jar_jam")]},
+    1: {-1: ["can_corn", "can_tuna", "can_soup", "can_peach"], 1: [("can_beans", "can_chili"), ("can_tomato", "can_peas"), ("can_chili", "can_beans"), ("can_tuna", "can_peach")]},
+    2: {-1: [("can_tomato", "can_beans"), ("can_corn", "can_peas"), ("can_soup", "can_chili"), "jar_pickle"], 1: ["bag_rice", "box_pasta", "box_pasta", "jar_sauce"]},
+    3: {-1: ["bag_beans", "box_pasta", "jar_sauce", ("btl_ketchup", "btl_mustard")], 1: ["bag_tortilla", "bag_chips", "bag_chips", "bag_tortilla"]},
+    4: {-1: ["bag_chips", "box_crackers", "box_cookies", "box_snack"], 1: ["soda", "soda", "can_coffee", "box_tea"]},
+    5: {-1: ["soda", "soda", "box_tea", "can_coffee"], 1: ["bag_flour", "bag_sugar", "box_cake", ("btl_oil", "btl_syrup")]},
+    6: {-1: ["bag_sugar", ("jar_peanut", "jar_jam"), "box_cake", "btl_syrup"], 1: ["roll_towel", "jug_detergent", ("jug_bleach", "spray_cleaner"), "box_tissue"]},
+    7: {-1: ["bag_dogfood", "roll_tp", ("can_dogfood", "box_tissue"), "spray_cleaner"], 1: ["box_cereal", ("btl_ketchup", "btl_mustard"), "box_crackers", "box_cookies"]},
 }
+END_CAPS = ["box_cereal", "can_chili", "jar_sauce", "bag_chips", "soda", "box_cookies", "roll_towel", "box_snack"]
 FAM = {}
-for _n in list(BAGS) + list(BOXES) + list(CANS):
-    FAM.setdefault(_n.rsplit("_", 1)[0] if not _n.startswith("can_") else _n, []).append(_n)
+for _n in list(BAGS) + list(BOXES) + list(CANS) + list(EXTRA):
+    FAM.setdefault(_n if _n.startswith(("can_", "btl_", "jug_", "roll_")) or _n in ("bag_flour", "bag_sugar", "bag_dogfood", "box_tissue", "spray_cleaner", "jar_pickle") else
+                   "soda" if _n.startswith("soda_") else _n.rsplit("_", 1)[0], []).append(_n)
+
+
+def _fam(f):
+    return FAM[f] if isinstance(f, str) else [v for q in f for v in FAM[q]]
+
+
 GONDOLA_LEVELS = [0.12, 0.52, 0.92, 1.32]
 CANDY_X = (-1.3, -0.8)           # checkout-lane-local candy rack (see com_fixtures.checkout_lane)
 CANDY_Z = (0.42, 0.65)
@@ -583,14 +601,14 @@ def supermarket(inst):
         for side, fams in GONDOLA_PLAN[gi].items():
             for lvl, fam in enumerate(fams):
                 y = GONDOLA_LEVELS[lvl]
-                vs = FAM[fam]
+                vs = _fam(fam)
                 zf = side * 0.47
                 group = None
                 if gi == 1 and side == -1 and lvl == 2:          # aisle 1, eye level: soup -> the grocery-list can
                     vs = ["can_soup"]
                     group = _group(lay, "canned_food", "canned_food", "Canned Soup", "can_soup", g, -1.2, y + 0.06, side * 0.47,
                                    (0.85, 0.16, 0.3), (0, side))
-                rows_step = dims(vs[0])[2] + 0.01
+                rows_step = max(dims(v)[2] for v in vs) + 0.01
                 if group:
                     _run(lay, g, vs, -L / 2 + 0.06, -0.75, y, zf, side, 2, rows_step, group=group, skip=0)
                     _run(lay, g, vs + ["can_tomato"], -0.7, L / 2 - 0.06, y, zf, side, 2, rows_step)
@@ -598,7 +616,7 @@ def supermarket(inst):
                     _run(lay, g, vs, -L / 2 + 0.06, L / 2 - 0.06, y, zf, side, 2, rows_step)
         # end caps: power displays facing +-x
         for sx in (-1, 1):
-            fam = ["bag_chips", "box_cookies", "box_cereal", "bag_tortilla", "box_snack", "box_crackers", "bag_chips", "box_cereal"][gi]
+            fam = END_CAPS[gi]
             for lvl, y in enumerate(GONDOLA_LEVELS[:3]):
                 vs = FAM[fam]
                 xc = sx * (L / 2 + 0.17)

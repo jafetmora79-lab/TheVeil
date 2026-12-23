@@ -6779,7 +6779,7 @@
     "INT_Door_Front": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
+     "open_deg": -95.0,
      "width": 0.98,
      "height": 2.13
     },
@@ -7412,8 +7412,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Farmhouse_Furnishing.glb",
    "obj": null,
-   "triangles": 9788,
-   "collision_triangles": 672,
+   "triangles": 9636,
+   "collision_triangles": 660,
    "collision": [
     "colonly"
    ],
@@ -7465,7 +7465,7 @@
    "kind": "furnishing",
    "design": "Farmhouse",
    "mirrored": false,
-   "pieces": 64
+   "pieces": 63
   },
   {
    "name": "RES_House_Bungalow",
@@ -7980,7 +7980,7 @@
     "INT_Door_Bed1": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
+     "open_deg": -95.0,
      "width": 0.7799999999999998,
      "height": 2.08
     },
@@ -8272,8 +8272,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_Furnishing.glb",
    "obj": null,
-   "triangles": 6328,
-   "collision_triangles": 372,
+   "triangles": 6204,
+   "collision_triangles": 360,
    "collision": [
     "colonly"
    ],
@@ -8325,7 +8325,7 @@
    "kind": "furnishing",
    "design": "Cottage",
    "mirrored": false,
-   "pieces": 47
+   "pieces": 46
   },
   {
    "name": "RES_House_MillWorker",
@@ -8834,7 +8834,7 @@
     "INT_Door_Front": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": -95.0,
+     "open_deg": 95.0,
      "width": 0.9799999999999998,
      "height": 2.13
     },
@@ -9050,7 +9050,7 @@
     "INT_Door_Front": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
+     "open_deg": -95.0,
      "width": 0.98,
      "height": 2.13
     },
@@ -9914,7 +9914,7 @@
     "INT_Door_Front": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": -95.0,
+     "open_deg": 95.0,
      "width": 0.9799999999999998,
      "height": 2.13
     },
@@ -10137,8 +10137,8 @@
    "category": "House_Furnishing",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_Mirror_Furnishing.glb",
    "obj": null,
-   "triangles": 6328,
-   "collision_triangles": 372,
+   "triangles": 6204,
+   "collision_triangles": 360,
    "collision": [
     "colonly"
    ],
@@ -10190,7 +10190,7 @@
    "kind": "furnishing",
    "design": "Cottage",
    "mirrored": true,
-   "pieces": 47
+   "pieces": 46
   },
   {
    "name": "RES_House_TwoStorey_Mirror",
@@ -10698,7 +10698,7 @@
     "INT_Door_Bed1": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": -95.0,
+     "open_deg": 95.0,
      "width": 0.7799999999999999,
      "height": 2.08
     },
@@ -10965,7 +10965,7 @@
     "INT_Door_Bed1": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
+     "open_deg": -95.0,
      "width": 0.7799999999999998,
      "height": 2.08
     },
@@ -11126,7 +11126,7 @@
     "INT_Door_Front": {
      "veil_interact": "hinge",
      "axis": "y",
-     "open_deg": 95.0,
+     "open_deg": -95.0,
      "width": 0.98,
      "height": 2.13
     },
@@ -12119,7 +12119,9 @@
   "unique_models": 51
  },
  "furnishing_notes": {
-  "RES_House_Ranch": [],
+  "RES_House_Ranch": [
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m"
+  ],
   "RES_House_TwoStorey": [
    "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
    "moved RES_Lamp_Floor in DEN by 1.25 m",
@@ -12127,12 +12129,12 @@
   ],
   "RES_House_Farmhouse": [
    "moved RES_CoffeeTable_Wood in PAR by 0.15 m",
+   "moved RES_DiningTable_Round in KIT by 0.15 m",
    "moved RES_Dryer in MUD to wall F",
    "moved RES_LaundryBasket in MUD to wall B"
   ],
   "RES_House_Bungalow": [
-   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
-   "dropped RES_DiningChair_Wood in DIN"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m"
   ],
   "RES_House_Abandoned": [],
   "RES_House_SplitLevel": [
@@ -12155,10 +12157,11 @@
    "moved RES_WashingMachine in GAR to wall L",
    "moved RES_StorageBin in GAR by 1.50 m"
   ],
-  "RES_House_Ranch_Mirror": [],
+  "RES_House_Ranch_Mirror": [
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m"
+  ],
   "RES_House_Bungalow_Mirror": [
-   "moved RES_CoffeeTable_Wood in LIV by 0.15 m",
-   "dropped RES_DiningChair_Wood in DIN"
+   "moved RES_CoffeeTable_Wood in LIV by 0.15 m"
   ],
   "RES_House_Cottage_Mirror": [
    "moved RES_CoffeeTable_Wood in LIV by 0.30 m",

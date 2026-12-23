@@ -12,6 +12,10 @@ const CUTS := [
 	[-16.9, -15.2, -0.1, 1.4, 9.8, 12.2],
 	[14.4, 15.6, -0.1, 1.05, 6.3, 8.9],           # the two chest freezers
 	[14.4, 15.6, -0.1, 1.05, 9.7, 12.3],
+	[-13.15, -11.8, -0.1, 2.5, 3.05, 6.5],        # the four checkouts
+	[-10.15, -8.8, -0.1, 2.5, 3.05, 6.5],
+	[-7.15, -5.8, -0.1, 2.5, 3.05, 6.5],
+	[-4.15, -2.8, -0.1, 2.5, 3.05, 6.5],
 ]
 const FLOOR := 0.04
 
@@ -31,15 +35,60 @@ static func apply(market: Node3D) -> Dictionary:
 		zi += 1
 		report["placed"] += 1
 	for z in [5.6, 8.0, 10.4, 12.8]:                                  # west wall: the produce display, fronts to +x
-		_place(root, "MKT_ProduceWall.glb", Vector3(-19.95, FLOOR, z), 90.0)
+		_fixture(root, "ProduceWall", Vector3(-19.95, FLOOR, z), 90.0)
 		report["placed"] += 1
 	for z in [7.4, 11.0]:
-		_place(root, "MKT_ProduceIsland.glb", Vector3(-16.05, FLOOR, z), 90.0)
+		_fixture(root, "ProduceIsland", Vector3(-16.05, FLOOR, z), 90.0)
 		report["placed"] += 1
 	for z in [7.6, 11.0]:                                             # the chest freezers: the FROZEN plate faces the aisle (+x)
 		_place(root, "MKT_ChestFreezer.glb", Vector3(15.0, FLOOR, z), 90.0)
 		report["placed"] += 1
+	for i in 4:                                                       # the checkouts: lanes 1-4, the cashier's side to -x, the bags at the exit end
+		_fixture(root, "Checkout_%d" % (i + 1), Vector3(-12.5 + 3.0 * i, FLOOR, 5.0), 90.0)
+		report["placed"] += 1
 	return report
+
+
+const SHEETS := "res://game/prototypes/shop_products/"
+static var _fx := {}
+
+
+## A fixture of shop_fixtures.glb (game/tools/blender/make_shop_fixtures.py): one mesh on the shared sheet; its lit parts glow, its glass is glass.
+static func _fixture(parent: Node3D, what: String, pos: Vector3, yaw_deg: float) -> MeshInstance3D:
+	if _fx.is_empty():
+		var tex: Texture2D = load(SHEETS + "tex/_fixtures.png")
+		var plain := StandardMaterial3D.new()
+		plain.albedo_texture = tex
+		plain.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		plain.roughness = 0.75
+		var glow := plain.duplicate() as StandardMaterial3D
+		glow.emission_enabled = true
+		glow.emission_texture = tex
+		glow.emission_energy_multiplier = 0.8
+		var scene := (load(SHEETS + "shop_fixtures.glb") as PackedScene).instantiate()
+		for n in scene.find_children("*", "MeshInstance3D", true, false):
+			var mesh := (n as MeshInstance3D).mesh
+			for s in mesh.get_surface_count():
+				var nm := String(mesh.surface_get_material(s).resource_name) if mesh.surface_get_material(s) else ""
+				mesh.surface_set_material(s, _glass() if nm.contains("Glass") else glow if nm.contains("Glow") else plain)
+			_fx[String(n.name)] = mesh
+		scene.free()
+	var mi := MeshInstance3D.new()
+	mi.name = what
+	mi.mesh = _fx.get(what)
+	mi.position = pos
+	mi.rotation_degrees.y = yaw_deg
+	parent.add_child(mi, true)
+	return mi
+
+
+static func _glass() -> StandardMaterial3D:
+	var g := StandardMaterial3D.new()
+	g.albedo_color = Color(0.6, 0.8, 0.85, 0.16)
+	g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	g.cull_mode = BaseMaterial3D.CULL_DISABLED
+	g.roughness = 0.1
+	return g
 
 
 static func _place(parent: Node3D, file: String, pos: Vector3, yaw_deg: float) -> void:
@@ -55,12 +104,7 @@ static func _place(parent: Node3D, file: String, pos: Vector3, yaw_deg: float) -
 		for s in mesh.get_surface_count():
 			var mat := mesh.surface_get_material(s)
 			if mat != null and String(mat.resource_name).contains("Glass"):
-				var g := StandardMaterial3D.new()
-				g.albedo_color = Color(0.6, 0.8, 0.85, 0.16)
-				g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				g.cull_mode = BaseMaterial3D.CULL_DISABLED
-				g.roughness = 0.1
-				(m as MeshInstance3D).set_surface_override_material(s, g)
+				(m as MeshInstance3D).set_surface_override_material(s, _glass())
 			elif mat is StandardMaterial3D:
 				(mat as StandardMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 
@@ -97,7 +141,15 @@ static func _cut(mi: MeshInstance3D, market: Node3D, cuts := CUTS) -> int:
 
 
 ## The game shop's display case (review note #19: seen from the other side its games were flat strips): cut out, rebuilt with game boxes facing both ways.
-const SHOP_CUTS := [[0.9, 2.7, -0.1, 1.15, 2.9, 3.7]]
+const SHOP_CUTS := [
+	[0.9, 2.7, -0.1, 1.15, 2.9, 3.7],             # the glass case
+	[-5.35, -3.25, -0.1, 2.5, 7.8, 8.4],          # the console wall
+	[4.8, 5.56, -0.1, 1.9, 2.1, 3.1],             # the demo station
+	[-1.5, 0.75, 1.2, 2.45, 8.25, 8.4],           # the two poster boards
+	[5.42, 5.6, 1.3, 2.5, 4.2, 6.4],
+	[1.5, 4.1, -0.1, 1.6, 6.15, 7.05],            # the counter
+	[5.0, 5.56, 0.57, 0.74, 3.55, 4.02],          # the game system on the television stand
+]
 
 
 static func apply_shop(shop: Node3D) -> Dictionary:
@@ -108,5 +160,24 @@ static func apply_shop(shop: Node3D) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "RebuiltFixtures"
 	shop.add_child(root)
-	_place(root, "MKT_GameCase.glb", Vector3(1.8, FLOOR, 3.3), 0.0)
+	var case := _fixture(root, "GameCase", Vector3(1.8, FLOOR, 3.3), 0.0)
+	_fixture(root, "ConsoleShelf", Vector3(-4.3, FLOOR, 8.105), 180.0)
+	_fixture(root, "DemoStation", Vector3(5.19, FLOOR, 2.6), -90.0)
+	_fixture(root, "Posters_A", Vector3(-0.4, 1.3, 8.33), 180.0)
+	_fixture(root, "Posters_B", Vector3(5.53, 1.4, 5.3), -90.0)
+	_fixture(root, "ShopCounter", Vector3(2.8, FLOOR, 6.6), 180.0)
+	_fixture(root, "Console", Vector3(5.36, 0.59, 3.92), -90.0)
+	# the games in the case are the shop's own: seven leaning on each sloped board
+	var lib: Dictionary = StoreMerch._library()
+	var games := lib.keys().filter(func(k): return String(k).begins_with("game_"))
+	games.sort()
+	for side in 2:
+		var turn := Basis(Vector3.UP, PI * side)
+		var up := Vector3(0, 0.14, -0.215).normalized()
+		for i in 7:
+			var g := MeshInstance3D.new()
+			g.name = "CaseGame"
+			g.mesh = lib[games[(i + side * 7) % games.size()]]
+			g.transform = Transform3D(turn, Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, up, Vector3.RIGHT.cross(up)), Vector3(-0.63 + i * 0.21, 0.452, 0.232))
+			case.add_child(g, true)
 	return report

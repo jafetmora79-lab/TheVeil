@@ -165,7 +165,7 @@ metadata/veil_house = {
 "stairs": 2,
 "windows": 16,
 "lights": ["PAR", "DIN", "HAL", "STU", "KIT", "MUD", "BATH", "UHAL", "BED1", "BED2", "BATH2", "STOR"],
-"furniture_pieces": 64
+"furniture_pieces": 63
 }
 metadata/veil_interactables = [{
 "node": "INT_Door_Front",

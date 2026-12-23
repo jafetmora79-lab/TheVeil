@@ -206,10 +206,10 @@ metadata/veil_interactables = [{
 "height": 2.08
 }, {
 "node": "INT_Door_Bed1",
-"pos": [-1.67, 2.73, 3.79],
+"pos": [-1.67, 2.73, 3.01],
 "veil_interact": "hinge",
 "axis": "y",
-"open_deg": -95.0,
+"open_deg": 95.0,
 "width": 0.78,
 "height": 2.08
 }, {

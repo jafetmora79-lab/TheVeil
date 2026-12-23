@@ -47,7 +47,7 @@ RANCH = dict(
         R("LAU", 0, (1.2, 9.6, 2.7, 11.8), "laundry", "Int_Linoleum", "Int_DrywallLight"),
     ],
     doors=[
-        DX("LIV", "F", 0.3, name="Front"),
+        DX("LIV", "F", 0.3, name="Front", hinge="r"),
         DX("GAR", "F", -3.0, w=2.7, h=2.2, kind="garage", name="Garage"),
         DX("LAU", "B", 1.95, w=0.9, h=2.1, style="back", name="Back"),
         D("LIV", "KIT", -0.2, w=1.5, h=2.2, kind="arch", name="LivKit"),
@@ -299,7 +299,7 @@ SPLIT_LEVEL = dict(
         DX("KIT", "B", -5.0, w=0.9, h=2.1, style="back", name="Back"), DX("LAU", "B", 5.0, w=0.9, h=2.1, style="back", name="Side"),
         D("LIV", "KIT", -4.2, w=1.6, h=2.2, kind="arch", name="LivKit"), D("LIV", "DEN", 4.9, into="DEN", name="Den"),
         D("DEN", "GAR", 3.1, w=0.8, into="GAR", name="DenGarage"), D("DEN", "LAU", 8.45, w=0.8, into="LAU", name="Laundry"),
-        D("UHAL", "BED1", 3.4, w=0.8, into="BED1", name="Bed1"), D("UHAL", "BED3", 8.7, into="BED3", name="Bed3"),
+        D("UHAL", "BED1", 3.4, w=0.8, into="BED1", name="Bed1", hinge="r"), D("UHAL", "BED3", 8.7, into="BED3", name="Bed3"),
         D("UHAL", "BED2", 4.5, into="BED2", name="Bed2"), D("UHAL", "BATH", 8.5, w=0.8, into="BATH", name="Bath"),
     ],
     windows=[

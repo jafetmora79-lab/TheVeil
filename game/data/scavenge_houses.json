@@ -427,16 +427,6 @@
     {
      "model": "RES_DiningChair_Wood",
      "pos": [
-      -2.525,
-      0.6,
-      8.3299
-     ],
-     "yaw": 0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
       -3.275,
       0.6,
       9.0799
@@ -926,16 +916,6 @@
       -2.525,
       0.6,
       9.0799
-     ],
-     "yaw": 0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
-      -2.525,
-      0.6,
-      8.3299
      ],
      "yaw": 0.0,
      "room": "KIT"
@@ -1439,16 +1419,6 @@
     {
      "model": "RES_DiningChair_Wood",
      "pos": [
-      -2.525,
-      0.6,
-      8.3299
-     ],
-     "yaw": 0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
       -3.275,
       0.6,
       9.0799
@@ -1938,16 +1908,6 @@
       -2.525,
       0.6,
       9.0799
-     ],
-     "yaw": 0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
-      -2.525,
-      0.6,
-      8.3299
      ],
      "yaw": 0.0,
      "room": "KIT"
@@ -3590,9 +3550,9 @@
     {
      "model": "RES_CoffeeTable_Wood",
      "pos": [
-      -0.15,
+      -0.175,
       0.6,
-      4.3
+      4.5701
      ],
      "yaw": -1.570796,
      "room": "LIV"
@@ -3660,9 +3620,9 @@
     {
      "model": "RES_Newspaper",
      "pos": [
-      -0.15,
+      -0.175,
       1.02,
-      4.2
+      4.4701
      ],
      "yaw": -1.919862,
      "room": "LIV"
@@ -3950,7 +3910,7 @@
     {
      "model": "RES_Wardrobe",
      "pos": [
-      -4.35,
+      -4.95,
       0.6,
       8.665
      ],
@@ -4712,16 +4672,6 @@
     {
      "model": "RES_DiningChair_Wood",
      "pos": [
-      -2.525,
-      0.6,
-      8.3299
-     ],
-     "yaw": 0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
       -3.275,
       0.6,
       9.0799
@@ -5048,9 +4998,9 @@
     {
      "model": "RES_CoffeeTable_Wood",
      "pos": [
-      0.15,
+      0.175,
       0.6,
-      4.3
+      4.5701
      ],
      "yaw": 1.570796,
      "room": "LIV"
@@ -5118,9 +5068,9 @@
     {
      "model": "RES_Newspaper",
      "pos": [
-      0.15,
+      0.175,
       1.02,
-      4.2
+      4.4701
      ],
      "yaw": 1.919862,
      "room": "LIV"
@@ -5408,7 +5358,7 @@
     {
      "model": "RES_Wardrobe",
      "pos": [
-      4.35,
+      4.95,
       0.6,
       8.665
      ],
@@ -6000,9 +5950,9 @@
     {
      "model": "RES_CoffeeTable_Wood",
      "pos": [
-      0.15,
+      0.175,
       0.6,
-      4.3
+      4.5701
      ],
      "yaw": 1.570796,
      "room": "LIV"
@@ -6070,9 +6020,9 @@
     {
      "model": "RES_Newspaper",
      "pos": [
-      0.15,
+      0.175,
       1.02,
-      4.2
+      4.4701
      ],
      "yaw": 1.919862,
      "room": "LIV"
@@ -6360,7 +6310,7 @@
     {
      "model": "RES_Wardrobe",
      "pos": [
-      4.35,
+      4.95,
       0.6,
       8.665
      ],
@@ -7122,16 +7072,6 @@
     {
      "model": "RES_DiningChair_Wood",
      "pos": [
-      2.525,
-      0.6,
-      8.3299
-     ],
-     "yaw": -0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
       3.275,
       0.6,
       9.0799
@@ -7458,9 +7398,9 @@
     {
      "model": "RES_CoffeeTable_Wood",
      "pos": [
-      0.15,
+      0.175,
       0.6,
-      4.3
+      4.5701
      ],
      "yaw": 1.570796,
      "room": "LIV"
@@ -7528,9 +7468,9 @@
     {
      "model": "RES_Newspaper",
      "pos": [
-      0.15,
+      0.175,
       1.02,
-      4.2
+      4.4701
      ],
      "yaw": 1.919862,
      "room": "LIV"
@@ -7818,7 +7758,7 @@
     {
      "model": "RES_Wardrobe",
      "pos": [
-      4.35,
+      4.95,
       0.6,
       8.665
      ],
@@ -7974,9 +7914,9 @@
     {
      "model": "RES_CoffeeTable_Wood",
      "pos": [
-      0.15,
+      0.175,
       0.6,
-      4.3
+      4.5701
      ],
      "yaw": 1.570796,
      "room": "LIV"
@@ -8044,9 +7984,9 @@
     {
      "model": "RES_Newspaper",
      "pos": [
-      0.15,
+      0.175,
       1.02,
-      4.2
+      4.4701
      ],
      "yaw": 1.919862,
      "room": "LIV"
@@ -8334,7 +8274,7 @@
     {
      "model": "RES_Wardrobe",
      "pos": [
-      4.35,
+      4.95,
       0.6,
       8.665
      ],
@@ -8490,9 +8430,9 @@
     {
      "model": "RES_CoffeeTable_Wood",
      "pos": [
-      -0.15,
+      -0.175,
       0.6,
-      4.3
+      4.5701
      ],
      "yaw": -1.570796,
      "room": "LIV"
@@ -8560,9 +8500,9 @@
     {
      "model": "RES_Newspaper",
      "pos": [
-      -0.15,
+      -0.175,
       1.02,
-      4.2
+      4.4701
      ],
      "yaw": -1.919862,
      "room": "LIV"
@@ -8850,7 +8790,7 @@
     {
      "model": "RES_Wardrobe",
      "pos": [
-      -4.35,
+      -4.95,
       0.6,
       8.665
      ],
@@ -9006,9 +8946,9 @@
     {
      "model": "RES_CoffeeTable_Wood",
      "pos": [
-      -0.15,
+      -0.175,
       0.6,
-      4.3
+      4.5701
      ],
      "yaw": -1.570796,
      "room": "LIV"
@@ -9076,9 +9016,9 @@
     {
      "model": "RES_Newspaper",
      "pos": [
-      -0.15,
+      -0.175,
       1.02,
-      4.2
+      4.4701
      ],
      "yaw": -1.919862,
      "room": "LIV"
@@ -9366,7 +9306,7 @@
     {
      "model": "RES_Wardrobe",
      "pos": [
-      -4.35,
+      -4.95,
       0.6,
       8.665
      ],
@@ -10128,16 +10068,6 @@
     {
      "model": "RES_DiningChair_Wood",
      "pos": [
-      -2.525,
-      0.6,
-      8.3299
-     ],
-     "yaw": 0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
       -3.275,
       0.6,
       9.0799
@@ -10627,16 +10557,6 @@
       2.525,
       0.6,
       9.0799
-     ],
-     "yaw": -0.0,
-     "room": "KIT"
-    },
-    {
-     "model": "RES_DiningChair_Wood",
-     "pos": [
-      2.525,
-      0.6,
-      8.3299
      ],
      "yaw": -0.0,
      "room": "KIT"

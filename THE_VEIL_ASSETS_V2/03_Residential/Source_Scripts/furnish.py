@@ -416,9 +416,14 @@ def walk_check(house, fl, st, radius=0.36, cell=0.05):
         X, Z = np.meshgrid(np.arange(x0 + 0.06, x1 - 0.05, cell), np.arange(z0 + 0.06, z1 - 0.05, cell))
         occ = np.zeros(X.shape, bool)
         for o in fl + st:
-            if abs(o["floor_y"] - fy) < 0.05 and not any(k in o["model"] for k in NO_BLOCK):
+            if abs(o["floor_y"] - fy) < 0.05 and "DeskChair" not in o["model"]:            # dining chairs are part of the furnishing: they do block
                 a, b, c, d = o["footprint"]
                 occ |= (X > a) & (X < c) & (Z > b) & (Z < d)
+        for d in house.meta["doors"]:                                      # an open door leaf stands in the room it opens into
+            if "hinge" in d and abs(d["center"][1] - fy) < 0.3 and r["type"] != "bathroom":     # (a bathroom's is closed behind you)
+                yaw = d["yaw"] + math.radians(d["open_deg"])
+                for q in np.arange(0.1, d["leaf"], cell / 2):
+                    occ |= np.hypot(X - d["hinge"][0] - math.cos(yaw) * q, Z - d["hinge"][1] + math.sin(yaw) * q) < 0.04
         dist = ndimage.distance_transform_edt(np.pad(~occ, 1))[1:-1, 1:-1] * cell
         lab, _ = ndimage.label(dist >= radius)
 

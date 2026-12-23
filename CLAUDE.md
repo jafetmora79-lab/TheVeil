@@ -171,6 +171,17 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   Both need a visual test.
 
 
+## Houses and shop stock (2026-12-23) - on branch `claude/confident-archimedes-l9gzf1`
+- **Houses:** all nine designs are wider and re-planned. Rooms / doors: `THE_VEIL_ASSETS_V2/03_Residential/Source_Scripts/plans.py`; furniture: `layouts.py`. After a change, in this order:
+  `python3 game/tools/check_house_layouts.py` (nothing overlaps, wardrobes / drawers / doors can open, a person 0.72 m wide reaches everything) > `build_residential.py` > `python3 game/tools/refit_houses.py` (lots, map,
+  walkways, loot spots) > `--import` > `build_destroyed_houses.gd` (the wrecked versions) > `--import`. Story positions inside houses are in the chapter scripts: rerun `chapter10_staging`, `chapter11`, `rendezvous_house`, `house_audit`.
+- `game/npc/companion_follow.gd`: a companion that is covering ground is never "recovered" (that was the jumping about). Saves made inside a house before this change may put the player in a wall: restart that chapter.
+- **Shop stock:** `game/prototypes/shop_products/` (`shop_products.glb`: 108 products, one 'tex/<name>.png' each; `shop_fixtures.glb`: checkouts, produce, console wall, glass case, demo station, posters, counter).
+  Made by the scripts in `game/tools/blender/` (Python `bpy`, no Meshy): `make_shop_art.py` > `make_shop_products.py --tris` > `game/tools/restock_shops.py` (what stands on which shelf: `MERCH_LAYOUT.json`) ;
+  `make_fixture_art.py` > `make_shop_fixtures.py`. Loaded by `game/world/store_merch.gd` (products) and `game/world/market_fixes.gd` (fixtures: cuts the old ones out of the furnishing mesh; colliders stay the pack's own).
+  Paper goods, cleaners, cooking stuff, games and films can be looked at, not taken (`store_merch.look_of`). Tests: `shelf_pick_test`, `market_fixes_test`.
+- A full `--import` of the repository can hang on the `.blend` files in `creatures/` when Blender is not set up; import a copy without that folder.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

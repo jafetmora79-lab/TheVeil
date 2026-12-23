@@ -6867,6 +6867,87 @@
    }
   ]
  },
+ "shop_look_house_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Useful. Not on the list.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_house_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Not what I came in for.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_cook_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "That needs a kitchen and some patience. I came for snacks.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_cook_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I'd have to actually cook. Put it back.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_game_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Finished it. Twice.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_game_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Tempting. But I know which one I came for.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_film_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Seen it. The ending's bad.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_film_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Maybe next weekend.",
+    "time": 2.4
+   }
+  ]
+ },
+ "shop_look_veil": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Nobody's coming back to buy any of this.",
+    "time": 2.4
+   }
+  ]
+ },
  "house_locked_1": {
   "lines": [
    {
@@ -7446,15 +7527,24 @@
    }
   ]
  },
- "car_lost": {
-  "lines": [
-   {
-    "speaker": "",
-    "text": "They are all over it. I guess I lost my car now.",
-    "time": 3.0
-   }
-  ]
- },
+ "car_lost": {
+
+  "lines": [
+
+   {
+
+    "speaker": "",
+
+    "text": "They are all over it. I guess I lost my car now.",
+
+    "time": 3.0
+
+   }
+
+  ]
+
+ },
+
  "shop_staff_only": {
   "lines": [
    {

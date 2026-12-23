@@ -21,7 +21,7 @@ def seats(table, kind, *angles):
 
 # ------------------------------------------------------------------ Ranch: a couple and one child, tidy and plain
 K = "Ranch"
-room(K, "LIV", ("Rug_Oval", "c", (0.5, 4.2), 90), ("Sofa_Plaid", "wall", "L", 4.3), ("CoffeeTable_Wood", "c", (0.15, 4.3), 90),
+room(K, "LIV", ("Rug_Oval", "c", (0.5, 4.2), 90), ("Sofa_Plaid", "wall", "L", 4.6), ("CoffeeTable_Wood", "c", (0.1, 4.7), 90),
      ("TVStand", "wall", "R", 3.9), ("TV_CRT_Small", "on", "RES_TVStand", (0.0, -0.05), 0), ("Lamp_Floor", "c", (-1.15, 2.8), 0),
      ("Curtains_Gingham", "mount", "F", 1.9, 0.0), ("Picture_Family", "mount", "L", 4.3), ("WallClock", "mount", "B", 1.0),
      ("Newspaper", "on", "RES_CoffeeTable_Wood", (0.1, 0.0), 20))
@@ -36,7 +36,7 @@ room(K, "BED2", ("Bed_Single", "wall", "R", 5.45), ("Nightstand", "wall", "R", 4
      ("Lamp_Table", "on", "RES_Nightstand", (0, 0), 0), ("Poster_Band", "mount", "B", 4.75, 1.7))
 room(K, "BATH", ("Bathtub", "wall", "R", 7.25), ("BathSink_Pedestal", "wall", "F", 4.0), ("Toilet", "wall", "B", 4.2),
      ("Mirror_Bathroom", "over", "RES_BathSink"), ("TowelRack", "mount", "B", 5.3))
-room(K, "BED1", ("Bed_Double", "wall", "R", 10.85), ("Wardrobe", "wall", "F", 4.35), ("Nightstand", "wall", "R", 9.8),
+room(K, "BED1", ("Bed_Double", "wall", "R", 10.85), ("Wardrobe", "wall", "F", 4.95), ("Nightstand", "wall", "R", 9.8),
      ("Lamp_Table", "on", "RES_Nightstand", (0, 0), 0), ("Picture_Landscape", "mount", "L", 10.6, 1.6))
 room(K, "GAR", ("Workbench", "wall", "L", 5.4), ("Shelving_Metal", "wall", "B", -3.3), ("WashingMachine", "wall", "R", 6.1), ("Dryer", "wall", "R", 5.38), ("ElectricalPanel", "mount", "L", 2.7), ("Toolbox", "on", "RES_Workbench", (0.4, 0.0), 0))
 
@@ -65,7 +65,7 @@ room(K, "BED1", ("Bed_Double", "wall", "L", 5.5), ("Nightstand", "wall", "L", 4.
 room(K, "BED2", ("Bed_Single", "wall", "L", 8.5), ("Nightstand", "wall", "L", 9.4), ("Desk", "wall", "B", -4.6), ("DeskChair_Office", "seat", "RES_Desk", 0),
      ("Wardrobe", "wall", "F", -3.0), ("Bookshelf_Low", "wall", "B", -3.0), ("Lamp_Table", "on", "RES_Desk", (0.4, 0.0), 0),
      ("GameConsole", "on", "RES_Desk", (-0.25, 0.0), 0), ("Poster_Band", "mount", "R", 8.8, 1.7), ("AlarmClock", "on", "RES_Nightstand", (0, 0), 0))
-room(K, "BED3", ("Bed_Single", "wall", "R", 6.0), ("Nightstand", "wall", "R", 6.85), ("Dresser", "wall", "B", 3.4), ("Bookshelf_Low", "wall", "F", 2.3),
+room(K, "BED3", ("Bed_Single", "wall", "R", 5.65), ("Nightstand", "wall", "R", 4.8), ("Dresser", "wall", "B", 3.4), ("Bookshelf_Low", "wall", "F", 2.3),
      ("AlarmClock", "on", "RES_Nightstand", (0.0, 0.0), 15), ("StorageBin", "c", (1.6, 7.7), 0), ("Picture_Landscape", "mount", "L", 6.4, 1.6),
      ("Rug_Rect", "c", (3.2, 5.4), 0), ("StorageChest", "wall", "F", 5.2))
 room(K, "CLO", ("Shelving_Metal", "wall", "B", 5.2), ("CardboardBox_Closed", "c", (5.75, 9.9), 5))
@@ -82,9 +82,9 @@ room(K, "DIN", ("DiningTable_Rect", "c", (-4.3, 8.5), 90), *seats(TR, "Vinyl", 0
      ("Dishes_Set", "on", TR, (0.1, 0.0), 0), ("WallClock", "mount", "F", -5.2))
 room(K, "STU", ("Desk", "wall", "R", 3.8), ("DeskChair_Office", "seat", "RES_Desk", 0), ("Bookshelf_Tall", "wall", "L", 4.2), ("Bookshelf_Tall", "wall", "L", 5.2),
      ("Armchair_Wingback", "c", (5.7, 5.8), -140), ("Radio", "on", "RES_Desk", (0.35, 0), 0))
-room(K, "KIT", ("Counter_Sink", "wall", "R", 8.2), ("Fridge_TopFreezer", "wall", "B", 4.3), ("Counter_Base_0.6", "wall", "R", 9.2), ("Stove_Harvest", "wall", "F", 5.6),
-     ("DiningTable_Round", "c", (3.35, 8.2), 0), *seats(T, "Vinyl", 0, 90, -90), ("DishRack", "on", "RES_Counter_Sink", (0.3, 0), 0),
-     ("TrashCan_Pedal", "wall", "B", 5.2), ("Kettle", "on", "RES_Stove_Harvest", (-0.15, 0.1), 20))
+room(K, "KIT", ("Counter_Sink", "wall", "R", 8.2), ("Fridge_TopFreezer", "wall", "B", 5.2), ("Counter_Base_0.6", "wall", "R", 9.2), ("Stove_Harvest", "wall", "F", 5.55),
+     ("DiningTable_Round", "c", (2.75, 7.95), 0), *seats(T, "Vinyl", 90, -90), ("DishRack", "on", "RES_Counter_Sink", (0.3, 0), 0),
+     ("TrashCan_Pedal", "wall", "L", 7.4), ("Kettle", "on", "RES_Stove_Harvest", (-0.15, 0.1), 20))
 room(K, "MUD", ("WashingMachine", "wall", "L", 11.8), ("Dryer", "wall", "L", 11.0), ("CoatRack_Wall", "mount", "R", 12.6), ("LaundryBasket", "wall", "L", 12.6))
 room(K, "BATH", ("Bathtub", "wall", "R", 12.0), ("Toilet", "wall", "B", 4.6), ("BathSink_Pedestal", "wall", "F", 4.8), ("Mirror_Bathroom", "over", "RES_BathSink"),
      ("TowelRack", "mount", "F", 5.8))
@@ -117,7 +117,7 @@ room(K, "HALL", ("Picture_Family", "mount", "L", 8.4, 1.6))
 # ------------------------------------------------------------------ Abandoned: what nobody came back for
 K = "Abandoned"
 room(K, "LIV", ("CardboardBox_Open", "c", (0.9, 4.0), 30), ("Newspaper", "c", (-0.9, 5.6), 40), ("Armchair_Wingback", "c", (0.6, 7.9), 200))
-room(K, "ROOM", ("DiningTable_Rect", "c", (4.3, 5.9), 90), ("DiningChair_Wood", "c", (3.8, 4.4), 70), ("CardboardBox_Stack", "c", (5.4, 7.9), 12),
+room(K, "ROOM", ("DiningTable_Rect", "c", (4.3, 5.9), 90), ("DiningChair_Wood", "c", (3.3, 3.9), 70), ("CardboardBox_Stack", "c", (5.4, 7.9), 12),
      ("Dresser", "wall", "R", 4.4))
 room(K, "KIT", ("Stove_Electric", "wall", "B", -2.9), ("Counter_Sink", "wall", "B", -1.0), ("Fridge_TopFreezer", "wall", "R", 10.0), ("Counter_Base_1.2", "wall", "B", 3.0))
 room(K, "BED1", ("Bed_Single", "wall", "R", 5.0), ("Dresser", "wall", "F", 1.0), ("Wardrobe", "wall", "B", 3.6))
@@ -133,7 +133,7 @@ room(K, "KIT", ("Counter_Sink", "wall", "B", -3.0), ("Fridge_TopFreezer", "wall"
      ("DishRack", "on", "RES_Counter_Sink", (0.3, 0), 0), ("TrashCan_Pedal", "wall", "R", 7.7))
 room(K, "DEN", ("Sofa_Loveseat_Leather", "wall", "L", 7.6), ("Bookshelf_Low", "wall", "B", 0.3), ("Bookshelf_Tall", "wall", "F", -0.35))
 room(K, "GAR", ("Workbench", "wall", "B", 5.0), ("Shelving_Metal", "wall", "R", 6.6), ("StorageBin", "c", (3.2, 5.6), 0), ("Toolbox", "on", "RES_Workbench", (0.4, 0), 0))
-room(K, "LAU", ("WashingMachine", "wall", "R", 9.0), ("WaterHeater", "wall", "F", 5.6), ("LaundryBasket", "wall", "F", 4.6))
+room(K, "LAU", ("WashingMachine", "wall", "R", 9.0), ("WaterHeater", "wall", "F", 5.6), ("LaundryBasket", "wall", "B", 6.2))
 room(K, "BED1", ("Bed_Double", "wall", "B", 0.05), ("Nightstand", "wall", "B", 1.25), ("Dresser", "wall", "L", 3.5))
 room(K, "BED2", ("Bed_Single", "wall", "R", 5.9), ("Dresser", "wall", "B", 5.2), ("Nightstand", "wall", "R", 5.0))
 room(K, "BED3", ("Bed_Single", "wall", "L", 7.5), ("Desk", "wall", "B", 0.0), ("DeskChair_Office", "seat", "RES_Desk", 0), ("Bookshelf_Low", "wall", "F", 1.0))
@@ -148,7 +148,7 @@ room(K, "LIV", ("Rug_Oval", "c", (-3.2, 5.2), 90), ("Sofa_Loveseat_Leather", "wa
      ("Curtains_Gingham", "mount", "F", -3.8, 0.0), ("Picture_Landscape", "mount", "L", 6.3, 1.65), ("WallClock", "mount", "B", -1.5),
      ("CoatRack_Wall", "mount", "F", -0.3))
 room(K, "KIT", ("Counter_Sink", "wall", "B", -3.0), ("Counter_Base_1.2", "wall", "B", -4.3), ("Stove_Harvest", "wall", "B", -2.0), ("Fridge_Retro", "wall", "L", 7.7),
-     ("DiningTable_Round", "c", (-2.6, 8.95), 0), *seats(T, "Wood", 180, -90, 90), ("WallCabinet_0.8", "mount", "B", -4.6),
+     ("DiningTable_Round", "c", (-2.6, 8.95), 0), *seats(T, "Wood", -90, 90), ("WallCabinet_0.8", "mount", "B", -4.6),
      ("DishRack", "on", "RES_Counter_Sink", (0.3, 0.0), 0), ("Kettle", "on", "RES_Stove_Harvest", (-0.15, 0.1), 30), ("TrashCan_Pedal", "wall", "R", 8.8),
      ("WallCalendar", "mount", "R", 8.2))
 room(K, "BED", ("Bed_Double", "wall", "R", 3.6), ("Nightstand", "wall", "R", 4.75), ("Wardrobe", "wall", "B", 2.4), ("Dresser", "wall", "L", 3.4),
@@ -204,7 +204,7 @@ L["PlayerHome"] = [
     ("RES_DiningChair_Wood", "KIT", "seat", T, -90),                # 25
     ("RES_Dishes_Set", "KIT", "on", 23, (0.15, 0.1), 0),                   # 26
     ("RES_WallCalendar", "KIT", "mount", "R", 7.4),                        # 27
-    ("RES_TrashCan_Pedal", "KIT", "wall", "R", 8.4),                       # 28
+    ("RES_TrashCan_Pedal", "KIT", "wall", "R", 9.9),                       # 28
     # bedroom: where the player wakes - unmade bed, alarm clock 6:47 PM, desk with PC, posters, dresser
     ("RES_Bed_Double_Unmade", "BED", "wall", "R", 6.9),                    # 29
     ("RES_Nightstand", "BED", "wall", "R", 5.5),                            # 30

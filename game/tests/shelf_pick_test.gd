@@ -15,7 +15,16 @@ func _run() -> void:
 	root.add_child(w)
 	for i in 90: await process_frame
 	var mm = w.market_merch
-	ok("models_swapped", mm.meshes["can_soup"].get_surface_count() >= 2 and mm.meshes["bottle_cola"].get_surface_count() >= 2)
+	ok("models_swapped", _textured(mm, "can_soup") and _textured(mm, "bottle_cola") and _textured(w.shop_merch, "game_hollowhill"))
+	var lay: Dictionary = mm._layout()
+	var missing := []
+	for store in lay:
+		for v in lay[store]["static"]:
+			if not _textured(mm, v):
+				missing.append(v)
+	ok("every_product_has_its_model", missing.is_empty(), str(missing))
+	ok("not_everything_is_taken", mm.item_of("jug_bleach") == "" and mm.item_of("game_starforge") == "" and mm.item_of("jar_sauce_a") == "canned_food" and mm.item_of("soda_cola") == "cola_bottle"
+		and mm.take_product("jug_bleach", 0) == "" and not mm._gone.has("jug_bleach:0") and mm.name_of("jug_bleach") == "Whiteout Bleach")
 	# model sizes match the pack's own (so the shelf layout still fits)
 	var dims = JSON.parse_string(FileAccess.get_file_as_string("res://game/prototypes/food/dims.json"))
 	var bad := []
@@ -56,3 +65,9 @@ func _run() -> void:
 	ok("raid_skips_taken", mm._gone.has("bag_chips_a:0"))
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit()
+
+
+func _textured(m: Node, v: String) -> bool:
+	var mesh: Mesh = m.meshes.get(v)
+	var mat := mesh.surface_get_material(0) as StandardMaterial3D if mesh != null else null
+	return mat != null and mat.albedo_texture != null and String(mat.albedo_texture.resource_path).contains("shop_products/tex/" + v)
