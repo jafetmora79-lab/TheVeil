@@ -193,66 +193,6 @@ def wood(col=(0.8, 0.7, 0.55, 1)):
     return tex("Furniture/T_Furn_WoodLight.png", col, 0.9)
 
 
-# ------------------------------------------------------------------ wall fridge: a three-door glass-fronted drinks / dairy unit, stocked
-def wall_fridge(fname, W=2.4, D=0.85, H=2.14, sign="drinks", seed=1):
-    P.reset()
-    random.seed(seed)
-    A = Acc()
-    p = pal()
-    shell = metal()
-    dark = solid("dark", (0.07, 0.08, 0.09), 0.6)
-    white = solid("shelfwhite", (0.93, 0.94, 0.92), 0.5)
-    frame = solid("frame", (0.72, 0.74, 0.78), 0.35, 0.8)
-    light = solid("lamp", (1, 1, 0.92), 0.5, 0.0, (1.0, 0.98, 0.9, 1))
-    sg = tex("../../market_props/tex/sign_%s.png" % sign, (1, 1, 1, 1), 0.6) if False else P.mat("Sign_" + sign, os.path.join(TEXD, "sign_%s.png" % sign), (1, 1, 1, 1), 0.6)
-    A.box((0, -D / 2, 0.07), (W, D, 0.14), dark)                                            # kick plate
-    for sx in (-1, 1):
-        A.box((sx * (W / 2 - 0.015), -D / 2, (0.14 + H - 0.28) / 2), (0.03, D, H - 0.42), shell)        # side panels
-    A.box((0, -0.015, (0.14 + H - 0.28) / 2), (W - 0.06, 0.03, H - 0.42), white)            # back panel
-    A.box((0, -D / 2, 0.145), (W - 0.06, D - 0.04, 0.01), white)                             # floor of the cabinet
-    A.box((0, -D / 2, H - 0.14), (W, D, 0.28), shell)                                       # header
-    A.box((0, -D - 0.006, H - 0.14), (W - 0.12, 0.012, 0.2), sg, front=(0, H - 0.14, W - 0.12, 0.2))
-    A.box((0, -D / 2 - 0.05, H - 0.285), (W - 0.2, D - 0.3, 0.012), light)                  # the lamp under the header
-    shelf_z = [0.30, 0.70, 1.10, 1.48]
-    for z in shelf_z:
-        A.box((0, -(D - 0.1) / 2 - 0.03, z), (W - 0.06, D - 0.1, 0.018), white)
-        A.box((0, -(D - 0.08), z + 0.025), (W - 0.06, 0.016, 0.05), frame)                # price rail
-    # stock: each shelf carries one kind of drink, in a front row and a row behind it
-    kinds = ["pet_big", "cola", "can", "carton"] if sign == "drinks" else ["carton", "carton", "can", "pet_big"]
-    random.shuffle(COLS)
-    for si, z in enumerate(shelf_z):
-        kind = kinds[si % 4]
-        for row, yy in enumerate((-(D - 0.2), -(D - 0.38))):
-            step = {"pet_big": 0.115, "cola": 0.095, "can": 0.075, "carton": 0.105}[kind]
-            x = -W / 2 + 0.1
-            ci = random.randrange(len(COLS))
-            while x < W / 2 - 0.08:
-                col = p[COLS[ci % len(COLS)]]
-                if random.random() < 0.18:
-                    ci += 1
-                if kind == "pet_big":
-                    bottle(A, (x, yy, z + 0.01), 0.30, 0.036, p["pet"], col, p[random.choice(["blue", "red", "black"])])
-                elif kind == "cola":
-                    bottle(A, (x, yy, z + 0.01), 0.24, 0.032, p["brown"] if random.random() < 0.5 else p["pet"], col, p["red"])
-                elif kind == "can":
-                    can(A, (x, yy, z + 0.01), 0.115, 0.032, col)
-                else:
-                    carton(A, (x, yy, z + 0.01), 0.08, 0.08, 0.22, col, p["white"])
-                x += step
-    # the three glass doors, closed: frame, glass, a long handle
-    dw = W / 3
-    zt, zb = H - 0.28, 0.14
-    for i in range(4):
-        A.box((-W / 2 + i * dw, -D - 0.01, (zt + zb) / 2), (0.04, 0.03, zt - zb), frame)
-    for zz in (zb + 0.01, zt - 0.01):
-        A.box((0, -D - 0.01, zz), (W, 0.03, 0.04), frame)
-    for i in range(3):
-        cx = -W / 2 + (i + 0.5) * dw
-        A.box((cx, -D - 0.012, (zt + zb) / 2), (dw - 0.05, 0.008, zt - zb - 0.04), glass())
-        A.box((cx + dw / 2 - 0.07, -D - 0.045, 1.0), (0.022, 0.03, 0.55), frame)
-    return A.build("WallFridge")
-
-
 # ------------------------------------------------------------------ produce
 FRUIT = None
 
@@ -396,39 +336,7 @@ def chest_freezer(fname, L=2.4, Wd=1.0, H=0.92, seed=4):
     for sx in (-1, 1):
         A.box((sx * (ow / 2 + 0.005), 0, 0.66), (0.012, od, 0.36), inner)
     A.box((0, 0, 0.5), (ow, od, 0.01), inner)                                                    # the well's floor
-    # frozen goods: pizza boxes, tubs, bags, laid in rows (and stacked)
-    zi = 0.505
-    x = -ow / 2 + 0.12
-    while x < ow / 2 - 0.1:
-        kind = random.choice(["pizza", "tub", "bag", "box"])
-        w = {"pizza": 0.28, "tub": 0.16, "bag": 0.2, "box": 0.18}[kind]
-        y = -od / 2 + 0.12
-        while y < od / 2 - 0.08:
-            col = p[random.choice(COLS)]
-            stack = random.choice([1, 2, 3, 4]) if kind in ("pizza", "box", "bag") else 1
-            for s in range(stack):
-                zz = zi + s * (0.035 if kind == "pizza" else 0.05 if kind == "bag" else 0.07)
-                if kind == "pizza":
-                    A.box((x, y, zz + 0.0175), (0.26, 0.26, 0.033), p["cream"] if s % 2 == 0 else col)
-                elif kind == "tub":
-                    A.cyl((x, y, zz + 0.05), 0.065, 0.10, col, 6)
-                    A.cyl((x, y, zz + 0.103), 0.068, 0.012, p["white"], 6)
-                elif kind == "bag":
-                    A.box((x, y, zz + 0.025), (0.19, 0.14, 0.05), col)
-                else:
-                    A.box((x, y, zz + 0.035), (0.17, 0.12, 0.07), col)
-            y += w * 0.9 if kind != "tub" else 0.16
-        x += w * 0.9
-    # the lids: two sliding panes in aluminium frames, one sitting a little above the other, a finger slot in each
-    for i, sx in enumerate((-1, 1)):
-        cx = sx * (ow / 4 + 0.02)
-        zz = 0.915 + 0.012 * i
-        A.box((cx, 0, zz), (ow / 2 + 0.02, od + 0.04, 0.008), glass())
-        for sy in (-1, 1):
-            A.box((cx, sy * (od / 2 + 0.02), zz + 0.008), (ow / 2 + 0.02, 0.03, 0.03), frame)
-        for sxx in (-1, 1):
-            A.box((cx + sxx * (ow / 4 + 0.01), 0, zz + 0.008), (0.03, od + 0.04, 0.03), frame)
-        A.box((cx - sx * 0.2, 0, zz + 0.02), (0.1, 0.03, 0.012), dark)
+    # (the well is empty: the goods in it are the shop's own products, laid out by com_merch.py::_chest)
     return A.build("ChestFreezer")
 
 
@@ -486,8 +394,9 @@ def game_case(fname, L=1.6, D=0.6):
 
 
 def main():
-    for fn, build in (("MKT_WallFridge_drinks.glb", lambda: wall_fridge("", sign="drinks", seed=1)), ("MKT_WallFridge_dairy.glb", lambda: wall_fridge("", sign="dairy", seed=7)),
-                      ("MKT_ProduceWall.glb", lambda: produce_wall("")), ("MKT_ProduceIsland.glb", lambda: produce_island("")), ("MKT_ChestFreezer.glb", lambda: chest_freezer("")), ("MKT_GameCase.glb", lambda: game_case(""))):
+    for fn, build in (("MKT_ProduceWall.glb", lambda: produce_wall("")), ("MKT_ProduceIsland.glb", lambda: produce_island("")), ("MKT_ChestFreezer.glb", lambda: chest_freezer("")), ("MKT_GameCase.glb", lambda: game_case(""))):
+        if len(sys.argv) > 1 and fn not in sys.argv:
+            continue
         build()
         P.export(fn)
 

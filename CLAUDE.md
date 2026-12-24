@@ -306,6 +306,17 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   Main Street, Sarah rested, no burrower). Chapter select starts on foot; `-- car_ready` (TheVeil_CarTest.bat) starts Chapters 6+ with it repaired. Test: `car_escape_test -- rode|died|refused|none|dies`.
 - **The deer** (`game/animals/deer_scare.gd`) and **three single scares** (`game/encounters/moments.gd`: window Ch 6, car roof Ch 8, ceiling Ch 11). Tests: `wildlife_test`, `moments_test`. Car sounds: `game/audio/car_sounds.gd`.
 
+## The run, the office, the fridges, the heads (2026-12-24, build 19) - on branch `claude/confident-archimedes-l9gzf1`
+- **A tentacle out of the road is `game/enemies/street_tentacle.gd`** (`VeilStreetTentacle.make`, `rise`, `want` / `lash`, `sink`): the road lifts and breaks into plates (`tentacle_mound.gd`), one limb feeds up through the hole and goes back down it; the
+  plates stay broken. By itself it fights with `street_tentacle_ai.gd`. Use it for any new one; the old clips (`emerge` / `Retract`) blink. `burrower.gd` uses it too. (The mound's dirt was wound the wrong way round and never drawn until now.)
+- **The run of Chapter 4** (`game/encounters/street_run.gd`, extends `claw_run.gd`: LEFT / RIGHT / DOWN): from the shop door round the broken road to the supermarket. A load at its beginning starts it again (`world._run_again`). Tests set
+  `auto_all = "good"`; `street_run_test [-- none]`.
+- **The back office** (`game/world/store_office.gd`): one room with the old washroom; couch (player), two-seater (Eddie), armchair (Marcus). The night's bed is a blanket and pillow laid on the couch (`phase4.gd`).
+- **The shopping list** is a paper note on the left (`hud.show_list` / `hide_list`, `game/ui/list_note.gd`); it hides by itself while a menu or scene is up.
+- **Fridges:** all twelve are the same cabinet with real products (`com_merch.py` DAIRY / FROZEN, `market_fixes.gd` CABINET). No goods painted on blocks.
+- **Character models:** both sides of every face are drawn (`sarah_meshy_proto.gd::psx_look`), and `game/tools/close_heads.py` measures and closes openings and faces turned inwards. **Run it with `--fix` on every new character GLB**, then `--import`.
+- **Intro:** birds are silent unless told (`grimtalon.gd::silent`). The deer's crack in the windscreen lies on the glass (`player_sedan.gd`).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

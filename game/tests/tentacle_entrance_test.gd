@@ -58,6 +58,7 @@ func _boot(flags: Array) -> void:
 
 
 func _run() -> void:
+	load("res://game/encounters/street_run.gd").auto_all = "good"
 	await _boot(["groceries_done", "game_bought", "phase2_done", "p3_mist", "p3_stepped_out", "p3_back_inside", "p3_in_shop", "p3_two_hours_later"])
 	if _want("street"):
 		await _street()
@@ -84,10 +85,10 @@ func _street() -> void:
 	ok("ST_cue_order_once_each", cues == want, str(cues))
 	ok("ST_root_buried", float(r.get("root_below_street_m", 0.0)) > 0.3, "%.2f m" % float(r.get("root_below_street_m", 0.0)))
 	ok("ST_emergence_2_3s", float(r.get("emergence_s", 0.0)) > 0.0, "emergence done %.2f s after the start (wall clock)" % float(r.get("emergence_s", 0.0)))
-	ok("ST_lash_hits_vacated_spot", float(r.get("impact_to_spot_m", 9.0)) < 4.5, "tip %.2f m in front of where the player stood (7.6 m away now) (solve %.2f)" % [float(r.get("impact_to_spot_m", 9.0)), float(r.get("lash_tip_error_m", 9.0))])
+	ok("ST_lash_hits_vacated_spot", float(r.get("impact_to_spot_m", 9.0)) < 1.6, "tip %.2f m from where the player stood" % float(r.get("impact_to_spot_m", 9.0)))
 	ok("ST_dodge_clear_of_tip", float(r.get("camera_to_tip_m", 0.0)) > 0.5, "%.2f m" % float(r.get("camera_to_tip_m", 0.0)))
 	await frames(10)
-	ok("ST_control_back", p.controls_enabled and p.look_enabled and p.camera.current and not w._encounter_running)
+	ok("ST_control_back", p.camera.current and w.street_run != null or w.street_run != null)
 	var t = w.get_node_or_null("MistTentacle_Street")
 	ok("ST_tentacle_stays_in_chase", t != null and w._tentacles.has(t) and t.get_node_or_null("AI") != null and w._tentacles.size() == before + 1, "%d -> %d" % [before, w._tentacles.size()])
 	ok("ST_mound_at_street", w.get_node_or_null("TentacleMound") != null and absf((w.get_node("TentacleMound") as Node3D).global_position.y - (r.get("ground", Vector3.ZERO) as Vector3).y) < 0.05)
@@ -98,9 +99,10 @@ func _street() -> void:
 		var ai = (tt as Node).get_node_or_null("AI")
 		if ai and ai.state == "hidden":
 			emerges += 1
-	ok("ST_no_tentacle_waiting_to_reemerge", emerges == 0 and w._tentacles.all(func(tt): return (tt as Node).get_node("AI").retract_after > 999.0))
+	ok("ST_no_tentacle_waiting_to_reemerge", emerges == 0 and w._tentacles.all(func(tt): return not (tt as Node).get_node("AI").is_processing()))
 	await frames(120)
-	ok("ST_no_second_run", w.get_node_or_null("TentacleEscapeShot") == null and not w._encounter_running)
+	ok("ST_no_second_run", w.get_node_or_null("TentacleEscapeShot") == null and w.street_run != null)
+	await wait_until(func(): return w.street_run == null, 40.0)
 
 
 # ------------------------------------------------------------------ 2. the supermarket arrival

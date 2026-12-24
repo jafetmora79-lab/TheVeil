@@ -125,23 +125,10 @@ func _come_up(g: Vector3) -> void:
 	report["bursts"] += 1
 	report["max_up"] = maxi(report["max_up"], _up)
 	_seed += 1
-	var m := VeilTentacleMound.make(world, g, 900 + _seed, 0.0)
-	var tw := m.create_tween()
-	tw.tween_method(m.grow, 0.0, 1.0, WARN)
-	Sfx.play("veil_rumble", g, 4.0, 1.25)
-	await get_tree().create_timer(WARN, false).timeout
-	if not is_inside_tree() or not is_instance_valid(m):
+	var t := VeilStreetTentacle.make(world, g, player.global_position - g, "BUR_Tentacle%d" % _seed, 0.7)
+	await t.rise(WARN, 0.35, false)
+	if not is_inside_tree() or not is_instance_valid(t):
 		return
-	world._ground_burst(g)
-	world._shake(player.camera, 0.35, 0.04)
-	var t := (load(VeilMeshyNpcs.monster_scene(world.TENTACLE_PATH)) as PackedScene).instantiate() as Node3D
-	t.name = "BUR_Tentacle%d" % _seed
-	world.add_child(t)
-	t.global_position = g
-	t.rotation.y = atan2(player.global_position.x - g.x, player.global_position.z - g.z)
-	if t.has_method("emerge"):
-		t.emerge()
-	Sfx.bank_at("te_strike", g + Vector3(0, 1, 0), 2.0, 5.0)
 	# whoever is on it as it comes up, or runs into it while it is up, once
 	var left := UP
 	var hit := false
@@ -155,14 +142,8 @@ func _come_up(g: Vector3) -> void:
 			Sfx.play("hurt", player.global_position, 2.0)
 			Sfx.bank_at("te_ground", g, 0.0, 5.0)
 	if is_instance_valid(t):
-		if t.has_method("play"):
-			t.play("Retract", 0.2)
-		Sfx.bank_at("te_retreat", g + Vector3(0, 1, 0), -4.0, 6.0)
-	await get_tree().create_timer(2.2, false).timeout
-	if is_instance_valid(t):
-		t.queue_free()
+		await t.sink(1.2)
 	_up -= 1
-	if is_instance_valid(m):
-		var td := m.create_tween()
-		td.tween_method(m.grow, 1.0, 0.0, 1.6)
-		td.tween_callback(m.queue_free)
+	if is_instance_valid(t):
+		t.mound.name = "BUR_Broken%d" % _seed
+		t.queue_free()

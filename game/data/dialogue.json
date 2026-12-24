@@ -7767,7 +7767,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "If we're sleeping here, I need something to lie on. There's cardboard by the office - and a blanket.",
+    "text": "There's a couch in the back office. All I need is a blanket - there's a pile of them by the door.",
     "time": 3.6
    }
   ]
@@ -7777,7 +7777,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "That'll do. The office floor, then.",
+    "text": "That'll do. The couch, then.",
     "time": 2.4
    }
   ]
@@ -9854,6 +9854,101 @@
     "speaker": "",
     "text": "The car's lying on its side on Main Street. We walk.",
     "time": 3.6
+   }
+  ]
+ },
+ "intro_radio_a": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Radio",
+    "text": "...and that one was for everybody still at work. It's six-forty in Greyhaven.",
+    "time": 4.9
+   }
+  ]
+ },
+ "intro_radio_b": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Radio",
+    "text": "Mild tonight. A little fog coming down off the hills. Nothing to worry about.",
+    "time": 4.9
+   }
+  ]
+ },
+ "intro_radio_c": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Radio",
+    "text": "The supermarket's open till nine, so if you still need to pick up a few things, now's...",
+    "time": 5.5
+   }
+  ]
+ },
+ "intro_radio_d": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Radio",
+    "text": "...nothing to worry about.",
+    "time": 2.3
+   }
+  ]
+ },
+ "shop_look_cold_1": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "It'd be warm before I got it home. Leave it.",
+    "time": 3.2
+   }
+  ]
+ },
+ "shop_look_cold_2": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "That goes in a fridge, not in my car all afternoon.",
+    "time": 3.6
+   }
+  ]
+ },
+ "p4_couch_talk": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Two-seater's mine. My feet can hang off the end.",
+    "time": 3.4
+   },
+   {
+    "speaker": "Marcus",
+    "text": "I'll take the chair. Somebody ought to face the door.",
+    "time": 3.7
+   }
+  ]
+ },
+ "p3_run_round": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It's blocking the road! Go round it!",
+    "time": 2.8
+   }
+  ]
+ },
+ "p3_run_almost": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "I can see the doors! Don't stop!",
+    "time": 2.6
    }
   ]
  }

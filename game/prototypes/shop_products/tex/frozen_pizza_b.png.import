@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvc52usnhulht"
-path="res://.godot/imported/MKT_WallFridge_dairy_sign_dairy.png-db042f8bc3d2e8b03b484a81f393020b.ctex"
+uid="uid://bsf5yxsf0npat"
+path="res://.godot/imported/frozen_pizza_b.png-21429b700d4636fb8bbf6271e698fd73.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "09d63d901729dd2923f2446601c1e35f"
 }
 
 [deps]
 
-source_file="res://game/prototypes/market_props/MKT_WallFridge_dairy_sign_dairy.png"
-dest_files=["res://.godot/imported/MKT_WallFridge_dairy_sign_dairy.png-db042f8bc3d2e8b03b484a81f393020b.ctex"]
+source_file="res://game/prototypes/shop_products/tex/frozen_pizza_b.png"
+dest_files=["res://.godot/imported/frozen_pizza_b.png-21429b700d4636fb8bbf6271e698fd73.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

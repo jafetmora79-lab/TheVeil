@@ -495,14 +495,16 @@ func crack_glass(on: bool) -> void:
 	_crack.material_override = m
 	_crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_crack)
-	# on the glass: it leans back from the scuttle (y 0.9, z -0.76) to the roof (y 1.4, z -0.12)
-	_crack.transform = Transform3D(Basis(Vector3.RIGHT, -atan2(0.64, 0.5)), Vector3(-0.1, 1.17, -0.4))
+	# on the glass, 3 mm outside it: it leans back from the scuttle (y 0.9, z -0.76) to the roof (y 1.44, z -0.06). (Leaning the other way it stood out of the car like a fan.)
+	_crack.transform = Transform3D(Basis(Vector3.RIGHT, atan2(0.70, 0.54)), Vector3(-0.1, 1.18, -0.402))
 
 
 ## Steam and smoke from under the bonnet once it is badly knocked about.
 func _wear_tick() -> void:
 	if _crack == null and Game.has_flag("deer_hit"):
 		crack_glass(true)
+	if _crack != null:                                         # from outside, at night, only a faint web: it does not shine
+		(_crack.material_override as StandardMaterial3D).albedo_color = Color(0.82, 0.88, 0.9, 0.55) if driver_cam.current else Color(0.4, 0.45, 0.48, 0.3)
 	var on := survival and condition < 0.35 and is_inside_tree()
 	if on and _smoke == null:
 		_smoke = CPUParticles3D.new()

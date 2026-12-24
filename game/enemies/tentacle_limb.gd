@@ -18,6 +18,7 @@ const MODEL_LEN := 9.14
 const RADII := [1.0, 0.8, 0.59, 0.59, 0.59, 0.57, 0.57, 0.46, 0.45, 0.4, 0.32, 0.2, 0.16, 0.11, 0.06]      ## of the model, evenly along it
 
 var size := 0.62
+var upright := false                      ## it comes up out of the ground (gate below it, inward = up): no edge to pass under, no side of the opening
 var gate := Vector3.ZERO
 var inward := Vector3(-1, 0, 0)
 var gap_top := 0.9                        ## the opening's upper edge (parent's y)
@@ -72,7 +73,8 @@ func tip() -> Vector3:
 
 
 func _process(delta: float) -> void:
-	pose(delta)
+	if is_visible_in_tree():
+		pose(delta)
 
 
 static func _bez(a: Vector3, b: Vector3, c: Vector3, d: Vector3, t: float) -> Vector3:
@@ -92,6 +94,9 @@ func pose(delta: float) -> void:
 	var inside := clampf(feed, 0.0, total - 0.3)
 	var s_gate := total - inside
 	var side := inward.cross(Vector3.UP).normalized()
+	if upright:
+		side = (point * Vector3(1, 0, 1)).cross(Vector3.UP)
+		side = side.normalized() if side.length() > 0.05 else Vector3.RIGHT
 	# ---- the wound end
 	var wound := minf(wrap * 1.15, inside * 0.6)
 	var to_gate := (gate - wrap_at) * Vector3(1, 0, 1)
@@ -153,9 +158,12 @@ func pose(delta: float) -> void:
 		else:
 			var th := (u - reach) / (wrap_r + r + 0.02)
 			p = wrap_at + (e0 * cos(th) + e1 * sin(th)) * (wrap_r + r) + Vector3.UP * minf(th * 0.022, 0.4)
-		p.y = maxf(p.y, floor_y + maxf(r * 0.85, 0.08))
+		if not upright:
+			p.y = maxf(p.y, floor_y + maxf(r * 0.85, 0.08))
+		elif u > 1.2:                                          # clear of its hole: it lies on the road, not in it
+			p.y = maxf(p.y, lerpf(p.y, floor_y + maxf(r * 0.85, 0.08), smoothstep(1.2, 2.2, u)))
 		var near := 1.0 - smoothstep(0.35, 0.8, u)              # under the edge of the opening
-		if u > -0.6 and near > 0.0:
+		if not upright and u > -0.6 and near > 0.0:
 			p.y = lerpf(p.y, minf(p.y, maxf(gap_top - r - 0.03, floor_y + r * 0.6)), near)
 		points[i] = p
 	# ---- no elbows: two passes of smoothing along the part that is in the open
@@ -175,7 +183,8 @@ func pose(delta: float) -> void:
 		var old := points.duplicate()
 		for i in range(k0 + 1, n):
 			points[i] = points[i - 1] + (old[i] - old[i - 1]).rotated(ax, -hook * 0.11 * (i - k0))
-			points[i].y = maxf(points[i].y, floor_y + 0.08)
+			if not upright or i * _step * size - s_gate > 1.2:
+				points[i].y = maxf(points[i].y, floor_y + 0.08)
 	# ---- the frames along it, carried without twist, and the whole of it slowly rolling
 	var x := side
 	var roll := sin(_t * 0.9) * 0.5

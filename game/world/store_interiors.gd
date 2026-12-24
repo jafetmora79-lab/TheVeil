@@ -4,14 +4,15 @@ extends RefCounted
 ## (game/tools/blender/make_store_props.py, plus the supermarket's drinks fridge) are placed along the walls, and a few finds sit on shelf tops, counters and tables as ordinary pickups
 ## (saved through their state keys, so a taken item stays taken). Placements are checked against the physics world: a prop that would land in something solid is nudged or skipped.
 const DIR := "res://game/prototypes/store_props/"
-const FRIDGE := "res://game/prototypes/market_props/MKT_WallFridge_drinks.glb"
+const FRIDGE := "res://THE_VEIL_ASSETS_V2/04_Commercial/Shared_Props/COM_Cooler_Beverage.glb"       ## the supermarket's own drinks cabinet, with the same bottles in it (_stock)
+const COOLER_0 := Vector3(-1.66, 0.04, 13.73)        ## where that first cabinet stands in the supermarket (turned round)
 
 ## node under Commercial -> {"props": [[file, Vector3 (building-local), yaw degrees]], "loot": [[item, Vector3 (building-local)]]}
 const SPEC := {
 	"GAS_STATION": {
 		"props": [["ST_Shelf.glb", Vector3(-4.8, 0, 4.3), 0], ["ST_Shelf.glb", Vector3(-3.2, 0, 4.3), 0], ["ST_Shelf.glb", Vector3(-1.6, 0, 4.3), 0],
 			["ST_Shelf.glb", Vector3(-4.8, 0, 6.3), 0], ["ST_Shelf.glb", Vector3(-3.2, 0, 6.3), 0], ["ST_Shelf.glb", Vector3(-1.6, 0, 6.3), 0],
-			["ST_Counter.glb", Vector3(-1.0, 0, 2.2), 180], ["FRIDGE", Vector3(-6.95, 0, 3.0), 90], ["FRIDGE", Vector3(-6.95, 0, 5.5), 90]],
+			["ST_Counter.glb", Vector3(-1.0, 0, 2.2), 180], ["FRIDGE", Vector3(-6.53, 0, 3.0), 90], ["FRIDGE", Vector3(-6.53, 0, 5.5), 90]],
 		"loot": [["handgun_rounds", Vector3(-1.0, 1.1, 2.2)], ["energy_snack", Vector3(-0.55, 1.1, 2.2)], ["canned_food", Vector3(-4.8, 1.6, 4.3)], ["water_bottle", Vector3(-3.2, 1.6, 4.3)],
 			["handgun_round", Vector3(-1.6, 1.6, 6.3)], ["cola_bottle", Vector3(-3.2, 1.6, 6.3)], ["chocolate_bar", Vector3(-4.8, 1.6, 6.3)]],
 	},
@@ -58,6 +59,8 @@ static func apply(world: Node) -> Dictionary:
 			n.rotation_degrees.y = float(p[2])
 			holder.add_child(n)
 			_glass(n)
+			if path == FRIDGE:
+				_stock(n)
 			report["props"] += 1
 		_hinge_doors(world, b, bname, report)
 		var i := 0
@@ -118,3 +121,31 @@ static func _glass(n: Node3D) -> void:
 				g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				g.cull_mode = BaseMaterial3D.CULL_DISABLED
 				(m as MeshInstance3D).set_surface_override_material(s, g)
+
+
+## The bottles of the supermarket's first drinks cabinet, standing in this one the same way.
+static func _stock(cabinet: Node3D) -> void:
+	var M = load("res://game/world/store_merch.gd")
+	var meshes: Dictionary = M._library()
+	var from := Transform3D(Basis(Vector3.UP, PI), COOLER_0).affine_inverse()
+	var lay: Dictionary = M._layout().get("supermarket", {}).get("static", {})
+	for v in lay:
+		var at: Array = []
+		for r in lay[v]:
+			var x: Transform3D = from * M._xf_of(r)
+			if absf(x.origin.x) < 1.17 and absf(x.origin.z) < 0.42 and x.origin.y < 1.9:
+				at.append(x)
+		if at.is_empty() or not meshes.has(v):
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[v]
+		mm.instance_count = at.size()
+		for i in at.size():
+			mm.set_instance_transform(i, at[i])
+		var m := MultiMeshInstance3D.new()
+		m.name = "Bottles_" + String(v)
+		m.multimesh = mm
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visibility_range_end = 26.0
+		cabinet.add_child(m)

@@ -86,9 +86,16 @@ func _run() -> void:
 	var seen_first := 0.0
 	var before := ""                       # nothing gives the second one away: no jumpscare before it is on the glass
 	var gap_t := 0.0
+	var inside := 9.0
 	while is_instance_valid(sc) and not w.wildlife.report.get("scare_done", false) and gap_t < 60.0:
 		await process_frame
 		gap_t += 1.0 / 60.0
+		if is_instance_valid(sc.second) and sc.second.global_position.distance_to(car.global_position) < 4.0:      # no bone of it on the wrong side of the windscreen (or of the doors)
+			var inv: Transform3D = car.global_transform.affine_inverse() * sc.second.skel.global_transform
+			for bi in sc.second.skel.get_bone_count():
+				var q: Vector3 = inv * sc.second.skel.get_bone_global_pose(bi).origin
+				if absf(q.x) < 0.9 and q.z > -1.0 and q.z < 1.4 and q.y > 0.3:
+					inside = minf(inside, (q - Vector3(0, 0.9, -0.76)).dot(Vector3(0, 0.79, -0.61)))
 		if is_instance_valid(sc.first) and sc.second == null:
 			var c: Camera3D = car.driver_cam
 			if c.is_position_in_frustum(sc.first.global_position + Vector3(0, 1, 0)):
@@ -99,6 +106,9 @@ func _run() -> void:
 	ok("scare_first_is_seen", seen_first > 4.0 and float(sc.report["first_gap"]) > 5.0, "%.1f s" % seen_first)
 	ok("scare_second_lands_in_view", w.wildlife.report.get("scare_hit", false) and float(sc.report["hit_view_deg"]) < 40.0 and before == "", "%.0f deg" % float(sc.report["hit_view_deg"]))
 	ok("scare_face_at_the_glass", float(sc.report["head_off"]) < 0.25, "%.2f m off" % float(sc.report["head_off"]))
+	ok("scare_stays_outside", inside > -0.01, "nearest the driver: %.2f m from the glass" % inside)
+	var up: Vector3 = car._crack.transform.basis.y
+	ok("scare_crack_lies_on_the_glass", absf(up.dot(Vector3(0, 0.79, -0.61))) < 0.03 and absf((car._crack.position - Vector3(0, 0.9, -0.76)).dot(Vector3(0, 0.79, -0.61))) < 0.02, str(up))
 	ok("scare_glass_cracked", car._crack != null and car._crack.visible and game.has_flag("deer_hit"))
 	ok("scare_herd", int(sc.report["herd"]) >= 4)
 	ok("scare_gives_the_car_back", w.wildlife.report.get("scare_done", false) and not car.drive_script.is_valid() and not car.stalled and gap_t < 32.0, "%.1f s" % gap_t)

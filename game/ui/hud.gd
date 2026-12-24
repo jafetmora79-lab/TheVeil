@@ -238,6 +238,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(_d: float) -> void:
+	if list_note != null:
+		list_note.visible = list_note.wanted and not modal_open() and not get_tree().paused and dot.visible
 	_update_reveal(_d)
 	_update_marker()
 	if not _obj_pending.is_empty() and not scene_holds_objective():
@@ -379,6 +381,25 @@ func set_hint(t: String) -> void:
 
 
 var _hint_id := 0
+
+# ------------------------------------------------------------------ a list on the left of the screen (the shopping)
+var list_note: VeilListNote
+
+
+## The paper list, pinned under the objective: rows [done, what, what counts]; `foot` is what to do next (`ready`: the list is complete).
+func show_list(head: String, rows: Array, foot: String, ready := false) -> void:
+	if list_note == null:
+		list_note = VeilListNote.new()
+		list_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(list_note)
+		root.move_child(list_note, 0)
+	list_note.write(head, rows, foot, ready)
+	list_note.wanted = true
+
+
+func hide_list() -> void:
+	if list_note != null:
+		list_note.wanted = false
 
 
 func set_speed(kmh: float) -> void:

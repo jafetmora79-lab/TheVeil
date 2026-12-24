@@ -122,7 +122,17 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 *The three of you cross together. A great tentacle comes up in the street and the walk becomes a run.*
 
-**DANGER:** tentacles again, same cost. Eddie and Marcus run with you and cannot be lost.
+> **EDDIE:** RUN! The supermarket - go, go!  
+
+*The biggest one stands in the middle of the road. You go round it.*
+
+> **EDDIE:** It's blocking the road! Go round it!  
+
+
+**DANGER:** the road breaks open beside you again and again: LEFT, RIGHT or DOWN in time. A miss costs health. Eddie and Marcus run with you and cannot be lost.
+
+> **MARCUS:** I can see the doors! Don't stop!  
+
 
 *Inside, Eddie turns to the doors.*
 
@@ -175,7 +185,13 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** First light. I'll go with you.  
 
 
-*You make beds out of cardboard and blankets. "SATURDAY."*
+*There is a couch in the back office. You take a blanket and a pillow from the pile outside and make it up; Eddie gets the two-seater, Marcus the armchair.*
+
+> **EDDIE:** Two-seater's mine. My feet can hang off the end.  
+> **MARCUS:** I'll take the chair. Somebody ought to face the door.  
+
+
+*"SATURDAY."*
 
 ---
 

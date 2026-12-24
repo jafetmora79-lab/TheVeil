@@ -67,7 +67,7 @@ static func _load_products() -> Dictionary:
 	return out
 
 
-## Products that are there to be looked at, not taken: "house" (paper, cleaners, pet food), "cook" (needs a kitchen), "game" / "film" (the shop's stock; the one game to buy is its own pick group). "" = it can be taken.
+## Products that are there to be looked at, not taken: "house" (paper, cleaners, pet food), "cook" (needs a kitchen), "cold" (would not last the way home), "game" / "film" (the shop's stock; the one game to buy is its own pick group). "" = it can be taken.
 static func look_of(variant: String) -> String:
 	for h in ["roll_", "jug_", "spray_", "box_tissue", "bag_dogfood", "can_dogfood"]:
 		if variant.begins_with(h):
@@ -75,6 +75,9 @@ static func look_of(variant: String) -> String:
 	for h in ["btl_", "bag_flour", "bag_sugar", "box_cake", "box_tea", "can_coffee"]:
 		if variant.begins_with(h):
 			return "cook"
+	for h in ["milk_whole", "milk_two", "tub_", "eggs_", "butter_", "cheese_", "frozen_", "ice_"]:
+		if variant.begins_with(h):
+			return "cold"
 	if variant.begins_with("game_"):
 		return "game"
 	return "film" if variant.begins_with("movie_") else ""
@@ -88,6 +91,8 @@ static func item_of(variant: String) -> String:
 		return "cola_bottle"
 	if variant.begins_with("bottle_"):
 		return "water_bottle" if variant in ["bottle_water", "bottle_sport", "bottle_tea"] else "cola_bottle"
+	if variant.begins_with("juice_") or variant == "milk_choc":
+		return "water_bottle"
 	if variant.begins_with("candy_bar"):
 		return "energy_snack"
 	if variant.begins_with("choc_"):
@@ -296,7 +301,7 @@ func loot() -> void:
 			continue
 		var v := String(mmi.name).to_lower()
 		var essential := v.contains("water") or v.contains("can") or v.contains("soup") or v.contains("med") or v.contains("pill") \
-			or v.contains("battery") or v.contains("bottle") or v.contains("soda") or v.contains("jar_") or v.contains("bread")
+			or v.contains("battery") or v.contains("bottle") or v.contains("soda") or v.contains("jar_") or v.contains("milk") or v.contains("juice") or v.contains("bread")
 		var gone := 80 if essential else 45
 		var mm := mmi.multimesh
 		for i in mm.instance_count:

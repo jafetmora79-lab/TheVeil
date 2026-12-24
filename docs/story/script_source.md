@@ -77,7 +77,14 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{p3_lights}}
 *The three of you cross together. A great tentacle comes up in the street and the walk becomes a run.*
 
-**DANGER:** tentacles again, same cost. Eddie and Marcus run with you and cannot be lost.
+{{p3_eddie_run}}
+*The biggest one stands in the middle of the road. You go round it.*
+
+{{p3_run_round}}
+
+**DANGER:** the road breaks open beside you again and again: LEFT, RIGHT or DOWN in time. A miss costs health. Eddie and Marcus run with you and cannot be lost.
+
+{{p3_run_almost}}
 
 *Inside, Eddie turns to the doors.*
 
@@ -104,7 +111,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{p4_choice_wait}}
 
-*You make beds out of cardboard and blankets. "SATURDAY."*
+*There is a couch in the back office. You take a blanket and a pillow from the pile outside and make it up; Eddie gets the two-seater, Marcus the armchair.*
+
+{{p4_couch_talk}}
+
+*"SATURDAY."*
 
 ---
 

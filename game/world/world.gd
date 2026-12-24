@@ -31,8 +31,8 @@ const MERCH_SCRIPT := preload("res://game/world/store_merch.gd")
 ## the shopping list: item -> where to find it (pick groups in Pack 04 Merchandise/MERCH_LAYOUT.json)
 ## the shopping list: ANY snack, ANY candy and ANY drink off the shelves (every product can be taken: review note #8)
 const GROCERIES := {
-	"snack": "a snack (chips, crackers, cookies...)",
-	"candy": "a candy (a bar, chocolate)",
+	"snack": "a snack (chips, cookies...)",
+	"candy": "a candy (bar, chocolate)",
 	"drink": "a drink (water, soda...)",
 }
 const GROCERY_SHOWN := {"snack": "energy_snack", "candy": "chocolate_bar", "drink": "water_bottle"}      ## the pick group that glows / gets the diamond for each kind
@@ -675,11 +675,13 @@ func _setup_town() -> void:
 		func(b): if b == player: _on_market_entered(), market.global_transform.basis)
 	inside_m.body_exited.connect(func(b): if b == player:
 		_in_market = false
+		hud.hide_list()
 		if not Game.has_flag("p3_mist"):
 			hud.set_hint(""))
 	# stocked shelves: separate product meshes (MultiMesh), only the pick groups are interactive
 	market_merch = _merch(market, "supermarket", "market")
 	print("[World] market fixtures: ", load("res://game/world/market_fixes.gd").apply(market))       # review notes #14 / #15 / #18: fridges, freezers, produce rebuilt in Blender
+	print("[World] office: ", load("res://game/world/store_office.gd").open_up(market))
 	if game_shop != null:
 		print("[World] shop fixtures: ", load("res://game/world/market_fixes.gd").apply_shop(game_shop))
 	_ground_fill()
@@ -1656,6 +1658,7 @@ func _fade_park(paths: Dictionary) -> void:
 	var g0 := space.intersect_ray(PhysicsRayQueryParameters3D.create(sedan.global_position + Vector3.UP, sedan.global_position - Vector3.UP * 4.0, 1, [sedan.get_rid()]))
 	var g1 := space.intersect_ray(PhysicsRayQueryParameters3D.create(endp + Vector3.UP * 3.0, endp - Vector3.UP * 4.0, 1, [sedan.get_rid()]))
 	var lift: float = sedan.global_position.y - ((g0["position"] as Vector3).y if g0 else sedan.global_position.y)
+	lift = clampf(lift, 0.0, 0.12)                       # (a car that stood half in a wall or a kerb must not be put into the ground)
 	var y: float = ((g1["position"] as Vector3).y if g1 else endp.y) + lift
 	sedan.global_transform = Transform3D(Basis.looking_at(fwd * Vector3(1, 0, 1), Vector3.UP), Vector3(endp.x, y, endp.z))
 	for i in 3:
@@ -1823,24 +1826,16 @@ func _setup_coolers() -> void:
 func _grocery_hint() -> void:
 	if Game.has_flag("groceries_done"):
 		return
-	if Game.has_item("shopping_list"):
-		var got := 0
-		for id in GROCERIES:
-			got += int(_have_grocery(id))
-		hud.set_hint("Shopping list: %d / 3  -  Tab, select the list and READ it" % got if got < 3 else "Everything is on the list  -  pay the cashier at lane 4, by the doors")
-		if got == 3 and cashier:
-			_glow(cashier, true, Color(0.55, 0.9, 0.6))
-		return
-	var parts := []
+	var rows := []
 	var n := 0
 	for id in GROCERIES:
 		var got := _have_grocery(id)
 		n += int(got)
-		parts.append(("[x] " if got else "[  ] ") + GROCERIES[id])
-	var tail := "  -  then pay the cashier at lane 4, by the doors" if n == 3 else "  -  take one of each from the shelves"
+		var t: String = GROCERIES[id]
+		rows.append([got, t.left(1).to_upper() + t.get_slice(" (", 0).substr(1), t.get_slice(" (", 1).trim_suffix(")")])
 	if n == 3 and cashier:
 		_glow(cashier, true, Color(0.55, 0.9, 0.6))
-	hud.set_hint("SHOPPING LIST:   " + "     ".join(parts) + tail)
+	hud.show_list("SHOPPING LIST", rows, "Now pay: lane 4, by the doors" if n == 3 else "One of each, off the shelves", n == 3)
 
 
 func _checkout(_by: Node) -> void:
@@ -1876,6 +1871,7 @@ func _checkout(_by: Node) -> void:
 		Dialogue.say("groceries_done")
 	hud.set_hint("")
 	Game.set_flag("groceries_done")
+	hud.hide_list()
 
 
 # ------------------------------------------------------------------ pay before you leave (before the Veil)
@@ -2001,6 +1997,8 @@ const MARKET_MARCUS_POS := Vector3(-2.0, 0.04, 6.9)
 const PROTAG_PATH := "res://THE_VEIL_ASSETS_V2/06_Characters/Protagonist/CHR_Protagonist.glb"
 const PROTAG_FACE_PATH := "res://THE_VEIL_ASSETS_V2/06_Characters/Facial/Faces/T_Face_Protagonist.png"
 const TENTACLE_AI := preload("res://game/enemies/tentacle_ai.gd")
+const STREET_AI := preload("res://game/enemies/street_tentacle_ai.gd")
+const STREET_RUN := preload("res://game/encounters/street_run.gd")
 const CEILING_SHADER := preload("res://game/world/mist_ceiling.gdshader")
 const COLOSSUS_SCALE := 6.0                  ## presentation scale for the encounter (~60 m tall)
 const CEILING_LAYERS := [9.0, 12.0, 15.5, 19.5]
@@ -2068,6 +2066,8 @@ func _p3_tick(_delta: float) -> void:
 		_p3_escape_tentacle()
 	elif Game.has_flag("p3_fled_together") and not Game.has_flag("p3_in_market") and _near_market_entrance():
 		_p3_market_arrival()                      # polled: it cannot be missed by a one-shot trigger
+	elif _run_again and _outdoors() and not Game.has_flag("p3_in_market"):
+		_street_run()
 
 
 func _atmo() -> Node:
@@ -3655,35 +3655,38 @@ func _p3_spawn_tentacles() -> void:
 	var a: Vector3 = (game_shop.get_node("Doorways/Entrance_Outside") as Node3D).global_position
 	var b: Vector3 = (market.get_node("Doorways/Entrance_Outside") as Node3D).global_position
 	var side := (b - a).cross(Vector3.UP).normalized()
-	var ts := load(VeilMeshyNpcs.monster_scene(TENTACLE_PATH)) as PackedScene
+	var up := Game.has_flag("p3_two_hours_later")            # (a loaded game, or two hours on: they are simply there)
 	for k in [[0.3, 3.2], [0.52, -3.2], [0.75, 3.0]]:
-		var t := ts.instantiate() as Node3D
-		t.name = "MistTentacle_%d" % _tentacles.size()
-		add_child(t)
-		t.global_position = a.lerp(b, k[0]) + side * k[1]
-		t.global_position.y = 0.15
-		t.rotation.y = float(_tentacles.size()) * 2.1
-		var ai: Node = TENTACLE_AI.new()
-		ai.name = "AI"
-		t.add_child(ai)
-		ai.target = player
-		ai.struck.connect(func(tn: Node3D, dmg: float):
-			if player_held():
-				return
-			player.damage(dmg, tn.global_position)
-			Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0)
-			Dialogue.say("p3_hit", false, true))
-		if t.has_method("emerge"):
-			t.emerge()
-		_ground_burst(t.global_position)
+		var at: Vector3 = a.lerp(b, k[0]) + side * k[1]
+		at.y = 0.15
+		var t := VeilStreetTentacle.make(self, at, player.global_position - at, "MistTentacle_%d" % _tentacles.size(), 0.85, up)
+		_street_ai(t)
+		if not up:
+			t.rise(0.9 + 0.5 * _tentacles.size())
 		_tentacles.append(t)
+
+
+func _street_ai(t: Node3D) -> Node:
+	var ai: Node = STREET_AI.new()
+	ai.name = "AI"
+	ai.target = player
+	t.add_child(ai)
+	ai.struck.connect(func(tn: Node3D, dmg: float):
+		if player_held():
+			return
+		player.damage(dmg, tn.global_position)
+		Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0)
+		Dialogue.say("p3_hit", false, true))
+	return ai
 
 
 ## Where a tentacle comes up through the road: the asphalt breaks - a dark broken patch with a ragged edge at its
 ## base (so it never stands on clean, unbroken tarmac), chunks thrown up that fall back, a heavy crack, a jolt.
 func _ground_burst(at: Vector3) -> void:
+	var broken := find_children("*", "VeilTentacleMound", false, false).any(func(m): return (m as Node3D).global_position.distance_to(at) < 0.6)
 	var patch := MeshInstance3D.new()
 	patch.name = "TentacleCrack"
+	patch.visible = not broken                        # (the broken road is there already: tentacle_mound.gd)
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.95
 	pm.bottom_radius = 0.95
@@ -4274,20 +4277,15 @@ func _p3_escape_tentacle() -> void:
 		if ai and ai.is_processing():
 			ai.set_process(false)
 			suspended.append(ai)
-	# the road tentacles are already up for the run (sunk ones come back up now, out of view): nothing emerges again
-	# once the chase starts, and none of them sinks and re-emerges during it
+	# the ones along the road go down as the view turns to the street: the run brings its own up (street_run.gd)
 	for tentacle in _tentacles:
-		var ai = tentacle.get_node_or_null("AI")
-		if ai:
-			ai.retract_after = 9999.0
-			if ai.state == "hidden":
-				ai.state = "search"
-				if tentacle.has_method("play"):
-					tentacle.play("Search", 0.0)
+		if tentacle is VeilStreetTentacle:
+			tentacle.sink(1.4)
 	var shot := TENTACLE_ESCAPE_SHOT.new()
 	shot.name = "TentacleEscapeShot"
 	add_child(shot)
-	enc_report["tentacle_escape_shot"] = await shot.play(self)
+	var shot_ok: bool = await shot.play(self)
+	enc_report["tentacle_escape_shot"] = shot_ok
 	enc_report["street_shot"] = shot.report
 	_street_tentacle_to_chase(shot)
 	shot.queue_free()
@@ -4295,39 +4293,20 @@ func _p3_escape_tentacle() -> void:
 	player.controls_enabled = was_controls
 	player.look_enabled = was_look
 	hud.allow_pause = was_pause
-	for ai in suspended:
-		if is_instance_valid(ai):
-			ai.set_process(true)
 	_encounter_running = false
 	_p3_flee_together()
+	_street_run(shot_ok)
 
 
-## The street tentacle stays where it came up and joins the run: its built pose blends back to its own clips, and
-## it gets the road tentacles' AI with a short grace (its scripted lash was the strike of this moment).
+## The street tentacle stays where it came up, with the road tentacles' AI and a short grace (its scripted lash was the strike of this moment).
 func _street_tentacle_to_chase(shot: Node) -> void:
 	var t: Node3D = shot.get("tentacle")
 	if t == null or not is_instance_valid(t):
 		return
-	if t.has_method("play"):
-		t.play("Search", 0.0)
-	var poser = shot.get("poser")
-	if poser and is_instance_valid(poser):
-		var tw := create_tween()
-		tw.tween_property(poser, "weight", 0.0, 0.6)
-		tw.tween_callback(poser.queue_free)
-	var ai: Node = TENTACLE_AI.new()
-	ai.name = "AI"
-	t.add_child(ai)
-	ai.target = player
+	var ai := _street_ai(t)
 	ai.retract_after = 9999.0
 	ai.state = "recover"
 	ai.set("_t", -1.6)                                # about 2.7 s before it can wind up again
-	ai.struck.connect(func(tn: Node3D, dmg: float):
-		if player_held():
-			return
-		player.damage(dmg, tn.global_position)
-		Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0)
-		Dialogue.say("p3_hit", false, true))
 	_tentacles.append(t)
 
 
@@ -4367,6 +4346,45 @@ func _p3_flee_together() -> void:
 		_p3_followers.append(f)
 		if animators.has(String(n.name)):
 			animators[String(n.name)].set_mood("scared")
+
+
+## The run itself is a set run with keys (game/encounters/street_run.gd): the road breaks open along the way and the player gets out from under what comes up. A loaded game that stands at its beginning
+## starts it again (_run_again).
+var _run_again := false
+var street_run: Node
+
+
+func _street_run(_shot_ok := true) -> void:
+	if street_run != null or Game.has_flag("p3_in_market") or player.health <= 0.0:
+		return
+	_run_again = false
+	_encounter_running = true
+	Game.flags["lt_police_done"] = true                  # (the officer was taken: nobody is left to wave the cars on)
+	var was_pause := hud.allow_pause
+	for t in _tentacles:
+		if t is VeilStreetTentacle:
+			var ai := (t as Node).get_node_or_null("AI")
+			if ai:
+				ai.set_process(false)
+			if t.name != "MistTentacle_Street":
+				t.sink(1.4)
+	for f in _p3_followers:
+		if is_instance_valid(f):
+			f.run_speed = 5.2
+	street_run = STREET_RUN.new()
+	street_run.name = "StreetRun"
+	add_child(street_run)
+	var r: Dictionary = await street_run.run(self, street_run.way(self), {"dives": 6, "speed": 4.4})
+	enc_report["street_run"] = r
+	street_run.queue_free()
+	street_run = null
+	_encounter_running = false
+	if r.get("died", false):
+		return
+	hud.allow_pause = was_pause
+	player.set_physics_process(true)
+	player.controls_enabled = true
+	player.look_enabled = true
 
 
 ## The run to the supermarket: RUN TO THE STORE!, the chase track, the three tentacles on the road between the
@@ -4875,6 +4893,7 @@ func _p3_restore() -> void:
 		if not Game.has_flag("p3_doors_shut"):
 			_p3_spawn_tentacles()
 	_p3_place_marcus_in_shop()
+	_run_again = Game.has_flag("p3_fled_together") and not Game.has_flag("p3_in_market")
 	if Game.has_flag("p3_two_hours_later") or Game.has_flag("p3_in_market"):
 		if market_merch and market_merch.has_method("loot"):
 			market_merch.loot()

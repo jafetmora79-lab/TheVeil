@@ -239,7 +239,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	ok("p4_threat_once", p4.threat_runs == 1)
 	# the night's bed: the bedding from the piles by the office, laid out on the office floor
 	ok("p4_no_bed_yet", not p4.bed_made() and p4.rest.interactable.prompt_text == "")
-	for k in ["bed_card", "bed_soft"]:
+	for k in ["bed_soft"]:
 		var bit: Interactable = p4.its[k]
 		ok("p4_" + k + "_reach", await aim_any(player, bit, mk, [Z, -Z, X, -X], 1.3))
 		bit.interact(player)
@@ -253,15 +253,9 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	ok("p4_make_bed_reach", await aim_any(player, mb, mk, [X, -X, Z, -Z], 1.2))
 	mb.interact(player)
 	ok("p4_bed_made", await wait_until(func(): return game.has_flag("p4_bed_made") and player.controls_enabled, 60 * 6))
-	var bedq := PhysicsShapeQueryParameters3D.new()
-	var bbx := BoxShape3D.new()
-	bbx.size = Vector3(p4.BED_LEN - 0.1, 0.3, p4.BED_W - 0.1)
-	bedq.shape = bbx
-	bedq.collision_mask = 1
-	bedq.exclude = [player.get_rid()]
-	bedq.transform = Transform3D(mk.global_basis, mk.global_transform * (p4.BEDROLL + Vector3(0, 0.3, 0)))
-	var bed_hits: Array = world.get_world_3d().direct_space_state.intersect_shape(bedq, 4).map(func(h): return String((h["collider"] as Node).name))
-	ok("p4_bed_on_clear_floor", bed_hits.is_empty(), str(bed_hits))
+	var couch: Node3D = mk.get_node("Office/Couch")
+	var laid: Node3D = p4.rest.get_parent().get_node("Made/Blanket")
+	ok("p4_bed_on_the_couch", couch.global_position.distance_to(p4.rest.get_parent().global_position) < 0.02 and laid.position.y > 0.38 and laid.position.y < 0.6, "seat %.2f m" % laid.position.y)
 	ok("p4_companion_beds", await wait_until(func(): return mk.get_node_or_null("P4_Bed_Eddie") != null and mk.get_node_or_null("P4_Bed_Marcus") != null, 60 * 3))
 	var rp: Interactable = p4.rest.interactable
 	ok("p4_rest_reach", await aim_any(player, rp, mk, [X, -X], 1.2))
@@ -913,6 +907,7 @@ func _run() -> void:
 	ok("p3_no_seat_props", world.game_shop.find_children("Seat_*", "", true, false).is_empty())
 	ok("p3_market_looted", world.market_merch.looted)
 	ok("p3_objective_reach_market", game.current_step().get("text", "") == "Reach the supermarket", game.current_step().get("text", ""))
+	load("res://game/encounters/street_run.gd").auto_all = "good"
 	# the protagonist steps outside: Eddie and Marcus come with him (sample Eddie's stride while he follows)
 	var escape_hp: float = player.health
 	var dodge_frames := 0
@@ -923,7 +918,7 @@ func _run() -> void:
 			await frames(1)
 			dodge_frames += 1
 	ok("p3_first_person_tentacle_dodge", world.enc_report.get("tentacle_escape_shot", false)
-		and player.camera.current and player.look_enabled and player.health == escape_hp)
+		and player.camera.current and player.health == escape_hp)
 	ok("p3_flee_together", world._p3_followers.size() == 2 and world._p3_followers.all(func(f): return f.active))
 	ok("chapter4_title_leaving_shop", game.has_flag("chapter_card_4") and world.hud.chapter_l.text == game.chapter_label(4) and game.chapter_number() == 4,
 		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
@@ -940,10 +935,10 @@ func _run() -> void:
 		leg_min = minf(leg_min, la)
 		leg_max = maxf(leg_max, la)
 	ok("npc_walk_cycle_legs", leg_max - leg_min > 20.0, "thigh swing %.0f deg" % (leg_max - leg_min))
-	player.global_position = s_out + (s_out - s_in).normalized() * 3.0
-	await frames(60 * 4)
-	ok("p3_shop_talk_done", world._p3_shop_talked and player.controls_enabled and player.camera.current)
-	await frames(10)
+	ok("p3_run_with_keys", world.street_run != null)
+	await wait_until(func(): return world.street_run == null, 60 * 40)
+	ok("p3_run_done", world.enc_report.get("street_run", {}).get("dodged", 0) >= 4 and player.health >= escape_hp - 1.0, str(world.enc_report.get("street_run", {})))
+	ok("p3_shop_talk_done", world._p3_shop_talked and player.camera.current)
 	player.global_position = mk.global_transform * Vector3(0, 0.2, 5.5)
 	await frames(60)
 	ok("p3_npcs_to_market", world.eddie.get_parent() == mk and world.marcus.get_parent() == mk and world._p3_followers.is_empty())

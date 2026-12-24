@@ -59,6 +59,17 @@ func _run() -> void:
 	game.add_item("chocolate_bar")
 	ok("list_needs_drink", not w._have_grocery("drink"))
 	game.add_item("cola_bottle")
+	var note = w.hud.list_note
+	if note == null:
+		w._grocery_hint()
+		note = w.hud.list_note
+	var f: Font = VeilUI.font()
+	var wide := 0.0
+	for r in note.rows:
+		for k in [1, 2]:
+			wide = maxf(wide, f.get_string_size(String(r[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 34.0)
+	wide = maxf(wide, maxf(f.get_string_size(note.foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, f.get_string_size("Now pay: lane 4, by the doors", HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x))
+	ok("list_on_the_left", note.wanted and note.rows.size() == 3 and note.position.x < 60.0 and wide <= note.W - note.PAD * 2, "%.0f px of %.0f" % [wide, note.W - note.PAD * 2])
 	ok("cola_counts_as_drink", w._have_grocery("snack") and w._have_grocery("candy") and w._have_grocery("drink"))
 	# the raid does not bring a taken product back
 	mm.loot()

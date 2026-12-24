@@ -31,7 +31,6 @@ const HOUND := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Hound.tsc
 const PALLETS := "res://THE_VEIL_ASSETS_V2/04_Commercial/Shared_Props/COM_PalletStack.glb"
 const BLANKET := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_Blanket_Folded.glb"
 const PILLOW := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_Pillow.glb"
-const CARDBOARD := "res://THE_VEIL_ASSETS_V2/Materials_Godot/Furniture/M_Furn_Cardboard.tres"
 const MIST_SHADER := "res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Fog/veil_mist_boundary.gdshader"
 const MIST_NOISE := "res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Textures/T_Veil_MistNoise.png"
 
@@ -773,8 +772,8 @@ func _seg_survive() -> void:
 	await _shot(M * Vector3(1.2, 1.45, 4.0), M * Vector3(1.0, 1.45, 3.6), M * Vector3(-6.0, 1.0, -0.5), M * Vector3(-1.0, 1.0, -0.5), 2.8)
 	_watched.clear()
 	_preload_wrecks()
-	# the bed they made on the office floor: 1.25 m up, looking down ~17 deg, a slow half-metre push
-	var bed_at: Vector3 = M * Vector3(-17.95, 0.04, 15.35)
+	# the couch made up in the back office: 1.25 m up, looking down ~17 deg, a slow half-metre push
+	var bed_at: Vector3 = M * Vector3(-15.6, 0.04, 17.02)
 	var bed_yaw: float = world.market.global_rotation.y + PI * 0.5
 	_bedroll(bed_at, bed_yaw)
 	var lamp := OmniLight3D.new()
@@ -899,22 +898,17 @@ func _bedroll(at: Vector3, yaw: float) -> void:
 	world.add_child(root)
 	root.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	_spawned.append(root)
-	var cm: Material = load(CARDBOARD) if ResourceLoader.exists(CARDBOARD) else null
-	for k in 2:
-		var s := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.8, 0.012, 0.82)
-		bm.material = cm
-		s.mesh = bm
-		s.position = Vector3(0.02 * (1 - 2 * k), 0.006, (k - 0.5) * 0.8)
-		root.add_child(s)
+	var office = load("res://game/world/store_office.gd")
+	var couch: Node3D = office.piece(world.market, "Couch")
+	var h: float = office.seat_height(couch) if couch else 0.45
 	if ResourceLoader.exists(BLANKET):
 		var bl := (load(BLANKET) as PackedScene).instantiate() as Node3D
-		bl.position = Vector3(0.0, 0.015, 0.35)
+		bl.position = Vector3(0.12, h, 0.3)
 		root.add_child(bl)
 	if ResourceLoader.exists(PILLOW):
 		var pl := (load(PILLOW) as PackedScene).instantiate() as Node3D
-		pl.position = Vector3(0.0, 0.012, -0.58)
+		pl.position = Vector3(0.1, h + 0.01, -0.62)
+		pl.rotation.y = PI * 0.5
 		root.add_child(pl)
 
 

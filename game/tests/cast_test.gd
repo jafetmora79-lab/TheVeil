@@ -21,6 +21,13 @@ func _run() -> void:
 		var ok: bool = b != null and not VeilMeshyNpcs.stand_ins.has(n)
 		print("TEST new_model_%s %s" % [n, "PASS" if ok else "FAIL"])
 		fails += 0 if ok else 1
+		if b:                                                          # hair and collars are open sheets: both sides are drawn, or one sees into the head
+			for m in b.find_children("*", "MeshInstance3D", true, false):
+				for i in (m as MeshInstance3D).get_surface_override_material_count():
+					var mat := (m as MeshInstance3D).get_active_material(i)
+					if mat is BaseMaterial3D and (mat as BaseMaterial3D).cull_mode != BaseMaterial3D.CULL_DISABLED and (mat as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+						print("TEST both_sides_drawn_%s FAIL %s" % [n, m.name])
+						fails += 1
 		if b and n in ["Noah", "Marcus"]:
 			root.add_child(b)
 			tall[n] = _height(b)

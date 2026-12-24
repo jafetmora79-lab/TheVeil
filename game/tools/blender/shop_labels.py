@@ -96,6 +96,26 @@ P = {
     "choc_a": ("slab", (.16, .014, .075), "COCOA", "MILK CHOCOLATE", "", (92, 44, 22), (232, 186, 90), (244, 208, 120), "choc", "lobster"),
     "choc_b": ("slab", (.16, .014, .075), "COCOA", "DARK 70%", "", (28, 20, 28), (200, 60, 50), (236, 206, 140), "choc", "lobster"),
     "choc_c": ("slab", (.16, .014, .075), "COCOA", "HAZELNUT", "", (30, 82, 60), (236, 200, 120), (250, 226, 160), "nuts", "lobster"),
+    # the fridges: dairy, juice, frozen food
+    "milk_whole": ("gallon", (.15, .26, .15), "HOLLIS DAIRY", "WHOLE MILK", "ONE GALLON", (250, 250, 252), (200, 34, 40), (190, 26, 34), "cow", "alfa-slab-one"),
+    "milk_two": ("gallon", (.15, .26, .15), "HOLLIS DAIRY", "2% MILK", "ONE GALLON", (250, 250, 252), (34, 92, 180), (24, 74, 160), "cow", "alfa-slab-one"),
+    "milk_choc": ("carton", (.075, .20, .075), "HOLLIS DAIRY", "CHOCOLATE MILK", "ONE PINT", (108, 60, 32), (250, 226, 180), (255, 236, 200), "cow", "chewy"),
+    "juice_orange": ("carton", (.095, .25, .095), "SUNNY", "ORANGE JUICE", "NOT FROM CONCENTRATE", (246, 150, 30), (255, 236, 120), W_, "orange", "luckiest-guy"),
+    "juice_apple": ("carton", (.095, .25, .095), "GREEN ACRE", "APPLE JUICE", "100% JUICE", (96, 158, 52), (250, 232, 150), W_, "apple", "luckiest-guy"),
+    "tub_yogurt_a": ("tub", (.08, .09, .08), "MEADOW", "STRAWBERRY", "YOGURT", (255, 244, 246), (226, 70, 100), (190, 30, 66), "strawberry", "pacifico"),
+    "tub_yogurt_b": ("tub", (.08, .09, .08), "MEADOW", "BLUEBERRY", "YOGURT", (244, 246, 255), (84, 92, 190), (54, 56, 150), "berries", "pacifico"),
+    "tub_cottage": ("tub", (.115, .10, .115), "HOLLIS DAIRY", "COTTAGE CHEESE", "SMALL CURD", (236, 246, 250), (30, 120, 150), (18, 92, 122), "cow", "lobster"),
+    "eggs_large": ("eggs", (.30, .075, .115), "GREEN ACRE", "LARGE EGGS", "ONE DOZEN", (196, 206, 190), (236, 210, 120), (70, 84, 60), "egg", "alfa-slab-one"),
+    "butter_salted": ("boxlow", (.14, .07, .07), "HOLLIS DAIRY", "BUTTER", "LIGHTLY SALTED", (250, 226, 120), (30, 84, 160), (24, 70, 140), "butter", "lobster"),
+    "cheese_cheddar": ("boxlow", (.17, .075, .06), "MOUSETRAP", "CHEDDAR", "SHARP", (232, 120, 26), (255, 222, 110), W_, "cheese", "alfa-slab-one"),
+    "frozen_pizza_a": ("box", (.26, .26, .036), "NONNA'S", "PEPPERONI", "PIZZA", (178, 30, 30), (255, 214, 90), W_, "pizza", "lobster"),
+    "frozen_pizza_b": ("box", (.26, .26, .036), "NONNA'S", "SUPREME", "PIZZA", (30, 92, 60), (255, 226, 130), W_, "pizza", "lobster"),
+    "frozen_dinner_a": ("box", (.23, .165, .045), "BIG RUFUS", "MAC DINNER", "HEAT AND EAT", (32, 80, 176), (255, 186, 30), (255, 214, 50), "mac", "chewy"),
+    "frozen_dinner_b": ("box", (.23, .165, .045), "BELLA SERA", "SPAGHETTI", "HEAT AND EAT", (120, 30, 40), (246, 212, 100), W_, "spaghetti", "lobster"),
+    "frozen_peas": ("sack", (.17, .22, .055), "GREEN ACRE", "FROZEN PEAS", "1 LB", (226, 240, 246), (52, 130, 64), (26, 96, 48), "peas", "bowlby-one"),
+    "ice_vanilla": ("tub", (.125, .13, .125), "SNOWCAP", "VANILLA", "ICE CREAM", (252, 240, 206), (206, 150, 60), (150, 92, 24), "cone", "shrikhand"),
+    "ice_chocolate": ("tub", (.125, .13, .125), "SNOWCAP", "CHOCOLATE", "ICE CREAM", (96, 52, 30), (250, 206, 160), W_, "cone", "shrikhand"),
+    "ice_strawberry": ("tub", (.125, .13, .125), "SNOWCAP", "STRAWBERRY", "ICE CREAM", (250, 190, 204), (190, 40, 80), (170, 24, 66), "cone", "shrikhand"),
 }
 
 
@@ -327,6 +347,31 @@ def pic(c, k, x, y, r, a, b):
             for u in range(3):
                 for v in range(3):
                     c.ell(X + ((u - 1) * .55 * math.cos(t) - (v - 1) * .55 * math.sin(t)) * q, Y + ((u - 1) * .55 * math.sin(t) + (v - 1) * .55 * math.cos(t)) * q, q * .07, q * .07, mix(co, K_, .5))
+    elif k == "cow":
+        c.ell(x, y, r * .95, r * .62, (252, 252, 250)); c.ell(x - r * .55, y - r * .2, r * .3, r * .26, (30, 28, 32)); c.ell(x + r * .5, y + r * .12, r * .34, r * .24, (30, 28, 32)); c.ell(x + r * .12, y - r * .42, r * .2, r * .13, (30, 28, 32))
+        c.ell(x, y + r * .34, r * .42, r * .26, (244, 176, 176)); c.ell(x - r * .16, y + r * .34, r * .06, r * .06, (150, 80, 86)); c.ell(x + r * .16, y + r * .34, r * .06, r * .06, (150, 80, 86))
+        for s in (-1, 1):
+            c.ell(x + s * r * .3, y - r * .06, r * .08, r * .1, K_)
+    elif k == "apple":
+        _shiny(c, x - r * .2, y + r * .1, r * .55, r * .6, (196, 40, 34)); _shiny(c, x + r * .22, y + r * .1, r * .55, r * .6, (212, 52, 38))
+        c.line([(x, y - r * .3), (x + r * .1, y - r * .85)], (92, 58, 30), r * .1); c.poly([(x + r * .08, y - r * .62), (x + r * .5, y - r * .95), (x + r * .62, y - r * .6)], (70, 150, 60))
+    elif k == "egg":
+        for dx, dy, q in ((-.62, .1, .52), (.62, .1, .52), (0, .02, .6)):
+            c.ell(x + dx * r, y + dy * r, q * r * .82, q * r * 1.1, (206, 170, 130)); c.ell(x + dx * r - r * .04, y + dy * r - r * .05, q * r * .74, q * r * 1.0, (244, 220, 190)); c.ell(x + dx * r - r * .14, y + dy * r - r * .24, q * r * .22, q * r * .3, (255, 246, 232))
+    elif k == "butter":
+        c.poly([(x - r, y - r * .1), (x - r * .6, y - r * .45), (x + r, y - r * .45), (x + r * .6, y - r * .1)], (255, 240, 160)); c.rect(x - r, y - r * .1, x + r * .6, y + r * .45, (246, 212, 90)); c.poly([(x + r * .6, y - r * .1), (x + r, y - r * .45), (x + r, y + r * .1), (x + r * .6, y + r * .45)], (222, 180, 60))
+        c.line([(x + r * .1, y - r * .1), (x + r * .1, y + r * .45)], (222, 180, 60), r * .05)
+    elif k == "pizza":
+        c.ell(x, y, r * 1.02, r * .82, (150, 88, 36)); c.ell(x, y - r * .03, r * .98, r * .78, (214, 150, 74)); c.ell(x, y - r * .03, r * .82, r * .64, (196, 60, 30)); c.ell(x, y - r * .04, r * .78, r * .6, (250, 206, 96))
+        _blobs(c, x, y, r * .66, 11, lambda xx, yy: (c.ell(xx, yy, r * .13, r * .1, (140, 26, 22)), c.ell(xx, yy - r * .01, r * .11, r * .08, (196, 50, 36))), 1.0, .72)
+        _blobs(c, x, y, r * .7, 12, lambda xx, yy: c.ell(xx, yy, r * .04, r * .025, (60, 130, 50)), 1.0, .72)
+    elif k == "cone":
+        c.poly([(x - r * .42, y), (x + r * .42, y), (x, y + r * .98)], (214, 158, 84))
+        for i in (-.2, .0, .2):
+            c.line([(x + i * r - r * .1, y + r * .05), (x + i * r * .4 + r * .06, y + r * .6)], (170, 112, 50), r * .04)
+        for dx, dy in ((-.3, -.16), (.3, -.16), (0, -.52)):
+            _shiny(c, x + dx * r, y + dy * r, r * .4, r * .36, mix(a, (255, 236, 214), .25))
+        c.ell(x, y - r * .9, r * .11, r * .11, (206, 30, 40))
     elif k in ("cookies", "sandwich"):
         for i, (dx, dy) in enumerate(((-1.1, .1), (1.1, .12), (0, -.05))):
             X, Y, q = x + dx * r * .75, y + dy * r, r * .62

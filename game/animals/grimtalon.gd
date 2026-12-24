@@ -51,6 +51,7 @@ var _lag := 0               ## frames since the pose was last written (distant b
 var _retire_dir := Vector3.ZERO
 var _retire_t := 0.0
 var _screech_t := 0.0
+var silent := false                       ## never calls by itself (a scene that gives it its sounds)
 var _ph := 0.0
 var _vel := Vector3.ZERO
 var _vprev := Vector3.INF
@@ -141,7 +142,7 @@ func _process(delta: float) -> void:
 	if cam != null and mode != "scripted" and cam.global_position.distance_to(global_position) > 420.0:
 		return
 	_pose()
-	if mode != "scripted":
+	if mode != "scripted" and not silent and is_visible_in_tree():      # (one that is loaded but hidden has no voice: ten of them screeched all through the intro)
 		_screech_t -= delta
 		if _screech_t <= 0.0 and cam != null and cam.global_position.distance_to(global_position) < 160.0:
 			_screech_t = randf_range(9.0, 22.0)

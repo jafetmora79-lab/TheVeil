@@ -16,7 +16,11 @@ const CUTS := [
 	[-10.15, -8.8, -0.1, 2.5, 3.05, 6.5],
 	[-7.15, -5.8, -0.1, 2.5, 3.05, 6.5],
 	[-4.15, -2.8, -0.1, 2.5, 3.05, 6.5],
+	[-12.35, -2.845, -0.1, 2.2, 13.2, 14.17],     # the dairy wall: four cabinets with their stock painted on blocks (next to the drinks, which are real)
+	[-17.0, -15.4, -0.1, 1.3, 14.9, 17.6],        # the washroom's basin and toilet: that room is part of the office now (store_office.gd)
 ]
+## Those of them whose collision goes too: what stands there now has its own (glass doors that open), or nothing stands there.
+const CUT_SOLID := [0, 10, 11]
 const FLOOR := 0.04
 
 
@@ -29,11 +33,21 @@ static func apply(market: Node3D) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "RebuiltFixtures"
 	market.add_child(root)
-	var zi := 0
-	for z in [5.5, 7.9, 10.3, 12.7]:                                  # east wall: drinks / dairy fridges, fronts to -x
-		_place(root, "MKT_WallFridge_%s.glb" % ("drinks" if zi % 2 == 0 else "dairy"), Vector3(19.95, FLOOR, z), -90.0)
-		zi += 1
+	_cut_solid(market)
+	# every fridge of the shop is the same cabinet: glass doors that open, real products on its shelves (MERCH_LAYOUT.json, laid out by com_merch.py::_cabinet); world._setup_coolers finds them by name
+	var props := market.get_node_or_null("Props")
+	for i in 8:
+		var dairy := i < 4
+		var c := (load(CABINET) as PackedScene).instantiate() as Node3D
+		c.name = "Cooler_Beverage_%d" % (4 + i)
+		c.position = Vector3(-11.1 + 2.36 * i, FLOOR, 13.73) if dairy else Vector3(19.49, FLOOR, 5.5 + 2.4 * (i - 4))
+		c.rotation.y = PI if dairy else -PI * 0.5
+		props.add_child(c)
 		report["placed"] += 1
+	for c in props.get_children():                                    # (the pack's own sign says DAIRY on all of them)
+		if String(c.name).begins_with("Cooler_Beverage"):
+			var n := int(String(c.name).get_slice("_", 2))
+			_sign(c, "drinks" if n < 4 else "dairy" if n < 8 else "frozen")
 	for z in [5.6, 8.0, 10.4, 12.8]:                                  # west wall: the produce display, fronts to +x
 		_fixture(root, "ProduceWall", Vector3(-19.95, FLOOR, z), 90.0)
 		report["placed"] += 1
@@ -47,6 +61,67 @@ static func apply(market: Node3D) -> Dictionary:
 		_fixture(root, "Checkout_%d" % (i + 1), Vector3(-12.5 + 3.0 * i, FLOOR, 5.0), 90.0)
 		report["placed"] += 1
 	return report
+
+
+const CABINET := "res://THE_VEIL_ASSETS_V2/04_Commercial/Shared_Props/COM_Cooler_Beverage.glb"
+
+
+## The lit board over a cabinet's doors.
+static func _sign(cabinet: Node3D, what: String) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(DIR + "tex/sign_%s.png" % what)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission_energy_multiplier = 0.7
+	var q := QuadMesh.new()
+	q.size = Vector2(0.86, 0.215)
+	q.material = m
+	var back := StandardMaterial3D.new()
+	back.albedo_color = Color(0.86, 0.87, 0.86)
+	var b := BoxMesh.new()
+	b.size = Vector3(1.24, 0.225, 0.006)
+	b.material = back
+	for k in 2:
+		var mi := MeshInstance3D.new()
+		mi.name = ["SignBoard", "Sign"][k]
+		mi.mesh = [b, q][k]
+		mi.position = Vector3(0.0, 1.975, [0.4035, 0.4075][k])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cabinet.add_child(mi)
+
+
+## The solid boxes of what was cut out (the furnishing's collision is one triangle mesh).
+static func _cut_solid(market: Node3D) -> void:
+	var cs := market.get_node_or_null("Furnishing/COM_Supermarket_Furnishing/COM_Supermarket_Furnishing_Col/CollisionShape3D") as CollisionShape3D
+	drop_solid(cs, market, CUT_SOLID.map(func(i): return CUTS[i]))
+
+
+## Takes the triangles that lie wholly inside any of `regions` (store space, as CUTS) out of a triangle-mesh collision; returns how many.
+static func drop_solid(cs: CollisionShape3D, store: Node3D, regions: Array) -> int:
+	if cs == null or not cs.shape is ConcavePolygonShape3D:
+		return 0
+	var to: Transform3D = store.global_transform.affine_inverse() * cs.global_transform
+	var f := (cs.shape as ConcavePolygonShape3D).get_faces()
+	var keep := PackedVector3Array()
+	for i in range(0, f.size(), 3):
+		var out := true
+		for r in regions:
+			var within := true
+			for k in 3:
+				var p: Vector3 = to * f[i + k]
+				within = within and p.x >= r[0] and p.x <= r[1] and p.y >= r[2] and p.y <= r[3] and p.z >= r[4] and p.z <= r[5]
+			if within:
+				out = false
+		if out:
+			keep.append(f[i]); keep.append(f[i + 1]); keep.append(f[i + 2])
+	if keep.size() == f.size():
+		return 0
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = (cs.shape as ConcavePolygonShape3D).backface_collision
+	sh.set_faces(keep)
+	cs.shape = sh
+	return (f.size() - keep.size()) / 3
 
 
 const SHEETS := "res://game/prototypes/shop_products/"
@@ -109,7 +184,7 @@ static func _place(parent: Node3D, file: String, pos: Vector3, yaw_deg: float) -
 				(mat as StandardMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 
 
-static func _cut(mi: MeshInstance3D, market: Node3D, cuts := CUTS) -> int:
+static func _cut(mi: MeshInstance3D, market: Node3D, cuts := CUTS, only := "") -> int:         # `only`: only surfaces whose material's name holds this
 	var src := mi.mesh
 	var out := ArrayMesh.new()
 	var to_mkt: Transform3D = market.global_transform.affine_inverse() * mi.global_transform
@@ -126,7 +201,7 @@ static func _cut(mi: MeshInstance3D, market: Node3D, cuts := CUTS) -> int:
 			var c: Vector3 = to_mkt * ((vs[idx[t]] + vs[idx[t + 1]] + vs[idx[t + 2]]) / 3.0)
 			var inside := false
 			for r in cuts:
-				if c.x >= r[0] and c.x <= r[1] and c.y >= r[2] and c.y <= r[3] and c.z >= r[4] and c.z <= r[5]:
+				if (only == "" or (mat != null and String(mat.resource_name).contains(only))) and c.x >= r[0] and c.x <= r[1] and c.y >= r[2] and c.y <= r[3] and c.z >= r[4] and c.z <= r[5]:
 					inside = true
 					break
 			if inside:

@@ -42,12 +42,10 @@ func _run() -> void:
 	game.flags.erase("p4_slept")
 	game.flags["p4_threat_done"] = true
 	p4._bed_state()
-	var card: Node3D = p4.its["bed_card"].get_parent()
 	var soft: Node3D = p4.its["bed_soft"].get_parent()
-	ok("piles_visible_before", card.visible and soft.visible)
-	p4._take_bedding("card")
-	p4._take_bedding("soft")
-	ok("piles_gone_after", not card.visible and not soft.visible)
+	ok("piles_visible_before", soft.visible)
+	p4._take_bedding()
+	ok("piles_gone_after", not soft.visible)
 	# the breaker box
 	game.flags.erase("p4_breaker")
 	ok("breaker_box_built", p4._bx != null and p4._bx_door != null and p4._bx_lever != null and p4._bx_switch != null)

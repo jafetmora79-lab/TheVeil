@@ -700,7 +700,76 @@ def supermarket(inst):
                         lz = CANDY_Z[1] - 0.025 - d / 2 - r * (d + 0.006)
                         p, yaw = _to_loc(lane, lx, y + st * h, lz, float(lay.rng.uniform(-0.03, 0.03)))
                         lay.put(v, p, yaw, group=group)
+    for cx, cols in zip(DAIRY_X, DAIRY):                               # (last, so that every product laid out above keeps its number: saves remember what was taken by it)
+        _cabinet(lay, dict(x=cx, y=0.04, z=13.73, yaw=math.pi), cols)
+    for cz, cols in zip(FROZEN_Z, FROZEN):
+        _cabinet(lay, dict(x=19.49, y=0.04, z=cz, yaw=-math.pi / 2), cols)
+    for cz in (7.6, 11.0):
+        _chest(lay, dict(x=15.0, y=0.04, z=cz, yaw=math.pi / 2))
     return lay
+
+
+# What stands in the glass-door cabinets that market_fixes.gd puts in place of the pack's painted ones: the dairy wall (4 cabinets, west of the drinks) and the frozen food (4, east wall).
+# One column per door, four shelves from the floor up: a product, or two sharing the shelf.
+DAIRY_X = [-11.1 + 2.36 * i for i in range(4)]
+FROZEN_Z = [5.5 + 2.4 * i for i in range(4)]
+_MILK, _MILK2 = ["milk_whole", "milk_whole", "milk_whole", "milk_choc"], ["milk_two", "milk_two", "milk_two", "milk_choc"]
+_JUICE_O, _JUICE_A = ["juice_orange", "juice_orange", "juice_orange", "juice_apple"], ["juice_apple", "juice_apple", "juice_orange", "juice_apple"]
+_YOG = ["tub_cottage", ("tub_yogurt_a", "tub_yogurt_b"), ("tub_yogurt_b", "tub_yogurt_a"), "tub_cottage"]
+_EGGS = ["eggs_large", "eggs_large", "butter_salted", "cheese_cheddar"]
+_CHEESE = ["eggs_large", "butter_salted", "cheese_cheddar", ("butter_salted", "cheese_cheddar")]
+DAIRY = [[_CHEESE, _EGGS, _EGGS], [_YOG, _YOG, _CHEESE], [_MILK2, _MILK2, _YOG], [_MILK, _MILK, _MILK2]]
+DAIRY[1][2], DAIRY[2][2] = _JUICE_A, _JUICE_O
+_PIZ, _DIN = ["frozen_pizza_a", "frozen_pizza_b", "frozen_pizza_a", "frozen_pizza_b"], ["frozen_dinner_a", "frozen_dinner_b", "frozen_dinner_a", "frozen_dinner_b"]
+_ICE, _VEG = [("ice_vanilla", "ice_chocolate"), "ice_strawberry", "ice_vanilla", "ice_chocolate"], ["frozen_peas", "frozen_peas", "frozen_dinner_b", "frozen_peas"]
+FROZEN = [[_PIZ, _PIZ, _DIN], [_DIN, _VEG, _VEG], [_ICE, _ICE, _VEG], [_PIZ, _DIN, _ICE]]
+STACK = {"tub_yogurt_a": 3, "tub_yogurt_b": 3, "tub_cottage": 3, "eggs_large": 4, "butter_salted": 4, "cheese_cheddar": 4, "ice_vanilla": 2, "ice_chocolate": 2, "ice_strawberry": 2}
+CABINET_LEVELS = [0.15, 0.55, 0.95, 1.35]
+
+
+def _cabinet(lay, inst, columns):
+    """fill one three-door cabinet (com_fixtures.cooler_beverage): stacks of what stacks, two deep"""
+    door_w, cd = 0.78, 0.8
+    for di, col in enumerate(columns):
+        x0 = -3 * door_w / 2 + di * door_w + 0.075
+        for lvl, what in enumerate(col):
+            vs = what if isinstance(what, tuple) else (what,)
+            part = (door_w - 0.15) / len(vs)
+            for vi, v in enumerate(vs):
+                w, h, d = dims(v)
+                n = max(1, int((part + 0.008) / (w + 0.008)))
+                pad = (part - n * w) / n
+                rows = 4 if d < 0.05 else 2
+                for k in range(n):
+                    for r in range(rows):
+                        top = STACK.get(v, 1) - (1 if r == 0 and lay.rng.random() < 0.3 and STACK.get(v, 1) > 1 else 0)          # (somebody took one)
+                        if r == 0 and top == 1 and lay.rng.random() < 0.08:
+                            continue
+                        for t in range(top):
+                            j = float(lay.rng.uniform(-0.02, 0.02))
+                            p, yaw = _to_loc(inst, x0 + vi * part + (k + 0.5) * (w + pad), CABINET_LEVELS[lvl] + t * (h + 0.0015), cd / 2 - 0.14 - d / 2 - r * (d + 0.014), j)
+                            lay.put(v, p, yaw)
+
+
+def _chest(lay, inst):
+    """the two chest freezers (MKT_ChestFreezer: a well 2.2 x 0.8 m, its floor at 0.505): flat boxes lying in stacks, tubs standing"""
+    x = -1.06
+    for v, high in (("frozen_pizza_a", 6), ("frozen_dinner_a", 5), ("ice_vanilla", 2), ("frozen_pizza_b", 5), ("frozen_dinner_b", 4), ("frozen_peas", 3), ("ice_chocolate", 1), ("ice_strawberry", 2)):
+        w, h, d = dims(v)
+        flat = not v.startswith("ice_")
+        deep = h if flat else d
+        n = int(0.76 / (deep + 0.015))
+        for r in range(n):
+            z = (r - (n - 1) / 2) * 0.78 / n
+            for t in range(max(1, high - int(lay.rng.integers(0, 2)))):
+                if flat:
+                    p, yaw = _to_loc(inst, x + w / 2, 0.508 + d / 2 + t * (d + 0.0015), z + h / 2, float(lay.rng.uniform(-0.01, 0.01)))
+                    lay.put(v, p, yaw, -math.pi / 2)
+                else:
+                    p, yaw = _to_loc(inst, x + w / 2, 0.508 + t * (h + 0.0015), z, 0.0)
+                    lay.put(v, p, yaw)
+        x += w + 0.02
+    assert x < 1.12, x
 
 
 def _lying(inst, lx, y, lz, s, v, jy):

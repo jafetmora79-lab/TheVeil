@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crcnjn62y5baw"
-path="res://.godot/imported/MKT_WallFridge_drinks_sign_drinks.png-d45f71731a1132fecc606a273f95584f.ctex"
+uid="uid://ddnai13ti2ope"
+path="res://.godot/imported/juice_apple.png-d6fb8b6354cfafbabdc2029edab9da81.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "828ee94406d613889cdfe894c86bf4ee"
 }
 
 [deps]
 
-source_file="res://game/prototypes/market_props/MKT_WallFridge_drinks_sign_drinks.png"
-dest_files=["res://.godot/imported/MKT_WallFridge_drinks_sign_drinks.png-d45f71731a1132fecc606a273f95584f.ctex"]
+source_file="res://game/prototypes/shop_products/tex/juice_apple.png"
+dest_files=["res://.godot/imported/juice_apple.png-d6fb8b6354cfafbabdc2029edab9da81.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -257,7 +257,65 @@ def case(m, w, h, d, v):
         m.face([V((-x + r, y, -z)), V((x, y, -z)), V((x, y, z)), V((-x + r, y, z)), V((-x, y, zz)), V((-x, y, -zz))], "sw_cap" if n > 0 else "sw_body", None, (0, n, 0))
 
 
-KIND = dict(can=can, bottle=bottle, soda=soda, jar=jar, squeeze=squeeze, jug=jug, spray=spray, roll=roll, rolls4=rolls4, box=box, boxlow=box, chips=chips, sack=sack, bread=bread, bar=bar, slab=slab, case=case)
+def gallon(m, w, h, d, v):
+    """a one-gallon milk jug: square with rounded corners, a sloping shoulder, the handle moulded at one corner"""
+    r = w / 2
+    m.lathe([(0, r * .9, "body"), (.02 * h, r, "body"), (.6 * h, r, "body"), (.74 * h, r * .8, "body"), (.87 * h, r * .34, "body"), (.9 * h, r * .3, "body")], 12, 1, d / w, power=4.0, cap1="body")
+    m.lathe([(.9 * h, r * .36, "cap"), (.985 * h, r * .35, "cap"), (h, r * .31, "cap")], 9, cap1="cap", cap0="cap")
+    front_label(m, r * 1.012, d / w, .08 * h, .56 * h, 4.0, .72, "front")
+    m.tube([(r * .84, .5 * h, r * .3), (r * .99, .66 * h, r * .1), (r * .84, .8 * h, 0), (r * .3, .86 * h, 0)], w * .07, "body", 6)
+
+
+def carton(m, w, h, d, v):
+    """a gable-top carton; the big ones have a screw cap on the slope"""
+    y, x, z = .78 * h, w / 2, d / 2
+    full = [(0, 1), (1, 1), (1, .22), (0, .22)]
+    m.face([(-x, 0, z), (x, 0, z), (x, y, z), (-x, y, z)], "front", full, (0, 0, 1))
+    m.face([(x, 0, -z), (-x, 0, -z), (-x, y, -z), (x, y, -z)], "front", full, (0, 0, -1))
+    m.face([(x, 0, z), (x, 0, -z), (x, y, -z), (x, y, z)], "side", full, (1, 0, 0))
+    m.face([(-x, 0, -z), (-x, 0, z), (-x, y, z), (-x, y, -z)], "side", full, (-1, 0, 0))
+    m.face([(-x, 0, -z), (x, 0, -z), (x, 0, z), (-x, 0, z)], "sw_dark", None, (0, -1, 0))
+    t, e = .94 * h, .003
+    m.face([(-x, y, z), (x, y, z), (x, t, e), (-x, t, e)], "front", [(0, .22), (1, .22), (1, .05), (0, .05)], (0, 1, 1))
+    m.face([(x, y, -z), (-x, y, -z), (-x, t, -e), (x, t, -e)], "front", [(0, .22), (1, .22), (1, .05), (0, .05)], (0, 1, -1))
+    for s in (-1, 1):                                                  # the tucked-in ends
+        q = (s * x * .72, .86 * h, 0)
+        m.face([(s * x, y, z), (s * x, y, -z), q], "sw_body", None, (s, .4, 0))
+        m.face([(s * x, y, z), q, (s * x, t, e)], "sw_body", None, (s * .3, 0, -1))
+        m.face([(s * x, y, -z), q, (s * x, t, -e)], "sw_body", None, (s * .3, 0, 1))
+    m.box((0, (t + h) / 2, 0), (w, h - t, .006), "sw_cap" if v == "milk_choc" else "sw_body")
+    if v != "milk_choc":
+        m.lathe([(y + .015, .017, "cap"), (.9 * h, .016, "cap"), (.9 * h + .003, .013, "cap")], 8, cap1="cap") if False else m.box((0, .87 * h, z * .62), (.03, .03, .03), "sw_cap", bevel=.006)
+
+
+def tub(m, w, h, d, v):
+    """a plastic tub: wider at the top, a lid with a rim"""
+    r = w / 2
+    m.lathe([(0, r * .8, "body"), (.03 * h, r * .83, "wrap"), (.86 * h, r * .95, "cap"), (.86 * h, r, "cap"), (.97 * h, r, "cap"), (.97 * h, r * .9, "cap"), (.955 * h, r * .88, "cap")], 12, cap1="cap", cap0="body")
+
+
+def eggs(m, w, h, d, v):
+    """a dozen in a moulded carton: two rows of cups, a flat lid with the label, the closing lip in front"""
+    x, z, y = w / 2, d / 2, h * .46
+    for i in range(6):
+        for s in (-1, 1):
+            cx, cz = (i - 2.5) * w / 6.1, s * d * .245
+            m.at(cx, 0, cz)
+            m.lathe([(0, w * .05, "body"), (y, w * .079, "body")], 6)
+    m.home()
+    m.box((0, y + .002, 0), (w, .008, d), "sw_body")
+    k = .93                                                             # the lid, sloping in
+    b, t = y + .006, h
+    lo = [(-x * .985, b, z * .97), (x * .985, b, z * .97), (x * .985, b, -z * .97), (-x * .985, b, -z * .97)]
+    hi = [(-x * k, t, z * .84), (x * k, t, z * .84), (x * k, t, -z * .84), (-x * k, t, -z * .84)]
+    for i, n in enumerate(((0, .2, 1), (1, .2, 0), (0, .2, -1), (-1, .2, 0))):
+        j = (i + 1) % 4
+        m.face([lo[i], lo[j], hi[j], hi[i]], "side" if i in (1, 3) else "sw_body", None, n)
+    m.face(hi, "front", [(0, 1), (1, 1), (1, 0), (0, 0)], (0, 1, 0))
+    m.box((0, y + .012, z * .985), (w * .3, .024, .004), "sw_cap")
+
+
+KIND = dict(gallon=gallon, carton=carton, tub=tub, eggs=eggs, can=can, bottle=bottle, soda=soda, jar=jar, squeeze=squeeze, jug=jug, spray=spray, roll=roll, rolls4=rolls4, box=box, boxlow=box, chips=chips, sack=sack, bread=bread, bar=bar, slab=slab, case=case)
 
 
 def main():

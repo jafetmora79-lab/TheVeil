@@ -89,6 +89,7 @@ func run(w: Node, pts: Array, o := {}) -> Dictionary:
 		v = move_toward(v, speed * (0.5 if _stumble > 0.0 else 1.0), 7.0 * dt)
 		_u = minf(_u + v * dt, total)
 		var frac := _u / total
+		_along(frac, dt)
 		if _dive.is_empty() and next_dive < dives and frac >= 0.05 + 0.86 * next_dive / dives:
 			_start_dive(next_dive, v)
 			next_dive += 1
@@ -105,7 +106,7 @@ func run(w: Node, pts: Array, o := {}) -> Dictionary:
 				await (ev["call"] as Callable).call()
 				v = 1.5
 	if not _dive.is_empty():
-		(_dive["bird"] as VeilGrimtalon).retire(-at(_u)[1], 8.0)
+		_dive_drop()
 		_dive = {}
 	_ui.queue_free()
 	for al in allies:
@@ -116,6 +117,21 @@ func run(w: Node, pts: Array, o := {}) -> Dictionary:
 	cam.rotation.z = 0.0
 	report["died"] = player.health <= 0.0
 	return report
+
+
+## What attacks can be another thing (street_run.gd): it replaces the next five.
+func _along(_frac: float, _dt: float) -> void:
+	pass
+
+
+## The run ends while something is still coming: it gives up.
+func _dive_drop() -> void:
+	(_dive["bird"] as VeilGrimtalon).retire(-at(_u)[1], 8.0)
+
+
+## Where the eyes go while it comes.
+func _dive_eye() -> Vector3:
+	return (_dive["bird"] as Node3D).global_position
 
 
 # ------------------------------------------------------------------ a bird stoops
@@ -140,11 +156,17 @@ func _start_dive(i: int, v: float) -> void:
 	_word.text = KEYS[_last_kind][2]
 
 
-func _dive_tick(dt: float, v: float) -> void:
-	_dive["t"] += dt
-	var t: float = _dive["t"]
-	var secs: float = _dive["secs"]
-	var left := secs - t
+func _wound(from: Vector3) -> void:
+	report["hits"] += 1
+	_stumble = 0.8
+	Sfx.play("hurt", player.global_position, 3.0)
+	Sfx.bank_at("ss_impact", player.global_position + Vector3(0, 1.5, 0), 2.0)
+	_shake(0.5, 0.07)
+	player.damage(HIT, from)
+
+
+## The key on the screen, and what is pressed.
+func _ask(left: float) -> void:
 	var open: bool = left <= float(_dive["window"]) and left > 0.0 and not _dive["done"] and not _dive["wrong"]
 	_cap.get_parent().visible = open
 	if open:
@@ -162,6 +184,14 @@ func _dive_tick(dt: float, v: float) -> void:
 			_move_t = maxf(left + 0.25, 0.55)
 			Sfx.play("step", player.global_position, 2.0, 0.8)
 			break
+
+
+func _dive_tick(dt: float, v: float) -> void:
+	_dive["t"] += dt
+	var t: float = _dive["t"]
+	var secs: float = _dive["secs"]
+	var left := secs - t
+	_ask(left)
 	# where it will be: past the head on its own side, or over it
 	var g: VeilGrimtalon = _dive["bird"]
 	var pd := at(_u + v * maxf(left, 0.0))
@@ -184,12 +214,7 @@ func _dive_tick(dt: float, v: float) -> void:
 		Sfx.play("colossus_step", player.global_position + Vector3(0, 2, 0), -4.0, 2.2)
 		_shake(0.25, 0.03)
 	else:
-		report["hits"] += 1
-		_stumble = 0.8
-		Sfx.play("hurt", player.global_position, 3.0)
-		Sfx.bank_at("ss_impact", player.global_position + Vector3(0, 1.5, 0), 2.0)
-		_shake(0.5, 0.07)
-		player.damage(HIT, g.global_position)
+		_wound(g.global_position)
 	g.carrying = false
 	g.pitch_angle = 0.3
 	g.retire(-away + side * float(_dive["side"]) * 0.4, 9.0)
@@ -219,8 +244,7 @@ func _place(dt: float) -> void:
 	var yaw := atan2(-pd[1].x, -pd[1].z)
 	var pitch := 0.0
 	if not _dive.is_empty():
-		var g: Node3D = _dive["bird"]
-		var d: Vector3 = g.global_position - player.camera.global_position
+		var d: Vector3 = _dive_eye() - player.camera.global_position
 		if d.length() > 4.0:
 			yaw = lerp_angle(yaw, atan2(-d.x, -d.z), 0.45)
 			pitch = clampf(asin(clampf(d.normalized().y, -1.0, 1.0)) * 0.75, -0.1, 0.45)

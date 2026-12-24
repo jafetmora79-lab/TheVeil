@@ -47,7 +47,7 @@ static func psx_look(root: Node) -> void:
 				mat.roughness = 1.0
 				mat.metallic = 0.0
 				mat.metallic_specular = 0.0
-				mat.cull_mode = BaseMaterial3D.CULL_BACK
+				mat.cull_mode = BaseMaterial3D.CULL_DISABLED       # (their hair and collars are open sheets: with the backs not drawn you saw through the head. tools/close_heads.py)
 				m.set_surface_override_material(i, mat)
 
 

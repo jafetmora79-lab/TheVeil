@@ -16,7 +16,29 @@ func _run() -> void:
 	root.add_child(w)
 	for i in 60: await process_frame
 	var fx: Node = w.market.get_node_or_null("RebuiltFixtures")
-	ok("market_fixtures_placed", fx != null and fx.get_child_count() == 16, str(fx.get_child_count() if fx else -1))
+	ok("market_fixtures_placed", fx != null and fx.get_child_count() == 12, str(fx.get_child_count() if fx else -1))
+	# every fridge is the same cabinet with real goods in it: nothing painted on blocks is left, and all of them open
+	var cab := (w.market.get_node("Props").get_children() as Array).filter(func(c): return String(c.name).begins_with("Cooler_Beverage"))
+	var doors := 0
+	var stocked := 0
+	for c in cab:
+		doors += c.find_children("INT_CoolerDoor_?", "", true, false).size()
+		var here := 0
+		for v in w.market_merch._pos:
+			for q in w.market_merch._pos[v]:
+				var l: Vector3 = (c as Node3D).transform.affine_inverse() * (q as Vector3)
+				here += int(absf(l.x) < 1.17 and absf(l.z) < 0.4 and l.y > 0.1 and l.y < 1.85)
+		stocked += int(here > 60)
+	ok("fridges_all_real", cab.size() == 12 and doors == 36 and stocked == 12, "%d cabinets, %d doors, %d stocked" % [cab.size(), doors, stocked])
+	var gas: Array = w.get_node("Commercial/GAS_STATION/StoreInterior").get_children().filter(func(c): return not c.find_children("Bottles_*", "", true, false).is_empty())
+	ok("gas_station_fridges_too", gas.size() == 2 and gas.all(func(c): return c.find_children("Bottles_*", "", true, false).size() >= 3), str(gas.size()))
+	# the back office is one room: a person can walk from its door past the old wall, and the furniture stands on the floor
+	var sp: PhysicsDirectSpaceState3D = w.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(w.market.to_global(Vector3(-19.0, 1.0, 15.85)), w.market.to_global(Vector3(-14.7, 1.0, 15.85)), 1)
+	ok("office_is_one_room", sp.intersect_ray(ray).is_empty() and w.market.get_node("OfficePanels").mesh.get_faces().size() >= 36, str(sp.intersect_ray(ray)))
+	var office = load("res://game/world/store_office.gd")
+	var seat: float = office.seat_height(office.piece(w.market, "Couch"))
+	ok("office_couch", seat > 0.38 and seat < 0.6, "%.2f" % seat)
 	var sfx: Node = w.game_shop.get_node_or_null("RebuiltFixtures")
 	ok("shop_case_placed", sfx != null and sfx.get_child_count() == 7 and sfx.get_node("GameCase").get_child_count() == 14)
 	var none := []

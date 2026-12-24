@@ -3,14 +3,16 @@ class_name VeilIntro
 ## THE VEIL - the opening cinematic (a new game only, once; hold E or Esc to skip). Rebuilt: it never shows the inside of the home any more
 ## (the wake-up follows the intro, as before). A normal Friday in Greyhaven seen from above and from the street, with its people (the Meshy
 ## characters of the living town), then the first wrong notes, then - far off in the haze - the Veil rising and the tripod Colossus walking in it. Title.
-##   0  black from the first frame (the camera is parked outside before anything is shown): a car radio; static for half a second
-##   1  a crane move over the town at dusk (main street, the lit supermarket); "GREYHAVEN / Friday, 6:40 PM"
-##   2  a slow dolly along the shop row's sidewalk: people out, traffic
-##   3  the supermarket's lit front, pushing in
-##   4  the mist pooling where the woods road meets the trees
-##   5  the game shop's lights stutter once
-##   6  a dog barks at nothing on Maple Ave, then stops
-##   7  the driveway and the car; the camera rises over the rooftops: in the far haze the Veil comes up, the tripod Colossus walks in it, slowly. THE VEIL.
+##   0  black from the first frame (the camera is parked outside before anything is shown): a car radio, its host; static for half a second
+##   1  a crane move over the town at dusk (main street, the lit supermarket); "GREYHAVEN / Friday, 6:40 PM"; "a little fog tonight. Nothing to worry about."
+##   2  the supermarket's lit front, pushing in
+##   3  a dolly along the shop row's pavement: people walking. The radio dies in the middle of a word, and every one of them stops and stares the same way, down the road
+##   4  what they stare at: the woods road, the mist. Deer come running out of it, past the camera
+##   5  the game shop's lights stutter
+##   6  the player's own street: something heavy walks, far off, and with every step a street lamp goes out, nearer each time. A dog stops barking. A neighbour stands under the last lamp; then he does not
+##   7  the roof of the player's house; the camera rises: in the far haze the Veil comes up, the tripod Colossus walks in it, its Grimtalons round it (one call, no more). The lamp in the fog is an eye. THE VEIL.
+##      On black, the radio again: "...nothing to worry about." And the player wakes from a nap: all of it may have been a dream.
+## What happens at a moment of a shot is a CUE of that shot ([second, callable]): cues stop with the film when it is skipped.
 ## Only real game things are shown; nothing is changed for good.
 
 signal finished
@@ -51,6 +53,8 @@ func play(w: Node) -> void:
 		var kind := "Mixamo" if VeilMeshyNpcs.MIXAMO.has(slug) else "Meshy"
 		ResourceLoader.load_threaded_request("res://game/prototypes/npc_meshy/CHR_%s_%s.glb" % [slug, kind])
 	_warm_colossus()
+	_warm_deer()
+	_bars_on()
 	_build_veil_wall(Vector3(-10, 0, 0), Vector3(0.6, 0, 0.8))       # (the first draw of the mist shader hitched in the last shot)
 	world.get_tree().create_timer(1.6).timeout.connect(func():
 		if not _colossus_placed:
@@ -64,13 +68,16 @@ func play(w: Node) -> void:
 		_radio.volume_db = -10.0
 		add_child(_radio)
 		_radio.play(18.0)
-	await _wait(2.2)
+	Dialogue.say("intro_radio_a", false, true)
+	hud.set_hint("Hold E, or press Esc: skip")
+	await _wait(4.4)
+	hud.set_hint("")
 	if _radio and not skipped:
 		_radio.stream_paused = true
 		Sfx.play("static", Vector3(-30, 26, 30), -6.0)
 		await _wait(0.5)
 		_radio.stream_paused = false
-	await _wait(1.0)
+	await _wait(0.6)
 	# 1-3: the town at dusk
 	_shot_living(true)
 	hud.fade_to(0.0, 1.6)
@@ -78,31 +85,42 @@ func play(w: Node) -> void:
 		if not skipped and is_instance_valid(world):
 			hud.location_caption("GREYHAVEN\nFriday, 6:40 PM", 3.2))
 	# a crane move: high over the main street, sinking and drifting along it
-	await _shot(Vector3(-30, 26, 30), Vector3(52, 14, 26), Vector3(10, 0, -12), Vector3(44, 0, -14), 8.0, 50.0, 0.0)
-	# the shop row at eye level: a slow dolly beside the people on the pavement
-	await _shot(Vector3(2, 1.7, 1.8), Vector3(26, 1.7, 1.4), Vector3(14, 1.5, 7.0), Vector3(38, 1.5, 7.0), 7.0, 42.0, 0.02)
+	await _shot(Vector3(-30, 26, 30), Vector3(52, 14, 26), Vector3(10, 0, -12), Vector3(44, 0, -14), 8.0, 50.0, 0.0,
+		[[1.6, func(): Dialogue.say("intro_radio_b", false, true)]])
 	# the supermarket's lit front, pushing in
-	await _shot(Vector3(22, 2.4, -2), Vector3(28, 2.6, -8), Vector3(31, 4.2, -30), Vector3(31, 4.2, -30), 5.0, 38.0, 0.015)
-	_fade_radio(4.0)
-	# 4-6: three quiet wrong notes
-	await _shot(Vector3(184, 1.7, 86), Vector3(184, 1.7, 96), Vector3(184, 1.2, 150), Vector3(184, 1.2, 150), 4.5, 45.0, 0.02)
+	await _shot(Vector3(22, 2.4, -2), Vector3(28, 2.6, -8), Vector3(31, 4.2, -30), Vector3(31, 4.2, -30), 4.2, 38.0, 0.015)
+	# the shop row at eye level: a slow dolly beside the people on the pavement; the radio dies, and they all stop
+	var walk_to := {"Civilian_A": 28.0, "Officer": 32.0, "Joan": 37.5}
+	_stand("Civilian_A", Vector3(21.5, 0.2, 5.2))
+	_stand("Officer", Vector3(35.0, 0.2, 5.7))
+	_stand("Joan", Vector3(40.5, 0.2, 4.9))
+	var go := func():
+		for k in walk_to:
+			_walk(k, Vector3(walk_to[k], 0.2, 5.4))
+	go.call()
+	await _shot(Vector3(2, 1.7, 1.8), Vector3(21, 1.7, 1.4), Vector3(14, 1.5, 7.0), Vector3(34, 1.5, 6.0), 5.4, 42.0, 0.02,
+		[[0.3, func(): Dialogue.say("intro_radio_c", false, true)], [4.5, _radio_dies]])
+	_all_stare()
+	await _shot(Vector3(21, 1.7, 1.4), Vector3(20.5, 1.75, 3.2), Vector3(34, 1.5, 6.0), Vector3(48, 1.6, 4.6), 3.6, 36.0, 0.008)
+	# what they are looking at: the woods road. Everything that lives in there is leaving
+	if not skipped:
+		Sfx.play_music("res://game/audio/library/music_exploration_tension_LOOP.wav", true, -15.0, 2.5)
+	await _shot(Vector3(184, 1.25, 86), Vector3(184, 1.35, 89), Vector3(184, 1.5, 150), Vector3(184, 1.8, 150), 7.0, 42.0, 0.02, [
+		[0.2, func(): _deer_run(0)], [0.55, func(): _deer_run(1)], [0.9, func(): _deer_run(2)],
+		[6.1, func(): Sfx.bank_at("ev_unknown", Vector3(184, 3, 125), 2.0, 30.0)]])
+	_deer_gone()
 	var shelf := _game_shelf()
 	if not shelf.is_empty():
 		var c: Vector3 = shelf[0]
 		var along: Vector3 = shelf[1]
 		var nrm: Vector3 = shelf[2]
-		world.get_tree().create_timer(1.6).timeout.connect(func():
-			if not skipped and world.has_method("_stutter_lights"):
-				world._stutter_lights(world.game_shop))     # the shop's lights stutter, once
-		await _shot(c + nrm * 1.7 - along * 1.3 + Vector3(0, 0.15, 0), c + nrm * 1.45 + along * 1.1 + Vector3(0, 0.05, 0),
-			c - along * 0.7, c + along * 0.8, 4.4, 50.0, 0.0)
-	var yard := Vector3(60, 0.5, 476)
-	world.get_tree().create_timer(0.6).timeout.connect(func(): if not skipped: Sfx.bank_at("hound_bark", yard + Vector3(-6, 1, 6), -4.0, 20.0))
-	world.get_tree().create_timer(1.4).timeout.connect(func(): if not skipped: Sfx.bank_at("hound_bark", yard + Vector3(-6, 1, 6), -6.0, 20.0))
-	await _shot(Vector3(70, 3.2, 466), Vector3(69, 3.0, 467), yard, yard + Vector3(-1, 0, 1), 4.2, 45.0, 0.02)
+		await _shot(c + nrm * 1.7 - along * 1.3 + Vector3(0, 0.15, 0), c + nrm * 1.45 + along * 0.7 + Vector3(0, 0.05, 0),
+			c - along * 0.7, c + along * 0.5, 3.4, 50.0, 0.0,
+			[[1.1, func(): if world.has_method("_stutter_lights"): world._stutter_lights(world.game_shop)], [2.5, func(): _step(Vector3(66, 0, 380), -8.0)]])
+	await _maple_ave()
 	# 7: the driveway and the car; the rise over the roofs; the Veil coming up with the Colossus in it; the title
 	var car: Node3D = world.sedan
-	if car:
+	if car and not skipped:
 		var dir := (Vector3(30, 0, -20) - car.global_position) * Vector3(1, 0, 1)
 		dir = dir.normalized()
 		var wall_at := car.global_position + dir * 190.0
@@ -115,7 +133,8 @@ func play(w: Node) -> void:
 		if not skipped:
 			Sfx.play_music(Sfx.MUSIC_COLOSSUS, false, -10.0, 1.5)    # the ominous turn, as the camera rises
 			Sfx.play("veil_rumble", car.global_position + dir * 60.0 + Vector3(0, 10, 0), 0.0)
-		await _shot(roof + Vector3(0, 0.5, 0), roof + Vector3(0, 24, 0) - dir * 6.0, haze, wall_at + Vector3(0, 30, 0), 6.5, 50.0, 0.0)
+		await _shot(roof + Vector3(0, 0.5, 0), roof + Vector3(0, 24, 0) - dir * 6.0, haze, wall_at + Vector3(0, 30, 0), 6.5, 50.0, 0.0,
+			[[1.6, func(): _step(wall_at, -2.0)], [3.0, _one_call], [3.6, func(): _step(wall_at, 0.0)], [5.6, func(): _step(wall_at, 2.0)]])
 		_creep_wall(dir, 30.0, 8.0)                             # it keeps coming
 		await _shot(roof + Vector3(0, 24, 0) - dir * 6.0, roof + Vector3(0, 21, 0) - dir * 10.0,
 			wall_at + Vector3(0, 30, 0), wall_at + Vector3(0, 26, 0) - dir * 30.0, 3.2, 32.0, 0.0)      # a long lens: it looms
@@ -134,8 +153,12 @@ func play(w: Node) -> void:
 		hud.fade.color.a = 1.0                                   # a hard cut; the title stands on black
 		var order: int = hud.title.get_index()
 		hud.title.get_parent().move_child(hud.title, -1)
-		hud.title_card("THE VEIL", 1.8)
-		await _wait(4.0)
+		hud.title_card("THE VEIL", 2.4)
+		await _wait(2.0)
+		if not skipped:
+			Sfx.play("static", cam.global_position, -8.0)
+			Dialogue.say("intro_radio_d", false, true)
+		await _wait(2.8)
 		hud.title.get_parent().move_child(hud.title, order)
 	await _end()
 
@@ -173,6 +196,12 @@ func _eye_glow(tc: VeilTripodColossus) -> void:
 
 
 func _process(_d: float) -> void:
+	_hoof -= _d
+	if _hoof <= 0.0 and is_instance_valid(cam):
+		_hoof = 0.13
+		for d in _deer:
+			if is_instance_valid(d) and d.state == "run" and d.global_position.distance_to(cam.global_position) < 40.0:
+				Sfx.play("step", d.global_position, 0.0, randf_range(0.7, 0.9))
 	if is_instance_valid(_glow) and is_instance_valid(_glow_tc) and _glow_tc.eye.skel:
 		_glow.global_position = _glow_tc.eye.eye_world_pos()
 		_glow_t += _d
@@ -197,6 +226,14 @@ func _end() -> void:
 			wl.queue_free()
 	_wall.clear()
 	_shot_living(false)
+	_put_back()
+	_deer_gone()
+	hud.set_hint("")
+	if skipped:
+		Dialogue.clear()
+	for b in _bars:
+		b.queue_free()
+	_bars.clear()
 	if _radio:
 		_radio.queue_free()
 	if is_instance_valid(_colossus):
@@ -218,21 +255,29 @@ func _end() -> void:
 
 ## One camera move: position from `a` to `b`, looking from `la` to `lb`, eased, `secs` long (skippable). `fov` eases from the previous lens to this one;
 ## `sway` is a faint handheld drift (metres). Near geometry never sits between the camera and what it looks at (the camera is pulled in front of it).
-func _shot(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, secs: float, fov := 55.0, sway := 0.0) -> void:
+func _shot(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, secs: float, fov := 55.0, sway := 0.0, cues: Array = []) -> void:
 	if skipped:
 		return
 	report["shots"] = int(report["shots"]) + 1
 	var t := 0.0
-	var fov0 := cam.fov
+	var cut := cam.global_position.distance_to(a) > 1.5      # a hard cut comes in on its own lens, already moving; only a move that goes on eases
+	var fov0 := fov + 1.5 if cut else cam.fov
+	var ease_t := secs if cut else 1.5
+	var todo := cues.duplicate()
 	while t < secs and not skipped:
 		var k := t / secs
-		k = k * k * (3.0 - 2.0 * k)
+		k = lerpf(k, k * k * (3.0 - 2.0 * k), 0.45 if cut else 1.0)
+		while not todo.is_empty() and t >= float(todo[0][0]):
+			(todo.pop_front()[1] as Callable).call()
 		var p := a.lerp(b, k)
 		var look := la.lerp(lb, k)
 		if sway > 0.0:
 			p += Vector3(sin(t * 1.3), sin(t * 1.9 + 1.0) * 0.7, sin(t * 1.1 + 2.0)) * sway
 		p = _clear(p, look)
-		cam.fov = lerpf(fov0, fov, minf(t / 1.5, 1.0))
+		if _quake > 0.001:                                      # the ground, under a far step
+			p += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _quake
+			_quake = move_toward(_quake, 0.0, world.get_process_delta_time() * 0.05)
+		cam.fov = lerpf(fov0, fov, minf(t / ease_t, 1.0))
 		if (look - p).length() > 0.05:
 			cam.global_transform = Transform3D(Basis.looking_at(look - p, Vector3.UP), p)
 		var living = world.get("living")
@@ -241,6 +286,192 @@ func _shot(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, secs: float, fov :=
 		await world.get_tree().process_frame
 		t += world.get_process_delta_time()
 		_check_skip(world.get_process_delta_time())
+
+
+# ------------------------------------------------------------------ the players of it
+var _quake := 0.0
+var _bars: Array = []
+var _was := {}                        ## name -> what a townsperson was before the film borrowed them
+var _deer: Array = []
+var _hoof := 0.0
+var _lamps := {}                      ## Light3D -> [visible, energy, fade begin]
+
+
+## The film's black bars, under every text.
+func _bars_on() -> void:
+	var host: Node = world.hud.fade.get_parent()
+	for low in [false, true]:
+		var r := ColorRect.new()
+		r.name = "IntroBar"
+		r.color = Color.BLACK
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.anchor_right = 1.0
+		r.anchor_top = 0.885 if low else 0.0
+		r.anchor_bottom = 1.0 if low else 0.115
+		host.add_child(r)
+		host.move_child(r, 0)
+		_bars.append(r)
+
+
+func _person(nm: String) -> Dictionary:
+	var living = world.get("living")
+	return living.people.get(nm, {}) if living else {}
+
+
+## A townsperson put somewhere for a shot (only ever on a cut), and out of their routine until the film is over.
+func _stand(nm: String, at: Vector3) -> bool:
+	var q := _person(nm)
+	if skipped or q.is_empty() or not is_instance_valid(q["body"]):
+		return false
+	var b: Node3D = q["body"]
+	if not _was.has(nm):
+		_was[nm] = [b.global_transform, b.visible, q["state"]]
+	q["state"] = "film"
+	q["anim"].walk_to([])
+	var s: Vector3 = world.living.safe_point(at)
+	b.global_position = s if s.is_finite() else world.living._ground(at)
+	b.visible = true
+	return true
+
+
+func _walk(nm: String, to: Vector3) -> void:
+	if _was.has(nm):
+		world.living._walk_leg(_person(nm), to, 1.15)
+
+
+## All at once, whatever they were doing: down the road, towards the woods.
+func _all_stare() -> void:
+	for nm in _was:
+		var q := _person(nm)
+		q["anim"].walk_to([])
+		q["anim"].face_towards((q["body"] as Node3D).global_position + Vector3(60, 0, -4))
+	report["stare"] = _was.size()
+
+
+func _put_back() -> void:
+	for nm in _was:
+		var q := _person(nm)
+		if q.is_empty() or not is_instance_valid(q["body"]):
+			continue
+		q["anim"].walk_to([])
+		(q["body"] as Node3D).global_transform = _was[nm][0]
+		(q["body"] as Node3D).visible = _was[nm][1]
+		q["state"] = _was[nm][2]
+	_was.clear()
+	for l in _lamps:
+		if is_instance_valid(l):
+			l.visible = _lamps[l][0]
+			l.light_energy = _lamps[l][1]
+			l.distance_fade_begin = _lamps[l][2]
+	_lamps.clear()
+
+
+## In the middle of a word: it runs down like a tape, a crackle, and there is nothing.
+func _radio_dies() -> void:
+	Dialogue.clear()
+	Sfx.play("static", cam.global_position, -4.0)
+	if _radio:
+		var tw := create_tween()
+		tw.tween_property(_radio, "pitch_scale", 0.55, 0.45)
+		tw.tween_callback(_radio.stop)
+	Sfx.hush(5.0)
+
+
+func _warm_deer() -> void:
+	for i in 3:
+		var d := VeilAnimal.spawn(world, "deer", Vector3([181.2, 187.0, 182.4][i], 0.0, 142.0 + 3.0 * i), PI)
+		d.idle()
+		_deer.append(d)
+
+
+func _deer_run(i: int) -> void:
+	if i < _deer.size() and is_instance_valid(_deer[i]):
+		var d: VeilAnimal = _deer[i]
+		d.run_to(Vector3(d.global_position.x, 0.0, 74.0))
+		report["deer"] = int(report.get("deer", 0)) + 1
+
+
+func _deer_gone() -> void:
+	for d in _deer:
+		if is_instance_valid(d):
+			d.queue_free()
+	_deer.clear()
+
+
+## One step of something very big, a long way off.
+func _step(at: Vector3, db: float) -> void:
+	Sfx.play("colossus_step", cam.global_position + ((at - cam.global_position) * Vector3(1, 0, 1)).normalized() * 30.0, db, 0.8)
+	_quake = maxf(_quake, 0.018)
+
+
+## The one call of the birds in the whole film.
+func _one_call() -> void:
+	if not _birds.is_empty() and is_instance_valid(_birds[0]):
+		var to := ((_birds[0] as Node3D).global_position - cam.global_position).normalized()
+		Sfx.play("grimtalon", cam.global_position + to * 40.0, -8.0, 0.85)
+		report["screeches"] = int(report.get("screeches", 0)) + 1
+
+
+## The player's own street. The lamps, farthest first; each goes with a step.
+func _maple_ave() -> void:
+	if skipped:
+		return
+	var row: Array = []
+	for l in world.get_tree().get_nodes_in_group("veil_streetlight"):
+		if l is OmniLight3D and absf(l.global_position.x - 80.0) < 40.0 and l.global_position.z > 425.0 and l.global_position.z < 500.0:
+			row.append(l)
+			_lamps[l] = [l.visible, l.light_energy, l.distance_fade_begin]
+			l.distance_fade_begin = 120.0                       # (seen from the far end of the street)
+	row.sort_custom(func(a, b): return a.global_position.z < b.global_position.z)
+	var last: Light3D = null                                     # the lamp he stands under
+	for l in row:
+		if l.global_position.distance_to(Vector3(62, 4, 471)) < 4.0:
+			last = l
+	var who := ""                                                # (which neighbours are about differs from game to game)
+	for k in ["Res_Walker", "Res_Neighbour", "Res_Driveway", "Civilian_A"]:
+		if who == "" and not _person(k).is_empty():
+			who = k
+	var man := _stand(who, Vector3(63.6, 0.2, 472.0))
+	report["who"] = who
+	if man:
+		_person(who)["anim"].face_towards(Vector3(68, 0, 400))
+	var dog := Vector3(52, 1, 455)
+	var barks := [null]
+	var cues: Array = [[0.3, func(): Sfx.bank_at("hound_bark", dog, -4.0, 20.0)], [1.1, func(): barks[0] = Sfx.bank_at("hound_bark", dog, -4.0, 20.0)]]
+	var at := 1.5
+	for l in row:
+		if l == last or l.global_position.z > 480.0:
+			continue
+		cues.append([at, _lamp_dies.bind(l, at < 1.6)])
+		if at < 1.6:
+			cues.append([at + 0.01, func(): if is_instance_valid(barks[0]): barks[0].stop()])
+		at += 0.95
+	var end := at + 0.7
+	if last != null:
+		cues.append([end, func():
+			_lamp_dies(last)
+			world.hud.fade.color.a = 1.0
+			if man:
+				(_person(who)["body"] as Node3D).visible = false])
+		cues.append([end + 0.16, func(): world.hud.fade.color.a = 0.0])
+		cues.append([end + 0.95, func():                          # it comes back for a moment, on nobody
+			report["lamp_man"] = man
+			last.visible = true
+			Sfx.play("spark", last.global_position, -4.0)])
+		cues.append([end + 1.1, func(): last.visible = false])
+		cues.append([end + 1.2, func(): last.visible = true])
+		cues.append([end + 2.1, _lamp_dies.bind(last)])
+	report["lamps"] = row.size()
+	await _shot(Vector3(70.2, 1.75, 489), Vector3(69.4, 1.75, 484), Vector3(66.0, 2.5, 462), Vector3(65.4, 2.2, 466), end + 2.9, 40.0, 0.012, cues)
+	if not skipped:
+		world.hud.fade.color.a = 0.0
+
+
+func _lamp_dies(l: Light3D, _first := false) -> void:
+	_step(l.global_position + Vector3(0, 0, -60), -4.0)
+	if is_instance_valid(l):
+		l.visible = false
+		Sfx.play("spark", l.global_position, -10.0, 0.9)
 
 
 ## Pull a close camera in front of a wall / car / sign that would block the view (only for shots within 30 m of their target).
@@ -289,13 +520,6 @@ func _shot_living(on: bool) -> void:
 	var living = world.get("living")
 	if living and living.get("focus_override") != null:
 		living.focus_override = cam.global_position if on else Vector3.INF
-
-
-func _fade_radio(secs: float) -> void:
-	if _radio == null:
-		return
-	var tw := create_tween()
-	tw.tween_property(_radio, "volume_db", -40.0, secs)
 
 
 func _keys() -> Node3D:
@@ -417,6 +641,7 @@ func _warm_colossus() -> void:
 		_birds = VeilGrimtalon.flock(world, 10, tc.global_position, tc, Vector2(24.0, 95.0), Vector2(16.0, 80.0), Vector2(8.0, 13.0))
 		for b in _birds:
 			(b as Node3D).visible = false
+			(b as VeilGrimtalon).silent = true                     # (their one call is a cue: _one_call)
 	world.get_tree().create_timer(1.6).timeout.connect(func():
 		if is_instance_valid(tc) and not _colossus_placed:
 			tc.visible = false

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbqbw6b6dofbc"
-path="res://.godot/imported/MKT_WallFridge_drinks_T_Furn_MetalBrushed.png-768e9badfa3fcc7fd1f49506e63dc498.ctex"
+uid="uid://c0wm4ll0pmvoo"
+path="res://.godot/imported/ice_vanilla.png-f75316f7238cb6828be361897f204c4a.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "8fbdd61af28660f5eb240d56a3fa470f"
 }
 
 [deps]
 
-source_file="res://game/prototypes/market_props/MKT_WallFridge_drinks_T_Furn_MetalBrushed.png"
-dest_files=["res://.godot/imported/MKT_WallFridge_drinks_T_Furn_MetalBrushed.png-768e9badfa3fcc7fd1f49506e63dc498.ctex"]
+source_file="res://game/prototypes/shop_products/tex/ice_vanilla.png"
+dest_files=["res://.godot/imported/ice_vanilla.png-f75316f7238cb6828be361897f204c4a.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

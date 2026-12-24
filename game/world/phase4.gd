@@ -41,20 +41,14 @@ const BACKDOOR_HANDLE := Vector3(8.0, 1.05, 17.0)          # covers the ajar lea
 const LOADING_PALLET := [Vector3(17.9, 0.04, 16.8), Vector3(19.52, 0.04, 15.9), PI * 0.5]
 const BACK_PALLET := [Vector3(10.4, 0.04, 15.9), Vector3(8.0, 0.04, 16.917), 0.0]
 const BACKDOOR_OUTSIDE_Z := 17.613                                 # rear exit leaf outer face
-const BEDROLL := Vector3(-17.95, 0.04, 15.35)             # office floor, the clear patch between the drawers and the desk
-## The night's bed is made, not found: flattened cardboard and a blanket + pillow taken from the piles by the office,
-## laid out on the office floor ("[E] Make a Bed"), then "[E] Sleep". Eddie and Marcus fetch theirs from the same
-## piles and lay them in clear spots outside the office. Saved: p4_bed_card, p4_bed_soft, p4_bed_made.
-const BED_PILE_CARD := Vector3(-15.6, 0.04, 12.6)
+const BEDROLL := Vector3(-15.6, 0.04, 17.02)              # the couch in the back office (store_office.gd PIECES): the player's bed for the night
+## The night's bed: a blanket and pillow taken from the pile by the office, laid out on the couch ("[E] Make Up the Couch"), then "[E] Sleep". Eddie takes the two-seater, Marcus the armchair,
+## each with a blanket of his own. Saved: p4_bed_soft, p4_bed_gathered, p4_bed_made (p4_bed_card: from when the bed was made of cardboard on the floor; still set for old saves).
 const BED_PILE_SOFT := Vector3(-17.0, 0.04, 12.6)
-const BED_LEN := 1.6
-const BED_W := 0.8
-const CARDBOARD_MAT := "res://THE_VEIL_ASSETS_V2/Materials_Godot/Furniture/M_Furn_Cardboard.tres"
-const CARD_STACK := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_CardboardBox_Stack.glb"
-## Eddie's and Marcus's beds go INSIDE the office / the back rooms with the player's own (review note #51: the second candidates were out in the open sales floor and a lone bed stood outside the office door).
-## Candidates are tried in order; the first clear patch of floor wins; none = no bed rather than one in the hall.
-const COMPANION_BEDS := {"Eddie": [Vector3(-14.5, 0.04, 16.0), Vector3(-15.5, 0.04, 16.0), Vector3(-17.5, 0.04, 17.4), Vector3(-15.2, 0.04, 17.6), Vector3(-18.0, 0.04, 18.4), Vector3(-14.8, 0.04, 18.4)],
-	"Marcus": [Vector3(-16.0, 0.04, 15.6), Vector3(-16.5, 0.04, 17.0), Vector3(-14.5, 0.04, 17.2), Vector3(-17.8, 0.04, 17.0), Vector3(-16.0, 0.04, 18.4), Vector3(-18.4, 0.04, 16.4)]}
+const BED_LEN := 1.5
+const BED_W := 0.58
+## piece of store_office.gd, where its owner stands to lay the blanket out, blanket (length, width), pillow
+const COMPANION_BEDS := {"Eddie": ["TwoSeater", Vector3(-15.75, 0.04, 15.55), Vector2(1.0, 0.56), true], "Marcus": ["Armchair", Vector3(-17.2, 0.04, 16.0), Vector2(0.5, 0.56), false]}
 const EDDIE_POS := Vector3(6.2, 0.04, 4.05)
 const MARCUS_POS := Vector3(-2.0, 0.04, 6.9)
 const LOADING_GAP := 0.65                                   # metres the roll-up door is left open
@@ -163,7 +157,7 @@ func _setup_lights() -> void:
 func _setup_doors() -> void:
 	var b := market.get_node("Building")
 	for d in [["INT_Door_Staff", "Staff Door", Vector3(15.5, 1.0, 15.6)], ["INT_Door_Office", "Office Door", Vector3(-18.5, 1.0, 15.9)],
-			["INT_Door_Restroom", "Restroom Door", Vector3(-15.7, 1.0, 15.9)]]:
+			["INT_Door_Restroom", "Office Door", Vector3(-15.7, 1.0, 15.9)]]:
 		var door := b.find_child(d[0], true, false) as Node3D
 		if door == null:
 			push_warning("Phase 4: door missing " + d[0])
@@ -290,28 +284,20 @@ func _setup_rest() -> void:
 	bed.name = "P4_Bedroll"
 	market.add_child(bed)
 	bed.position = BEDROLL
-	bed.rotation.y = PI * 0.5                          # its length along the office's clear patch
-	var made := _bedroll(bed, "Made")
+	bed.rotation.y = PI * 0.5                          # its length (local z) along the couch, its open side (local +x) to the room
+	var made := _bedding(bed, "Made", _seat("Couch"), Vector2(BED_LEN * 0.72, BED_W), true)
 	made.visible = bed_made()
 	rest = REST_SCRIPT.new()
 	rest.name = "RestPoint"
 	rest.shelter_id = "supermarket_office"
 	rest.prompt = "[E] Sleep"
 	bed.add_child(rest)
-	rest.setup(Vector3(1.0, 0.6, BED_LEN), choice, hud, player)
+	rest.setup(Vector3(1.06, 1.0, 2.0), choice, hud, player)          # (round the whole couch: its own solid shape would stop the view first)
 	rest.can_rest = func() -> bool: return Game.has_flag("p4_threat_done") and bed_made()
 	rest.refused.connect(func(_id): Dialogue.say("p4_not_tired", false, true))
 	rest.slept.connect(_on_slept)
 	bed.visible = Game.has_flag("p4_threat_done")
-	# the bedding piles outside the office, and the spot the bed is made
-	var card := Node3D.new()
-	card.name = "P4_BedPile_Card"
-	market.add_child(card)
-	card.position = BED_PILE_CARD
-	if ResourceLoader.exists(CARD_STACK):
-		card.add_child((load(CARD_STACK) as PackedScene).instantiate())
-	its["bed_card"] = Interactable.attach(card, {"kind": "custom", "label": "Cardboard", "prompt_text": "[E] Take Flattened Cardboard"})
-	its["bed_card"].used.connect(func(_b): _take_bedding("card"))
+	# the blankets outside the office, and the couch they go on
 	var soft := Node3D.new()
 	soft.name = "P4_BedPile_Soft"
 	market.add_child(soft)
@@ -321,15 +307,16 @@ func _setup_rest() -> void:
 	pil.position = Vector3(0.0, 0.12, 0.05)
 	soft.add_child(pil)
 	its["bed_soft"] = Interactable.attach(soft, {"kind": "custom", "label": "Blanket", "prompt_text": "[E] Take Blanket and Pillow"})
-	its["bed_soft"].used.connect(func(_b): _take_bedding("soft"))
+	its["bed_soft"].used.connect(func(_b): _take_bedding())
 	var mk := Node3D.new()
 	mk.name = "P4_MakeBed"
 	bed.add_child(mk)
-	mk.position = Vector3(0, 0.3, 0)
-	its["bed_make"] = Interactable.attach(mk, {"kind": "custom", "label": "Bed", "prompt_text": ""})
+	mk.position = Vector3(0, 0.5, 0)
+	its["bed_make"] = Interactable.attach(mk, {"kind": "custom", "label": "Couch", "prompt_text": ""})
 	var cs := its["bed_make"].get_child(0) as CollisionShape3D
 	if cs and cs.shape is BoxShape3D:
-		(cs.shape as BoxShape3D).size = Vector3(BED_W + 0.3, 0.6, BED_LEN)
+		(cs.shape as BoxShape3D).size = Vector3(1.06, 1.0, 2.0)
+		cs.position = Vector3.ZERO
 	its["bed_make"].used.connect(func(_b): _make_bed())
 	_bed_state()
 
@@ -338,34 +325,39 @@ func bed_made() -> bool:
 	return Game.has_flag("p4_bed_made") or Game.has_flag("p4_slept")
 
 
-## A makeshift bed: two sheets of flattened cardboard, a blanket over most of it, a pillow at the head (local -Z).
-func _bedroll(parent: Node3D, nm: String) -> Node3D:
+func _seat(piece: String) -> float:
+	var office = load("res://game/world/store_office.gd")
+	var n: Node3D = office.piece(market, piece)
+	return office.seat_height(n) if n != null else 0.45
+
+
+## A blanket laid over a seat `h` high, hanging down in front of it, and a pillow at one end. Local: z = along the seat, +x = into the room.
+func _bedding(parent: Node3D, nm: String, h: float, size: Vector2, pillow: bool) -> Node3D:
 	var root := Node3D.new()
 	root.name = nm
 	parent.add_child(root)
-	var cmat: Material = load(CARDBOARD_MAT) if ResourceLoader.exists(CARDBOARD_MAT) else null
-	for k in 2:
-		var sheet := MeshInstance3D.new()
-		sheet.name = "Card_%d" % k
-		var bm := BoxMesh.new()
-		bm.size = Vector3(BED_W, 0.012, BED_LEN * 0.5 + 0.02)
-		bm.material = cmat
-		sheet.mesh = bm
-		sheet.position = Vector3(0.02 * (1 - 2 * k), 0.006, (k - 0.5) * BED_LEN * 0.5)
-		sheet.rotation.y = 0.03 * (1 - 2 * k)
-		root.add_child(sheet)
-	var bl := MeshInstance3D.new()
+	var bl := Node3D.new()
 	bl.name = "Blanket"
-	var bb := BoxMesh.new()
-	bb.size = Vector3(BED_W - 0.06, 0.03, BED_LEN * 0.72)
-	bb.material = _blanket_mat()
-	bl.mesh = bb
-	bl.position = Vector3(0.0, 0.027, BED_LEN * 0.14)
+	bl.position = Vector3(0.12, h, 0.16 if pillow else 0.0)
 	root.add_child(bl)
-	var pil := PILLOW.instantiate() as Node3D
-	pil.name = "Pillow"
-	pil.position = Vector3(0.0, 0.012, -BED_LEN * 0.36)
-	root.add_child(pil)
+	var hang := 0.26
+	for part in [[Vector3(size.y, 0.03, size.x), Vector3(0.0, 0.02, 0.0), 0.0], [Vector3(0.025, hang, size.x * 0.97), Vector3(size.y * 0.5 + 0.008, 0.03 - hang * 0.5, 0.0), 0.06],
+			[Vector3(size.y * 0.96, 0.03, 0.13), Vector3(0.0, 0.043, -size.x * 0.5 + 0.09), 0.0]]:                  # the top, the hanging edge, the turned-down end
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = part[0]
+		bm.material = _blanket_mat()
+		m.mesh = bm
+		m.position = part[1]
+		m.rotation.z = part[2]
+		bl.add_child(m)
+	if pillow:
+		var pil := PILLOW.instantiate() as Node3D
+		pil.name = "Pillow"
+		pil.position = Vector3(0.1, h + 0.012, -size.x * 0.5 - 0.09)
+		pil.rotation = Vector3(-0.16, PI * 0.5, 0.0)
+		pil.scale = Vector3(0.86, 0.9, 0.86)
+		root.add_child(pil)
 	return root
 
 
@@ -381,24 +373,23 @@ func _blanket_mat() -> Material:
 	return mat
 
 
-func _take_bedding(which: String) -> void:
-	var it: Interactable = its["bed_card" if which == "card" else "bed_soft"]
-	if not Game.has_flag("p4_threat_done") or Game.has_flag("p4_bed_" + which):
+func _take_bedding() -> void:
+	var it: Interactable = its["bed_soft"]
+	if not Game.has_flag("p4_threat_done") or Game.has_flag("p4_bed_soft"):
 		return
-	Game.set_flag("p4_bed_" + which)
+	Game.set_flag("p4_bed_soft")
+	Game.set_flag("p4_bed_card")
 	Sfx.play("pickup", (it as Node3D).global_position, -6.0, 0.9)
 	(it.target if it.target != null else it.get_parent() as Node3D).visible = false
 	_bed_state()
-	if Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft"):
-		Game.set_flag("p4_bed_gathered")
-		Dialogue.say("p4_bed_gathered", false, true)
+	Game.set_flag("p4_bed_gathered")
+	Dialogue.say("p4_bed_gathered", false, true)
 	_rest_beacon()
 
 
-## [E] Make a Bed: down on the office floor, the cardboard laid out sheet by sheet, the blanket shaken out over it,
-## the pillow dropped at the head. Then the bed is there to sleep in.
+## [E] Make Up the Couch: the pillow dropped at one end, the blanket shaken out along the seat. Then it is there to sleep on.
 func _make_bed() -> void:
-	if bed_made() or not (Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft")) or _bed_busy:
+	if bed_made() or not Game.has_flag("p4_bed_soft") or _bed_busy:
 		return
 	_bed_busy = true
 	its["bed_make"].prompt_text = ""
@@ -407,12 +398,12 @@ func _make_bed() -> void:
 	player.set("velocity", Vector3.ZERO)
 	var bed := rest.get_parent() as Node3D
 	var made := bed.get_node("Made") as Node3D
-	var to: Vector3 = bed.global_position
+	var to: Vector3 = bed.global_position + Vector3(0, 0.45, 0)
 	var eye: Vector3 = player.camera.global_position
 	var v := (to - eye).normalized()
 	player.set_yaw_pitch(atan2(-v.x, -v.z), clampf(asin(clampf(v.y, -1.0, 1.0)), -1.1, 0.2))
 	made.visible = true
-	var parts: Array = [made.get_node("Card_0"), made.get_node("Card_1"), made.get_node("Blanket"), made.get_node("Pillow")]
+	var parts: Array = [made.get_node("Pillow"), made.get_node("Blanket")]
 	for p in parts:
 		(p as Node3D).visible = false
 	for i in parts.size():
@@ -423,9 +414,9 @@ func _make_bed() -> void:
 		if n.name == "Blanket":
 			n.scale = Vector3(1.0, 1.0, 0.25)             # folded, then shaken out
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(n, "position", end, 0.45)
+		tw.tween_property(n, "position", end, 0.6)
 		if n.name == "Blanket":
-			tw.parallel().tween_property(n, "scale", Vector3.ONE, 0.55)
+			tw.parallel().tween_property(n, "scale", Vector3.ONE, 0.7)
 		Sfx.play("pickup", n.global_position, -10.0, 0.6 + 0.1 * i)
 		await tw.finished
 	Game.set_flag("p4_bed_made")
@@ -435,6 +426,7 @@ func _make_bed() -> void:
 	_bed_state()
 	_rest_beacon()
 	_companion_beds(false)
+	Dialogue.say("p4_couch_talk", false, true)
 
 
 var _bed_busy := false
@@ -446,18 +438,16 @@ func _bed_state() -> void:
 	if Game.has_flag("p4_slept"):
 		for f in ["p4_bed_card", "p4_bed_soft", "p4_bed_gathered", "p4_bed_made"]:
 			Game.flags[f] = true                         # (older saves: they slept, so the bed was made)
-	for k in ["card", "soft"]:
-		var it: Interactable = its.get("bed_" + k)
-		if it == null:
-			continue
-		var taken := Game.has_flag("p4_bed_" + k)
+	var it: Interactable = its.get("bed_soft")
+	if it != null:
+		var taken := Game.has_flag("p4_bed_soft")
 		var pile: Node3D = it.target if it.target != null else (it.get_parent() as Node3D)         # the pile itself (the Interactable is only its child): it disappears once taken
 		pile.visible = threat and not taken
-		it.prompt_text = "" if taken or not threat else ("[E] Take Flattened Cardboard" if k == "card" else "[E] Take Blanket and Pillow")
+		it.prompt_text = "" if taken or not threat else "[E] Take Blanket and Pillow"
 		it.collision_layer = 8 if threat and not taken else 0
-	var ready := threat and Game.has_flag("p4_bed_card") and Game.has_flag("p4_bed_soft") and not bed_made()
+	var ready := threat and Game.has_flag("p4_bed_soft") and not bed_made()
 	if its.has("bed_make"):
-		its["bed_make"].prompt_text = "[E] Make a Bed" if ready else ""
+		its["bed_make"].prompt_text = "[E] Make Up the Couch" if ready else ""
 		its["bed_make"].collision_layer = 8 if ready else 0
 	if rest:
 		var made := (rest.get_parent() as Node3D).get_node_or_null("Made") as Node3D
@@ -469,72 +459,55 @@ func _bed_state() -> void:
 		_companion_beds(true)
 
 
-## Where the night's objective points: the bedding piles, then the office floor, then the bed.
+## Where the night's objective points: the blankets, then the couch.
 func _rest_beacon() -> void:
 	if not Game.has_flag("p4_threat_done") or Game.has_flag("p4_slept"):
 		return
-	if not Game.has_flag("p4_bed_card"):
-		world._beacon("p4_rest", ml(BED_PILE_CARD + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
-	elif not Game.has_flag("p4_bed_soft"):
+	if not Game.has_flag("p4_bed_soft"):
 		world._beacon("p4_rest", ml(BED_PILE_SOFT + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
 	else:
 		world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
 
 
-## Eddie and Marcus make theirs: each walks to the piles, then to a clear spot outside the office, where his bed
-## is laid (instant: after a load, the beds are simply there).
+## Eddie and Marcus make theirs: each fetches a blanket from the pile and lays it over the seat he sleeps on (instant: after a load it is simply there).
 func _companion_beds(instant: bool) -> void:
+	var office = load("res://game/world/store_office.gd")
 	for nm in COMPANION_BEDS:
 		if market.get_node_or_null("P4_Bed_" + nm) != null:
 			continue
-		var spot: Vector3 = _clear_bed_spot(COMPANION_BEDS[nm])
-		if not spot.is_finite():
+		var spec: Array = COMPANION_BEDS[nm]
+		var piece: Node3D = office.piece(market, spec[0])
+		if piece == null:
 			continue
 		var holder := Node3D.new()
 		holder.name = "P4_Bed_" + nm
 		market.add_child(holder)
-		holder.position = spot
-		holder.rotation.y = PI * 0.5
-		var bedr := _bedroll(holder, "Made")
-		bedr.visible = instant
+		holder.position = piece.position
+		holder.rotation.y = piece.rotation.y - PI * 0.5               # (the seat looks along its own +z; the bedding's open side is +x)
+		var laid := _bedding(holder, "Made", _seat(spec[0]), spec[2], spec[3])
+		laid.visible = instant
 		if not instant and world.animators.has(nm):
-			_lay_companion_bed(nm, spot, bedr)
+			_lay_companion_bed(nm, spec[1], laid)
 		else:
-			bedr.visible = true
+			laid.visible = true
 
 
-func _lay_companion_bed(nm: String, spot: Vector3, bedr: Node3D) -> void:
-	world.npc_walk(nm, BED_PILE_CARD + Vector3(0.6, 0, -0.6), 1.6)
+func _lay_companion_bed(nm: String, stand: Vector3, laid: Node3D) -> void:
+	world.npc_walk(nm, BED_PILE_SOFT + Vector3(0.6, 0, -0.6), 1.6)
 	var a = world.animators[nm]
 	var t := 0.0
 	while t < 9.0 and a.is_walking():
 		await Game.clock.frame
 		t += get_process_delta_time()
 	await get_tree().create_timer(0.6, false).timeout              # (picking it up)
-	world.npc_walk(nm, spot + Vector3(0.0, 0, 0.9), 1.4)
+	world.npc_walk(nm, stand, 1.4)
 	t = 0.0
 	while t < 12.0 and a.is_walking():
 		await Game.clock.frame
 		t += get_process_delta_time()
-	if is_instance_valid(bedr):
-		bedr.visible = true
-		Sfx.play("pickup", bedr.global_position, -12.0, 0.7)
-
-
-## The first candidate with a clear bed-sized patch of floor (nothing solid there but the floor itself).
-func _clear_bed_spot(cands: Array) -> Vector3:
-	var space: PhysicsDirectSpaceState3D = (world.get_world_3d() as World3D).direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
-	var bx := BoxShape3D.new()
-	bx.size = Vector3(BED_LEN, 0.35, BED_W)
-	q.shape = bx
-	q.collision_mask = 1
-	q.exclude = [player.get_rid()]
-	for c in cands:
-		q.transform = Transform3D(market.global_basis, ml(c + Vector3(0, 0.3, 0)))
-		if space.intersect_shape(q, 1).is_empty():
-			return c
-	return Vector3.INF
+	if is_instance_valid(laid):
+		laid.visible = true
+		Sfx.play("pickup", laid.global_position, -12.0, 0.7)
 
 
 # ------------------------------------------------------------------ state from flags (fresh start and loads)

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3irwkkffhxjo"
-path="res://.godot/imported/MKT_WallFridge_dairy_T_Furn_MetalBrushed.png-ff677c6a6cadd1d57a82420df6025464.ctex"
+uid="uid://bumhg8xys524h"
+path="res://.godot/imported/ice_strawberry.png-fa518fffa3e2f269496be9e2d803cac1.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "8fbdd61af28660f5eb240d56a3fa470f"
 }
 
 [deps]
 
-source_file="res://game/prototypes/market_props/MKT_WallFridge_dairy_T_Furn_MetalBrushed.png"
-dest_files=["res://.godot/imported/MKT_WallFridge_dairy_T_Furn_MetalBrushed.png-ff677c6a6cadd1d57a82420df6025464.ctex"]
+source_file="res://game/prototypes/shop_products/tex/ice_strawberry.png"
+dest_files=["res://.godot/imported/ice_strawberry.png-fa518fffa3e2f269496be9e2d803cac1.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

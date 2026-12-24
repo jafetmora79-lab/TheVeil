@@ -7,18 +7,13 @@ extends Node3D
 ##   notice  a breath; coil back; LASH across where the player stood - a scripted sidestep with a tilt; the tip hits
 ##           the ground in the vacated space: impact sound + camera jolt on the hit
 ##   handoff Eddie: run! The camera goes back to the player; the tentacle stays (the caller gives it to the chase)
-## The pose is built bone by bone (VeilTentaclePoser): no canned clip, no lifting of a finished pose.
+## The tentacle is VeilStreetTentacle (one living limb and the road it breaks): this moves only where its tip should be.
 
-var TENTACLE: PackedScene = load(VeilMeshyNpcs.monster_scene("res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_MistTentacle_Medium.tscn"))
 const CAMERA_MARGIN := 0.16
-const EXPOSED := 3.6                      ## metres of tentacle above the street once it is up
 const STING := preload("res://game/audio/the_veil_jumpscare_sting.wav")
-const MOUND_SCALE := 1.75                 ## the broken ground matches the Meshy tentacle's ~1.1 m girth at street level (the mound was built for a 0.6 m one)
 const DISTANCE := 7.6                     ## from the player (5 m further out than before: seen whole, sudden)
 
-var tentacle: Node3D                      ## left in place for the chase
-var poser: VeilTentaclePoser
-var mound: VeilTentacleMound
+var tentacle: VeilStreetTentacle          ## left in place for the chase
 var report := {"cues": []}
 var _start_ms := 0
 
@@ -29,26 +24,6 @@ func _cue(id: String) -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s, false).timeout
-
-
-func _arr(lo: float, hi: float, from: int) -> PackedFloat32Array:
-	var a := PackedFloat32Array()
-	for i in poser.bones.size():
-		a.append(hi if i >= from else lo)
-	return a
-
-
-## Ease the pose (per-bone curl / lean) to the targets over `secs`.
-func _morph(c_to: PackedFloat32Array, l_to: PackedFloat32Array, secs: float, trans := Tween.TRANS_SINE, ease_t := Tween.EASE_IN_OUT) -> void:
-	var c0 := poser.curl.duplicate()
-	var l0 := poser.lean.duplicate()
-	var tw := create_tween().set_trans(trans).set_ease(ease_t)
-	tw.tween_method(func(k: float):
-		for i in poser.bones.size():
-			poser.curl[i] = lerpf(c0[i], c_to[i], k)
-			poser.lean[i] = lerpf(l0[i], l_to[i], k)
-		poser.apply(), 0.0, 1.0, secs)
-	await tw.finished
 
 
 func play(world: Node) -> bool:
@@ -85,77 +60,58 @@ func play(world: Node) -> bool:
 	_cue("rumble")
 	Sfx.play("veil_rumble", ground + Vector3.UP * 0.3, 2.0, 1.2)
 	world._shake(camera, 0.35, 0.015)
-	await _wait(0.3)
+	var to_feet := (feet - ground) * Vector3(1, 0, 1)
+	tentacle = VeilStreetTentacle.make(world, ground, to_feet, "MistTentacle_Street", 1.0)
 	_cue("crack")
-	world._ground_burst(ground)                          # the crack: one sound, chunks, a jolt
-	mound = VeilTentacleMound.make(world, ground, int(ground.x * 13.0 + ground.z * 7.0), 0.12)
-	mound.scale = Vector3.ONE * MOUND_SCALE
-	var heave := create_tween()
-	heave.tween_method(func(k: float): mound.grow(k), 0.12, 0.45, 0.15)
-	await heave.finished
+	await tentacle.rise(1.0, 0.45, false)                        # the road lifts, the cracks run out; at the end of it, it breaks through
 
 	# --- burst: the tip first, straight up; the body feeds through the same hole
-	tentacle = TENTACLE.instantiate() as Node3D
-	tentacle.name = "MistTentacle_Street"
-	tentacle.set("autoplay", "")
-	world.add_child(tentacle)
-	var ap: AnimationPlayer = tentacle.call("get_animation_player") if tentacle.has_method("get_animation_player") else null
-	if ap:
-		ap.stop()
-	var to_feet := (feet - ground) * Vector3(1, 0, 1)
-	tentacle.global_position = ground
-	tentacle.rotation.y = atan2(to_feet.x, to_feet.z)     # its +Z faces the player: lean > 0 bends towards them
-	poser = VeilTentaclePoser.attach(tentacle)
-	poser.set_all(0.0, 0.0)
-	poser.apply()
-	var length := poser.tip().distance_to(tentacle.global_position)
-	report["length_m"] = length
-	var y_up := ground.y - maxf(length - EXPOSED, 0.4)    # the root stays this far down in the hole
-	tentacle.global_position = Vector3(ground.x, ground.y - length - 0.05, ground.z)   # the tip just under the street
 	_cue("emerge")
 	var sting := AudioStreamPlayer.new()                 # the jumpscare: on the burst itself
 	sting.stream = STING
 	sting.volume_db = -2.0
 	add_child(sting)
 	sting.play()
-	Sfx.bank_at("te_wet", ground + Vector3.UP * 0.5, 3.0, 8.0)
-	var rise := create_tween()
-	rise.tween_property(tentacle, "global_position:y", y_up, 0.4).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	rise.parallel().tween_method(func(k: float): mound.grow(k), 0.45, 1.0, 0.2)
-	await rise.finished
-	report["root_below_street_m"] = ground.y - tentacle.global_position.y
+	await _wait(0.55)
+	report["root_below_street_m"] = ground.y - (tentacle.limb.to_global(tentacle.limb.points[0]) as Vector3).y
 
-	# --- curl: the upper body sweeps round in a circle (in the plane facing the player), then turns to them
-	await _morph(_arr(0.0, 0.92, 3), _arr(0.0, 0.0, 3), 0.35)
-	await _morph(_arr(0.0, 0.0, 3), _arr(0.05, 0.2, 4), 0.25)
+	# --- curl: it sweeps round over the road, then finds them
+	var side := to_feet.normalized().cross(Vector3.UP)
+	tentacle.quick = 5.5
+	tentacle.want = ground + Vector3.UP * 3.6 + side * 1.9
+	await _wait(0.35)
+	tentacle.want = ground + Vector3.UP * 2.7 - side * 1.7 + to_feet.normalized() * 0.6
+	await _wait(0.4)
+	tentacle.quick = 4.0
+	tentacle.want = ground + Vector3.UP * 3.5 + to_feet.normalized() * 1.5
+	await _wait(0.4)
 	report["emergence_s"] = (Time.get_ticks_msec() - _start_ms) / 1000.0
 
 	# --- notice, coil back, lash across where the player stood
-	await _wait(0.12)
-	var hit_at := Vector3(feet.x, ground.y + 0.05, feet.z)
-	var lash := _solve_lash(hit_at)                      # the forward bend that puts the tip on that spot
-	report["lash_tip_error_m"] = lash[1]
-	_morph(_arr(0.0, 0.0, 0), _arr(-0.06, -0.5, 4), 0.32)
-	await _wait(0.26)
-	# the sidestep starts as it draws back: out of the way before the tip arrives
-	_cue("dodge")
+	var hit_at := Vector3(feet.x, ground.y + 0.12, feet.z)
+	tentacle.quick = 6.0
+	tentacle.want = ground + Vector3.UP * 4.6 - to_feet.normalized() * 1.6
+	await _wait(0.42)
+	_cue("dodge")                                        # the sidestep starts as it lets go: out of the way before the tip arrives
 	var dodge := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	dodge.tween_property(camera, "global_position", stage.dodge, 0.22)
 	dodge.parallel().tween_property(camera, "rotation:z", camera.rotation.z + float(stage.bank), 0.22)
-	await _wait(0.08)
+	await _wait(0.06)
 	_cue("lash")
 	Sfx.bank_at("te_strike", tentacle.global_position + Vector3.UP * 2.0, 0.0, 8.0)
-	await _morph(_arr(0.0, 0.0, 0), _arr(float(lash[2]), float(lash[0]), 4), 0.14, Tween.TRANS_QUAD, Tween.EASE_IN)
+	tentacle.lash(hit_at, 19.0)
+	await _wait(0.24)
 	_cue("impact")
-	var tip := poser.tip()
+	var tip := tentacle.tip()
 	report["impact_to_spot_m"] = tip.distance_to(hit_at)
 	report["camera_to_tip_m"] = camera.global_position.distance_to(tip)
 	Sfx.bank_at("te_ground", hit_at, 2.0, 8.0)
+	VeilGroundDust.puff(world, hit_at, 0.7)
 	world._shake(camera, 0.22, 0.05)
-	await _wait(0.25)
+	await _wait(0.3)
 
 	# --- handoff: it rears up again, Eddie shouts, the view goes back to the player
-	_morph(_arr(0.0, 0.0, 0), _arr(0.05, 0.12, 4), 0.5)
+	tentacle.ease_up(4.0)
 	_cue("eddie_run")
 	Dialogue.say("p3_eddie_run", false, true)
 	player.set_yaw_pitch(atan2(-exit_direction.x, -exit_direction.z), 0.0)
@@ -166,29 +122,6 @@ func play(world: Node) -> bool:
 	camera.queue_free()
 	_cue("control")
 	return true
-
-
-## [upper bend, error, lower bend]: the per-bone forward bends of the upper body that brings the tip closest to `at`.
-func _solve_lash(at: Vector3) -> Array:
-	var keep_c := poser.curl.duplicate()
-	var keep_l := poser.lean.duplicate()
-	var best := [0.3, INF, 0.12]
-	var lo := 0.0
-	while lo <= 0.36:
-		var s := 0.0
-		while s <= 0.9:
-			poser.curl = _arr(0.0, 0.0, 0)
-			poser.lean = _arr(lo, s, 4)
-			poser.apply()
-			var e := poser.tip().distance_to(at)
-			if e < float(best[1]):
-				best = [s, e, lo]
-			s += 0.02
-		lo += 0.03
-	poser.curl = keep_c
-	poser.lean = keep_l
-	poser.apply()
-	return best
 
 
 func _find_stage(player: VeilPlayer, feet: Vector3, eye: Vector3, forward: Vector3, reach: float) -> Dictionary:

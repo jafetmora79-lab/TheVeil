@@ -6,7 +6,7 @@ class_name VeilDeerScare
 ## One stretch, about 20 s, in straight lines ahead of the car as it stands; the car is driven by the scene (drive_script) and handed back at the end with the engine running.
 const GAP := 9.0                              ## from the bumper to the first deer
 const BONNET := Vector3(-0.2, 0.9, -1.62)     ## (car) where the second one comes down
-const HEAD := Vector3(-0.22, 1.16, -0.74)     ## (car) and where its head ends up: against the glass, right before the driver
+const HEAD := Vector3(-0.22, 1.20, -0.77)     ## (car) and where its head ends up: against the glass, right before the driver
 const COME := 0.30                            ## s from the edge of the view to the glass
 var world: Node
 var life: Node                                ## wildlife.gd: its report, and `_scare`
@@ -126,7 +126,7 @@ func _turn(a: VeilAnimal, yaw: float, secs: float) -> void:
 ## It is spawned out of the view, comes over the wing in COME seconds and is against the glass: the sound is on the frame it lands.
 func _hit() -> void:
 	var c := car.global_transform
-	var from := c * Vector3(5.6, 0.0, -2.6)
+	var from := c * Vector3(5.6, 0.0, -2.9)
 	second = VeilAnimal.spawn(world, "deer", _g(from), atan2(-right.x, -right.z))
 	second.set_process(false)                                                 # (driven from here)
 	second._play("leap", 1.6)
@@ -153,11 +153,11 @@ func _hit() -> void:
 	car.crack_glass(true)
 	Game.set_flag("deer_hit")
 	_lamps(false)
-	world._shake(cam, 0.9, 0.09)
+	world._shake(cam, 0.9, 0.045)
 	_look(-0.12)
 	life.report["scare_hit"] = true
 	# down across the bonnet, its head against the glass; it kicks, and its eye is right there
-	var lie := Transform3D(Basis(Vector3.UP, car.global_rotation.y - 0.36) * Basis(Vector3.BACK, 1.15), Vector3.ZERO)
+	var lie := Transform3D(Basis(Vector3.UP, car.global_rotation.y - deg_to_rad(30.0)) * Basis(Vector3.RIGHT, 0.3) * Basis(Vector3.BACK, -1.4), Vector3.ZERO)      # its back to the glass: the other way round its legs kicked 60 cm into the car
 	var hb: Vector3 = (second.global_transform.affine_inverse() * second.skel.global_transform * second.skel.get_bone_global_pose(second.skel.find_bone("head"))).origin
 	lie.origin = car.global_transform * HEAD - lie.basis * hb
 	var tw := second.create_tween()
