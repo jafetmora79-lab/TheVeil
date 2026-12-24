@@ -348,6 +348,11 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **While a save loads, walls and shelves are not solid yet** (rays and shape checks find nothing): whatever is placed then is looked at again a few frames later (`companion_follow.gd::_look_again`).
 - **David** cannot be missed: a marker and Eddie point to him until he is spoken to; test `david_test`.
 
+## Voices (2026-12-24, build 24) - on branch `claude/confident-archimedes-l9gzf1`
+- **The people speak gibberish** (`game/audio/npc_voices.gd`, added by the HUD): one voice per speaker (`WHO`; **a new speaker goes in there**), syllables that follow the words, from the person's own mouth, cut off with the line; after the mist a
+  syllable now and then comes out far too low (`SLIP`). The player's lines (speaker "") stay silent: they are thoughts. Sounds: `python3 game/tools/make_voices.py [sample.wav]` (`VOICES`: pitch, mouth, breath, creak, shake, speed). Settings > Voices.
+  Test: `npc_voices_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

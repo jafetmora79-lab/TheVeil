@@ -26,7 +26,7 @@ var objectives: Array = []
 var goals := {}
 ## game/data/chapters.json: the displayed chapter numbers and titles (one central mapping)
 var chapters: Array = []
-var settings := {"mouse_sensitivity": 0.22, "master_volume": 0.8, "fullscreen": false, "head_bob": true, "film_look": true}
+var settings := {"mouse_sensitivity": 0.22, "master_volume": 0.8, "voice_volume": 0.8, "fullscreen": false, "head_bob": true, "film_look": true}
 ## set by the menu: the world reads it on start (true = restore the save instead of a new game)
 var load_requested := false
 var play_time := 0.0
@@ -379,6 +379,7 @@ func apply_settings() -> void:
 	var v: float = clampf(settings["master_volume"], 0.0, 1.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.0001)))
 	AudioServer.set_bus_mute(0, v <= 0.001)
+	load("res://game/audio/npc_voices.gd").apply_volume()
 	if OS.get_name() != "Web":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != want and DisplayServer.get_name() != "headless":

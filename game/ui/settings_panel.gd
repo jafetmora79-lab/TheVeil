@@ -13,6 +13,7 @@ func _ready() -> void:
 	v.add_child(VeilUI.label("SETTINGS", 26))
 	v.add_child(_slider("Mouse sensitivity", "mouse_sensitivity", 0.05, 0.6, 0.01))
 	v.add_child(_slider("Master volume", "master_volume", 0.0, 1.0, 0.05))
+	v.add_child(_slider("Voices", "voice_volume", 0.0, 1.0, 0.05))
 	var fs := CheckButton.new()
 	fs.text = "Fullscreen"
 	fs.button_pressed = Game.settings["fullscreen"]
