@@ -17,7 +17,12 @@ func _run() -> void:
 	game.flags["washed_face"] = true                        # (its scene would take the view in the middle of this)
 	var w = load("res://game/scenes/World.tscn").instantiate()
 	root.add_child(w)
-	await frames(420)                                          # (the getting-up scene at home gives the player back)
+	await frames(60)                                           # (the opening: until it gives the player the control)
+	for i in 60 * 30:
+		if w.hud.allow_pause:
+			break
+		await physics_frame
+	await frames(10)
 	var sm = w.shop_merch
 	var player = w.player
 	w.set_process(false)
