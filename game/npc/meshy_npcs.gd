@@ -47,6 +47,8 @@ static func slug_for(speaker: String) -> String:
 ## The Meshy model for this speaker, or null (old characters selected / no Meshy model for this speaker).
 ## The models came out 1.64 m tall: the player's eyes (1.62 m) met them at the top of the head, not the eye line. Every character is scaled up so their eyes are where the player's are.
 const HEIGHT_K := 1.07
+## ... except who is not grown up: Noah is 13, 1.50 m with his hair (Marcus is 1.75 m). His steps are shorter and quicker (npc_animator.gd reads the meta "build").
+const BUILD := {"Noah": 0.815}
 
 
 static var stand_ins: Array = []                    ## (tests) names that had to be played by somebody else: must stay empty
@@ -62,7 +64,8 @@ static func model_for(speaker: String) -> Node3D:
 			if n != null:
 				break
 	if n != null:
-		n.scale *= HEIGHT_K
+		n.scale *= HEIGHT_K * float(BUILD.get(speaker, 1.0))
+		n.set_meta("build", float(BUILD.get(speaker, 1.0)))
 	return n
 
 

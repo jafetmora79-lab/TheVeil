@@ -579,11 +579,15 @@ var _clip_on := false
 var _clip := ""
 var _ap: AnimationPlayer
 var _rest_pos := {}
+var _build := 1.0                  ## how big this person is next to a grown-up (VeilMeshyNpcs.BUILD): short legs take more steps
 const NATIVE_SPEED := {"Walking": 1.3, "Running": 2.8}     ## ground speed (m/s) each clip covers at its authored pace
 
 
 func _setup_native() -> void:
 	_native = true
+	for c in root.get_children():
+		if c.has_meta("build"):
+			_build = float(c.get_meta("build"))
 	var base := {"Hips": "Hips", "Spine": "Spine", "Chest": "Spine1", "UpperChest": "Spine2", "Neck": "Neck", "Head": "Head"}
 	for k in base:
 		_b[k] = _b.get("mixamorig_" + base[k], -1)
@@ -705,7 +709,7 @@ func _native_step() -> void:
 	if _gw > 0.15 and _sit < 0.3 and _jump_t < 0.0 and _speed > 0.25:
 		want = "Running" if _run > 0.5 else "Walking"
 	if want != "":
-		_play_native(want, clampf(_speed / float(NATIVE_SPEED[want]), 0.7, 1.4), 0.0)
+		_play_native(want, clampf(_speed / (float(NATIVE_SPEED[want]) * _build), 0.7, 1.4 / _build), 0.0)
 	elif _clip_on:
 		_ap.stop()
 		_clip = ""
