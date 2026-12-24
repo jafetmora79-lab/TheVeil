@@ -220,6 +220,7 @@ func talk_cam_state(npc_name: String) -> Dictionary:
 
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
+	load("res://game/minigames/push_task.gd").auto = true
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
@@ -396,7 +397,7 @@ func _run() -> void:
 	ok("c8_sarah_injured", game.has_flag("ch8_sarah_injured") and c8.sarah.visible and await wait_until(func(): return world.animators["Sarah"].downed != "", 60 * 12), "downed=%s walking=%s" % [world.animators["Sarah"].downed, world.animators["Sarah"].is_walking()])
 	ok("c8_named_alive", c8.eddie.visible and c8.marcus.visible and c8.ruth.visible and c8.sarah.visible)
 	ok("c8_npcs_apart_after_attack", npcs_ok() == "", npcs_ok())
-	ok("c8_hound_withdraws", await wait_until(func(): return c8.hound == null, 60 * 20) and world.find_children("C8_Hound", "", true, false).is_empty())
+	ok("c8_hound_withdraws", await wait_until(func(): return c8.hound == null and world.find_children("C8_Hound", "", true, false).is_empty(), 60 * 20))
 	ok("c8_not_trapped", await walk_route([Vector3(11.8, 0.2, 12.4), Vector3(12.0, 0.2, 9.0), Vector3(8.0, 0.2, 7.0)]))
 	await reload()
 	ok("c8_load_secured", game.has_flag("ch8_entrance_secured") and c8.hound == null and c8._secure_pallet.position.distance_to(c8.SECURE_BLOCK) < 0.05

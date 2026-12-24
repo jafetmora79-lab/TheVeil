@@ -272,14 +272,14 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *You nail the back door shut with Marcus. The power fails. You fix the panel. On the way back something hits the door three times, and it gives.*
 
 {{c8_impact}}
-**DANGER, no health at stake:** *a Hound has David by the leg and drags him out.*
+**DANGER, no health at stake:** *a Hound has David by the ankle and drags him out through the corridor. Reach him and it is a tug-of-war.*
 
 {{c8_cashier_dragged}}
 - **You reach him and win the struggle:** he lives, with a ruined leg.
 - **You reach him and lose:** he dies. They know you tried.
 - **You stand there:** he dies, and Ruth says so.
 
-*It comes back in and takes Sarah by the arm. You pull her free, you and Eddie shove the shelves across the door.*
+*It comes back in and takes Sarah by the arm. You pull her free, you and Eddie shove the shelves across the door while it throws itself at them from behind.*
 
 *Sarah is hurt whatever you do. Medicine now makes her steady; without it she is badly hurt for the rest of the story.*
 
@@ -293,17 +293,17 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{c9_warning}}
 {{c9_front_assault}}
-*You and Marcus haul the shelves off the back door. Eddie, Ruth and Sarah go through. The glass bursts.*
+*Three Hounds come out of the mist and throw themselves at the glass. You run to the back; you and Marcus haul the shelves off the door. Eddie, Ruth and Sarah go through. The front doors give.*
 
-*If David is alive, he freezes. The Hounds take him.*
+*If David is alive, he freezes. Two of the Hounds take him by the ankles and drag him the length of the store and out of the front. Then they come back.*
 
 {{c9_clerk_taken}}
-*You turn back to the shelves with Marcus. A Hound gets him by the leg.*
+*You turn back to the shelves with Marcus. The third Hound gets him by the leg.*
 
 {{c9_marcus_grabbed}}
 
 **CHOICE - "MARCUS IS DOWN":**
-- **Go back.** *A struggle. Win: he lives, and limps from now on. Lose: he is dragged away.*
+- **Go back.** *You run to him; a struggle. Win: he lives, and limps from now on; the Hound comes at you, you kick it away, and the two of you shut the gap. Lose, or come too late: he is dragged away.*
 - **Keep running.** *He is gone. The others know it was you:*
 
 {{c9_outside_left}}

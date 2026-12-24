@@ -25,7 +25,7 @@ const GONDOLA := preload("res://THE_VEIL_ASSETS_V2/04_Commercial/Shared_Props/CO
 const PAPERS := preload("res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Abandoned_Props/ABN_ScatteredPapers.glb")
 const BAGS := preload("res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Abandoned_Props/ABN_GroceryBags_Spilled.glb")
 const FRONT_HOUNDS := [Vector3(-1.5, 0.0, -2.4), Vector3(0.2, 0.0, -2.8), Vector3(1.6, 0.0, -2.3)]     ## three of them at the front glass
-const CLERK_SPOT := Vector3(3.3, 0.04, 8.9)
+const CLERK_SPOT := Vector3(6.6, 0.04, 6.9)                 ## (it was inside a shelf since the store was rebuilt)
 const STATE := "ch9"
 const CHAPTER := 10                                    # displayed number (game/data/chapters.json)
 
@@ -120,6 +120,12 @@ func begin(w: Node, chapter8: Node, restoring: bool) -> void:
 	if fresh:
 		Game.set_flag("ch9_started")
 		st()["marcus_trust"] = marcus_trust()
+	if Game.has_flag("ch9_warning_started") and not Game.has_flag("ch9_fall_started"):       # struck down in the middle of it (or left): everybody is in the store again, as they were before it
+		Game.world_state.erase("shelter_npc_positions")
+		for f in ["ch9_marcus_saved", "ch9_marcus_lost", "ch9_clerk_dead"]:
+			Game.flags.erase(f)
+		player.health = maxf(player.health, 60.0)
+		Game.player_state["health"] = maxf(float(Game.player_state.get("health", 0.0)), 60.0)
 	_apply()
 	if Game.has_flag("chapter_9_complete"):
 		_start_chapter10(true)
@@ -794,6 +800,10 @@ func _run_warning() -> void:
 ## A load while the evacuation had not finished.
 func _evac_resume() -> void:
 	_busy["warning"] = true
+	var at := market.to_local(player.global_position)
+	if at.z > 8.0 or at.z < 4.0 or at.x < -1.0 or at.x > 8.0:       # (the save may be from half way out)
+		player.global_position = ml(Vector3(3.8, 0.06, 5.4))
+		player.velocity = Vector3.ZERO
 	_evac().resume()
 
 

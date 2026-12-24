@@ -50,7 +50,7 @@ const PRE_TEMP := Vector3(6.4, 0.04, 12.85)
 const PRE_SARAH := Vector3(5.6, 0.04, 12.85)
 const PRE_EDDIE := Vector3(6.4, 0.04, 6.5)
 const PRE_RUTH := Vector3(8.6, 0.04, 6.8)
-const CAUGHT_AT := Vector3(8.3, 0.04, 12.9)
+const CAUGHT_AT := Vector3(8.4, 0.04, 13.75)                  ## in the doorway: he went to look
 const ATTACK_TRIGGER_Z := 11.2                                # back down the aisle toward the front
 const HOUND_OUT := Vector3(8.0, 0.0, 19.4)
 const HOUND_GUARD := Vector3(8.4, 0.0, 15.6)
@@ -842,8 +842,13 @@ func _run_attack() -> void:
 	while Dialogue.is_busy():
 		await Game.clock.frame
 	await get_tree().create_timer(0.8, false).timeout
+	var slow := 0.0
+	while slow < 9.0 and temp.global_position.distance_to(ml(CAUGHT_AT)) > 0.9:      # (he is at the doorway when it comes)
+		await Game.clock.frame
+		slow += get_process_delta_time()
 	# 3. the third: the barricade partly gives way (pallets shoved aside, boards down, the leaf forced open)
 	await _impact(1.0)
+	hound = _make_hound(FAR_OUT)                               # out in the mist behind a door that is still shut: nobody sees it begin
 	_secure_pallet.visible = true                              # (the stack is in the aisle before the Hound comes: it never pops in later)
 	_give_way()
 	# the others back away toward the front of the store
@@ -907,70 +912,117 @@ func _give_way() -> void:
 	_apply_barricade()
 
 
+## The Hound (game/enemies/siege_hound.gd drives it). It comes from far out in the mist, through the rear exit and the corridor, straight at David in the doorway; it has him by the ankle and pulls him
+## out the way it came. The player's hands are free: reach him and it is a tug-of-war; do nothing and he is dragged out into the mist. Then it comes back in for Sarah.
+const FAR_OUT := Vector3(8.4, 0.0, 29.6)             ## (a fence stands at z 31)
+const WAY_IN := [Vector3(8.0, 0.0, 19.6), Vector3(8.05, 0.0, 17.4), Vector3(8.3, 0.0, 15.9)]
+const WAY_OUT := [Vector3(8.35, 0.0, 14.9), Vector3(8.2, 0.0, 16.1), Vector3(8.05, 0.0, 17.5), Vector3(8.0, 0.0, 19.8)]
+const CORRIDOR := [Vector3(7.7, 0.0, 15.9), Vector3(6.4, 0.0, 15.9), Vector3(6.1, 0.0, 15.2), Vector3(7.3, 0.0, 15.05)]      ## the loop it takes for its next run at the doorway
+const DRAG_WINDOW := 7.0
+var dog: VeilSiegeHound
+
+
+func _w(pts: Array) -> Array:
+	return pts.map(func(p): return ml(p))
+
+
+func _bone_at(who: String, bone: String, up := 0.2) -> Vector3:
+	var a = world.animators.get(who)
+	var i: int = a.bone(bone) if a != null and a.skel != null else -1
+	return a.skel.global_transform * a.skel.get_bone_global_pose(i).origin if i >= 0 else a.root.global_position + Vector3(0, up, 0)
+
+
+func _struggle_node() -> Node:
+	var sg = world.get_node_or_null("Struggle")
+	if sg == null:
+		sg = load("res://game/encounters/struggle.gd").new()
+		sg.name = "Struggle"
+		world.add_child(sg)
+		sg.setup(world)
+	return sg
+
+
+## The rear leaf, thrown wide by what comes through it, or hanging as it was left (34 degrees).
+func _leaf(deg: float, secs: float) -> void:
+	var bd: Node3D = p4.its.get("back_door")
+	if bd == null:
+		return
+	var base: Transform3D = p4._base["back"]
+	var d: float = world._toward_deg(bd, deg, ml(DOOR_INSIDE))
+	create_tween().tween_property(bd, "transform", Transform3D(base.basis * Basis(Vector3.UP, deg_to_rad(d)), base.origin), secs).set_trans(Tween.TRANS_SINE)
+
+
+## The player goes back to a place in the store on their own feet, eyes on what matters.
+func _lead(to: Vector3, look: Vector3, speed := 3.4) -> void:
+	_hold(true)
+	if player.global_position.distance_to(ml(to)) > 0.4:
+		await VeilSceneWalk.lead(world, VeilSceneWalk.way(world, ml(to)), look, speed)
+	await _turn_to(look, 0.3)
+
+
 func _hound_burst() -> void:
-	hound = _make_hound(HOUND_OUT)
 	var h := hound
-	_hplay(h, "Run", 6.0)
-	_bark(ml(Vector3(8.0, 1.0, 18.5)))
-	await _hound_run(h, [Vector3(8.0, 0.0, 16.1), Vector3(8.4, 0.0, 14.8), Vector3(8.35, 0.0, 14.05)], 6.5)
-	# the lunge: Attack_Bite at the survivor in the doorway
-	_hplay(h, "Attack_Bite", 0.0)
-	p4._play("impact", ml(CAUGHT_AT + Vector3(0, 1.0, 0)), 0.0)
-	_bark(ml(CAUGHT_AT + Vector3(0, 1.2, 0)))
+	dog = VeilSiegeHound.of(world, h)
 	var ta = world.animators.get("Survivor")
+	_bark(ml(Vector3(8.0, 1.0, 21.0)))
+	dog.run(_w(WAY_IN), 6.6, true)
+	while is_instance_valid(h) and h.position.z > 19.0:
+		await Game.clock.frame
+	_leaf(82.0, 0.16)                                          # through the door: the leaf flies back against the wall
+	p4._play("impact", ml(Vector3(8.0, 1.0, 17.2)), 6.0)
+	_dust(ml(Vector3(8.0, 1.6, 17.2)), 24)
+	if ta:                                                     # he turns to run: too late
+		ta.walk_to([])
+		ta.face_towards(ml(CAUGHT_AT + Vector3(0, 0, -3.0)))
+	var back_way: Array = []                                    # (only when he never got to the doorway: it goes and gets him where he is)
+	if temp.position.distance_to(CAUGHT_AT) > 1.6:
+		back_way = world.npc_route(market, Vector3(8.4, 0.04, 13.4), temp.position, null, true)
+		await dog.run(_w([Vector3(8.4, 0.0, 14.6), Vector3(8.4, 0.0, 13.4)] + back_way.slice(0, -1)), 6.6, true)
+		back_way = back_way.slice(0, -1)
+		back_way.reverse()
+		back_way.append_array([Vector3(8.4, 0.04, 13.4), Vector3(8.4, 0.04, 14.2)])
+	while is_instance_valid(h) and h.position.distance_to(temp.position) > 2.4 and dog.v > 1.0:
+		await Game.clock.frame
+	await dog.leap(temp.global_position + ((h.global_position - temp.global_position) * Vector3(1, 0, 1)).normalized() * 1.15, 0.2)
+	p4._play("impact", ml(CAUGHT_AT + Vector3(0, 1.0, 0)), 0.0)
 	if ta:
+		ta.walk_to([])
 		ta.set_mood("scared")
+		ta.set_downed("drag")                                  # on his face, the hands clawing at the floor
 	Sfx.jumpscare("hound")
+	world._shake(get_viewport().get_camera_3d(), 0.35, 0.04)
+	dog.seize(func() -> Vector3: return _bone_at("Survivor", "LeftFoot"), func() -> Vector3: return ta.body_forward() if ta else Vector3.BACK)
 	Engine.time_scale = 0.35                                   # the bite lands in slow motion (a beat, then back)
 	await get_tree().create_timer(0.2, true, false, true).timeout
 	Engine.time_scale = 1.0
-	# no cut to black. She goes down and the Hound DRAGS her slowly towards the breach, in plain sight. For a few seconds the player's hands are free: reach her and pull her out of its jaws, or watch.
-	if ta:
-		ta.walk_to([])
-		ta.set_downed("back")                                  # on her back, clawing at the floor, being dragged
-	Sfx.play("hurt", ml(CAUGHT_AT + Vector3(0, 1.4, 0)), 4.0, 1.25)
-	p4._play("scrape", ml(Vector3(8.2, 0.4, 15.5)), 4.0)
+	Sfx.play("hurt", ml(CAUGHT_AT + Vector3(0, 1.0, 0)), 4.0, 1.25)
 	Dialogue.say("c8_cashier_dragged", false, true)
-	var out_at := Vector3(8.2, 0.0, 17.6)
-	var drag := create_tween().set_parallel(true)
-	if is_instance_valid(h):
-		drag.tween_property(h, "position", Vector3(out_at.x, h.position.y, out_at.z), 7.0)
-	drag.tween_property(temp, "position", Vector3(out_at.x, temp.position.y, out_at.z - 1.0), 7.0)
+	var here := temp.position
+	var track := _w([here] + back_way + [Vector3(8.35, here.y, 14.9), Vector3(8.2, here.y, 16.1), Vector3(8.05, here.y, 17.5), Vector3(8.0, here.y, 20.0), Vector3(8.4, here.y, 29.6)])
+	var w := dog.tow(temp, track, 0.62, ta)
 	_hold(false)
 	hud.set_hint("DAVID IS BEING DRAGGED OUT - RUN TO HIM!")
 	var reached := false
 	var win_t := 0.0
-	while win_t < 6.6 and drag.is_running():
+	while win_t < DRAG_WINDOW:
 		await Game.clock.frame
 		win_t += get_process_delta_time()
-		if player.global_position.distance_to(temp.global_position) < 2.3:
+		var chest: Vector3 = temp.global_position + ((ta.body_forward() if ta else Vector3.ZERO) as Vector3) * 1.0
+		if minf(player.global_position.distance_to(temp.global_position), player.global_position.distance_to(chest)) < 1.9:
 			reached = true
 			break
 	hud.set_hint("")
+	_hold(true)
 	var saved := false
 	if reached:
-		drag.pause()
-		_hold(true)
-		await _turn_to(temp.global_position + Vector3(0, 0.6, 0), 0.25)
-		var sg = world.get_node_or_null("Struggle")
-		if sg == null:
-			sg = load("res://game/encounters/struggle.gd").new()
-			sg.name = "Struggle"
-			world.add_child(sg)
-			sg.setup(world)
-		saved = await sg.rescue("CLICK RAPIDLY  -  PULL HIM FREE!", "LEFT CLICK, AGAIN AND AGAIN", 7.0)
-		if not saved:
-			drag.play()
-			await get_tree().create_timer(maxf(7.0 - win_t, 1.2), false).timeout
-	else:
-		if drag.is_running():                       # (one that is over already never says so: the wait would not end)
-			await drag.finished
+		# he has hold of the player's hands: every click is a step back, every breath is the dog's
+		await _turn_to(temp.global_position + Vector3(0, 0.45, 0), 0.25)
+		var from: float = w["at"]
+		w["want"] = from
+		saved = await _tug("CLICK RAPIDLY  -  PULL HIM FREE!", 7.0, func(pr: float): w["want"] = maxf(from + 0.55 - 1.3 * pr, 0.0))
 	st()["cashier_tried"] = reached
 	if saved:
-		drag.kill()
-		if is_instance_valid(h):
-			_hplay(h, "Hit_React", 0.0)
-			Sfx.bank_at("hound_yelp", h.global_position + Vector3.UP * 0.6, 2.0, 8.0)
+		dog.let_go()
 		p4._play("impact", temp.global_position + Vector3(0, 0.6, 0), 2.0)
 		world._shake(get_viewport().get_camera_3d(), 0.25, 0.04)
 		Game.set_flag("ch8_temp_survivor_saved")
@@ -978,80 +1030,128 @@ func _hound_burst() -> void:
 		st()["temp_saved"] = true
 		if ta:
 			ta.set_mood("scared")
-			ta.set_downed("")
+			ta.set_downed("back")
+		_david_gets_up(ta)
 		Dialogue.say("c8_cashier_saved", false, true)
-		world.npc_walk("Survivor", TEMP_SAVED, 0.9)           # she gets up and limps to a spot out of the way, then lies down hurt
-		get_tree().create_timer(5.0, false).timeout.connect(func():
-			var tb = world.animators.get("Survivor")
-			if tb and Game.has_flag("ch8_temp_survivor_saved"):
-				tb.set_downed("side"))
+		await get_tree().create_timer(0.5, false).timeout
+		dog.run(_w(WAY_OUT + [Vector3(8.4, 0.0, 27.0)]), 6.0)
 	else:
-		_kill_temp()
+		w["want"] = -1.0                                        # it has him: out through the door and into the mist, and his voice with him
+		w["rate"] = 2.3
+		Sfx.play("hurt", temp.global_position + Vector3(0, 0.5, 0), 5.0, 1.35)
+		var eye := func() -> Vector3: return temp.global_position + Vector3(0, 0.5, 0)
+		var t := 0.0
+		while t < 2.6 and temp.position.z < 19.0:
+			await Game.clock.frame
+			t += get_process_delta_time()
+			_ease_eye(eye.call(), get_process_delta_time())
 		if not reached:
-			Game.set_flag("ch8_cashier_abandoned")             # nobody even tried: the others saw it
+			Game.set_flag("ch8_cashier_abandoned")               # nobody even tried: the others saw it
+		_lead_lost(w)
 	_hold(true)
 	Game.set_flag("ch8_sarah_injured")
 	st()["injured"] = "sarah"
-	_set_blocker(true)
-	_set_collision(_secure_pallet, true)
 	var staff: Interactable = p4.its.get("INT_Door_Staff")
 	if staff:
 		staff.collision_layer = 0
 		if staff.is_open:
 			staff.set_open(false, true)
-	# the others fall back where they will stand next (they walk there) while the Hound comes back in for whoever is nearest: Sarah, backing away from the breach
+	# the others fall back where they will stand next (they walk there); Sarah goes to the doorway: to help him, or to look after him
 	world.npc_walk("Marcus", POST_MARCUS, 1.6)
 	world.npc_walk("Ruth", RUTH_BY_SARAH, 1.6)
-	if is_instance_valid(h):
-		_hplay(h, "Run", 6.0)
-		await _hound_run(h, [HOUND_GUARD], 6.0)
-		_hplay(h, "Alert", 0.0)
+	world.npc_walk("Sarah", BITE_SARAH_AT, 1.5)
 	if not saved:
 		Dialogue.say("c8_cashier_lost" if reached else "c8_cashier_abandoned", false, true)
-	await get_tree().create_timer(0.5, false).timeout
+	await _lead(RESCUE_STAND, ml(Vector3(8.0, 1.3, 14.2)))
+	_set_blocker(true)
+	_set_collision(_secure_pallet, true)
+	var late := 0.0
+	while late < 9.0 and (Dialogue.is_busy() or late < 2.5 or saved and temp.position.z > 13.4):      # (David is out of its way first)
+		await Game.clock.frame
+		late += get_process_delta_time()
+	if not saved:
+		_kill_temp()
+		dog.holding = false
+		dog._tow = {}
 	await _sarah_bite()                                # the Hound comes for Sarah: bite, rescue, barricade
 	_hold(false)
 	_refresh_prompts()
 	_guide()
 
 
+## The view goes after something without a jerk, the caller calling it every frame.
+func _ease_eye(at: Vector3, dt: float) -> void:
+	var v: Vector3 = (at - player.camera.global_position).normalized()
+	var k := 1.0 - exp(-4.0 * dt)
+	player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), k), lerpf(player.head.rotation.x, clampf(asin(clampf(v.y, -1.0, 1.0)), -0.7, 0.5), k))
+
+
+func _david_gets_up(ta) -> void:
+	await get_tree().create_timer(0.5, false).timeout
+	if ta == null:
+		return
+	ta.set_downed("")
+	while ta.getting_up():
+		await Game.clock.frame
+	ta.limp = 0.8
+	world.npc_walk("Survivor", TEMP_SAVED, 1.5)              # up, and limping to a spot out of the way; there he lies down hurt
+	await Game.clock.frame
+	ta.when_there(func():
+		if Game.has_flag("ch8_temp_survivor_saved") and not Game.has_flag("ch8_survivor_helped"):
+			ta.limp = 0.0
+			ta.set_downed("side"))
+
+
+## Out in the mist: he is gone once nobody sees him any more.
+func _lead_lost(w: Dictionary) -> void:
+	while is_instance_valid(temp) and temp.visible and not w["ended"] and (temp.position.z < 26.0 or world.on_screen(temp.global_position)):
+		await Game.clock.frame
+	_kill_temp()
+
+
+## The shared click struggle, with what it does to the world told every frame: go.call(0 .. 1).
+func _tug(title: String, seconds: float, go: Callable, per_click := 0.1) -> bool:
+	var sg := _struggle_node()
+	var res := [false, false]
+	var run := func():
+		res[0] = await sg.rescue(title, "LEFT CLICK, AGAIN AND AGAIN", seconds, "hs_hold", per_click)
+		res[1] = true
+	run.call()
+	var t := 0.0
+	while not res[1]:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		go.call(sg.rescue_progress())
+		if fmod(t, 0.8) < get_process_delta_time():
+			world._shake(player.camera, 0.18, 0.014)
+	return res[0]
+
+
 # ------------------------------------------------------------------ the bite and the rescue (once)
-## The same Hound, still inside the breach, goes for Sarah (her canonical injury: she is the one hurt in the
-## attack). A: it lunges, its jaws close on her forearm, she goes down, it pulls and shakes, its head kept on the
-## arm every frame. B: the protagonist runs to her (first person, the real body walks). C: CLICK RAPIDLY - the
-## shared struggle bar; success: a kick, the Hound recoils and backs out through the breach; failure: it tears
-## free and goes the same way - she is hurt as the chapter has her, nobody dies. D: the pallet stack
-## is pushed across the doorway (the existing barricade, its own sounds). Flags: ch8_sarah_bitten (once).
-const BITE_SARAH_AT := Vector3(7.2, 0.04, 13.4)       ## where she is when it comes back in (between it and the store)
-const RESCUE_STAND := Vector3(5.6, 0.04, 12.6)        ## the protagonist's spot beside her
+## The same Hound comes back in for Sarah (her canonical injury: she is the one hurt in the attack). A: through the doorway at a run, the leap, she goes down, its jaws are on her forearm and it pulls her
+## towards the doorway. B: the protagonist runs to her. C: the click struggle, a tug-of-war; success: a kick, a yelp, it goes out through the breach; failure: it tears free and goes the same way: she is
+## hurt as the chapter has her, nobody dies. D: the shelves are shoved over the doorway while it throws itself at them. Flags: ch8_sarah_bitten (once).
+const BITE_SARAH_AT := Vector3(8.85, 0.04, 12.95)      ## where she is when it comes back in (between it and the store)
+const RESCUE_STAND := Vector3(5.75, 0.04, 12.65)      ## the protagonist's spot beside her
 var bite_report := {}
 
 
 func _arm_point(body: Node3D) -> Vector3:
 	var a = world.animators.get("Sarah")
-	if a and a.skel:
-		for bn in ["LowerArm.R", "lowerarm_r", "RightForeArm", "Forearm_R", "LowerArm_R", "forearm.R"]:
-			var i: int = a.skel.find_bone(bn)
-			if i >= 0:
-				return a.skel.global_transform * a.skel.get_bone_global_pose(i).origin
+	if a and a.skel and a.bone("RightLowerArm") >= 0:
+		return a.skel.global_transform * a.skel.get_bone_global_pose(a.bone("RightLowerArm")).origin
 	return body.global_position + Vector3(0, 0.55, 0)
 
 
 func _hound_head(h: Node3D) -> Vector3:
-	var sk := h.find_children("*", "Skeleton3D", true, false)
-	if not sk.is_empty():
-		var s := sk[0] as Skeleton3D
-		for bn in ["Jaw", "Head", "head", "Mouth", "Snout"]:
-			var i := s.find_bone(bn)
-			if i >= 0:
-				return s.global_transform * s.get_bone_global_pose(i).origin
-	return h.global_transform * Vector3(0, 0.6, 0.9)
+	return h.global_transform * Vector3(0, 0.35, VeilSiegeHound.GAIT.grip(VeilSiegeHound.SIZE))
 
 
 func _sarah_bite() -> void:
 	if Game.has_flag("ch8_sarah_bitten") or sarah == null or hound == null or not is_instance_valid(hound):
 		return
 	var h := hound
+	dog = VeilSiegeHound.of(world, h)
 	bite_report = {"started": true}
 	# Sarah is up, between the Hound and the rest of the store (not on her crate yet)
 	_injured_box.visible = false
@@ -1062,93 +1162,68 @@ func _sarah_bite() -> void:
 	if sa:
 		sa.set_seated(false)
 		sa.set_mood("scared")
-	if sarah.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.8:
-		world.npc_walk("Sarah", BITE_SARAH_AT, 1.4)           # she backs into the Hound's path on her own feet (never placed)
-		await get_tree().create_timer(1.5, false).timeout
+	var t := 0.0
+	if sarah.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.5:
+		world.npc_walk("Sarah", BITE_SARAH_AT, 1.6)           # on her own feet (never placed)
+		while t < 4.0 and sarah.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.5:
+			await Game.clock.frame
+			t += get_process_delta_time()
 	if sa:
-		sa.face_towards(h.global_position)
-	await _turn_to(ml(BITE_SARAH_AT + Vector3(0, 1.0, 0)), 0.4)
-	# A. the lunge: straight at her, jaws onto her forearm
-	_hplay(h, "Run", 6.0)
-	_bark(h.global_position + Vector3(0, 1.0, 0))
+		sa.face_towards(ml(Vector3(8.4, 1.0, 14.6)))
+	# A. it is heard first, then it is there
+	_bark(ml(Vector3(8.1, 1.0, 18.5)))
+	await _turn_to(ml(Vector3(8.3, 0.9, 14.4)), 0.35)
+	var way := WAY_IN.filter(func(p): return (p as Vector3).z < h.position.z - 0.5)
+	await dog.run(_w(way + [Vector3(8.4, 0.0, 14.75)]), 6.8, true)
 	var to := (sarah.global_position - h.global_position) * Vector3(1, 0, 1)
-	h.global_rotation.y = atan2(to.x, to.z)
-	var lunge_to := sarah.global_position - to.normalized() * 0.95
-	var tl := create_tween()
-	tl.tween_property(h, "global_position", Vector3(lunge_to.x, h.global_position.y, lunge_to.z), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tl.finished
-	_hplay(h, "Attack_Bite", 0.0)
+	await dog.leap(sarah.global_position - to.normalized() * 1.1, 0.26)
 	p4._play("impact", sarah.global_position + Vector3(0, 0.8, 0), 0.0)
+	Sfx.jumpscare("hound")
+	world._shake(player.camera, 0.3, 0.035)
 	Sfx.play("hurt", sarah.global_position + Vector3(0, 1.5, 0), 4.0, 1.45)   # her scream
-	Dialogue.say("c8_sarah_bitten", false, true)
 	if sa:
 		sa.set_downed("side")                            # down on the floor, hurt
 	Game.set_flag("ch8_sarah_bitten")
-	# the bite held: its head kept on her arm (the body follows the head), a pull and a shake
-	var holding := [true]
-	var shake := func() -> void:
-		var tt := 0.0
-		while holding[0] and is_instance_valid(h):
-			await Game.clock.frame
-			tt += get_process_delta_time()
-			var arm := _arm_point(sarah)
-			var head := _hound_head(h)
-			h.global_position += Vector3(arm.x - head.x, 0, arm.z - head.z) * 0.6
-			h.global_rotation.y = atan2(to.x, to.z) + sin(tt * 17.0) * 0.16
-			bite_report["jaw_to_arm_m"] = Vector2(arm.x - head.x, arm.z - head.z).length()
-	shake.call()
-	_snd_loop_hold(h)
-	await get_tree().create_timer(0.9, false).timeout
-	# B. the protagonist runs to her (the real body moves; the camera is the player's)
+	Dialogue.say("c8_sarah_bitten", false, true)
+	var o := to.normalized()
+	await dog.seize(func() -> Vector3: return _arm_point(sarah), func() -> Vector3: return o)
+	# it pulls her towards the doorway, slowly, until the player has hold of her
+	var here := sarah.position
+	var w := dog.tow(sarah, _w([here, here.lerp(Vector3(8.75, here.y, 14.0), 0.95)]), 0.12)
 	Dialogue.say("c8_rescue_go", false, true)
-	await _fp_move(RESCUE_STAND, 0.55)
-	await _turn_to(_hound_head(h), 0.25)
+	await get_tree().create_timer(0.45, false).timeout
+	# B. the protagonist runs to her (the real body moves; the camera is the player's)
+	await _lead(here + (RESCUE_STAND - here).normalized() * 1.25, sarah.global_position + Vector3(0, 0.4, 0), 3.8)
+	bite_report["jaw_to_arm_m"] = Vector2(_arm_point(sarah).x - _hound_head(h).x, _arm_point(sarah).z - _hound_head(h).z).length()
 	# C. the click struggle (the shared struggle bar and input)
-	var sg = world.get_node_or_null("Struggle")
-	if sg == null:
-		sg = load("res://game/encounters/struggle.gd").new()
-		sg.name = "Struggle"
-		world.add_child(sg)
-		sg.setup(world)
-	var won: bool = await sg.rescue("CLICK RAPIDLY  -  GET THE HOUND OFF!", "LEFT CLICK, AGAIN AND AGAIN", 8.0)
+	var from: float = w["at"]
+	var won: bool = await _tug("CLICK RAPIDLY  -  GET THE HOUND OFF!", 8.0, func(pr: float): w["want"] = maxf(from + 0.4 - 0.7 * pr, 0.0))
 	bite_report["won"] = won
-	holding[0] = false
-	# the kick (or it tears free): it recoils, then backs out through the breach - seen going, never vanishing
-	_hplay(h, "Hit_React", 0.0)
+	world._shake(player.camera, 0.25, 0.04)
 	p4._play("impact", h.global_position + Vector3(0, 0.6, 0), 2.0 if won else -2.0)
-	world._shake(get_viewport().get_camera_3d(), 0.25, 0.04)
-	if won:
-		Sfx.bank_at("hound_yelp", h.global_position + Vector3.UP * 0.6, 2.0, 8.0)
-	else:
+	if not won:
 		Sfx.play("hurt", sarah.global_position + Vector3(0, 1.4, 0), 2.0, 1.3)
 		Game.set_flag("ch8_rescue_slow")                # (recorded; her injury state itself is the chapter's own)
-	var back := create_tween()
-	back.tween_property(h, "global_position", h.global_position - to.normalized() * 1.2, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await back.finished
-	_hplay(h, "Run", 4.0)
-	h.global_rotation.y = atan2(-to.x, -to.z)
-	await _hound_run(h, [HOUND_GUARD], 4.0)              # back into the breach, facing out: it waits there
-	_hplay(h, "Alert", 0.0)
+	# the kick (or it tears free): back on its haunches, round, and out through the breach
+	await dog.let_go(won)
+	dog.run(_w(WAY_OUT + [Vector3(8.4, 0.0, 26.0)]), 6.0)
 	Dialogue.say("c8_rescue_won" if won else "c8_rescue_lost", false, true)
-	# D. the barricade: across the doorway with the pallet stack (the existing push), the Hound beaten back
-	await get_tree().create_timer(0.6, false).timeout
+	# D. the barricade: the shelves across the doorway before it comes again
+	await get_tree().create_timer(0.5, false).timeout
 	bite_report["barricade"] = true
 	# she scrambles out of the doorway first: the shelves used to be shoved straight through her where she lay
 	if sa:
 		sa.set_downed("")
 		sa.limp = 1.0
 	_seat_on(sarah, _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
-	_hold(false)
 	await _push_secure(null)
 	_hold(true)
-	# Sarah lying hurt on the floor as the chapter goes on
-	_place_npcs()
+	world.npc_walk("Eddie", PRE_EDDIE, 1.3)                      # (everybody is where a load would put them, or walks there)
+	for n in [eddie, marcus, ruth]:
+		var a = world.animators.get(String(n.name))
+		if a:
+			a.when_there(a.face_towards.bind(ml(DOORWAY if n != ruth else INJURED_BOX)))
 	bite_report["done"] = true
-
-
-func _snd_loop_hold(h: Node3D) -> void:
-	Sfx.bank_at("hs_grip", h.global_position + Vector3.UP * 0.6, 0.0, 8.0)
-	Sfx.bank_at("hound_snarl", h.global_position + Vector3.UP * 0.6, 2.0, 8.0)
 
 
 func _kill_temp() -> void:
@@ -1223,141 +1298,89 @@ func _spawn_hound_guard() -> void:
 	if hound and is_instance_valid(hound):
 		return
 	hound = _make_hound(HOUND_GUARD)
-	_hplay(hound, "Alert", 0.0)
+	dog = VeilSiegeHound.of(world, hound)
 
 
-## While the doorway is open the Hound holds it: growls, and lunges at the opening every few seconds; a player
-## standing right at the doorway is bitten (never fatally) and knocked back.
+## While the doorway is open (only a game loaded in the middle of it) the Hound comes at it again and again; a player standing right at the doorway is bitten (never fatally) and knocked back.
 func _guard_tick(delta: float) -> void:
 	if hound == null or not is_instance_valid(hound) or _busy.get("secure", false) or _busy.get("attack", false):
 		return
-	if Game.has_flag("ch8_entrance_secured") or not _resolved() or world.player_held():
+	if Game.has_flag("ch8_entrance_secured") or not _resolved():
 		return
 	_bite_t = maxf(_bite_t - delta, 0.0)
-	_lunge_t -= delta
-	if _lunge_t > 0.0 or _busy.get("lunge", false):
-		return
-	_lunge_t = randf_range(2.6, 4.2)
-	_lunge()
+	if not _busy.get("lunge", false):
+		_busy["lunge"] = true
+		VeilSiegeHound.of(world, hound).maul({"at": ml(Vector3(8.35, 0.0, 14.9)), "to": ml(DOORWAY + Vector3(0, 0, -1.0)), "from": _w(CORRIDOR), "hit": _guard_bite})
 
 
-func _lunge() -> void:
-	_busy["lunge"] = true
-	var h := hound
-	_hplay(h, "Attack_Bite", 0.0)
-	_bark(h.global_position + Vector3(0, 1.0, 0))
-	var tw := h.create_tween()
-	tw.tween_property(h, "position:z", HOUND_GUARD.z - 0.75, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await tw.finished
+func _guard_bite() -> void:
+	_bark(hound.global_position + Vector3(0, 1.0, 0))
 	var pl: Vector3 = market.to_local(player.global_position)
-	if Vector2(pl.x - DOORWAY.x, pl.z - 14.0).length() < 1.9 and _bite_t <= 0.0 and player.has_method("damage"):
+	if Vector2(pl.x - DOORWAY.x, pl.z - 14.0).length() < 1.9 and _bite_t <= 0.0 and not world.player_held() and player.has_method("damage"):
 		_bite_t = 2.0
-		var hp = player.get("health")
-		var dmg := 14.0 if hp == null else minf(14.0, maxf(float(hp) - 5.0, 0.0))
-		player.damage(dmg, h.global_position)
+		player.damage(clampf(float(player.health) - 5.0, 0.0, 14.0), hound.global_position)
 		report["guard_bites"] = int(report.get("guard_bites", 0)) + 1
-	if is_instance_valid(h):
-		var tb := h.create_tween()
-		tb.tween_property(h, "position:z", HOUND_GUARD.z, 0.5).set_trans(Tween.TRANS_SINE)
-		await tb.finished
-		_hplay(h, "Alert", 0.0)
-	_busy["lunge"] = false
 
 
-## SHOVE THE AISLE across the rear doorway: the supermarket's own shelf aisle beside the door (cut out of the building: gondola_aisle.gd) is pushed over it as a click struggle, with Eddie
-## beside the player. The more they click the further it goes; let go and it creeps back. Failing the time slides it a little back and the Hound hits it: the bar starts again.
-var _push_won := false
-var _push_over := false
-
-
-func _shove_go(sg: Node, title: String, hint: String, seconds: float, per_click: float) -> void:
-	_push_won = await sg.rescue(title, hint, seconds, "hs_hold", per_click)
-	_push_over = true
-
-
-func _aisle_pose(k: float, from_k: float, to_k: float) -> void:
-	# k: 0..1 along the move (smoothed); the aisle slides from its place beside the door (long side along z) to across the doorway (long side along x)
-	var e := smoothstep(0.0, 1.0, k)
-	var c0 := SECURE_START
-	var c1 := SECURE_BLOCK
-	var t := lerpf(from_k, to_k, e)
-	_secure_pallet.position = c0.lerp(c1, t)
-	_secure_pallet.rotation.y = lerp_angle(deg_to_rad(90.0), 0.0, t)
+## SHOVE THE AISLE across the rear doorway: the supermarket's own shelf aisle beside the door (cut out of the building: gondola_aisle.gd) is walked over it by hand ([W], game/minigames/push_task.gd), with
+## Eddie beside the player. When it is half over the doorway the Hound is back and throws itself at it from behind: it slides back a little, and on.
+func _aisle_pose(t: float, rock := 0.0) -> void:
+	# the aisle goes from its place beside the door (long side along z) to across the doorway (long side along x)
+	_secure_pallet.position = SECURE_START.lerp(SECURE_BLOCK, t)
+	_secure_pallet.rotation.y = lerp_angle(deg_to_rad(90.0), 0.0, t) + rock
 
 
 ## Where the pusher stands for aisle progress t: just behind the aisle on its south side, shoulder to it.
 func _pusher_spot(t: float, off_x: float) -> Vector3:
-	var c := SECURE_START.lerp(SECURE_BLOCK, smoothstep(0.0, 1.0, t))
-	var th := lerp_angle(deg_to_rad(90.0), 0.0, smoothstep(0.0, 1.0, t))
+	var c := SECURE_START.lerp(SECURE_BLOCK, t)
+	var th := lerp_angle(deg_to_rad(90.0), 0.0, t)
 	var half_z := absf(sin(th)) * 2.12 + absf(cos(th)) * 0.5
 	return Vector3(c.x + off_x, 0.04, c.z - half_z - 0.65)
 
 
-## The shove itself, either way: the aisle goes from t = from_t to t = to_t (0 = beside the door, 1 = across the doorway) while the player and Eddie click it along.
-func _shove_aisle(from_t: float, to_t: float, title: String, hint: String) -> void:
-	var sg = world.get_node_or_null("Struggle")
-	if sg == null:
-		sg = load("res://game/encounters/struggle.gd").new()
-		sg.name = "Struggle"
-		world.add_child(sg)
-		sg.setup(world)
+func _shove_aisle() -> void:
 	var ea = world.animators.get("Eddie")
 	if ea:
-		ea.free_walk = true
 		ea.set_mood("scared")
-	var pal := _secure_pallet
-	var pos_t := from_t
-	# the pair gets in position (player first, Eddie beside), turning to the aisle
-	await _fp_move(_pusher_spot(from_t, 0.9), 0.5)
-	await _turn_to(pal.global_position + Vector3(0, 0.9, 0), 0.35)
-	if ea:
-		world.place_survivor(eddie, _pusher_spot(from_t, -0.9))
-		ea.face_towards(pal.global_position)
-	var won := false
-	while not won:
-		_push_over = false
-		_push_won = false
-		var base := pos_t
-		_shove_go(sg, title, hint, 11.0, 0.075)
-		var t := 0.0
-		while not _push_over:
-			await Game.clock.frame
-			var dt := get_process_delta_time()
-			t += dt
-			var pr: float = sg.rescue_progress()
-			var want := base + (to_t - base) * pr
-			pos_t = lerpf(pos_t, want, 1.0 - exp(-6.0 * dt))
-			if absf(to_t - from_t) > 0.0 and (to_t > from_t) == (want > pos_t):
-				pass
-			_aisle_pose(1.0, 0.0, pos_t)
-			var ps := _pusher_spot(pos_t, 0.9)
-			player.global_position = ml(ps)
-			player.velocity = Vector3.ZERO
-			var dirv: Vector3 = pal.global_position - player.global_position
-			dirv.y = 0.0
-			player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-dirv.x, -dirv.z), minf(1.0, 8.0 * dt)), -0.12)
-			if ea:
-				var es := ml(_pusher_spot(pos_t, -0.9))
-				if not ea.is_walking() or eddie.global_position.distance_to(es) < 0.6:
-					ea.walk_to([])
-					eddie.global_position = eddie.global_position.move_toward(es, 3.0 * dt)       # still on his way over: he gets there on foot
-				ea.face_towards(pal.global_position)
-			if int(t * 2.0) != int((t - dt) * 2.0):
-				p4._play("scrape", ml(pal.position), -6.0 + 3.0 * pr)
-				world._shake(get_viewport().get_camera_3d(), 0.12, 0.012)
-		won = _push_won
-		if not won:
-			# it gives a little: something hits the other side and the shelves slide back
-			p4._play("impact", ml(SECURE_BLOCK + Vector3(0, 0.8, 0.5)), 5.0)
-			world._shake(get_viewport().get_camera_3d(), 0.4, 0.05)
-			var back_to := pos_t + (from_t - pos_t) * 0.25
-			var back := create_tween()
-			back.tween_method(func(v: float): _aisle_pose(1.0, 0.0, v), pos_t, back_to, 0.5)
-			await back.finished
-			pos_t = back_to
-	_aisle_pose(1.0, 0.0, to_t)
+	world.npc_walk("Eddie", _pusher_spot(0.0, -0.75), 3.2)
+	var hits := [0.5, 0.8]
+	var there := [false]
+	var tick := func(dt: float, share: float) -> void:
+		var es := ml(_pusher_spot(share, -0.75))
+		if ea and (there[0] or not ea.is_walking()):
+			if not there[0]:
+				there[0] = true
+				ea.walk_to([])
+			ea.free_walk = true
+			var d: Vector3 = (es - eddie.global_position) * Vector3(1, 0, 1)
+			eddie.global_position += d.limit_length(2.4 * dt)
+			ea.face_towards(_secure_pallet.global_position)
+		if share > 0.22 and hound != null and is_instance_valid(hound) and not _busy.get("back", false):
+			_busy["back"] = true                                         # it comes in again, and finds the shelves in its way
+			dog.maul({"at": ml(Vector3(8.35, 0.0, 15.3)), "to": ml(SECURE_BLOCK), "from": _w((WAY_IN.slice(0, 2) if hound.position.z > 17.5 else []) + CORRIDOR), "speed": 6.4, "snaps": 1, "hit": func():
+				p4._play("impact", ml(SECURE_BLOCK + Vector3(0, 0.8, 0.5)), 5.0)
+				_bark(ml(Vector3(8.4, 0.9, 14.6)))
+				_dust(ml(Vector3(8.4, 1.9, 14.2)), 14)
+				var live := VeilPushTask.live
+				if live != null and is_instance_valid(live) and not hits.is_empty() and live.share > float(hits[0]) - 0.12:
+					hits.pop_front()
+					live.shove_back(0.09)
+				elif live == null:
+					_jolt()})
+	await VeilPushTask.run(world, {"thing": _secure_pallet, "pose": func(s: float, rock: float): _aisle_pose(s, rock), "feet": func(s: float) -> Vector3: return ml(_pusher_spot(s, 0.8)), "len": 2.5,
+		"title": "SHELVES ACROSS THE DOORWAY", "catches": [0.36, 0.72], "look": 1.05, "tick": tick, "keep": true})
+	player.set_physics_process(true)
+	_aisle_pose(1.0)
 	if ea:
 		ea.free_walk = false
+
+
+## A blow from the other side: the shelves jump, and stand.
+func _jolt() -> void:
+	world._shake(player.camera, 0.3, 0.03)
+	var tp := create_tween()
+	tp.tween_property(_secure_pallet, "position", SECURE_BLOCK + Vector3(0, 0, -0.06), 0.05)
+	tp.tween_property(_secure_pallet, "position", SECURE_BLOCK, 0.25)
 
 
 func _push_secure(_b: Node) -> void:
@@ -1367,31 +1390,26 @@ func _push_secure(_b: Node) -> void:
 	its["secure"].prompt_text = ""
 	_hold(true)
 	hud.set_marker(null, "")
-	while _busy.get("lunge", false):
-		await Game.clock.frame
-	await _shove_aisle(0.0, 1.0, "CLICK RAPIDLY  -  SHOVE THE SHELVES ACROSS THE DOORWAY!", "LEFT CLICK, AGAIN AND AGAIN  -  EDDIE PUSHES WITH YOU")
-	var pal := _secure_pallet
-	pal.position = SECURE_BLOCK
-	pal.rotation.y = 0.0
+	if hound != null and is_instance_valid(hound):
+		dog = VeilSiegeHound.of(world, hound)
+	await _shove_aisle()
 	Sfx.play("door_close", ml(SECURE_BLOCK), -2.0, 0.55)
-	# it hits the shelves once from the other side, then gives up and goes back out into the mist
+	# once more against the shelves from the other side, then it gives up and goes back out into the mist
 	var h := hound
 	if h and is_instance_valid(h):
-		_hplay(h, "Attack_Bite", 0.0)
-		var tw2 := h.create_tween()
-		tw2.tween_property(h, "position:z", 14.75, 0.2)
-		await tw2.finished
-		p4._play("impact", ml(SECURE_BLOCK + Vector3(0, 0.8, 0.5)), 4.0)
-		var tp := create_tween()
-		tp.tween_property(pal, "position", SECURE_BLOCK + Vector3(0, 0, -0.05), 0.05)
-		tp.tween_property(pal, "position", SECURE_BLOCK, 0.25)
-		await get_tree().create_timer(0.8, false).timeout
+		await _turn_to(ml(Vector3(8.4, 1.1, 14.1)), 0.4)
+		if not _busy.get("back", false):
+			dog.maul({"at": ml(Vector3(8.35, 0.0, 15.3)), "to": ml(SECURE_BLOCK), "from": _w(CORRIDOR), "speed": 6.4, "hit": func(): p4._play("impact", ml(SECURE_BLOCK + Vector3(0, 0.8, 0.5)), 5.0); _jolt()})
+		await get_tree().create_timer(3.4, false).timeout
 		if is_instance_valid(h):
-			_hplay(h, "Run", 5.0)
-			await _hound_run(h, [Vector3(8.0, 0.0, 16.2), HOUND_OUT + Vector3(0, 0, 3.0)], 5.0)
-			if is_instance_valid(h):
-				h.queue_free()
+			_bark(h.global_position + Vector3.UP)
+			dog.leave(_w([Vector3(8.2, 0.0, 16.1), Vector3(8.05, 0.0, 17.5), Vector3(8.0, 0.0, 19.8), FAR_OUT]), 6.2)
+			await get_tree().create_timer(1.2, false).timeout
+	_leaf(34.0, 1.4)
 	hound = null
+	dog = null
+	_busy["back"] = false
+	_busy["lunge"] = false
 	_set_blocker(false)
 	var staff: Interactable = p4.its.get("INT_Door_Staff")
 	if staff:
@@ -1533,6 +1551,7 @@ func _turn_to(at: Vector3, seconds: float) -> void:
 	var pitch1 := clampf(asin(clampf(v.y, -1.0, 1.0)), -0.7, 0.5)
 	var yaw0: float = player.rotation.y
 	var pitch0: float = player.head.rotation.x
+	seconds = maxf(seconds, absf(angle_difference(yaw0, yaw1)) / 3.6)        # never a jerk round
 	var t := 0.0
 	while t < seconds:
 		t += get_process_delta_time()
@@ -1540,23 +1559,6 @@ func _turn_to(at: Vector3, seconds: float) -> void:
 		player.set_yaw_pitch(lerp_angle(yaw0, yaw1, k), lerpf(pitch0, pitch1, k))
 		await Game.clock.frame
 	player.set_yaw_pitch(yaw1, pitch1)
-
-
-## A short scripted step (feet on the floor); the player's own physics paused meanwhile.
-func _fp_move(to_local: Vector3, seconds: float) -> void:
-	var from: Vector3 = player.global_position
-	var to := ml(to_local)
-	to.y = from.y
-	seconds = maxf(seconds, from.distance_to(to) / 3.2)        # a real run, never a jump (review note #109)
-	player.set_physics_process(false)
-	var t := 0.0
-	while t < seconds:
-		t += get_process_delta_time()
-		player.global_position = from.lerp(to, smoothstep(0.0, 1.0, clampf(t / seconds, 0.0, 1.0)))
-		await Game.clock.frame
-	player.global_position = to
-	player.velocity = Vector3.ZERO
-	player.set_physics_process(true)
 
 
 func _dust(at: Vector3, amount: int) -> void:

@@ -554,7 +554,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** Please tell me that's the wind.  
 > **YOU:** Get back.  
 
-**DANGER, no health at stake:** *a Hound has David by the leg and drags him out.*
+**DANGER, no health at stake:** *a Hound has David by the ankle and drags him out through the corridor. Reach him and it is a tug-of-war.*
 
 > **DAVID:** HELP ME! It's got my leg - please!  
 > **EDDIE:** Somebody grab him!  
@@ -563,7 +563,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 - **You reach him and lose:** he dies. They know you tried.
 - **You stand there:** he dies, and Ruth says so.
 
-*It comes back in and takes Sarah by the arm. You pull her free, you and Eddie shove the shelves across the door.*
+*It comes back in and takes Sarah by the arm. You pull her free, you and Eddie shove the shelves across the door while it throws itself at them from behind.*
 
 *Sarah is hurt whatever you do. Medicine now makes her steady; without it she is badly hurt for the rest of the story.*
 
@@ -605,21 +605,21 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **MARCUS:** You and me, that end - we PULL!  
 > **EDDIE:** Ruth, Sarah, with me. Stay behind us!  
 
-*You and Marcus haul the shelves off the back door. Eddie, Ruth and Sarah go through. The glass bursts.*
+*Three Hounds come out of the mist and throw themselves at the glass. You run to the back; you and Marcus haul the shelves off the door. Eddie, Ruth and Sarah go through. The front doors give.*
 
-*If David is alive, he freezes. The Hounds take him.*
+*If David is alive, he freezes. Two of the Hounds take him by the ankles and drag him the length of the store and out of the front. Then they come back.*
 
 > **DAVID:** No - NO - not again - HELP ME!  
 > **EDDIE:** DAVID! ...Keep moving! Don't look back!  
 
-*You turn back to the shelves with Marcus. A Hound gets him by the leg.*
+*You turn back to the shelves with Marcus. The third Hound gets him by the leg.*
 
 > **MARCUS:** AAAH - it's got my leg! Get it OFF!  
 > **EDDIE:** MARCUS!  
 
 
 **CHOICE - "MARCUS IS DOWN":**
-- **Go back.** *A struggle. Win: he lives, and limps from now on. Lose: he is dragged away.*
+- **Go back.** *You run to him; a struggle. Win: he lives, and limps from now on; the Hound comes at you, you kick it away, and the two of you shut the gap. Lose, or come too late: he is dragged away.*
 - **Keep running.** *He is gone. The others know it was you:*
 
 > **RUTH:** Not Marcus.  

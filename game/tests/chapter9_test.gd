@@ -264,6 +264,7 @@ func numbering() -> void:
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
+	load("res://game/world/evacuation.gd").auto = true             # (the runs that are the player's own: siege_test runs them)
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
 	dlg.auto_confirm = true

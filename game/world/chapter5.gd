@@ -965,7 +965,12 @@ func _on_rest(_id: String) -> void:
 
 
 # ------------------------------------------------------------------ helpers
+var doors_smashed := false              ## the Hounds are through them (evacuation.gd): nothing shuts them any more
+
+
 func _set_doors(open: bool) -> void:
+	if doors_smashed and not open:
+		return
 	if open == _doors_open:
 		return
 	# the doors stay SHUT while something has to happen inside first (the gun handover): nobody inside gets out until it is done (a player outside can always come in)

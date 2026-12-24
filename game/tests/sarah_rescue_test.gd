@@ -43,6 +43,7 @@ func _click() -> void:
 
 
 func _run() -> void:
+	load("res://game/minigames/push_task.gd").auto = true
 	game = root.get_node("Game")
 	root.get_node("Dialogue").auto_confirm = true
 	DEV.prepare(game)
@@ -80,7 +81,7 @@ func _run() -> void:
 	w.player.global_position = c8.ml(Vector3(0.0, 0.1, 9.0))
 	w.player.controls_enabled = true
 	c8._run_attack()
-	var bit := await wait_until(func(): return c8.bite_report.get("started", false), 40.0)
+	var bit := await wait_until(func(): return c8.bite_report.get("started", false), 75.0)
 	ok("S3_victim_is_sarah", bit and game.has_flag("ch8_temp_survivor_died") and c8.sarah != null)
 	var rescuing := await wait_until(func(): return sg.active, 20.0)
 	ok("S3_bite_then_rescue_prompt", rescuing and game.has_flag("ch8_sarah_bitten") and String(sg._title.text).contains("GET THE HOUND OFF"), String(sg._title.text))

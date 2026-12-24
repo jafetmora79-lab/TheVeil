@@ -367,6 +367,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Used by: the radio (Ch 6: the kitchen), every `_say_wait` (Ch 6, 7, 8, 11), the night talk (Ch 5), the lights (Ch 9), the lines outside the shelter (Ch 10), the refuge while they come in (Ch 11). Test: `stay_test` (runs for the doors all through the radio).
 - A locked door tried while somebody is talking only rattles: its line used to wipe the talk out (`interactable.gd`).
 
+## The Hounds in the store (2026-12-24, build 27) - on branch `claude/confident-archimedes-l9gzf1`
+- **A Hound in a scene is driven by `game/enemies/siege_hound.gd`** (`VeilSiegeHound.of(world, hound)`): `run`, `leap`, `maul` (at a door, a gap, again and again), `seize` + `tow` (jaws on an ankle, a tug-of-war with `want`), `let_go`, `leave`.
+  It is always at something, never stands in a stance or walks laps; it is made out in the mist where nobody looks and leaves the same way. Never tween a Hound's position, never `Alert` as a way to wait.
+- **Chapter 9** (`chapter8.gd::_hound_burst`, `_sarah_bite`, `_shove_aisle`) and **Chapter 10** (`evacuation.gd`): four runs are the player's own (`_free`: hint + diamond, a time limit, then they are led); the rest is held. Shelves: `push_task.gd`
+  (`"key": "S"` pulls; `pose`, `feet`, `tick`, `shove_back`). The player can die on those runs: a load begins the warning again with everybody back in the store (`chapter9.gd`, setup). `evacuation.gd::auto = true` runs the player in tests.
+- The front doors stay broken open through `chapter5.gd::doors_smashed` (Chapter 6's tick used to pull them shut, and the Hounds never got in).
+- Test: `siege_test -- 9 | 9_ignore | 9_lose | 10 | 10_leave | 10_lose | 10_david | 10_stand | 10_die`: watches every frame for jumps, things that come or go in view, sliding or idle dogs, a view that whips round. **Run all nine after any change there.**
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.
