@@ -274,9 +274,11 @@ func _run() -> void:
 	c10.its["npc_Eddie"].interact(world.player)
 	await frames(30)
 	var vc: Camera3D = root.get_viewport().get_camera_3d()
+	var far: float = world.player.camera.global_position.distance_to(world._talk_target()) if world._talk_target() != null else 1.4
+	var zoom: float = 1.0 - world._talk_fov_scale(far)                          # (how much it closes in depends on how far off he stands)
 	ok("c10_zoom_in", vc != null and vc.name == "TalkCam" and not world.player.controls_enabled
-		and absf(1.0 - vc.fov / world.player.camera.fov - 0.1) < 0.025 and vc.global_position.distance_to(world.player.camera.global_position) < 0.03,
-		vc.name if vc else "-")
+		and absf(1.0 - vc.fov / world.player.camera.fov - zoom) < 0.025 and vc.global_position.distance_to(world.player.camera.global_position) < 0.03,
+		"%s %.1f m, zoom %.3f of %.3f" % [vc.name, far, 1.0 - vc.fov / world.player.camera.fov, zoom] if vc else "-")
 	ok("c10_speaker_eddie", world.hud.speaker_l.text == "EDDIE" and world.hud.confirm_l.visible, world.hud.speaker_l.text)
 	await wait_until(func(): return dlg.is_waiting(), 60 * 5)
 	var n0 := said.size()
