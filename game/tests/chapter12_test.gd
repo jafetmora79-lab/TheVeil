@@ -376,8 +376,24 @@ func _run() -> void:
 	ok("c12_clue_log", game.has_item("maintenance_log"))
 	await wait_talk(func(): return not dlg.is_busy(), 15.0)
 	ok("c12_walk_control", await walk_world([c12.L(Vector3(-2.0, 0.2, 11.8)), c12.L(Vector3(2.0, 0.2, 11.8)), c12.L(Vector3(5.0, 0.2, 12.0))]))
+	var seen_above := [-1]                                      # the cabinet's needles and breakers can be seen over the plate they are worked on
+	var over_plate := func():
+		var pz: Node = null
+		for n in c12.get_children():
+			if n is VeilBreakerPuzzle:
+				pz = n
+		var cam := root.get_camera_3d()
+		if pz == null or pz._c == null or cam == null or cam.fov < 61.9 or seen_above[0] >= 0:
+			return
+		seen_above[0] = 0
+		for n in ["Switch1", "Switch2", "Switch3", "Needle1", "Needle2", "Needle3"]:
+			var q := cam.unproject_position((c12.panel_node.find_child(n, true, false) as Node3D).global_position + Vector3(0, 0.1, 0))
+			seen_above[0] += 1 if q.y > 4.0 and q.y < pz.plate_rect().position.y else 0
+	process_frame.connect(over_plate)
 	ok("c12_power", await use(c12.its["panel"], [Vector3(-1, 0, 0)], 1.0) and await wait_talk(func(): return (game.has_flag("ch12_power_on")
 		and world.player.controls_enabled and said.has("I don't think it was.")), 30.0) and c12.low_lights[0].light_energy > 0.3 and not game.has_item("station_fuse"))
+	process_frame.disconnect(over_plate)
+	ok("c12_cabinet_over_the_plate", seen_above[0] == 6, str(seen_above))
 
 	# ---- the access door, the ramp, the tunnels
 	ok("c12_walk_access", await walk_world([c12.L(Vector3(2.0, 0.2, 11.8)), c12.L(Vector3(0, 0.2, 12.0)), c12.L(Vector3(0, 0.2, 24.5))]))

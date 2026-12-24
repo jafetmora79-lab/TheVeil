@@ -4558,7 +4558,7 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "Down! Behind the cars. It hunts by sound.",
+    "text": "Stay down. It hunts by sound. We move when it turns away.",
     "time": 2.8
    }
   ]
@@ -4568,7 +4568,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "Down. Behind the cars. It hunts by sound.",
+    "text": "Stay down. It hunts by sound. We move when it turns away.",
     "time": 2.8
    }
   ]
@@ -4873,6 +4873,86 @@
    }
   ]
  },
+ "c13_hide": {
+  "source": "Chapter 14: the yard",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Something's behind that shed. Get down, behind the rubble!",
+    "time": 2.8
+   }
+  ]
+ },
+ "c13_hide_late": {
+  "source": "Chapter 14: the yard",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Get down! Now!",
+    "time": 1.6
+   }
+  ]
+ },
+ "c13_hide_Sarah": {
+  "source": "Chapter 14: the yard (companion variant)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Something's behind that shed. Get down, behind the rubble!",
+    "time": 2.8
+   }
+  ]
+ },
+ "c13_hide_late_Sarah": {
+  "source": "Chapter 14: the yard (companion variant)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Get down! Now!",
+    "time": 1.6
+   }
+  ]
+ },
+ "c13_hide_Ruth": {
+  "source": "Chapter 14: the yard (companion variant)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Something's behind that shed. Get down, behind the rubble!",
+    "time": 2.8
+   }
+  ]
+ },
+ "c13_hide_late_Ruth": {
+  "source": "Chapter 14: the yard (companion variant)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Get down! Now!",
+    "time": 1.6
+   }
+  ]
+ },
+ "c13_hide_Marcus": {
+  "source": "Chapter 14: the yard (companion variant)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Something's behind that shed. Get down, behind the rubble!",
+    "time": 2.8
+   }
+  ]
+ },
+ "c13_hide_late_Marcus": {
+  "source": "Chapter 14: the yard (companion variant)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Get down! Now!",
+    "time": 1.6
+   }
+  ]
+ },
  "c13_crab": {
   "source": "Chapter 14 (Into the Veil) implementation prompt (approved script)",
   "lines": [
@@ -4883,7 +4963,7 @@
    },
    {
     "speaker": "",
-    "text": "Back up. Slowly.",
+    "text": "Quiet. It hasn't seen us.",
     "time": 1.8
    }
   ]
@@ -4898,7 +4978,7 @@
    },
    {
     "speaker": "",
-    "text": "Back up. Slowly.",
+    "text": "Quiet. It hasn't seen us.",
     "time": 1.8
    }
   ]
@@ -4913,7 +4993,7 @@
    },
    {
     "speaker": "",
-    "text": "Back up. Slowly.",
+    "text": "Quiet. It hasn't seen us.",
     "time": 1.8
    }
   ]
@@ -4928,7 +5008,7 @@
    },
    {
     "speaker": "",
-    "text": "Back up. Slowly.",
+    "text": "Quiet. It hasn't seen us.",
     "time": 1.8
    }
   ]

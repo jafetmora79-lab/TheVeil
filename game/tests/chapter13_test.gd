@@ -110,6 +110,12 @@ func walk_route(pts: Array) -> bool:
 	return true
 
 
+func blocked(a: Vector3, b: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	q.exclude = [world.player.get_rid(), c13.crab.get_rid()]
+	return not world.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 func walk_world(pts: Array) -> bool:
 	for p in pts:
 		if not await walk_to(p as Vector3):
@@ -220,6 +226,27 @@ func aim_w(it: Node3D, dirs: Array, dist := 1.2) -> bool:
 		if player._focus == it:
 			return true
 	return false
+
+
+## On the way with the partner who was picked, from the mill house and back to it: nobody else is there, and nobody else says a word (`-- with=Sarah`).
+var who := "Eddie"
+var strange := {}
+
+
+func _strangers() -> void:
+	if c13 == null or not is_instance_valid(c13) or not game.has_flag("ch13_district_reached") or game.has_flag("ch13_returned") or world.hud.fade.color.a > 0.05:
+		return
+	for k in ["Eddie", "Marcus", "Ruth", "Sarah"]:
+		if k == who:
+			continue
+		var n: Node3D = c13._node(k)
+		if n and n.is_visible_in_tree() and n.global_position.distance_to(world.player.global_position) < 40.0 and world.player.global_position.distance_to(c13.c10.hl(c13.c10.PORCH)) > 60.0:
+			strange[k + " is there"] = world.player.global_position
+
+
+func _spoke(sp: String, text: String) -> void:
+	if sp in ["Eddie", "Marcus", "Ruth", "Sarah"] and sp != who and c13 and is_instance_valid(c13) and game.has_flag("ch13_set_out") and not game.has_flag("ch13_returned"):
+		strange[sp + " speaks"] = text
 
 
 func npcs_ok() -> String:
@@ -346,6 +373,10 @@ func _run() -> void:
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
 	dlg.line_started.connect(func(_s, t, _d): said.append(t))
+	dlg.line_started.connect(func(s, t, _d): _spoke(s, t))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("with="):
+			who = a.substr(5)
 	dlg.auto_confirm = true
 	DEV.prepare(game)
 	for cp in ["chapter14_start", "chapter14_district", "chapter14_courtyard", "chapter14_entrance", "chapter14_decision", "chapter14_return", "chapter14_end"]:
@@ -370,9 +401,18 @@ func _run() -> void:
 		if b is Button:
 			labels.append((b as Button).text)
 	ok("c13_companion_options", labels.size() == 5 and "Eddie" in str(labels[0]) and "Marcus" in str(labels) and "INTO THE VEIL" in p4.choice._title.text, str(labels))
-	p4.choice.pick(0)
-	ok("c13_set_out", await wait_until(func(): return game.has_flag("ch13_set_out"), 60) and c13.companion() == "Eddie" and c13.c9.follows["Eddie"].active
-		and not c13.c9.follows["Ruth"].active)
+	for i in labels.size():
+		if who in String(labels[i]):
+			p4.choice.pick(i)
+			break
+	physics_frame.connect(_strangers)
+	# as for whoever has played on from Chapter 13: the edge of the world made its list before this chapter's places stood (it used to take the player in the galleries, saves held back)
+	var edge: Node = world.world_edge
+	var before: Array = Array(edge.points).filter(func(q): return q.distance_to(Vector2(c13.D_ORIGIN.x, c13.D_ORIGIN.z)) > 45.0 and q.y < 45.0)
+	edge.points = PackedVector2Array(before)
+	ok("c13_edge_as_played_on", edge.distance(c13.U) > 62.0, "%.0f" % edge.distance(c13.U))
+	ok("c13_set_out", await wait_until(func(): return game.has_flag("ch13_set_out"), 60) and c13.companion() == who and c13.c9.follows[who].active
+		and ["Eddie", "Marcus", "Ruth", "Sarah"].filter(func(n): return c13.c9.follows[n].active) == [who])
 	await wait_talk(func(): return not dlg.is_busy(), 10.0)
 
 	# ---- scene 2: the road; the sign twice; the district
@@ -422,28 +462,55 @@ func _run() -> void:
 	ok("c13_crab_hidden", c13.crab.get_meta("hidden", false))
 
 	# ---- the Shellcrawler
+	for lock in ["Chain", "Padlock"]:
+		ok("c13_no_loose_" + lock.to_lower(), c13.gate_model.find_child(lock, true, false) == null)
+	# behind the shed nobody on the way in can see it, nor it them; and from its way out the rubble hides who kneels at the first cover
+	var body := AABB()
+	var first_box := true
+	for m in c13.crab.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = m.global_transform * m.get_aabb()
+		body = bb if first_box else body.merge(bb)
+		first_box = false
+	var open := []
+	for from_z in [30.0, 40.0, 44.0, 47.0, 49.0]:
+		for from_x in [-1.8, 0.0, 1.8]:
+			for i in 9:
+				var at: Vector3 = body.get_center() if i == 8 else body.get_endpoint(i).lerp(body.get_center(), 0.1)
+				if not blocked(D(Vector3(from_x, 1.62, from_z)), at):
+					open.append([from_x, from_z, i])
+	ok("c13_crab_out_of_sight", open.is_empty(), "%s %s" % [body.size, str(open.slice(0, 4))])
+	var bare := []
+	for i in c13.CRAB_WAY.size() - 1:
+		for k in 11:
+			var q: Vector3 = (c13.CRAB_WAY[i] as Vector3).lerp(c13.CRAB_WAY[i + 1], k / 10.0)
+			if not blocked(D(q + Vector3(0, 0.9, 0)), D(c13.COVERS[0] + Vector3(0, 0.6, 0))):
+				bare.append(q)
+	ok("c13_hidden_from_it", bare.is_empty(), str(bare.slice(0, 4)))
 	var watch := func():
-		if c13 == null or not c13._busy.get("crab", false):
+		var cr: Node = c13.get_node_or_null("CoverRun") if c13 else null
+		if cr == null or cr._mode != "enter" or cr._way.size() > 2:
 			return
-		var c: Vector3 = c13.crab.global_position + Vector3(0, 0.9, 0)
-		var h: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(world.player.camera.global_position, c, 1))
-		var clear: bool = h.is_empty() or c13.crab.is_ancestor_of(h["collider"]) or h["collider"] == c13.crab
+		var c: Vector3 = c13.crab.global_position + Vector3(0, 1.2, 0)
 		seen["all"] = seen.get("all", 0) + 1
-		if world.player.camera.is_position_in_frustum(c) and clear:
+		var eye: Vector3 = world.player.camera.global_position + Vector3(0, world.player.camera.v_offset, 0)
+		if world.player.camera.is_position_in_frustum(c) and not blocked(eye, c):
 			seen["crab"] = seen.get("crab", 0) + 1
-		elif not clear:
-			seen["by"] = "%s %s" % [h["collider"], h["position"] - c13.D_ORIGIN]
 	physics_frame.connect(watch)
-	ok("c13_walk_gate", await walk_world([D(Vector3(0.0, 0.2, 42.0)), D(Vector3(0.0, 0.2, 48.5))]), str(world.player.global_position - c13.D_ORIGIN))
+	var late := OS.get_cmdline_user_args().has("late")         # (`-- late`: stands there and does not hide)
+	ok("c13_walk_gate", await walk_world([D(Vector3(0.0, 0.2, 42.0)), D(Vector3(0.0, 0.2, 48.0))]), str(world.player.global_position - c13.D_ORIGIN))
+	ok("c13_told_to_hide", await wait_until(func(): return c13._busy.get("crab", false) and world.player.controls_enabled, 60 * 8))
+	if not late:
+		ok("c13_walk_to_hide", await walk_world([D(Vector3(-4.8, 0.2, 50.0)), D(Vector3(-4.8, 0.2, 51.3))]), str(world.player.global_position - c13.D_ORIGIN))
 	load("res://game/minigames/timing_ring.gd").auto = "bad"
 	var crab_hp: float = world.player.health
-	ok("c13_crab_reveal", await wait_until(func(): return game.has_flag("ch13_crab_seen") and c13._busy.get("cover", false), 60 * 40) and said.has("Back up. Slowly."))
+	ok("c13_crab_reveal", await wait_until(func(): return game.has_flag("ch13_crab_seen") and c13._busy.get("cover", false), 60 * 40) and said.has("Quiet. It hasn't seen us."))
+	ok("c13_hid_in_time", c13.report["hid_in_time"] == not late and world.player.global_position.distance_to(D(c13.COVERS[0])) < 0.6 and world.player.health == crab_hp, str(world.player.global_position - c13.D_ORIGIN))
 	physics_frame.disconnect(watch)
-	ok("c13_crab_in_plain_view", float(seen.get("crab", 0)) > 0.6 * float(seen.get("all", 1)), str(seen))
+	ok("c13_crab_in_plain_view", float(seen.get("crab", 0)) > 0.8 * float(seen.get("all", 1)), str(seen))
 	ok("c13_caught_once", await wait_until(func(): return world.player.health < crab_hp, 60 * 60))
 	load("res://game/minigames/timing_ring.gd").auto = "good"
 	ok("c13_passage", await wait_until(func(): return (game.has_flag("ch13_in_passage") and world.player.global_position.y < -40.0 and c13.crab == null), 60 * 90), str(world.player.global_position - c13.D_ORIGIN))
-	ok("c13_cover_run", int(c13.report["crab_hits"]) == 1 and float(c13.report["crab_max_step"]) < 0.3 and int(c13.report["cover"]["legs"]) == c13.COVERS.size() and world.player.health > 0.0, str(c13.report["cover"]))
+	ok("c13_cover_run", int(c13.report["crab_hits"]) == 1 and float(c13.report["crab_max_step"]) < 0.3 and int(c13.report["cover"]["legs"]) == c13.COVERS.size() and int(c13.report["cover"]["misses"]) == (1 if late else 2) and world.player.health > 0.0, str(c13.report["cover"]))
 	var inside := []                                               # nobody goes through a wreck
 	var from := Vector3(-1.0, 0, 49.0)
 	for i in c13.COVER_VIA.size():
@@ -485,13 +552,13 @@ func _run() -> void:
 	ok("c13_decision_panel", await wait_talk(func(): return game.has_flag("ch13_collapsed") and p4.choice.is_open(), 40.0)
 		and FileAccess.file_exists(game.checkpoint_path("chapter14_decision")))
 	ok("c13_mist_fov", c13.report.get("mist_fov_restored", false))
-	var trust0: int = world.survivors.trust("Eddie")
+	var trust0: int = world.survivors.trust(who)
 	p4.choice.pick(1)
 	ok("c13_evidence", await wait_talk(func(): return game.has_flag("ch13_choice_made") and world.player.controls_enabled and not dlg.is_busy(), 60.0)
 		and game.has_flag("ch13_choice_evidence") and game.inventory.count("ancient_rubbing") == 1)
 	await frames(20)
-	ok("c13_evidence_cost", world.survivors.health("Eddie") == "injured" and world.survivors.trust("Eddie") == trust0 - 10 and c13.c9.follows["Eddie"].walk_speed < 1.6,
-		"%s %d -> %d" % [world.survivors.health("Eddie"), trust0, world.survivors.trust("Eddie")])
+	ok("c13_evidence_cost", world.survivors.health(who) == "injured" and world.survivors.trust(who) == trust0 - 10 and c13.c9.follows[who].walk_speed < 1.6,
+		"%s %d -> %d" % [world.survivors.health(who), trust0, world.survivors.trust(who)])
 
 	# ---- out through the damaged passage, the district in the mist, home
 	ok("c13_walk_crawl", await walk_world([UL(Vector3(12.0, 0.2, 31.0)), UL(Vector3(5.0, 0.2, 30.0)), UL(Vector3(-2.6, 0.2, 30.0))]), str(world.player.global_position - c13.U))
@@ -505,6 +572,7 @@ func _run() -> void:
 	ok("c13_escape_route", await run_steady([D(Vector3(0.0, 0.2, 46.0)), D(Vector3(0.0, 0.2, 42.0)), D(Vector3(0.0, 0.2, 36.0)),
 		D(Vector3(0.0, 0.2, 8.0)), D(Vector3(1.0, 0.2, 1.0))] + back + [c13.c10.hl(Vector3(0.6, 0.1, 0.0)), c13.c10.hl(Vector3(0.6, 0.7, 2.4)), c13.c10.hl(Vector3(0.6, 0.7, 4.6))]),
 		str(world.player.global_position))
+	ok("c13_not_taken_by_the_edge", not world.world_edge.report.get("taken", false) and world.world_edge.state == "idle", str(world.world_edge.report))
 	ok("c13_returned", await wait_until(func(): return game.has_flag("ch13_returned"), 120) and FileAccess.file_exists(game.checkpoint_path("chapter14_return")))
 	ok("c13_ending", await wait_talk(func(): return game.has_flag("chapter_13_complete") and not c13._busy.get("night", false), 120.0)
 		and said.has("We get ready.") and said.has("And what did it cost?") and c13.report["ending_runs"] == 1)
@@ -519,7 +587,20 @@ func _run() -> void:
 	await reload()
 	ok("c13_load_complete", c13 != null and game.inventory.count("ancient_rubbing") == 1 and c13.crab == null and c13.skitters.is_empty()
 		and c13.report["ending_runs"] == 0 and c13.report["mist_runs"] == 0 and String(c13.st()["choice"]) == "evidence"
-		and world.survivors.health("Eddie") == "injured")
+		and world.survivors.health(who) == "injured")
+	# a save of a build up to 14: gone down, says the story, but the player stands in the yard. They wake below, not before stairs that no longer open
+	game.load_checkpoint("chapter14_courtyard")
+	for f in ["ch13_crab_seen", "ch13_in_passage"]:
+		game.flags[f] = true
+	game.save_game()
+	game.load_game()
+	game.load_requested = true
+	world.free()
+	world = ps.instantiate()
+	root.add_child(world)
+	await frames(60)
+	_bind()
+	ok("c13_stuck_save_mended", world.player.global_position.y < -40.0 and c13._comp().global_position.distance_to(world.player.global_position) < 4.0 and c13.crab == null, str(world.player.global_position - c13.U))
 	# the other decision, from the checkpoint before it
 	game.load_checkpoint("chapter14_decision")
 	game.save_game()
@@ -533,9 +614,13 @@ func _run() -> void:
 	ok("c13_decision_again", await wait_until(func(): return p4.choice.is_open(), 60 * 5) and game.has_flag("ch13_collapsed") and not game.has_flag("ch13_choice_made"))
 	var ex0: float = c13.exposure()
 	var food0: int = game.inventory.size()
+	var health0: String = world.survivors.health(who)            # (Sarah still has her bite)
 	p4.choice.pick(0)
 	ok("c13_help", await wait_talk(func(): return game.has_flag("ch13_choice_help") and world.player.controls_enabled and not dlg.is_busy(), 60.0)
-		and c13.exposure() > ex0 + 5.0 and world.survivors.health("Eddie") == "healthy" and not game.has_item("ancient_rubbing"), "%.0f -> %.0f" % [ex0, c13.exposure()])
+		and c13.exposure() > ex0 + 5.0 and world.survivors.health(who) == health0 and not game.has_item("ancient_rubbing"), "%.0f -> %.0f" % [ex0, c13.exposure()])
+
+	ok("c13_only_%s_comes" % who, strange.is_empty(), str(strange))
+	physics_frame.disconnect(_strangers)
 
 	# ---- without Marcus
 	world.free()

@@ -42,12 +42,13 @@ const OFFICE := [Vector3(9.0, 0.0, 40.0), Vector3(6.0, 3.0, 6.0)]               
 const CRANK_AT := Vector3(10.9, 0.0, 41.6)
 const RELEASE_AT := Vector3(3.2, 1.2, 43.5)
 const NOTE_AT := Vector3(7.15, 1.08, 42.2)
-const CRAB_HIDE := Vector3(14.5, 0.0, 49.0)            # behind the wall to the right of the gate: nobody in the street can see it, whoever has come through has it in plain view (note #153)
-const CRAB_OUT := Vector3(8.0, 0.0, 51.5)
+const CRAB_HIDE := Vector3(11.8, 0.0, 73.4)            # behind the collapsed shed: it cannot see the gate, nor anybody at the gate it
+const CRAB_WAY := [Vector3(15.6, 0.0, 71.6), Vector3(14.8, 0.0, 63.5), Vector3(8.0, 0.0, 57.0), Vector3(1.3, 0.0, 55.0)]        # round the far end of the shed: all the way the rubble is between it and the first cover
 const CRAB_LANE := [Vector3(1.2, 0.0, 53.5), Vector3(1.6, 0.0, 69.5)]
 ## the way through the yard, bent low, wreck to wreck (cover_run.gd): where the player kneels
 const COVERS := [Vector3(-4.8, 0.0, 52.0), Vector3(-9.5, 0.0, 58.0), Vector3(-9.4, 0.0, 65.3), Vector3(-5.6, 0.0, 71.2)]
 const COVER_VIA := [Vector3(-4.8, 0.0, 50.3), Vector3(-9.5, 0.0, 55.0), Vector3(-9.4, 0.0, 61.5), Vector3(-9.4, 0.0, 69.0), Vector3(-5.2, 0.0, 74.6)]        # round the wrecks: a point on the way to each, and to the door (chapter13_test checks that nothing solid is in it)
+const COVER_SHIFT := Vector3(-0.25, 0.0, -1.15)         # where the companion kneels, from the player's place
 const COVER_END := Vector3(-0.5, 0.0, 74.8)
 const SHED := Vector3(9.5, 0.0, 69.0)
 const PASSAGE := Vector3(0.0, 1.2, 75.6)
@@ -382,6 +383,10 @@ func _build_district() -> void:
 	# the checkpoint gate: a double steel gate on hinges (the leaves swing open on the crank; the box keeps the opening shut until then)
 	gate = _hide(_dbox("Gate", Vector3(0.0, 1.6, WALL_Z), Vector3(5.0, 3.2, 0.3), "steel"))
 	gate_model = _mdl("DST_SteelGate.glb", "GateModel", Vector3(0.0, 0.0, WALL_Z), PI)
+	for lock in ["Chain", "Padlock"]:                          # the winch holds this gate: its chain and lock hung on neither leaf, and stayed in the air when they swung open
+		var ln := gate_model.find_child(lock, true, false) if gate_model else null
+		if ln:
+			ln.free()
 	_hide(_dbox("BackWall", Vector3(-10.5, 2.0, 76.0), Vector3(18.0, 4.0, 0.5), "concrete"))
 	_hide(_dbox("BackWall", Vector3(10.5, 2.0, 76.0), Vector3(18.0, 4.0, 0.5), "concrete"))
 	_tile("DST_ConcreteWall_4m.glb", Vector3(-19.5, 0.0, 76.0), Vector3(-1.9, 0.0, 76.0), PI, "BackWallL", 1.25, 1.25)
@@ -439,7 +444,7 @@ func _build_district() -> void:
 	its["note"] = _spot("C13_Note", D(NOTE_AT), Vector3(0.8, 0.6, 0.8), _read_note)
 	its["crank"] = _spot("C13_Crank", D(CRANK_AT + Vector3(0.2, 1.0, 0)), Vector3(0.7, 2.0, 0.9), _take_crank)
 	its["release"] = _spot("C13_ReleaseUse", D(RELEASE_AT + Vector3(0, 0, -0.75)), Vector3(1.2, 1.6, 0.6), _use_release)
-	# the courtyard: a collapsed shed (the Shellcrawler waits behind it), debris, a storm drain
+	# the courtyard: a collapsed shed (the Shellcrawler waits behind it: CRAB_HIDE), debris, a storm drain
 	VeilPlaces.undraw(_dbox("Shed", SHED + Vector3(0, 1.3, 0), Vector3(5.0, 2.6, 3.0), "grime"))
 	VeilPlaces.undraw(_dbox("Debris", Vector3(3.5, 0.6, 61.5), Vector3(3.0, 1.2, 1.6), "concrete"))
 	VeilPlaces.undraw(_dbox("Debris", Vector3(-3.0, 0.5, 52.0), Vector3(2.2, 1.0, 2.0), "concrete"))
@@ -726,6 +731,7 @@ func _apply() -> void:
 		if not Game.has_flag("ch13_out_of_passage"):
 			_door_light(3.2)
 			_limb_out()
+	_where_the_story_is.call_deferred()
 	var out: bool = Game.has_flag("ch13_set_out") and not Game.has_flag("ch13_returned")
 	var k := companion()
 	if out:
@@ -754,6 +760,16 @@ func _apply() -> void:
 	_apply_exposure(exposure())
 	_refresh_prompts()
 	_guide()
+
+
+## A save in which they have gone down the stairs and the player still stands in the yard (builds up to 14 wrote those): down to where the story is; the stairs are shut behind them.
+func _where_the_story_is() -> void:
+	for i in 2:                                      # (after the world has put the player where the save says, before the companion joins them: c12._rejoin)
+		await get_tree().physics_frame
+	if Game.has_flag("ch13_in_passage") and not Game.has_flag("ch13_out_of_passage") and player.global_position.y > -20.0:
+		player.global_position = UL(U_ENTRY)
+		player.velocity = Vector3.ZERO
+		player.set_yaw_pitch(PI, 0.0)
 
 
 ## What was taken, opened or worked, as the flags say.
@@ -1172,57 +1188,69 @@ func _crab_play(n: String) -> void:
 		crab_anim.play(n)
 
 
+## It is heard before it is seen, behind the collapsed shed at the far end of the yard: from there it cannot see the gate, nor the gate it. There is time to get behind the rubble; it comes out only once
+## they are down (it used to stand beside the gate, looking at whoever came through). Whoever is not hidden in time is pulled down, and that is the one mistake it forgives (cover_run.gd).
+const HIDE_TIME := 8.0
+
+
 func _crab_reveal() -> void:
 	if _busy.get("crab", false) or Game.has_flag("ch13_crab_seen"):
 		return
 	_busy["crab"] = true
 	report["crab_runs"] += 1
 	_hold(true)
-	# a claw scraping concrete, close, to the right: there it stands, against the inside of the wall, and it comes out sideways into the yard; the companion backs away
-	var eye := c12._light(D(CRAB_OUT + Vector3(-2.0, 3.2, -1.5)), 1.4, 9.0, Color(0.82, 0.88, 1.0)) as OmniLight3D
-	_play("scrape", D(CRAB_HIDE + Vector3(0, 0.5, 0)), 4.0)
-	await c8._turn_to(D(CRAB_HIDE + Vector3(-1.0, 0.9, 0)), 0.9)
-	var cam: Camera3D = player.camera
-	var fov0 := cam.fov
-	var tz := create_tween()
-	tz.tween_property(cam, "fov", fov0 * 0.8, 1.0)
-	_crab_play("Crawl_Sideways")
-	var tw := create_tween()
-	tw.tween_property(crab, "global_position", D(CRAB_OUT), 3.0)
-	tw.parallel().tween_method(func(_q: float):
-		var v := (crab.global_position + Vector3(0, 0.8, 0) - cam.global_position).normalized()
-		player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), 0.12), player.head.rotation.x), 0.0, 1.0, 3.0)
 	var k := companion()
-	var an = world.animators.get(k)
-	if an:
-		(c9.follows[k] as VeilCompanionFollow).stop()
-		var back := (_comp().global_position - crab.global_position) * Vector3(1, 0, 1)
-		an.walk_to([_comp().global_position + back.normalized() * 1.6], 1.2)
-	await tw.finished
-	_crab_play("Idle")
-	await c9._talk_group(_cid("c13_crab"), [_comp()])
-	_crab_play("Attack_Grasp")
-	_play("claw", crab.global_position, 4.0)
-	var tl := create_tween()
-	tl.tween_property(crab, "global_position", crab.global_position + (player.global_position - crab.global_position) * Vector3(1, 0, 1) * 0.3, 0.35)
-	await tl.finished
-	Dialogue.say(_cid("c13_run"), false, true)
-	var tb := create_tween()
-	tb.tween_property(cam, "fov", fov0, 0.4)
-	await tb.finished
-	cam.fov = fov0
-	Game.set_flag("ch13_crab_seen")
-	crab.set_meta("hidden", false)
-	create_tween().tween_property(eye, "light_energy", 0.0, 2.0)
-	_busy["crab"] = false
-	_cover_run()
+	var an: NpcAnimator = world.animators[k]
+	(c9.follows[k] as VeilCompanionFollow).stop()
+	_play("scrape", D(CRAB_HIDE + Vector3(0, 0.5, 0)), 8.0)
+	await c8._turn_to(D(SHED + Vector3(0, 1.4, 0)), 0.9)
+	Dialogue.say(_cid("c13_hide"), false, true)
+	var par := an.root.get_parent_node_3d()
+	an.walk_to([Vector3(-0.8, 0.0, 46.5), COVER_VIA[0], COVERS[0] + COVER_SHIFT].map(func(q): return par.to_local(D(q)) if par else D(q)), 3.4)
+	await get_tree().create_timer(0.9).timeout
+	_hold(false)
+	_hint("HIDE!  Behind the rubble, before it comes out.")
+	hud.set_marker(D(COVERS[0] + Vector3(0, 0.9, 0)), "HIDE HERE")
+	var t := 0.0
+	var next := 1.2
+	var hidden := false
+	while t < HIDE_TIME and not hidden:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if t > next:
+			next += 1.5
+			_play("scrape", D(CRAB_HIDE + Vector3(0, 0.5, 0)), 8.0 + t)
+		var l: Vector3 = Basis(Vector3.UP, D_YAW).inverse() * (player.global_position - D_ORIGIN)
+		hidden = _at_cover(0)
+		if not hidden and (l.z > 57.0 or l.z < WALL_Z or l.x > 6.0):
+			break
+	_hold(true)
+	hud.set_marker(null, "")
+	report["hid_in_time"] = hidden
+	if not hidden:
+		Dialogue.say(_cid("c13_hide_late"), false, true)
+	_cover_run(true, not hidden)
+
+
+func _at_cover(i: int) -> bool:
+	return ((player.global_position - D(COVERS[i])) * Vector3(1, 0, 1)).length() < 1.7
 
 
 ## Through the yard under its nose, from wreck to wreck (note #154); at the end of it the door, and in: no walking about with it at one's heels.
 var auto_cover := ""                                     ## (tests)
 
 
-func _cover_run() -> void:
+## It is out, and they are down: from here a load begins at the first cover.
+func _crab_is_out() -> void:
+	Game.set_flag("ch13_crab_seen")
+	crab.set_meta("hidden", false)
+	_busy["crab"] = false
+	Dialogue.say("c13_cover_" + ("Eddie" if companion() == "Eddie" else "other"), false, true)
+	_hint("Stay low, behind the wrecks. Go when it turns away.")
+
+
+## `enter`: it is still behind the shed and comes out once they are down. `late`: they were not hidden in time.
+func _cover_run(enter := false, late := false) -> void:
 	if _busy.get("cover", false) or Game.has_flag("ch13_in_passage"):
 		return
 	_busy["cover"] = true
@@ -1230,20 +1258,29 @@ func _cover_run() -> void:
 	var k := companion()
 	(c9.follows[k] as VeilCompanionFollow).stop()
 	var an: NpcAnimator = world.animators[k]
-	if player.global_position.distance_to(D(COVERS[0])) > 14.0 or _comp().global_position.distance_to(player.global_position) > 12.0:       # (a load, or an old save from the far end of the yard)
+	if not enter and (player.global_position.distance_to(D(COVERS[0])) > 14.0 or _comp().global_position.distance_to(player.global_position) > 12.0):       # (a load, or an old save from the far end of the yard)
 		await hud.fade_to(1.0, 0.3)
 		player.global_position = D(COVERS[0] + Vector3(0, 0.1, 0))
 		world.place_survivor(_comp(), D(COVERS[0] + Vector3(-0.3, 0.0, -1.2)))
 		await hud.fade_to(0.0, 0.6)
-	Dialogue.say("c13_cover_" + ("Eddie" if k == "Eddie" else "other"), false, true)
-	_hint("Stay low, behind the wrecks. Go when it turns away.")
+	if enter:
+		var lamp := c12._light(D(Vector3(11.5, 3.4, 61.0)), 1.4, 12.0, Color(0.82, 0.88, 1.0)) as OmniLight3D        # what it is seen by as it comes round the shed
+		var tl := lamp.create_tween()
+		tl.tween_interval(16.0)
+		tl.tween_property(lamp, "light_energy", 0.0, 3.0)
+		tl.tween_callback(lamp.queue_free)
+	else:
+		_crab_is_out()
 	Sfx.play_music("res://game/audio/library/music_crab_chase_LOOP.wav", true, -9.0, 1.0)
 	var cr := preload("res://game/encounters/cover_run.gd").new()
 	cr.name = "CoverRun"
 	add_child(cr)
 	var on_ground := func(p: Vector3) -> Vector3: return Vector3(D(p).x, player.global_position.y, D(p).z)
-	var r: Dictionary = await cr.run(world, {"beast": crab, "covers": COVERS.map(on_ground), "via": COVER_VIA.map(on_ground), "last": on_ground.call(COVER_END), "lane": [D(CRAB_LANE[0]), D(CRAB_LANE[1])], "shift": Basis(Vector3.UP, D_YAW) * Vector3(-0.25, 0.0, -1.15),
-		"companion": an, "play": _crab_play})
+	var first: Array = [on_ground.call(COVERS[0])]                 # the way to the first cover, from wherever the player is
+	if not _at_cover(0):
+		first = VeilSceneWalk.way(world, on_ground.call(COVER_VIA[0])) + first
+	var r: Dictionary = await cr.run(world, {"beast": crab, "covers": COVERS.map(on_ground), "via": COVER_VIA.map(on_ground), "last": on_ground.call(COVER_END), "lane": [D(CRAB_LANE[0]), D(CRAB_LANE[1])], "shift": Basis(Vector3.UP, D_YAW) * COVER_SHIFT, "first": first, "late": late, "enter": CRAB_WAY.map(D) if enter else [],
+		"entered": _crab_is_out, "out": func(): Dialogue.say(_cid("c13_crab"), false, true), "companion": an, "play": _crab_play})
 	report["cover"] = r
 	report["crab_hits"] = int(r["caught"])
 	report["crab_max_step"] = float(r["max_step"])
@@ -1268,8 +1305,8 @@ func _enter_passage(_b: Node) -> void:
 		_crab_play("Attack_Grasp")
 		_play("claw", D(PASSAGE), 6.0)
 		c12._shake(0.5, 0.04)
-	Game.set_flag("ch13_in_passage")
-	await c12._move_through(UL(U_ENTRY), PI, UL(U_ENTRY + Vector3(0.6, 0.0, -0.6) + Vector3(0, 0, 0.9)))
+	await c12._move_through(UL(U_ENTRY), PI, UL(U_ENTRY + Vector3(0.6, 0.0, -0.6) + Vector3(0, 0, 0.9)), companion())
+	Game.set_flag("ch13_in_passage")                 # (saved only now that they ARE down there: a retry of a save made at the top found the stairs closed for good)
 	if crab and is_instance_valid(crab):
 		crab.queue_free()                            # it went back behind the shed while nobody could see it
 		crab = null
@@ -1918,7 +1955,7 @@ func _use_crawl(_b: Node) -> void:
 	var out := D(DRAIN + Vector3(0.0, 0.15, -1.9))
 	await hud.fade_to(1.0, 0.4)
 	player.set_physics_process(true)
-	await c12._move_through(out, D_YAW + PI, out + Basis(Vector3.UP, D_YAW) * Vector3(1.3, 0.0, 0.4))
+	await c12._move_through(out, D_YAW + PI, out + Basis(Vector3.UP, D_YAW) * Vector3(1.3, 0.0, 0.4), companion())
 	Sfx.play("door_close", D(DRAIN), 3.0, 0.5)
 	_set_fog(true, 1.0)
 	hud.location_caption("THE MIST IS SPREADING", 2.4)

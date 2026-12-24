@@ -2,7 +2,8 @@ extends Node
 ## THE VEIL - from cover to cover, bent double, past something big that listens (Chapter 14, the yard with the Shellcrawler). It walks up and down on its side of the yard; the player and the companion crouch
 ## behind a wreck, look over it, and go when it looks away: a ring closes on a circle (timing_ring.gd), one press at the right moment is a quiet dash to the next cover. A press too early or too late: it has
 ## heard something, swings round and comes, and they lie still until it loses interest. That is forgiven once; the second time it has them, and they begin again at the first cover, hurt.
-##   var r: Dictionary = await run(world, {"beast": Node3D, "covers": [world points], "via": [a point on the way to each cover, and to `last`], "hide": [what to look past, one a cover], "last": world point, "lane": [a, b], "companion": NpcAnimator, "play": Callable(clip)})
+##   var r: Dictionary = await run(world, {"beast": Node3D, "covers": [world points], "via": [a point on the way to each cover, and to `last`], "hide": [what to look past, one a cover], "last": world point, "lane": [a, b], "companion": NpcAnimator, "play": Callable(clip),
+##   "first": the way to the first cover, "enter": where it comes out along (it waits out of sight until they are down), "out": Callable() as it comes into view, "entered": Callable() once it is out, "late": true = one mistake is used up already})
 const FORGIVEN := 1
 const EYES := 0.55                     ## how much lower than standing
 var world: Node
@@ -17,6 +18,7 @@ var _t := 0.0
 var _peek := 0.0
 var _own := true                       ## this script holds the view (not while they move)
 var _was := Vector3.INF
+var _way: Array = []                   ## (coming out) the points still ahead of it
 
 
 func run(w: Node, o: Dictionary) -> Dictionary:
@@ -31,7 +33,18 @@ func run(w: Node, o: Dictionary) -> Dictionary:
 	an.free_walk = true
 	var i := 0
 	var misses := 0
-	await _go([o["via"][0], covers[0]], an, 3.0)
+	var coming: Array = o.get("enter", [])
+	if not coming.is_empty():
+		_mode = "wait"
+	if o.get("late", false):
+		misses = FORGIVEN
+	await _go(o.get("first", [o["via"][0], covers[0]]), an, 4.2 if o.get("late", false) else 3.0)
+	if not coming.is_empty():
+		await _enter(coming)
+	if o.has("entered"):
+		(o["entered"] as Callable).call()
+	if o.get("late", false):
+		world.hud.location_caption("TOO SLOW.  ONE SOUND AND IT HAS YOU.", 2.6)
 	while i < covers.size() and player.health > 0.0:
 		# behind it: down, a breath, then the head comes up over the edge
 		_own = true
@@ -100,12 +113,42 @@ func _wait(s: float) -> void:
 func _go(pts: Array, an: NpcAnimator, speed: float) -> void:
 	_own = false
 	var par := an.root.get_parent_node_3d()
-	var q := [pts[0], _beside(pts[1])]                      # (the companion a step behind, on the same way)
+	var q := pts.slice(0, -1) + [_beside(pts[-1])]          # (the companion a step behind, on the same way)
 	an.walk_to(q.map(func(p): return par.to_local(p)) if par else q, speed * 0.94)
 	await VeilSceneWalk.lead(world, pts, Vector3.INF, speed, EYES)
 	player.set_physics_process(false)                       # (it stays down: the walk gave the body back)
 	an.face_towards(_beast.global_position)
 	_own = true
+
+
+## They are down; it comes out from where it was, and past them to its side of the yard.
+func _enter(pts: Array) -> void:
+	_own = true
+	await _wait(0.7)
+	_peek = 1.0
+	_way = pts.duplicate()
+	_mode = "enter"
+	(_o["play"] as Callable).call("Crawl_Forward")
+	var scrape := 0.0
+	var said := false
+	while not _way.is_empty() and _beast and is_instance_valid(_beast):
+		await _wait(0.2)
+		if not said and _way.size() < pts.size():             # (round the corner of what hid it)
+			said = true
+			if _o.has("out"):
+				(_o["out"] as Callable).call()
+		scrape -= 0.2
+		if scrape <= 0.0:
+			scrape = 2.2
+			Sfx.bank_at("cr_creak", _beast.global_position + Vector3(0, 0.8, 0), 3.0, 8.0)
+	_peek = 0.0                                             # (it is close: heads down)
+	(_o["play"] as Callable).call("Idle")
+	_mode = "listen"
+	Sfx.bank_at("cr_threat", _beast.global_position + Vector3(0, 1.0, 0), 0.0, 8.0)
+	await _wait(1.6)
+	var a: Vector3 = _o["lane"][0]
+	var b: Vector3 = _o["lane"][1]
+	_side = clampf((_beast.global_position - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
 
 
 ## A sound: it swings round and is at the other side of the cover, breathing; and goes away again.
@@ -162,6 +205,13 @@ func _process(dt: float) -> void:
 			speed = 2.0
 			yaw = atan2(-to_p.x, -to_p.z) if _mode == "away" else atan2((b - a).x * _dir, (b - a).z * _dir)
 			(_o["play"] as Callable).call("Crawl_Sideways" if _mode == "pace" else "Crawl_Forward")
+		"enter":
+			while not _way.is_empty() and ((_way[0] - at) * Vector3(1, 0, 1)).length() < 0.3:
+				_way.pop_front()
+			if not _way.is_empty():
+				goal = _way[0]
+				speed = 3.4
+				yaw = atan2((goal - at).x, (goal - at).z)
 		"look":
 			yaw = atan2(to_p.x, to_p.z)
 			(_o["play"] as Callable).call("Idle")

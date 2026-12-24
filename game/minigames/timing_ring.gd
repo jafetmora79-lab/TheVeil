@@ -10,6 +10,7 @@ var _band := 0.34
 var _res := 0
 var _c: Control
 var _word := ""
+var _late := 0.0
 
 
 static func ask(world: Node, word: String, secs := 1.6, band := 0.34) -> bool:
@@ -20,26 +21,23 @@ static func ask(world: Node, word: String, secs := 1.6, band := 0.34) -> bool:
 	r._word = word
 	world.add_child(r)
 	var ok: bool = await r._go()
-	r.queue_free()
+	r._after()
 	return ok
 
 
+## What came of it stays on the screen for a moment (green, or red and shaking); the game goes on under it.
+func _after() -> void:
+	name = "TimingRingOver"
+	set_process_input(false)
+	while _late < 0.4 and is_inside_tree():
+		await get_tree().process_frame
+		_late += get_process_delta_time()
+		_c.queue_redraw()
+	queue_free()
+
+
 func _go() -> bool:
-	var layer := CanvasLayer.new()
-	layer.layer = 11
-	add_child(layer)
-	_c = Control.new()
-	_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_c.draw.connect(_draw_it)
-	layer.add_child(_c)
-	var l := VeilUI.label(_word + "\nLEFT CLICK when the ring meets the circle", 18)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.anchor_left = 0.1
-	l.anchor_right = 0.9
-	l.anchor_top = 0.82
-	l.anchor_bottom = 0.82
-	layer.add_child(l)
+	_c = VeilMiniUI.sheet(self, _draw_it)
 	while _res == 0 and is_inside_tree():
 		await get_tree().process_frame
 		_t += get_process_delta_time()
@@ -65,9 +63,39 @@ func _input(e: InputEvent) -> void:
 
 
 func _draw_it() -> void:
-	var c := _c.size * Vector2(0.5, 0.64)
-	var on := _open()
+	var U := VeilMiniUI
+	var c := U.snap(_c.size * Vector2(0.5, 0.6))
+	var on := _open() and _res == 0
 	var wide := 2.2 * R                                            # how far out the ring starts
-	_c.draw_circle(c, R, Color(0, 0, 0, 0.45))
-	_c.draw_arc(c, R + wide * _band * 0.5, 0.0, TAU, 48, Color(0.95, 0.85, 0.5, 0.75 if on else 0.35), wide * _band)
-	_c.draw_arc(c, R + wide * maxf(1.0 - _t / _secs, 0.0), 0.0, TAU, 48, Color(1, 1, 1) if on else Color(0.8, 0.3, 0.26), 4.0)
+	if _res != 0:
+		_c.modulate.a = clampf(1.0 - _late / 0.4, 0.0, 1.0)
+		if _res < 0:
+			c += Vector2(randf_range(-5, 5), randf_range(-3, 3)) * _c.modulate.a
+	var col := U.GREEN if _res > 0 else (U.RED if _res < 0 else U.BRASS)
+	_c.draw_circle(c, R + wide * _band + 8.0, Color(0, 0, 0, 0.4))
+	# the band it has to be in: a ring of blocks, lit while it is open
+	var mid := R + wide * _band * 0.5
+	for i in 32:
+		var a := TAU * i / 32.0
+		_c.draw_arc(c, mid, a + 0.02, a + TAU / 32.0 - 0.02, 3, Color(col, 1.0 if on or _res != 0 else 0.42), wide * _band - 2.0)
+	_c.draw_arc(c, R + wide * _band + 2.0, 0.0, TAU, 48, U.INK, 4.0)
+	# the middle: the mouse, to be clicked
+	_c.draw_circle(c, R, U.INK)
+	_c.draw_circle(c, R - 3.0, U.STEEL_HI)
+	_c.draw_circle(c, R - 6.0, U.STEEL)
+	U.mouse(_c, c + Vector2(0, 2.0 if on else 0.0), true, on)
+	# what closes on it
+	if _res == 0:
+		var k := maxf(1.0 - _t / _secs, 0.0)
+		var rr := R + wide * k
+		_c.draw_arc(c, rr, 0.0, TAU, 64, U.INK, 10.0)
+		_c.draw_arc(c, rr, 0.0, TAU, 64, Color.WHITE if on else U.RED, 5.0)
+		for i in 4:                                                # (four teeth, turning in as it closes)
+			var d := Vector2.from_angle(PI * 0.25 + i * PI * 0.5 + k * 1.6)
+			_c.draw_line(c + d * (rr + 2.0), c + d * (rr + 14.0), U.INK, 10.0)
+			_c.draw_line(c + d * (rr + 2.0), c + d * (rr + 12.0), Color.WHITE if on else U.RED, 5.0)
+	var r := Rect2(Vector2(_c.size.x * 0.5 - 270, c.y + 128), Vector2(540, 84))
+	if _res == 0:
+		U.plate(_c, r)
+		U.text(_c, r.position + Vector2(270, 26), _word, U.BRASS, 490)
+		U.text(_c, r.position + Vector2(270, 58), "CLICK WHEN THE RING IS ON THE BAND", U.BONE, 510)

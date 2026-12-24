@@ -35,22 +35,7 @@ func _go() -> bool:
 	_share = float(_o.get("from", 0.0))
 	p.controls_enabled = false
 	p.velocity = Vector3.ZERO
-	var layer := CanvasLayer.new()
-	layer.layer = 11
-	add_child(layer)
-	_ring = Control.new()
-	_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ring.draw.connect(_draw_ring)
-	layer.add_child(_ring)
-	var l := VeilUI.label(String(_o.get("title", "TURN IT")) + "\nMOVE THE MOUSE ROUND AND ROUND      [S] let go", 18)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.anchor_left = 0.1
-	l.anchor_right = 0.9
-	l.anchor_top = 0.86
-	l.anchor_bottom = 0.86
-	l.grow_vertical = Control.GROW_DIRECTION_BOTH
-	layer.add_child(l)
+	_ring = VeilMiniUI.sheet(self, _draw_ring)
 	var cam: Camera3D = p.camera
 	var fov0 := cam.fov
 	var on: Callable = _o.get("on_turn", Callable())
@@ -114,7 +99,34 @@ func _input(e: InputEvent) -> void:
 
 
 func _draw_ring() -> void:
-	var c := _ring.size * Vector2(0.5, 0.66)
-	_ring.draw_arc(c, RADIUS, 0.0, TAU, 48, Color(0, 0, 0, 0.55), 12.0)
-	_ring.draw_arc(c, RADIUS, -PI * 0.5, -PI * 0.5 + TAU * _share, 48, Color(0.9, 0.82, 0.55), 6.0)
-	_ring.draw_circle(c + Vector2(cos(_hand), sin(_hand)) * RADIUS, 9.0, Color(1, 1, 1))
+	var U := VeilMiniUI
+	var w := _ring.size
+	var r := Rect2(U.snap(Vector2(w.x * 0.5 - 330, w.y - 190)), Vector2(660, 176))
+	U.plate(_ring, r)
+	# the crank: a wheel of notches that light as it is wound, an arm that goes with the hand
+	var c := r.position + Vector2(98, 88)
+	_ring.draw_circle(c, RADIUS + 14.0, U.INK)
+	_ring.draw_circle(c, RADIUS + 11.0, U.BRASS_LO)
+	_ring.draw_circle(c, RADIUS + 7.0, Color(0.075, 0.082, 0.088))
+	for i in 24:
+		var a := -PI * 0.5 + TAU * i / 24.0
+		_ring.draw_arc(c, RADIUS + 1.0, a + 0.03, a + TAU / 24.0 - 0.03, 3, U.BRASS if _share * 24.0 > i + 0.05 else Color(0.2, 0.215, 0.22), 8.0)
+	var d := Vector2.from_angle(_hand)
+	var knob := c + d * (RADIUS - 20.0)
+	_ring.draw_line(c - d * 14.0, knob, U.INK, 16.0)
+	_ring.draw_line(c - d * 13.0, knob, U.DIM, 10.0)
+	_ring.draw_circle(c, 13.0, U.INK)
+	_ring.draw_circle(c, 10.0, U.STEEL_HI)
+	U.screw(_ring, c, _hand)
+	_ring.draw_circle(knob, 13.0, U.INK)
+	_ring.draw_circle(knob, 10.0, U.RED if _idle < 0.3 else U.RED.darkened(0.25))
+	_ring.draw_circle(knob + Vector2(-3, -3), 3.0, Color(1, 1, 1, 0.5))
+	var x := r.position.x + 420
+	U.text(_ring, Vector2(x, r.position.y + 32), String(_o.get("title", "TURN IT")), U.BRASS, 430)
+	U.meter(_ring, Rect2(Vector2(x - 210, r.position.y + 54), Vector2(420, 24)), _share, U.GREEN if _share > 0.97 else (U.BRASS if _idle < 0.35 else U.RED))
+	# the mouse goes round until the hand has found it
+	var t := Time.get_ticks_msec() * 0.006
+	U.mouse(_ring, Vector2(x - 180, r.position.y + 124), false, false, Vector2(cos(t), sin(t)) * (9.0 if _idle > 0.3 else 0.0))
+	U.text(_ring, Vector2(x - 40, r.position.y + 124), "ROUND AND ROUND", U.BONE, 230)
+	U.key(_ring, Vector2(x + 106, r.position.y + 124), "S")
+	U.text(_ring, Vector2(x + 168, r.position.y + 124), "STOP", U.DIM, 90)

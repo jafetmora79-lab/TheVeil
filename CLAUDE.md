@@ -277,6 +277,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - The main menu shows "Build N" (`config/version` in `project.godot`): **raise it with every ZIP**. Ask the owner for it when something looks already fixed.
 - `docs/play/` (the browser game) is an OLD build with the old characters.
 
+## The chosen partner, the edge of the world, how minigames look (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **Whoever is picked is who is there.** Chapter 14 lets the player choose; a helper borrowed from another chapter must be TOLD who comes (`c12._move_through(..., companion())`): each chapter's `companion()` is its own.
+  Test every partner: `chapter13_test -- with=Eddie|Sarah|Ruth|Marcus` (fails if anybody else is near or speaks); `-- late` = does not hide from the crab in time.
+- **Set a story flag that means "is now there" only AFTER the player has been moved** (the flag autosaves the position). `world_edge.gd` looks again at what stands before it warns, and leaves whoever is below ground alone.
+  Chapter tests start from a set-up; a game played on from the chapter before builds its places later: check that way too.
+- **The Shellcrawler** (Chapter 14): heard behind the shed (`CRAB_HIDE`), `HIDE_TIME` to get behind the rubble, comes round it by `CRAB_WAY`; the test measures that neither can see the other.
+- **Everything worked by hand on the screen is drawn with `game/minigames/mini_ui.gd`** (plate, badge, dial, meter, key, mouse, lamp): use it for any new minigame. The breakers and the lever are clicked. Test: `minigames_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

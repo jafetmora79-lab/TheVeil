@@ -13,6 +13,7 @@ class_name VeilWorldEdge
 
 const WARN_D := 40.0                   ## metres from the nearest built thing
 const KILL_D := 62.0
+const UNDER := -15.0
 const TENTACLE := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_MistTentacle_Medium.tscn"
 const HOUND := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Hound.tscn"
 const STING := "res://game/audio/the_veil_jumpscare_sting.wav"
@@ -129,6 +130,8 @@ func _process(delta: float) -> void:
 	if _busy():
 		return
 	var at := _focus()
+	if at.y < UNDER:
+		return                                           # below the ground there is no edge: walls, and the story, end it
 	var d := distance(at)
 	report["distance"] = d
 	if d < WARN_D - 6.0:
@@ -139,6 +142,11 @@ func _process(delta: float) -> void:
 		return
 	if not armed:
 		return
+	if d > WARN_D and state == "idle":
+		# a chapter that began since this list was made has built its own places (Chapter 14's galleries: whoever had played on into them, and not loaded a save there, was taken at their first step,
+		# with the saves already held back): look again before anything is said
+		_collect()
+		d = distance(at)
 	if d > WARN_D:
 		if state == "idle":
 			state = "warned"

@@ -270,7 +270,7 @@ func _process(_d: float) -> void:
 		_hold = 0.0
 	hint.visible = not Dialogue.is_busy() and not _looking                      # the hint (the shopping list) never sits over a spoken line
 	click_hint.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not is_paused() and not end_panel.visible \
-		and fade.color.a < 0.5 and not inv_panel.visible
+		and fade.color.a < 0.5 and not inv_panel.visible and get_tree().get_first_node_in_group("veil_minigame") == null
 
 
 # ------------------------------------------------------------------ basics

@@ -352,9 +352,13 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{c13_sign}}
 **DANGER:** a Skitter patrols the street. Crouch past it, or it hits you.
 
-*A checkpoint. You take the crank from the locker in the guard office, and the Skitter in the street goes off after something else. You wind the gate open by hand. Inside, against the wall to the right, stands the Shellcrawler.*
+*A checkpoint. You take the crank from the locker in the guard office, and the Skitter in the street goes off after something else. You wind the gate open by hand. Something scrapes behind the collapsed shed at the far end of the yard.*
+
+{{c13_hide}}
+*You have a few seconds to get behind the rubble; too slow, and you are pulled down, with one mistake used up already. Then the Shellcrawler comes round the shed and across the yard, and goes by.*
 
 {{c13_crab}}
+{{c13_cover_Eddie}}
 **DANGER:** it hunts by sound. You go bent double from wreck to wreck, each time it turns away. The first sound you make, it comes and listens, and goes. The second, it has you, and you begin again at the first car. At the end, the stairs, where it cannot follow.
 
 *Its claws hammer on the hatch overhead.*

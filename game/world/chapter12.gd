@@ -974,16 +974,17 @@ func _leave(_b: Node) -> void:
 
 ## Through a door that leads somewhere else: the screen dips to black, the player and the companion are moved while
 ## nothing can be seen, then it fades back in.
-func _move_through(to: Vector3, yaw: float, comp_at: Vector3) -> void:
+## `who`: the one who comes along. Chapter 14 uses this too, with the partner chosen THERE (it used to bring this chapter's Eddie down the stairs and leave Sarah in the yard).
+func _move_through(to: Vector3, yaw: float, comp_at: Vector3, who := "") -> void:
 	_hold(true)
 	await hud.fade_to(1.0, 0.5)
 	player.global_position = to
 	player.velocity = Vector3.ZERO
 	player.set_yaw_pitch(yaw, 0.0)
-	var k := companion()
+	var k := who if who != "" else companion()
 	var f: VeilCompanionFollow = c9.follows[k]
 	f.stop()
-	world.place_survivor(_comp(), comp_at)
+	world.place_survivor(_node(k), comp_at)
 	f.start()
 	await get_tree().create_timer(0.3).timeout
 	await hud.fade_to(0.0, 0.6)
@@ -1098,8 +1099,10 @@ func _panel_sequence() -> void:
 	_lamp(1, Color(1.0, 0.7, 0.1))
 	await get_tree().create_timer(0.45).timeout
 	# across to the cabinet
-	var front := L(PANEL) + Vector3(-1.5, 1.35, 0.0)
-	var look := L(PANEL) + Vector3(0.3, 1.2, 0.0)
+	# (far enough back that the needles, the lamps and the three breakers stand above the plate at the foot of the screen, breaker_puzzle.gd)
+	var front := L(PANEL) + Vector3(-2.35, 1.3, 0.0)
+	var look := L(PANEL) + Vector3(0.0, 0.74, 0.0)
+	create_tween().tween_property(cam, "fov", 62.0, 1.2)
 	var at_panel := Transform3D(Basis(), front).looking_at(look, Vector3.UP)
 	var tw2 := create_tween()
 	tw2.tween_method(func(k: float): cam.global_transform = at_box.interpolate_with(at_panel, k), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
@@ -1107,6 +1110,8 @@ func _panel_sequence() -> void:
 	# the load on the three lines has to be right before the main lever holds: the player's own work (breaker_puzzle.gd)
 	var lever := panel_node.find_child("MainLever", true, false) as Node3D
 	var pz := VeilBreakerPuzzle.new()
+	for part in ["Switch1", "Switch2", "Switch3", "MainLever"]:
+		pz.spots.append(panel_node.find_child(part, true, false))
 	add_child(pz)
 	pz.moved.connect(func(i: int, at: int, ln: Array):
 		_breaker(i, at, ln)

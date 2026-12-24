@@ -270,9 +270,13 @@ func _build_ui() -> void:
 	v.visible = false
 	c.add_child(v)
 	_cap = Panel.new()
-	var st := VeilUI.panel_style().duplicate() as StyleBoxFlat
-	st.border_color = Color(1, 1, 1)
-	st.set_border_width_all(3)
+	var st := StyleBoxFlat.new()                                   # a key of the keyboard (mini_ui.gd)
+	st.bg_color = VeilMiniUI.BONE
+	st.border_color = VeilMiniUI.INK
+	st.set_border_width_all(4)
+	st.border_width_bottom = 12
+	st.shadow_color = Color(0, 0, 0, 0.4)
+	st.shadow_size = 6
 	_cap.add_theme_stylebox_override("panel", st)
 	_cap.custom_minimum_size = Vector2(120, 72)
 	_cap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -281,17 +285,14 @@ func _build_ui() -> void:
 	_key.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_key.offset_bottom = -8.0
+	_key.add_theme_color_override("font_color", VeilMiniUI.INK)
+	_key.add_theme_constant_override("outline_size", 0)
 	_cap.add_child(_key)
 	_word = VeilUI.label("LEFT", 24)
 	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_word)
-	var frame := ColorRect.new()
-	frame.color = Color(0, 0, 0, 0.6)
-	frame.custom_minimum_size = Vector2(204, 12)
-	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(frame)
-	_bar = ColorRect.new()
-	_bar.color = Color(0.86, 0.3, 0.26)
-	_bar.position = Vector2(2, 2)
-	_bar.size = Vector2(200, 8)
-	frame.add_child(_bar)
+	var m := VeilMiniUI.meter_bar(200.0)
+	v.add_child(m[0])
+	_bar = m[1]
+	_bar.size.x = 200.0

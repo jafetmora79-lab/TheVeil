@@ -463,16 +463,10 @@ func _build_ui() -> void:
 	_hint = VeilUI.label("", 16, VeilUI.MUTED)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_hint)
-	var frame := ColorRect.new()
-	frame.color = Color(0, 0, 0, 0.6)
-	frame.custom_minimum_size = Vector2(264, 14)
-	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(frame)
-	_bar = ColorRect.new()
-	_bar.color = Color(0.86, 0.3, 0.26)
-	_bar.position = Vector2(2, 2)
-	_bar.size = Vector2(0, 10)
-	frame.add_child(_bar)
+	v.add_child(VeilMiniUI.click_icon())
+	var m := VeilMiniUI.meter_bar(260.0)
+	v.add_child(m[0])
+	_bar = m[1]
 	_loop = AudioStreamPlayer.new()
 	_loop.volume_db = -4.0
 	add_child(_loop)
