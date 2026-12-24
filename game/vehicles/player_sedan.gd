@@ -381,6 +381,7 @@ func _physics_process(delta: float) -> void:
 		driver_cam.rotation.y = lerp_angle(driver_cam.rotation.y, _look_yaw, delta * 10.0)
 		speed_changed.emit(absf(speed) * 3.6)
 	_audio()
+	_wear_tick()
 
 
 func _animate(_delta: float) -> void:
@@ -405,17 +406,144 @@ func _setup_audio() -> void:
 	add_child(_engine)
 
 
+## Four cylinders: a pulse for each, a little noise from the intake. The revs climb through the gears and lag behind the pedal; a car that is badly knocked about misses beats and knocks.
 func _audio() -> void:
 	if _gen == null:
 		return
-	var rpm := 0.18 + absf(speed) / TOP_SPEED * 0.82
-	var f0 := 28.0 + rpm * 70.0
+	var v := absf(speed)
+	var gear := 0
+	while gear < GEARS.size() - 1 and v > float(GEARS[gear]):
+		gear += 1
+	var lo: float = GEARS[gear - 1] * 0.72 if gear > 0 else 0.0
+	var want := lerpf(0.16, 0.85, clampf((v - lo) / maxf(float(GEARS[gear]) - lo, 0.1), 0.0, 1.0)) if v > 0.3 else 0.16
+	var hurt := survival and condition < 0.35
 	var n := _gen.get_frames_available()
-	var inc := f0 / 22050.0
 	for i in n:
-		_phase = fmod(_phase + inc, 1.0)
-		var s := (sin(_phase * TAU) * 0.55 + sin(_phase * TAU * 2.0) * 0.25 + (randf() - 0.5) * 0.12) * (0.22 + rpm * 0.2)
+		_rpm = lerpf(_rpm, want, 0.00022)
+		_phase += (22.0 + _rpm * 66.0) / 22050.0
+		if _phase >= 1.0:
+			_phase -= 1.0
+			_miss = hurt and randf() < 0.16
+		if stalled:
+			_gen.push_frame(Vector2.ZERO)
+			continue
+		var beat := pow(absf(sin(_phase * PI)), 2.5) - 0.42
+		_nz = lerpf(_nz, randf() * 2.0 - 1.0, 0.25)
+		var s := (beat * 0.7 + sin(_phase * TAU) * 0.3 + _nz * (0.12 + _rpm * 0.25)) * (0.24 + _rpm * 0.2)
+		if _miss:
+			s = _nz * 0.05
+		elif hurt and _phase < 0.12:
+			s += _nz * 0.5                                 # (a knock from the bottom end)
 		_gen.push_frame(Vector2(s, s))
+
+
+const GEARS := [5.0, 9.5, 15.0, 40.0]           ## m/s at which it changes up
+var stalled := false                            ## the engine has died (it still rolls)
+var _rpm := 0.16
+var _nz := 0.0
+var _miss := false
+
+
+# ------------------------------------------------------------------ what it has been through, to be seen
+var _crack: MeshInstance3D
+var _smoke: CPUParticles3D
+
+
+## The windscreen is starred in front of the driver (the deer): thin splinters of light, drawn on the glass. It stays (flag `deer_hit`).
+func crack_glass(on: bool) -> void:
+	if _crack != null:
+		_crack.visible = on
+		return
+	if not on:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var line := func(a: Vector2, b: Vector2, w: float) -> void:
+		var o := (b - a).orthogonal().normalized() * w
+		for p in [a + o, b + o * 0.3, b - o * 0.3, a + o, b - o * 0.3, a - o]:
+			st.add_vertex(Vector3(p.x, p.y, 0.0))
+	var ends: Array = []
+	for i in 15:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / 15.0
+		var p := Vector2.ZERO
+		var pts: Array = [p]
+		for k in 4:
+			a += rng.randf_range(-0.22, 0.22)
+			var q := p + Vector2(cos(a) * 1.35, sin(a) * 0.8) * rng.randf_range(0.05, 0.105)
+			line.call(p, q, 0.0026 - 0.0005 * k)
+			p = q
+			pts.append(p)
+		ends.append(pts)
+	for i in ends.size():                                    # the rings between them
+		for k in [1, 2]:
+			if rng.randf() < 0.75:
+				line.call(ends[i][k], ends[(i + 1) % ends.size()][k], 0.0014)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.82, 0.88, 0.9, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_crack = MeshInstance3D.new()
+	_crack.name = "WindscreenCrack"
+	_crack.mesh = st.commit()
+	_crack.material_override = m
+	_crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_crack)
+	# on the glass: it leans back from the scuttle (y 0.9, z -0.76) to the roof (y 1.4, z -0.12)
+	_crack.transform = Transform3D(Basis(Vector3.RIGHT, -atan2(0.64, 0.5)), Vector3(-0.1, 1.17, -0.4))
+
+
+## Steam and smoke from under the bonnet once it is badly knocked about.
+func _wear_tick() -> void:
+	if _crack == null and Game.has_flag("deer_hit"):
+		crack_glass(true)
+	var on := survival and condition < 0.35 and is_inside_tree()
+	if on and _smoke == null:
+		_smoke = CPUParticles3D.new()
+		_smoke.name = "Smoke"
+		_smoke.amount = 26
+		_smoke.lifetime = 2.2
+		_smoke.local_coords = false
+		_smoke.direction = Vector3.UP
+		_smoke.spread = 18.0
+		_smoke.initial_velocity_min = 0.6
+		_smoke.initial_velocity_max = 1.3
+		_smoke.gravity = Vector3(0.3, 0.5, 0.0)
+		_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_smoke.emission_box_extents = Vector3(0.6, 0.05, 0.1)
+		var q := QuadMesh.new()
+		q.size = Vector2(0.55, 0.55)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = _puff()
+		m.vertex_color_use_as_albedo = true
+		q.material = m
+		_smoke.mesh = q
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.5, 0.5, 0.5, 0.0), Color(0.45, 0.45, 0.46, 0.42), Color(0.3, 0.3, 0.32, 0.0)])
+		g.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
+		_smoke.color_ramp = g
+		add_child(_smoke)
+		_smoke.position = Vector3(0, 0.92, -1.75)
+	if _smoke != null and _smoke.emitting != on:
+		_smoke.emitting = on
+
+
+static func _puff() -> Texture2D:
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 32
+	t.height = 32
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	return t
 
 
 func state() -> Dictionary:

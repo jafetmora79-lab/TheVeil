@@ -87,20 +87,22 @@
   ]
  },
  "deer_stop": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
   "lines": [
    {
     "speaker": "",
-    "text": "Jesus! Where did that come from...",
-    "time": 2.4
+    "text": "Easy. Easy... a deer.",
+    "time": 2.0
    }
   ]
  },
  "deer_after": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
   "lines": [
    {
     "speaker": "",
-    "text": "Just a deer. Just a deer. ...Keep driving.",
-    "time": 3.0
+    "text": "Keep driving. Town's just ahead. There'll be people.",
+    "time": 3.6
    }
   ]
  },
@@ -9502,6 +9504,51 @@
     "speaker": "",
     "text": "Not yet. There's something to do in here first.",
     "time": 2.6
+   }
+  ]
+ },
+ "deer_go": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Go on, then. Off you go.",
+    "time": 2.1
+   }
+  ]
+ },
+ "deer_hit": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Oh God. Oh God-",
+    "time": 1.7
+   }
+  ]
+ },
+ "deer_from": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "They weren't running from me.",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "...What's in there?",
+    "time": 1.9
+   }
+  ]
+ },
+ "deer_restart": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "No. Start the car. Just start the car.",
+    "time": 2.9
    }
   ]
  }

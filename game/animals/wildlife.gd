@@ -4,10 +4,8 @@ class_name VeilWildlife
 ##  1. Life in the trees: a few deer, rabbits and ravens near whoever is walking or driving through the woods (never in town, never after the Veil, never in a scene).
 ##     Animals appear beside a tree at the edge of view and are removed again when the player has left them far behind. The deer and the rabbits bolt when you come close;
 ##     the ravens wheel overhead.
-##  2. The deer on the road: once, on the drive into town, a deer bursts out of the roadside right in front of the car and leaps across (timed so that it clears the car
-##     by a couple of metres: a near miss, never a hit; the deer has no collision, so if the player brakes or swerves nothing changes).
+##  2. The deer on the road: once, on the drive into town (deer_scare.gd): the first is harmless, the second lands on the bonnet.
 
-const STING := "res://game/audio/the_veil_jumpscare_sting.wav"
 const SCATTER := "res://game/world/scatter.json"
 const TOWN := Vector3(40.0, 0.0, -10.0)
 const MAX_ANIMALS := 5
@@ -15,13 +13,11 @@ const SCARE_FLAG := "deer_scare_done"
 
 var world: Node
 var animals: Array = []
-var report := {"spawned": 0, "scare": false, "scare_miss_m": -1.0}
+var report := {"spawned": 0, "scare": false}
 var _trees: Array = []
 var _t := 0.0
+var scene: VeilDeerScare
 var _scare: VeilAnimal
-var _scare_t := -1.0
-var _scare_clear := 1e9
-var _scare_car: Node3D
 var _yaw_hist: Array = []
 var _rng := RandomNumberGenerator.new()
 
@@ -59,7 +55,6 @@ func _process(delta: float) -> void:
 	if world == null:
 		return
 	_t += delta
-	_scare_step(delta)
 	_town_flocks(delta)
 	if not _active():
 		return
@@ -118,7 +113,7 @@ func _ground(p: Vector3) -> Vector3:
 # ------------------------------------------------------------------ the deer on the road
 ## The drive into town (before the Veil): the car is out in the woods, moving, heading to town.
 func _scare_watch(_p: Vector3) -> void:
-	if _scare != null or Game.has_flag(SCARE_FLAG) or not world.in_car or world.sedan == null or not world.sedan.driven:
+	if Game.has_flag(SCARE_FLAG) or not world.in_car or world.sedan == null or not world.sedan.driven:
 		return
 	var car: Node3D = world.sedan
 	var fwd := -car.global_transform.basis.z
@@ -137,135 +132,18 @@ func _scare_watch(_p: Vector3) -> void:
 	start_scare()
 
 
-## The deer scare as a little cinematic: sting + tyre screech, the protagonist stands on the brake, the deer leaps out of the roadside and stops a hand's breadth
-## in front of the bumper, freezes (its own idle clip) and stares, then bolts; the protagonist breathes out and the player has the car back.
+## The scene itself: game/animals/deer_scare.gd.
 func start_scare() -> void:
-	var car: Node3D = world.sedan
-	var fwd := -car.global_transform.basis.z
-	fwd.y = 0.0
-	fwd = fwd.normalized()
-	var right: Vector3 = car.global_transform.basis.x
-	right.y = 0.0
-	right = right.normalized()
-	var v: float = maxf(float(car.speed), 6.0)
-	var decel := 15.0                                                       # a hard stop (m/s^2)
-	var stop_d := v * v / (2.0 * decel) + 0.5                             # (the car overruns a little: one frame of lag before it bites)
-	var front := 2.35                                                       # car centre to bumper
-	var gap := 3.6                                                          # bumper to the deer's middle (its body is ~1.6 m long facing the car: the nose ends a few centimetres off the bumper)
-	var at: Vector3 = car.global_position + fwd * (stop_d + front + gap)
-	var g := _ground(at)
-	if not g.is_finite():
-		g = Vector3(at.x, car.global_position.y, at.z)
-	var from: Vector3 = g + right * 7.0
-	var gf := _ground(from)
-	if gf.is_finite():
-		from.y = gf.y
-	_scare = VeilAnimal.spawn(world, "deer", from, atan2(-right.x, -right.z))
-	_scare_car = car
-	_scare_t = 0.0
-	_scare_clear = 1e9
 	Game.set_flag(SCARE_FLAG)
 	report["scare"] = true
-	_cine(car, _scare, g, fwd, right, decel)
-
-
-func _cine(car: Node3D, deer: VeilAnimal, stop_at: Vector3, fwd: Vector3, right: Vector3, decel: float) -> void:
-	var old_decel: float = car.script_decel
-	car.script_decel = decel
-	car.drive_script = func(_d): return Vector2(0.0, 0.0)                   # off the throttle, straight, brakes hard
-	_sound(STING, -7.0)
-	_sound_skid()
-	_cam_dip(car)
-	deer.run_to(stop_at)
-	await deer.arrived
-	if not is_instance_valid(deer):
-		car.drive_script = Callable()
-		car.script_decel = old_decel
-		return
-	report["scare_stop_m"] = deer.global_position.distance_to(car.global_position)
-	# it plants its feet and stares into the headlights (its own idle clip), the head turns to the car
-	var face := atan2(-fwd.x, -fwd.z)
-	var tw := deer.create_tween()
-	tw.tween_property(deer, "rotation:y", lerp_angle(deer.rotation.y, face, 1.0), 0.35)
-	deer._yaw = face
-	while absf(float(car.speed)) > 0.15 and is_instance_valid(deer):
-		await Game.clock.frame
-	Dialogue.say("deer_stop", false, true)
-	await world.get_tree().create_timer(2.2, false).timeout
-	if is_instance_valid(deer):
-		deer.run_to(deer.global_position - right * 40.0)
-	await world.get_tree().create_timer(2.0, false).timeout
-	Dialogue.say("deer_after", false, false)
-	await world.get_tree().create_timer(1.6, false).timeout
-	car.drive_script = Callable()                                            # the drive is the player's again
-	car.script_decel = old_decel
-	report["scare_done"] = true
-
-
-func _sound(path: String, db: float) -> void:
-	var s := AudioStreamPlayer.new()
-	s.stream = load(path)
-	s.volume_db = db
-	add_child(s)
-	s.play()
-	s.finished.connect(s.queue_free)
-
-
-## Tyres locking up: a rough, wavering noise that falls in pitch as the car stops (made here, there is no sample for it).
-func _sound_skid() -> void:
-	var rate := 22050
-	var n := int(rate * 1.3)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var lp := 0.0
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / n
-		var env := minf(t * 14.0, 1.0) * pow(1.0 - t, 0.8)
-		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.35)
-		ph += TAU * lerpf(900.0, 520.0, t) / rate
-		var x := (lp * 0.7 + sin(ph) * 0.25 * sin(t * 40.0)) * env * 0.6
-		data.encode_s16(i * 2, int(clampf(x, -1.0, 1.0) * 32000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	var s := AudioStreamPlayer.new()
-	s.stream = w
-	s.volume_db = -6.0
-	add_child(s)
-	s.play()
-	s.finished.connect(s.queue_free)
-
-
-## The windscreen dips forward as the car noses down under braking, then settles.
-func _cam_dip(car: Node3D) -> void:
-	var cam: Camera3D = car.driver_cam
-	if cam == null:
-		return
-	var base := cam.rotation.x
-	var tw := create_tween()
-	tw.tween_property(cam, "rotation:x", base - 0.07, 0.25).set_trans(Tween.TRANS_SINE)
-	tw.tween_interval(0.6)
-	tw.tween_property(cam, "rotation:x", base, 0.9).set_trans(Tween.TRANS_SINE)
-
-
-func _scare_step(delta: float) -> void:
-	if _scare == null:
-		return
-	if not is_instance_valid(_scare):
-		_scare = null
-		return
-	_scare_t += delta
-	if is_instance_valid(_scare_car):
-		var d := _scare.global_position.distance_to(_scare_car.global_position)
-		_scare_clear = minf(_scare_clear, d)
-		report["scare_miss_m"] = _scare_clear
-	if report.get("scare_done", false) and _scare.state == "idle" or _scare_t > 20.0:
-		_scare.queue_free()
-		_scare = null
+	scene = VeilDeerScare.new()
+	scene.name = "DeerScare"
+	scene.world = world
+	scene.life = self
+	scene.car = world.sedan
+	add_child(scene)
+	scene.start()
+	_scare = scene.first
 
 
 # ------------------------------------------------------------------ the Grimtalons over the town

@@ -297,6 +297,7 @@ func _run() -> void:
 	var interaction: Script = load("res://game/interaction/interactable.gd")
 	dlg.auto_confirm = true                      # the "player" confirms each conversation line when its time is up
 	game.new_game()
+	game.set_flag("deer_hit")
 	game.set_flag("deer_scare_done")            # (the deer scene takes the wheel for ~8 s: it has its own test, wildlife_test)
 	game.delete_save()
 	var ps: PackedScene = load("res://game/scenes/World.tscn")

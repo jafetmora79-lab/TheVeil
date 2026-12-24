@@ -127,7 +127,7 @@ static func prepare(game: Node, n: int) -> bool:
 ## Everything the story before chapter `n` leaves behind that the objective list and the set-ups do not say. Measured, not guessed: the state of a real
 ## play-through at each chapter's first moment is in game/tests/data/chapter_starts.json, and game/tests/chapter_state_test.gd compares every start with it.
 const BEFORE := {          # from this chapter on: the flags of what has been seen, said and survived by then
-	2: ["deer_scare_done", "said_wake", "said_wake_hint", "said_wash_hungry", "washed_face", "said_fridge_again", "said_left_house", "said_in_car", "said_town"],
+	2: ["deer_scare_done", "deer_hit", "said_wake", "said_wake_hint", "said_wash_hungry", "washed_face", "said_fridge_again", "said_left_house", "said_in_car", "said_town"],
 	3: ["said_parked", "said_market_enter", "said_shop_enter"],
 	4: ["lt_frank_done", "lt_crash_done"],
 	5: ["lt_police_done"],

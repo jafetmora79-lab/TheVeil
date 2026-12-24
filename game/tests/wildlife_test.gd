@@ -82,17 +82,26 @@ func _run() -> void:
 		await process_frame
 	var d = w.wildlife._scare             # (started by the drive itself: out in the woods, heading to town, at speed)
 	ok("scare_deer", d != null)
-	var min_d := 1e9
-	var min_speed := 99.0
-	for i in 600:
+	var sc = w.wildlife.scene
+	var seen_first := 0.0
+	var before := ""                       # nothing gives the second one away: no jumpscare before it is on the glass
+	var gap_t := 0.0
+	while is_instance_valid(sc) and not w.wildlife.report.get("scare_done", false) and gap_t < 60.0:
 		await process_frame
-		if is_instance_valid(d):
-			min_d = minf(min_d, d.global_position.distance_to(car.global_position))
-	var stop_m: float = float(w.wildlife.report.get("scare_stop_m", -1.0))
-	print("TEST scare_numbers INFO deer stopped %.2f m from the car's centre, closest %.2f m, car speed now %.1f" % [stop_m, min_d, car.speed])
-	ok("scare_deer_stops_at_bumper", stop_m > 4.5 and stop_m < 7.5, "%.2f m" % stop_m)
-	ok("scare_never_hits", min_d > 4.5, "%.2f m" % min_d)
-	ok("scare_cinematic_done", w.wildlife.report.get("scare_done", false) and not car.drive_script.is_valid())
+		gap_t += 1.0 / 60.0
+		if is_instance_valid(sc.first) and sc.second == null:
+			var c: Camera3D = car.driver_cam
+			if c.is_position_in_frustum(sc.first.global_position + Vector3(0, 1, 0)):
+				seen_first += 1.0 / 60.0
+			if w.wildlife.report.get("scare_hit", false):
+				before = "hit with nothing there"
+	print("TEST scare_numbers INFO %s, first seen %.1f s, all of it %.1f s" % [sc.report, seen_first, gap_t])
+	ok("scare_first_is_seen", seen_first > 4.0 and float(sc.report["first_gap"]) > 5.0, "%.1f s" % seen_first)
+	ok("scare_second_lands_in_view", w.wildlife.report.get("scare_hit", false) and float(sc.report["hit_view_deg"]) < 40.0 and before == "", "%.0f deg" % float(sc.report["hit_view_deg"]))
+	ok("scare_face_at_the_glass", float(sc.report["head_off"]) < 0.25, "%.2f m off" % float(sc.report["head_off"]))
+	ok("scare_glass_cracked", car._crack != null and car._crack.visible and game.has_flag("deer_hit"))
+	ok("scare_herd", int(sc.report["herd"]) >= 4)
+	ok("scare_gives_the_car_back", w.wildlife.report.get("scare_done", false) and not car.drive_script.is_valid() and not car.stalled and gap_t < 32.0, "%.1f s" % gap_t)
 	ok("scare_once", w.wildlife.report["scare"] and game.has_flag("deer_scare_done"))
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails else 0)
