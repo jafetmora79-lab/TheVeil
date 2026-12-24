@@ -31,6 +31,8 @@ func _end() -> void:
 
 
 var _wig := 0.0
+var _still := 0.0
+var _back := 0.0
 
 
 func _pilot(dt: float) -> Vector3:
@@ -46,6 +48,16 @@ func _pilot(dt: float) -> Vector3:
 	_wig += dt
 	if e.rider.get("on", false):
 		st = clampf(st + (0.9 if fmod(_wig, 0.9) < 0.45 else -0.9), -1.0, 1.0)
+	if absf(car.speed) < 0.3:
+		_still += dt
+	else:
+		_still = 0.0
+	if _still > 0.8:                                             # against something: back, the other way round
+		_back = 1.1
+		_still = 0.0
+	if _back > 0.0:
+		_back -= dt
+		return Vector3(0.0, 1.0, 1.0 if car.global_position.x > 2.0 else -1.0)
 	var want := 9.0 if absf(a) < 0.35 else 4.5
 	return Vector3(1.0 if car.speed < want else 0.0, 0.5 if car.speed > want + 1.5 else 0.0, st)
 

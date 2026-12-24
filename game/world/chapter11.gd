@@ -672,7 +672,7 @@ func _farm_tick() -> void:
 
 func _wait_inside() -> void:
 	var t := 0.0
-	while t < 10.0:
+	while t < 2.5:                                       # (ten seconds of it left two of them standing on the porch)
 		if group().all(func(k): return in_area(_node(k), "living")):
 			break
 		await get_tree().create_timer(0.25, false).timeout

@@ -1021,6 +1021,15 @@ func _sees(eye: Vector3, at: Vector3) -> bool:
 	return hit.is_empty() or (hit["position"] as Vector3).distance_to(target) < 1.6
 
 
+## Something is hunting the player, near by.
+func hunted() -> bool:
+	for c in creatures:
+		var ai = c.get("ai")
+		if ai and is_instance_valid(ai) and is_instance_valid(c["node"]) and str(ai.get("state")).to_lower() in ["chase", "hunt", "attack"] and (c["node"] as Node3D).global_position.distance_to(_player().global_position) < 40.0:
+			return true
+	return false
+
+
 func _repair() -> void:
 	for c in CAR_PARTS:
 		if Game.has_item(c[0]) and not installed(c[0]):

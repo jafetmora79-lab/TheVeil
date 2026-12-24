@@ -5154,6 +5154,10 @@ func enter_car() -> void:
 		return
 	if expedition and expedition.has_method("car_menu") and await expedition.car_menu():
 		return                                       # refuelled / patched / looked at it, not getting in now
+	# knocked about, or with something after you, it has to be started by hand
+	if sedan.survival and expedition and (sedan.condition < 0.5 or expedition.hunted()):
+		if not await expedition.quest.ignite(1 if sedan.condition < 0.5 else 0):
+			return
 	in_car = true
 	player.activate(false)
 	await sedan.swing_door(true, 0.3)
