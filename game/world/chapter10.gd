@@ -1070,7 +1070,17 @@ func _check_room() -> void:
 	_busy["room"] = true
 	Game.set_flag("ch10_entrance_checked")
 	await get_tree().create_timer(1.2, false).timeout
-	Dialogue.say("c10_house_clear", false, true)
+	await c5._say_wait("c10_house_clear")
+	if inside_room(player) and not world.player_held():                        # it was on the ceiling (moments.gd)
+		_hold(true)
+		var l: Vector3 = house.to_local(player.global_position)
+		var ahead := Vector3(clampf(l.x, -1.2, 1.6), 3.17, clampf(l.z + 2.0, 5.2, 7.6))
+		if l.z > 6.0:
+			ahead.z = clampf(l.z - 2.0, 4.2, 6.5)
+		var by := -1.35 if l.x > 0.3 else 1.35                                    # the side of the player there is room on
+		await VeilMoments.of(world).ceiling(hl(ahead), [hl(Vector3(l.x + by, 0.6, l.z)), hl(Vector3(0.6, 0.6, 3.9)), hl(Vector3(0.6, 0.6, 2.4)), hl(Vector3(0.6, 0.0, -1.5)), hl(Vector3(14.0, 0.0, -16.0)), hl(Vector3(40.0, 0.0, -30.0))])
+		_hold(false)
+		await c5._say_wait("c10_ceiling")
 	Game.set_flag("ch10_refuge_checked")
 	_busy["room"] = false
 	_release_soft(Scene.ENTER)

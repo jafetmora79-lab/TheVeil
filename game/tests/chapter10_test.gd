@@ -393,7 +393,7 @@ func _run() -> void:
 	door.interact(world.player)
 	await frames(40)
 	ok("c10_walk_inside", door.is_open and await walk_world([c10.hl(Vector3(0.6, 0.7, 4.2)), c10.hl(Vector3(0.0, 0.7, 6.0))]), str(world.player.global_position))
-	ok("c10_room_checked", await wait_until(func(): return game.has_flag("ch10_refuge_checked"), 60 * 20))
+	ok("c10_room_checked", await wait_until(func(): return game.has_flag("ch10_refuge_checked"), 60 * 40))
 	ok("c10_refuge_talk", await wait_talk(func(): return game.has_flag("ch10_refuge_talk_done"), 90.0) and said.has("Tomorrow, we keep looking for Noah."))
 	ok("c10_group_inside", c10.group().all(func(k): return c10.inside_room(c10._node(k))) and npcs_ok() == "",
 		npcs_ok() + str(c10.group().map(func(k): return "%s %s %s" % [k, c10.inside_room(c10._node(k)), c10.house.to_local(c10._node(k).global_position).snapped(Vector3.ONE * 0.1)])))

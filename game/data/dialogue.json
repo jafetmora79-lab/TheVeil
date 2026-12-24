@@ -9551,5 +9551,60 @@
     "time": 2.9
    }
   ]
+ },
+ "c5_window_after": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "The radio. It heard the radio.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "It's still up there somewhere. Slowly. Back to the store.",
+    "time": 3.9
+   }
+  ]
+ },
+ "c7_on_the_car": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Did it get you? Did it get you?",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "No. It was just sitting there.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Marcus",
+    "text": "It let you bend down first.",
+    "time": 2.3
+   }
+  ]
+ },
+ "c10_ceiling": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Something just went straight over us! What was that?",
+    "time": 3.6
+   },
+   {
+    "speaker": "",
+    "text": "It was on the ceiling. It was up there the whole time.",
+    "time": 3.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "...I'm looking up from now on. In every room. For ever.",
+    "time": 3.8
+   }
+  ]
  }
 }

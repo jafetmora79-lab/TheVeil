@@ -901,17 +901,8 @@ func _run_threat() -> void:
 	_threat_running = true
 	threat_runs += 1
 	var anims: Dictionary = world.animators
-	# the player's choice decides the night: "wait until morning" = nobody goes out, no creature at all (only
-	# banging at the back door in the night, see _on_slept); "we can't leave Noah" = they step outside and a Hound
-	# charges them (_hound_charge)
-	if Game.has_flag("p4_choice_wait"):
-		Game.set_flag("p4_threat_done")
-		_threat_running = false
-		_apply()
-		Dialogue.say("p4_bed_hint", false, true)
-		_bed_state()
-		_rest_beacon()
-		return
+	# the player's choice decides the night: "we can't leave Noah" = they step outside and a Skitter charges them (_hound_charge); "wait until morning" = nobody goes out: something comes along the
+	# wall, passes the front glass and hits the back door (and bangs on it in the night, see _on_slept)
 	if Game.has_flag("p4_choice_noah"):
 		await _hound_charge()
 		Sfx.stop_ambience()
@@ -935,8 +926,12 @@ func _run_threat() -> void:
 		anims[k].set_mood("scared")
 		anims[k].face_towards(ml(Vector3(0, 1.2, -4.0)))
 	# 2. a shape passes behind the front glass, half lost in the mist
+	Sfx.play_music("res://game/audio/library/music_creature_nearby_LOOP.wav", true, -8.0, 1.5)
 	_spawn_hound()
-	await get_tree().create_timer(7.5, false).timeout
+	await get_tree().create_timer(6.0, false).timeout
+	Sfx.stop_music(0.8)
+	Sfx.hush(4.0)
+	await get_tree().create_timer(2.6, false).timeout                     # gone. Nothing. And then
 	# 3. it hits the barricaded rear exit: wind-up, the strike's contact frame = impact (sound, the leaf jolts
 	#    against the pallets and rebounds, lights flicker), recovery, then it is gone
 	await _door_strike()
@@ -947,6 +942,7 @@ func _run_threat() -> void:
 	Sfx.stop_ambience()
 	await get_tree().create_timer(5.0, false).timeout
 	Sfx.start_ambience()
+	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 3.0)
 	Dialogue.say("p4_threat_after", false, true)
 	while Dialogue.is_busy():
 		await Game.clock.frame
@@ -1521,7 +1517,9 @@ func _door_strike() -> void:
 		strike_report["snout_to_door_m"] = (hz - 0.25) - BACKDOOR_OUTSIDE_Z
 	strike_report.erase("sk")
 	strike_report["impact_synced"] = true
+	Sfx.jumpscare("hound")
 	_play("impact", ml(BACKDOOR_HANDLE), 6.0)
+	world._shake(player.camera, 0.5, 0.03)
 	_flicker_burst(1.0)
 	var base: Transform3D = _base["back"]
 	var tw := create_tween()

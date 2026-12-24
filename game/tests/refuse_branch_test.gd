@@ -50,7 +50,7 @@ func _go() -> void:
 	ok("refuse_phase4_running", await wait_until(func(): return world.phase4 != null, 60 * 10))
 	var p4: Node = world.phase4
 	ok("refuse_wait_choice", game.has_flag("p4_choice_wait") and not game.has_flag("p4_choice_noah"))
-	ok("refuse_threat_resolves_inside", await wait_until(func(): return game.has_flag("p4_threat_done"), 60 * 20))
+	ok("refuse_threat_resolves_inside", await wait_until(func(): return game.has_flag("p4_threat_done"), 60 * 45) and p4.strike_report.get("impact_synced", false))
 	await frames(60)
 	ok("refuse_no_skitter", not skitter_seen and p4.charge_report.is_empty() and not game.has_flag("p4_hound_charged"),
 		str(p4.charge_report))

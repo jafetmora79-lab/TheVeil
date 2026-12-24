@@ -569,6 +569,13 @@ func _use_radio(_b: Node) -> void:
 	await (radio as VeilRadio).play_broadcast("c5_radio_broadcast")
 	await get_tree().create_timer(1.2, false).timeout      # the transmission stops: silence
 	await _talk("c5_radio_eddie", eddie)
+	# it was loud, and something has heard it (moments.gd)
+	var mo := VeilMoments.of(world)
+	mo.hold(true)
+	await mo.window(hl(Vector3(-3.0, 2.12, 11.4)), house.global_basis.z.normalized(), [hl(Vector3(-3.0, 3.3, 10.6)), hl(Vector3(-2.6, 3.4, 8.8)), hl(Vector3(-2.2, 3.4, 7.0)), hl(Vector3(-1.8, 3.4, 5.2)), hl(Vector3(-1.6, 3.2, 3.6))])
+	mo.hold(false)
+	Sfx.play_music("res://game/audio/library/music_creature_searching_LOOP.wav", true, -10.0, 2.0)      # until they are back
+	await _say_wait("c5_window_after")
 	Game.set_flag("c5_radio_done")
 	hud.set_hint("Someone was on the radio. Check the houses nearby for survivors.")
 	get_tree().create_timer(9.0, false).timeout.connect(func(): if is_instance_valid(hud) and hud.hint.text.begins_with("Someone was on the radio"): hud.set_hint(""))
@@ -734,6 +741,7 @@ func _returned() -> void:
 		_reparent(survivor, market)
 		st()["survivor"] = "shelter"
 		world.npc_walk("Survivor", SURVIVOR_SPOT, 1.2)
+	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 3.0)
 	Game.set_flag("c5_returned")                 # saves with everyone back in the shelter
 	_refresh_prompts()
 

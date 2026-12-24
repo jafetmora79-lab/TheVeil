@@ -363,10 +363,15 @@ func _examine_backpack(_b: Node) -> void:
 	_busy["bag"] = true
 	its["backpack"].prompt_text = ""
 	await c5._talk("c7_backpack", marcus)
+	var mo := VeilMoments.of(world)                    # (one of them never left)
+	mo.hold(true)
+	await mo.on_the_car(car, backpack.global_position, func():
+		Sfx.play("pickup", backpack.global_position, -6.0, 0.9)
+		backpack.visible = false)
+	mo.hold(false)
+	Dialogue.say("c7_on_the_car", false, true)
 	# a key item, through the normal inventory (no new interface); the note inside is its own document
 	Game.add_item("noahs_backpack")
-	Sfx.play("pickup", backpack.global_position, -6.0, 0.9)
-	backpack.visible = false
 	its["backpack"].collision_layer = 0
 	Game.set_flag("ch7_backpack_found")
 	if hud.has_method("set_hint"):
