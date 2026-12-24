@@ -75,18 +75,37 @@ func _run() -> void:
 		# the car quest part way: the canister in hand, the battery's negative cable off, the sedan's door and fuse
 		# panel open, the alarm used once
 		var q = w.expedition.quest
+		load("res://game/minigames/hand_task.gd").auto = "good"
+		load("res://game/world/car_quest.gd").auto_grab = true
+		q.part_state("fuel_can")["scared"] = true
 		q._take_gas()
-		await _frames(120)
+		for i in 60 * 40:
+			await _frames(1)
+			if not q.busy:
+				break
 		q._battery_inspect()
-		await _frames(200)
-		q._battery_cable("neg")
-		await _frames(120)
-		q._fuse_inspect()
-		await _frames(160)
+		for i in 60 * 40:
+			await _frames(1)
+			if q.part_state("car_battery").get("neg", false):
+				w.get_node("HandTask").quit = true
+				break
+		for i in 600:
+			await _frames(1)
+			if not q.busy:
+				break
+		q.part_state("car_fuse")["inspected"] = true
 		q._fuse_door()
 		await _frames(90)
 		q._fuse_panel()
-		await _frames(150)
+		for i in 60 * 20:
+			await _frames(1)
+			if q.part_state("car_fuse").get("panel", false):
+				w.get_node("HandTask").quit = true
+				break
+		for i in 600:
+			await _frames(1)
+			if not q.busy:
+				break
 		q.q()["alarm_uses"] = 1
 		await _frames(3)
 		w.sedan.fuel = 0.42

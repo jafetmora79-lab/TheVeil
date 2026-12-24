@@ -258,7 +258,7 @@
    "item": "fuel_can",
    "site": "gas_can",
    "pos": [
-    147.3,
+    147.0,
     0.2,
     -15.4
    ],
@@ -288,9 +288,9 @@
    "item": "car_fuse",
    "site": "fuse",
    "panel_local": [
-    -0.6,
-    0.62,
-    -0.5
+    -0.815,
+    0.76,
+    -0.55
    ],
    "prop": {
     "scene": "res://THE_VEIL_ASSETS_V2/05_Vehicles/Abandoned_Variants/VEH_Sedan_Damaged.glb",

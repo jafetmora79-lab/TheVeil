@@ -51,19 +51,6 @@ func _run() -> void:
 	await frames(120)
 	var p = w.player
 	p.controls_enabled = true
-	# ---- the car repair effort (the battery pull and the others share it)
-	var q = w.expedition.quest
-	var res := [null]
-	var run := func(): res[0] = await q.effort("CLICK REPEATEDLY — PULL BATTERY")
-	run.call()
-	await frames(2)
-	await _clicker(func(): return q.pulling, 24)
-	await frames(2)
-	ok("battery_pull_wins", res[0] == true, "pull %.2f" % q.pull)
-	res[0] = null
-	run.call()
-	await frames(60 * 10)
-	ok("battery_no_clicks_loses", res[0] == false)
 	# ---- a real monster struggle (a Hound with its AI, started the way its bite starts it)
 	var h := (load(w.expedition.HOUND_PATH) as PackedScene).instantiate() as CharacterBody3D
 	w.add_child(h)

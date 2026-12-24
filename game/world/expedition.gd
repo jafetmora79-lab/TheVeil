@@ -835,10 +835,15 @@ func _inspect_car() -> void:
 		var i: int = await p4.choice.ask("CAR REPAIR", opts, _player(), rows)
 		if i < 0 or i >= ids.size():
 			break
+		var had := installed(String(ids[i]))
 		if ids[i] == "_start":
 			await start_engine()
+			if not Game.has_flag("vehicle_repaired"):
+				break                                         # (left it)
 		else:
 			await _fit(String(ids[i]))
+			if not had and not installed(String(ids[i])):
+				break
 	_part_markers()
 
 
@@ -849,13 +854,14 @@ func _fit(id: String) -> void:
 	var p := _player()
 	p.set("controls_enabled", false)
 	p.set("velocity", Vector3.ZERO)
-	await quest.install(id)
-	Game.remove_item(id)
-	if id == "fuel_can":
-		world.sedan.fuel = PlayerSedan.FUEL_PER_CAN        # one can in an empty tank
-	var parts: Dictionary = st().get("car_parts", {})
-	parts[id] = true
-	st()["car_parts"] = parts
+	var fitted: bool = await quest.install(id)
+	if fitted:
+		Game.remove_item(id)
+		if id == "fuel_can":
+			world.sedan.fuel = maxf(PlayerSedan.FUEL_PER_CAN * quest.poured, 0.12)        # one can in an empty tank, less what was spilt
+		var parts: Dictionary = st().get("car_parts", {})
+		parts[id] = true
+		st()["car_parts"] = parts
 	p.set("controls_enabled", true)
 	p.set("look_enabled", true)
 	_repairing = false
@@ -868,7 +874,10 @@ func start_engine() -> void:
 	if Game.has_flag("vehicle_repaired") or not all_installed():
 		return
 	_repairing = true
-	await quest.start_engine()
+	var runs: bool = await quest.start_engine()
+	if not runs:
+		_repairing = false
+		return
 	Game.set_flag("vehicle_repaired")
 	_spawn_caches()                                    # the refuel cans (none while the car was dead)
 	world.sedan.survival = true
@@ -920,9 +929,10 @@ func car_menu() -> bool:
 		var a: String = acts[clampi(i, 0, acts.size() - 1)] if i >= 0 else "close"
 		match a:
 			"fuel":
-				await quest.install("fuel_can")
+				if not await quest.install("fuel_can"):
+					return true
 				Game.remove_item("fuel_can")
-				car.fuel = minf(car.fuel + PlayerSedan.FUEL_PER_CAN, 1.0)
+				car.fuel = minf(car.fuel + PlayerSedan.FUEL_PER_CAN * maxf(quest.poured, 0.1), 1.0)
 				Sfx.play("pickup", car.global_position + Vector3(0, 0.8, 0), -6.0, 0.6)
 				world.save()
 			"patch":

@@ -385,14 +385,15 @@ func _run() -> void:
 	ok("exp_car_found", game.has_flag("vehicle_found") and not world.in_car and said.has("This thing might actually run."))
 	# the parts (their own step-by-step sites: car_quest_test covers each step; here they are just collected)
 	var q = ex.quest
+	load("res://game/minigames/hand_task.gd").auto = "good"
+	load("res://game/world/car_quest.gd").auto_grab = true
 	for k in ["car_battery", "fuel_can", "car_fuse", "starter_relay"]:
 		ok("exp_part_site_" + k, ex.its.get("exp/part_" + k) != null)
-	for f in [q._take_gas, q._battery_inspect, q._battery_cable.bind("neg"), q._battery_cable.bind("pos"), q._fuse_inspect,
-			q._fuse_door, q._fuse_panel, q._fuse_look, q._fuse_pull, q._take_relay]:
+	q.part_state("fuel_can")["scared"] = true
+	for f in [q._take_gas, q._battery_inspect, q._fuse_inspect, q._fuse_door, q._fuse_panel, q._take_relay]:
 		f.call()
-		await wait_until(func(): return not q.busy, 60 * 8)
+		await wait_until(func(): return not q.busy, 60 * 45)
 		await frames(3)
-	q._acquire("car_battery")                            # (the pull meter has its own test)
 	ok("exp_parts", game.has_item("car_battery") and game.has_item("fuel_can") and game.has_item("car_fuse") and game.has_item("starter_relay"))
 	for k in ["car_battery", "fuel_can", "car_fuse", "starter_relay"]:
 		await ex._fit(k)

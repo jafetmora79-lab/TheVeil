@@ -13,6 +13,7 @@ var game: Node
 var q: Node
 var ex: Node
 var _off_trip := false
+var hand: GDScript
 
 
 func ok(name: String, cond: bool, detail := "") -> void:
@@ -53,7 +54,7 @@ func _use(key: String) -> void:
 	ex.st()["active"] = true                     # (a supply run: the trip logic may have closed it meanwhile)
 	var it: Interactable = q.steps[key]
 	it.interact(w.player)
-	await _until(func(): return not q.busy, 600)
+	await _until(func(): return not q.busy, 60 * 45)
 	await _frames(3)
 
 
@@ -74,6 +75,9 @@ func _load_world() -> void:
 func _run() -> void:
 	game = root.get_node("Game")
 	root.get_node("Dialogue").auto_confirm = true
+	hand = load("res://game/minigames/hand_task.gd")
+	hand.auto = "good"                             # (worked by real mouse movements in car_hands_test)
+	load("res://game/world/car_quest.gd").auto_grab = true
 	DEV.prepare(game)
 	if not "car_keys" in game.inventory:
 		game.inventory.append("car_keys")
@@ -129,9 +133,11 @@ func _run() -> void:
 	await _frames(10)
 
 	# ---- 1. the gas canister
-	ok("gas_prompt", (q.steps["gas/take"] as Interactable).get_prompt() == "[E] Pick Up Gas Canister")
+	ok("gas_prompt", (q.steps["gas/take"] as Interactable).get_prompt() == "[E] Fill the Gas Canister")
 	var can: Node3D = q.sites["fuel_can"]["root"]
 	ok("gas_grounded", absf(can.global_position.y - 0.1) < 0.25, str(can.global_position))
+	await _use("gas/take")
+	ok("gas_half_and_the_canopy", bool(q.part_state("fuel_can").get("scared")) and not q.acquired("fuel_can") and _live("gas/take") and float(q.part_state("fuel_can")["filled"]) >= 0.5)
 	await _use("gas/take")
 	ok("gas_taken", game.inventory.count("fuel_can") == 1 and not can.visible and q.acquired("fuel_can"))
 	ok("gas_card", w.hud.caption_l.text.begins_with("GAS CANISTER ACQUIRED"), w.hud.caption_l.text)
@@ -145,16 +151,16 @@ func _run() -> void:
 	ok("bat_first_inspect", _live("battery/inspect") and not _live("battery/neg") and not _live("battery/pull"))
 	q._battery_pull()                                  # straight to the pull: refused
 	await _frames(5)
-	ok("bat_pull_refused_early", not q.acquired("car_battery") and not q.pulling)
-	await _use("battery/inspect")
-	ok("bat_inspected", bool(q.part_state("car_battery").get("inspected")) and _live("battery/neg") and not _live("battery/pos"))
-	q._battery_cable("pos")                            # positive first: refused
-	await _frames(5)
-	ok("bat_pos_needs_neg", not bool(q.part_state("car_battery").get("pos", false)))
+	ok("bat_pull_refused_early", not q.acquired("car_battery"))
+	(q.steps["battery/inspect"] as Interactable).interact(p)
+	await _until(func(): return bool(q.part_state("car_battery").get("neg", false)), 60 * 20)      # let go after the first cable
+	(w.get_node("HandTask")).quit = true
+	await _until(func(): return not q.busy, 600)
+	await _frames(3)
+	ok("bat_inspected", bool(q.part_state("car_battery").get("inspected")) and not _live("battery/neg") and _live("battery/pos"))
 	var clamp: Node3D = (q.sites["car_battery"]["battery"] as Node3D).get_node("ClampNeg")
-	var c0 := clamp.position
-	await _use("battery/neg")
-	ok("bat_neg_off", bool(q.part_state("car_battery").get("neg")) and clamp.position.distance_to(c0) > 0.05 and _live("battery/pos"))
+	ok("bat_neg_off", clamp.position.distance_to(Vector3(-0.095, 0.215, 0.05)) > 0.05 and not q.acquired("car_battery"))
+	ok("control_back_after_stop", p.controls_enabled and p.look_enabled)
 
 	# ---- save + load in the middle (the negative cable off, nothing else)
 	w.save()
@@ -167,27 +173,10 @@ func _run() -> void:
 	ok("load_gas_kept", game.inventory.count("fuel_can") == 1 and not (q.sites["fuel_can"]["root"] as Node3D).visible)
 	ok("load_bat_steps", bool(q.part_state("car_battery").get("neg")) and not bool(q.part_state("car_battery").get("pos", false))
 		and _live("battery/pos") and not _live("battery/inspect"))
-	ok("load_clamp_moved", (bat.get_node("ClampNeg") as Node3D).position.distance_to(c0) > 0.05)
+	ok("load_clamp_moved", (bat.get_node("ClampNeg") as Node3D).position.distance_to(Vector3(-0.095, 0.215, 0.05)) > 0.05)
 	await _use("battery/pos")
-	ok("bat_pull_ready", _live("battery/pull"))
-	# the pull: too few clicks -> the grip slips, nothing lost
-	(q.steps["battery/pull"] as Interactable).interact(p)
-	await _until(func(): return q.pulling, 120)
-	ok("bat_meter_shown", q.pulling and q._title.text == "CLICK REPEATEDLY — PULL BATTERY")
-	await _until(func(): return not q.busy, 60 * 12)
-	ok("bat_pull_fail_keeps", not q.acquired("car_battery") and _live("battery/pull"))
-	(q.steps["battery/pull"] as Interactable).interact(p)
-	await _until(func(): return q.pulling, 120)
-	var clicks := 0
-	while q.pulling and clicks < 60:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.pressed = true
-		q._input(e)
-		clicks += 1
-		await _frames(6)
-	await _until(func(): return not q.busy, 300)
-	ok("bat_pulled", q.acquired("car_battery") and game.inventory.count("car_battery") == 1 and not bat.visible, "%d clicks" % clicks)
+	ok("bat_pulled", q.acquired("car_battery") and game.inventory.count("car_battery") == 1 and not bat.visible)
+	ok("bat_grabbed_once", q.grabs == 1 and p.controls_enabled and p.camera.position.length() < 0.2, str(p.camera.position))
 	ok("bat_card", w.hud.caption_l.text.begins_with("CAR BATTERY ACQUIRED"), w.hud.caption_l.text)
 	q._battery_pull()
 	await _frames(5)
@@ -201,10 +190,8 @@ func _run() -> void:
 	ok("fuse_door_open", door != null and absf(door.rotation.y) > deg_to_rad(50.0))
 	await _use("fuse/panel")
 	var cover := (q.sites["car_fuse"]["panel"] as Node3D).get_node("Cover") as Node3D
-	ok("fuse_panel_open", absf(cover.rotation.y) > deg_to_rad(80.0) and _live("fuse/look"))
-	await _use("fuse/look")
-	ok("fuse_pull_ready", _live("fuse/pull") and not _live("fuse/look"))
-	await _use("fuse/pull")
+	ok("fuse_panel_open", absf(cover.rotation.y) > deg_to_rad(80.0))
+	ok("fuse_horn", q.horn > 0.3 and q.horn < 6.0, "%.1f s" % q.horn)
 	var good := (q.sites["car_fuse"]["panel"] as Node3D).get_node("Fuse_Good") as Node3D
 	ok("fuse_taken", q.acquired("car_fuse") and game.inventory.count("car_fuse") == 1 and not good.visible)
 	ok("fuse_card", w.hud.caption_l.text.begins_with("REPLACEMENT FUSE ACQUIRED"))
@@ -239,6 +226,7 @@ func _run() -> void:
 		ok("alarm_uses_saved", int(q.q().get("alarm_uses", 0)) == 1)
 		# meanwhile the relay
 		await _use("relay/take")
+		ok("crab_still_there", is_instance_valid(ai) and is_instance_valid(ai.body))
 		ok("relay_taken", q.acquired("starter_relay") and game.inventory.count("starter_relay") == 1)
 		# the direct way: a grab is the struggle; winning frees the player, the Crab recovers and comes again
 		var st = w.get_node_or_null("Struggle")
@@ -247,6 +235,8 @@ func _run() -> void:
 		ai.state = "CHASE"
 		ai.awareness = 1.0
 		ai.set("_bite_t", 0.0)
+		if st:
+			st._cool = 0.0
 		ok("struggle_starts", await _until(func(): return st != null and st.active, 60 * 6), "state %s" % ai.state)
 		if st and st.active:
 			ok("struggle_text", st._hint.text == "CLICK REPEATEDLY — BREAK FREE", st._hint.text)
@@ -256,6 +246,7 @@ func _run() -> void:
 				e2.pressed = true
 				st._input(e2)
 				await _frames(4)
+			await _until(func(): return ai.state == "RECOVER", 60)            # (it is shoved back first)
 			ok("struggle_won_recover", ai.state == "RECOVER" and is_instance_valid(ai.body), ai.state)
 			await _frames(60 * 4)
 			ok("crab_hunts_again", ai.state in ["CHASE", "SEARCH", "SUSPICIOUS"] and is_instance_valid(ai.body), ai.state)
@@ -268,13 +259,12 @@ func _run() -> void:
 	ok("checklist_carried", text.count("[+]") == 4 and text.count("[X]") == 0, text)
 	ok("checklist_no_locations", not text.contains("van") and not text.contains("station") and not text.contains("pickup"), text)
 	ok("rows_collected", ex.checklist_rows().all(func(r): return r[2] == "collected" and r[3]))
-	game.add_item("car_fuse")                          # a second fuse in the pack: still fitted once only
 	for id in ["car_battery", "car_fuse", "fuel_can", "starter_relay"]:
 		await ex._fit(id)
 		await _frames(5)
 		ok("fit_" + id, ex.installed(id))
 	await ex._fit("car_fuse")
-	ok("fit_once", game.inventory.count("car_fuse") == 1 and game.inventory.count("car_battery") == 0
+	ok("fit_once", game.inventory.count("car_fuse") == 0 and game.inventory.count("car_battery") == 0
 		and game.inventory.count("fuel_can") == 0 and game.inventory.count("starter_relay") == 0, str(game.inventory))
 	text = ex.checklist()
 	ok("checklist_installed", text.count("[X]") == 4, text)
