@@ -21,7 +21,7 @@ func _on_added(n: Node) -> void:
 
 func _fix(l: Label3D) -> void:
 	for i in 2:
-		await get_tree().physics_frame                  # placed by its creator by now
+		await Game.clock.tick                  # placed by its creator by now
 	if not is_instance_valid(l) or not l.is_inside_tree() or l.billboard != BaseMaterial3D.BILLBOARD_DISABLED:
 		return
 	var space := l.get_world_3d().direct_space_state

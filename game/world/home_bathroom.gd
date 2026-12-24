@@ -230,7 +230,7 @@ func wash_face() -> void:
 		var it = its.get(k)
 		if it and it.has_method("set_open") and not it.get("is_open"):
 			it.set_open(true)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	player.set_physics_process(false)
 	for q in ROUTE:
 		await _step_to(player, cam, home.to_global(q), 1.5)
@@ -266,11 +266,11 @@ func wash_face() -> void:
 	await _arms_to(arms, cam, func(): return cup + Vector3(0, 0.05, 0), 0.4, "withdraw")
 	stream.emitting = false                              # the tap is turned off
 	splashes.emitting = false
-	get_tree().create_timer(0.7).timeout.connect(stream.queue_free)
+	get_tree().create_timer(0.7, false).timeout.connect(stream.queue_free)
 	if arms:
 		arms.queue_free()
 	report["hands_and_water"] = arms != null
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	# look up into the mirror: his reflection (the stand-in that follows the player near the mirror)
 	if mirror_vp:
 		mirror_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -283,13 +283,13 @@ func wash_face() -> void:
 	var tz := create_tween()
 	tz.tween_property(cam, "fov", fov0 * 0.62, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tz.finished
-	await get_tree().create_timer(1.4).timeout          # his own face, water still on it
+	await get_tree().create_timer(1.4, false).timeout          # his own face, water still on it
 	var tzo := create_tween()
 	tzo.tween_property(cam, "fov", fov0, 0.5).set_trans(Tween.TRANS_SINE)
 	await tzo.finished
 	report["mirror_zoom"] = true
 	Dialogue.say("wash_hungry", true)
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	# back to the player, turned towards the bathroom door
 	player.global_position = home.to_global(SINK_STAND)
 	var to_door := home.to_global(Vector3(0.2, 0.6, 9.5)) - player.global_position
@@ -422,7 +422,7 @@ func _splash(at: Vector3) -> void:
 	add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 
 const HAND_POSE := preload("res://game/animation/handwash_hands.gd")
@@ -452,7 +452,7 @@ func _fp_arms(cam: Camera3D) -> Node3D:
 
 func _arms_to(arms: Node3D, cam: Camera3D, target: Callable, seconds: float, mode := "cup") -> void:
 	if arms == null:
-		await get_tree().create_timer(seconds).timeout
+		await get_tree().create_timer(seconds, false).timeout
 		return
 	var from: Vector3 = arms.get_meta("hands", target.call())
 	var t := 0.0
@@ -463,7 +463,7 @@ func _arms_to(arms: Node3D, cam: Camera3D, target: Callable, seconds: float, mod
 		if mode == "withdraw":
 			h -= cam.global_basis.y * smoothstep(0.55, 1.0, k) * 0.42
 		_pose_arms(arms, cam, h, "cup" if mode == "withdraw" else mode)
-		await get_tree().process_frame
+		await Game.clock.frame
 	arms.set_meta("hands", target.call())
 
 
@@ -471,9 +471,9 @@ func _wash_hold(arms: Node3D, cam: Camera3D, centre: Vector3, seconds: float, mo
 	var update := func():
 		if is_instance_valid(arms):
 			_pose_arms(arms, cam, centre, mode)
-	get_tree().process_frame.connect(update)
-	await get_tree().create_timer(seconds).timeout
-	get_tree().process_frame.disconnect(update)
+	Game.clock.frame.connect(update)
+	await get_tree().create_timer(seconds, false).timeout
+	Game.clock.frame.disconnect(update)
 
 
 ## Two-bone reach: each arm's upper and lower bone are turned (from their rest directions) so the hand lands near
@@ -581,7 +581,7 @@ func _step_to(player: Node3D, cam: Camera3D, target: Vector3, speed: float) -> v
 		var sink_distance := player.global_position.distance_to(home.to_global(SINK_STAND))
 		var lean := (1.0 - smoothstep(0.04, 0.5, sink_distance)) * 0.26
 		cam.global_position = player.global_position + Vector3(0, EYE - 0.15 + sin(Time.get_ticks_msec() * 0.011) * 0.018, 0) + home.global_basis.x * lean
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _look(cam: Camera3D, at: Vector3, seconds: float) -> void:
@@ -592,4 +592,4 @@ func _look(cam: Camera3D, at: Vector3, seconds: float) -> void:
 		t += get_process_delta_time()
 		var k := clampf(t / seconds, 0.0, 1.0)
 		cam.global_basis = Basis(b0.slerp(b1, k * k * (3.0 - 2.0 * k)))
-		await get_tree().process_frame
+		await Game.clock.frame

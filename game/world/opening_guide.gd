@@ -84,7 +84,7 @@ func _shopping(delta: float) -> void:
 		if _shop_idle > 45.0 and hud.hint.text == "":
 			_shop_idle = 0.0
 			hud.set_hint("Still need to grab a few things.")
-			get_tree().create_timer(4.0).timeout.connect(func():
+			get_tree().create_timer(4.0, false).timeout.connect(func():
 				if hud.hint.text == "Still need to grab a few things.":
 					hud.set_hint(""))
 
@@ -111,13 +111,13 @@ func _game_haven_look() -> void:
 	var x0: float = p.head.rotation.x
 	var y1 := atan2(-v.x, -v.z)
 	var x1 := clampf(asin(clampf(v.normalized().y, -1.0, 1.0)), -0.3, 0.3)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_method(func(k: float): p.set_yaw_pitch(lerp_angle(y0, y1, k), lerpf(x0, x1, k)), 0.0, 1.0, 1.0)
 	tw.parallel().tween_property(cam, "fov", fov0 * 0.82, 1.0)
 	await tw.finished
 	Dialogue.say("gh_reminder", false, true)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	var back := create_tween().set_trans(Tween.TRANS_SINE)
 	back.tween_property(cam, "fov", fov0, 0.8)
 	await back.finished
@@ -154,6 +154,6 @@ func _process(delta: float) -> void:
 		_idle = 0.0
 		reminders += 1
 		world.hud.set_hint(String(s[2]))
-		get_tree().create_timer(6.0).timeout.connect(func():
+		get_tree().create_timer(6.0, false).timeout.connect(func():
 			if world.hud.hint.text == String(s[2]):
 				world.hud.set_hint(""))

@@ -101,7 +101,7 @@ func _process(_d: float) -> void:
 		if pl and _inside(house.to_local(pl.global_position)):
 			Game.set_flag("scav_container_tip")
 			world.hud.set_hint("Supplies are kept out of sight: open the cabinets, the fridge and the drawers (E).")
-			get_tree().create_timer(7.0).timeout.connect(func(): if is_instance_valid(world): world.hud.set_hint(""))
+			get_tree().create_timer(7.0, false).timeout.connect(func(): if is_instance_valid(world): world.hud.set_hint(""))
 
 
 var _tip_t := 0.0

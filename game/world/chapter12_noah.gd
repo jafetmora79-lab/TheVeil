@@ -119,9 +119,9 @@ func _ground(p: Vector3) -> Vector3:
 
 func _say(id: String) -> void:
 	Dialogue.say(id, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _talk(id: String, npcs: Array) -> void:
@@ -236,13 +236,13 @@ func _field_scare() -> void:
 	fwd = (fwd * Vector3(1, 0, 1)).normalized()
 	var side := fwd.cross(Vector3.UP)
 	var p := player.global_position
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	if companion == "Eddie" or not Game.has_flag("ch9_marcus_lost"):
 		await _say("c12_dont_move_eddie" if companion == "Eddie" else "c12_dont_move_marcus")
 	# something breathes, very near, to the right: the view goes to it; only grass
 	Sfx.bank_at("sp_near", p + side * 3.0 + Vector3(0, 0.4, 0), 4.0, 5.0)
 	await c12.c8._turn_to(p + side * 4.0 + fwd * 1.5 + Vector3(0, 0.6, 0), 1.3)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	Sfx.bank_at("sp_near", p - side * 1.6 + fwd * 1.2 + Vector3(0, 0.4, 0), 8.0, 5.0)
 	var at := _ground(p + fwd * 2.3 - side * 0.7)
 	var n := (load(VeilMeshyNpcs.monster_scene("res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn")) as PackedScene).instantiate() as Node3D
@@ -256,7 +256,7 @@ func _field_scare() -> void:
 	VeilCreatureLook.apply_skitter(n, at.y)
 	n.rotation.y = atan2(p.x - at.x, p.z - at.z)
 	VeilCreatureLook.skitter_anim(n, "idle")
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	var rise := n.create_tween()
 	rise.tween_property(n, "global_position", at, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.jumpscare("skitter")
@@ -268,7 +268,7 @@ func _field_scare() -> void:
 	lamp.global_position = p + Vector3(0, 1.7, 0) + fwd * 0.5
 	c12._shake(0.7, 0.05)
 	await c12.c8._turn_to(at + Vector3(0, 0.95, 0), 0.16)
-	await get_tree().create_timer(0.28).timeout
+	await get_tree().create_timer(0.28, false).timeout
 	await _spider_on_you(n, at, lamp)
 	# and off, low and quick, into the fog; it is taken away only when it cannot be seen
 	var from := _ground(n.global_position)
@@ -323,7 +323,7 @@ func _spider_on_you(n: Node3D, stood: Vector3, lamp: OmniLight3D) -> void:
 	var t := 0.0
 	var jolt := 0.0
 	while not res["over"]:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := minf(get_process_delta_time(), 0.05)
 		t += dt
 		jolt -= dt
@@ -361,7 +361,7 @@ func _spider_on_you(n: Node3D, stood: Vector3, lamp: OmniLight3D) -> void:
 	var b1 := Basis(Vector3.UP, atan2(-d.x, -d.z)).scaled(size)
 	t = 0.0
 	while t < 0.36:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 		var k := minf(t / 0.36, 1.0)
 		n.global_transform = Transform3D(b0.basis.orthonormalized().slerp(b1.orthonormalized(), k).scaled(size), b0.origin.lerp(land, k) + Vector3(0, sin(PI * k) * 0.5, 0))
@@ -369,7 +369,7 @@ func _spider_on_you(n: Node3D, stood: Vector3, lamp: OmniLight3D) -> void:
 	Sfx.bank_at("ss_ground", land, 2.0, 6.0)
 	VeilCreatureLook.skitter_anim(n, "idle")
 	Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 4.0, 6.0)
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 
 
 func _click_it_off(sg: Node, res: Dictionary) -> void:
@@ -385,7 +385,7 @@ func _get_up() -> void:
 	var p0: float = player.head.rotation.x
 	var t := 0.0
 	while t < 1.1:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 		var k := smoothstep(0.0, 1.0, minf(t / 1.1, 1.0))
 		cam.v_offset = lerpf(v0, 0.0, k)
@@ -455,7 +455,7 @@ func _try_again() -> void:
 	for k in ["Eddie", "Marcus"]:
 		if c9.follows.has(k) and c9.follows[k].active:
 			c9.follows[k].recover_behind(c9.follows[k].gap)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await hud.fade_to(0.0, 0.7)
 	c12._hold(false)
 	Dialogue.say("c12_try_again" if companion == "Eddie" else "c12_try_again_solo", false, true)
@@ -514,7 +514,7 @@ func _marcus_comes() -> void:
 	_walk(m, goal, 4.4)
 	var t := 0.0
 	while t < 24.0 and m.global_position.distance_to(goal) > 0.9:
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		t += 0.25
 		var a = world.animators.get("Marcus")
 		if a and not a.is_walking():
@@ -551,10 +551,10 @@ func _knock() -> void:
 	c12._hold(true)
 	var i_k := 0
 	for gap in KNOCK:
-		await get_tree().create_timer(gap).timeout
+		await get_tree().create_timer(gap, false).timeout
 		Sfx.play("door_close", at, -4.0, 2.0 if i_k < 3 else 1.1)
 		i_k += 1
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	await _say("c12_knock_answered")
 	_ensure_noah()
 	await _say("c12_noah_ask")
@@ -614,7 +614,7 @@ func _heard() -> void:
 		var tw := hound.create_tween()
 		tw.tween_property(hound, "global_position", b, clampf(hound.global_position.distance_to(b) / 11.0, 0.4, 1.3))
 		while tw.is_running():
-			await get_tree().process_frame
+			await Game.clock.frame
 	Sfx.jumpscare("hound")
 	Sfx.bank_at("hound_bite", player.global_position + Vector3(0, 1, 0), 3.0)
 	c12._shake(0.5, 0.06)
@@ -640,7 +640,7 @@ func _open_door() -> void:
 		return
 	_front_door()
 	door_it.set_open(true)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 
 
 func _ensure_noah(at := Vector3.INF) -> void:
@@ -713,7 +713,7 @@ func _inside_talk() -> void:
 	if door_it != null and is_instance_valid(door_it):
 		door_it.set_open(false)
 	Sfx.play("door_close", porch_point(), 0.0)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	if not lost:
 		var m: Node3D = c12._node("Marcus")
 		await _talk("c12_reunion_alive", [m, noah])
@@ -735,14 +735,14 @@ func _inside_talk() -> void:
 		await _say("c12_noah_comfort")
 	# weight on the roof, over their heads: dust, the light jumps, everybody looks up
 	Sfx.hush(5.0)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	var roof := _hin(Vector3(4.2, 4.2, 5.2))
 	for i in 3:
 		Sfx.bank_at("ev_roof", roof + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5)), 4.0, 12.0)
 		c12._shake(0.35, 0.02)
 		if i == 0:
 			c12.c8._turn_to(roof, 0.7)
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(0.8, false).timeout
 	Sfx.play("grimtalon", roof + Vector3(0, 3, 0), 2.0, 1.00)
 	await _talk("c12_noah_roof", [noah])
 	c12._hold(true)
@@ -888,7 +888,7 @@ func _grab_noah() -> void:
 	var start: Vector3 = g.global_position
 	var t := 0.0
 	while t < 0.62:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		var k := minf(t / 0.62, 1.0)
@@ -914,7 +914,7 @@ func _grab_noah() -> void:
 	var yaw0: float = noah.global_rotation.y
 	var size0: Vector3 = noah.global_basis.get_scale()
 	while not res["over"]:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		s += dt
 		var prog: float = sg.rescue_progress()
@@ -947,7 +947,7 @@ func _grab_noah() -> void:
 	var b0 := noah.global_basis.orthonormalized()
 	var t2 := 0.0
 	while t2 < 0.3:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t2 += get_process_delta_time()
 		var k2 := minf(t2 / 0.3, 1.0)
 		noah.global_position = Vector3(noah.global_position.x, lerpf(y0, floor_at.y, k2 * k2), noah.global_position.z)
@@ -1008,7 +1008,7 @@ func _arrive() -> void:
 	var look: Vector3 = (c10.hl(Vector3(-0.4, 0.7, 7.3)) - player.global_position) * Vector3(1, 0, 1)
 	player.set_yaw_pitch(atan2(-look.x, -look.z), 0.0)
 	c10.shut_doors()
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await hud.fade_to(0.0, 0.8)
 	Game.set_flag("ch12_noah_home")
 	noah_state()["status"] = "home"

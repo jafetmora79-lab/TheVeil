@@ -609,8 +609,8 @@ func _cache(c: Dictionary, key: String, item: String, _label: String, model: Str
 
 
 func _settle(n: Node3D) -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	if not is_instance_valid(n):
 		return
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
@@ -1640,7 +1640,7 @@ func _tentacle_rise(at: Vector3) -> void:
 	var slot := _tentacle
 	Sfx.play("veil_rumble", at + Vector3(0, 0.3, 0), 2.0, 1.2)
 	_dbg("TENTACLE rumble at %s" % _v(at))
-	await get_tree().create_timer(1.4).timeout
+	await get_tree().create_timer(1.4, false).timeout
 	if not is_instance_valid(slot) or emergency() or not active():
 		if is_instance_valid(slot):
 			slot.queue_free()
@@ -1670,7 +1670,7 @@ func _tentacle_rise(at: Vector3) -> void:
 	_tentacle = t
 	report["tentacles"] = int(report.get("tentacles", 0)) + 1
 	_dbg("TENTACLE up at %s, %.1f m from the player" % [_v(at), at.distance_to(_player().global_position)])
-	await get_tree().create_timer(9.0).timeout
+	await get_tree().create_timer(9.0, false).timeout
 	if not is_instance_valid(t):
 		return
 	ai.state = "hidden"
@@ -1678,7 +1678,7 @@ func _tentacle_rise(at: Vector3) -> void:
 	ai._play("Retract")
 	Sfx.bank_at("te_retreat", at + Vector3(0, 1.0, 0), -4.0, 6.0)
 	_dbg("TENTACLE retreats")
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(t):
 		t.queue_free()
 	_tentacle = null
@@ -2112,7 +2112,7 @@ func _refresh() -> void:
 func _hint(t: String) -> void:
 	if world.hud.has_method("set_hint"):
 		world.hud.set_hint(t)
-		get_tree().create_timer(6.0).timeout.connect(func():
+		get_tree().create_timer(6.0, false).timeout.connect(func():
 			if is_instance_valid(world) and world.hud.hint.text == t:
 				world.hud.set_hint(""))
 

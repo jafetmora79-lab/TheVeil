@@ -116,6 +116,10 @@ func blocked(a: Vector3, b: Vector3) -> bool:
 	return not world.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
+func D_inv(c: Node, p: Vector3) -> Vector3:
+	return (Basis(Vector3.UP, c.D_YAW).inverse() * (p - c.D_ORIGIN)).snapped(Vector3.ONE * 0.1)
+
+
 func walk_world(pts: Array) -> bool:
 	for p in pts:
 		if not await walk_to(p as Vector3):
@@ -501,6 +505,30 @@ func _run() -> void:
 	ok("c13_told_to_hide", await wait_until(func(): return c13._busy.get("crab", false) and world.player.controls_enabled, 60 * 8))
 	if not late:
 		ok("c13_walk_to_hide", await walk_world([D(Vector3(-4.8, 0.2, 50.0)), D(Vector3(-4.8, 0.2, 51.3))]), str(world.player.global_position - c13.D_ORIGIN))
+	# all the way through: its body in nothing solid, and nobody on their feet (the owner saw it come through the car doors, and themselves standing up between the wrecks)
+	var through := {}
+	var stood := {"n": 0, "high": 0, "worst": -9.0, "down": false}
+	var body_watch := func():
+		var cr: Node = c13.get_node_or_null("CoverRun") if c13 else null
+		if cr == null or c13.crab == null or not is_instance_valid(c13.crab):
+			return
+		var q := PhysicsShapeQueryParameters3D.new()
+		var sp := SphereShape3D.new()
+		sp.radius = 1.15
+		q.shape = sp
+		q.collision_mask = 1 | 1024
+		q.exclude = [world.player.get_rid()]
+		q.transform = Transform3D(Basis(), c13.crab.global_position + Vector3(0, 1.5, 0))
+		for h in world.get_world_3d().direct_space_state.intersect_shape(q, 2):
+			through[cr._mode + " " + String((h["collider"] as Node).name)] = D_inv(c13, c13.crab.global_position)
+		var v: float = world.player.camera.v_offset
+		stood["down"] = stood["down"] or v < -0.45
+		if stood["down"]:
+			stood["n"] += 1
+			stood["worst"] = maxf(stood["worst"], v)
+			if v > -0.4:
+				stood["high"] += 1
+	physics_frame.connect(body_watch)
 	load("res://game/minigames/timing_ring.gd").auto = "bad"
 	var crab_hp: float = world.player.health
 	ok("c13_crab_reveal", await wait_until(func(): return game.has_flag("ch13_crab_seen") and c13._busy.get("cover", false), 60 * 40) and said.has("Quiet. It hasn't seen us."))
@@ -511,6 +539,9 @@ func _run() -> void:
 	load("res://game/minigames/timing_ring.gd").auto = "good"
 	ok("c13_passage", await wait_until(func(): return (game.has_flag("ch13_in_passage") and world.player.global_position.y < -40.0 and c13.crab == null), 60 * 90), str(world.player.global_position - c13.D_ORIGIN))
 	ok("c13_cover_run", int(c13.report["crab_hits"]) == 1 and float(c13.report["crab_max_step"]) < 0.3 and int(c13.report["cover"]["legs"]) == c13.COVERS.size() and int(c13.report["cover"]["misses"]) == (1 if late else 2) and world.player.health > 0.0, str(c13.report["cover"]))
+	physics_frame.disconnect(body_watch)
+	ok("c13_crab_goes_through_nothing", through.is_empty(), str(through))
+	ok("c13_stays_down", stood["down"] and stood["high"] == 0 and world.player.camera.v_offset == 0.0 and c13.world.animators[c13.companion()].crouch == 0.0, str(stood))
 	var inside := []                                               # nobody goes through a wreck
 	var from := Vector3(-1.0, 0, 49.0)
 	for i in c13.COVER_VIA.size():
@@ -547,10 +578,22 @@ func _run() -> void:
 	ok("c13_walk_beam", await walk_world([UL(Vector3(12.0, 0.2, 35.5))]))
 	await wait_until(func(): return c13._comp().global_position.distance_to(world.player.global_position) < 6.0, 60 * 6)
 	c13._move_beam(null)
+	var feel := {"most": 0, "bend": 0.0, "step": 0.0, "near": INF, "in": 0.0}      # the three that come out to look: no kinks, no jumps, and they keep off
+	physics_frame.connect(func():
+		if c13 == null or not is_instance_valid(c13):
+			return
+		feel["most"] = maxi(feel["most"], c13.feelers.size())
+		for f in c13.feelers:
+			if is_instance_valid(f):
+				feel["bend"] = maxf(feel["bend"], float(f.limb.report.get("sharpest_bend", 0.0)))
+				feel["step"] = maxf(feel["step"], float(f.report["max_step"]))
+				feel["near"] = minf(feel["near"], f.limb.tip().distance_to(world.player.camera.global_position))
+				feel["in"] = maxf(feel["in"], f.limb.gate.z - f.limb.tip().z))
 	ok("c13_entrance", await wait_talk(func(): return game.has_flag("ch13_entrance_open") and said.has("I don't know what that is."), 60.0)
 		and c13.report["mist_runs"] == 1 and FileAccess.file_exists(game.checkpoint_path("chapter14_entrance")))
 	ok("c13_decision_panel", await wait_talk(func(): return game.has_flag("ch13_collapsed") and p4.choice.is_open(), 40.0)
 		and FileAccess.file_exists(game.checkpoint_path("chapter14_decision")))
+	ok("c13_feelers", c13.veil_tentacles == 3 and int(feel["most"]) == 3 and c13.feelers.is_empty() and float(feel["bend"]) < 1.4 and float(feel["step"]) < 0.3 and float(feel["near"]) > 1.2 and float(feel["in"]) > 2.5, str(feel))
 	ok("c13_mist_fov", c13.report.get("mist_fov_restored", false))
 	var trust0: int = world.survivors.trust(who)
 	p4.choice.pick(1)
@@ -612,6 +655,7 @@ func _run() -> void:
 	await frames(60)
 	_bind()
 	ok("c13_decision_again", await wait_until(func(): return p4.choice.is_open(), 60 * 5) and game.has_flag("ch13_collapsed") and not game.has_flag("ch13_choice_made"))
+	ok("c13_pinned_again", c13._comp().global_position.distance_to(c13.UL(c13.PINNED)) < 1.0 and world.animators[who].downed == "back", str(c13._comp().global_position - c13.UL(c13.PINNED)))
 	var ex0: float = c13.exposure()
 	var food0: int = game.inventory.size()
 	var health0: String = world.survivors.health(who)            # (Sarah still has her bite)
@@ -619,6 +663,7 @@ func _run() -> void:
 	ok("c13_help", await wait_talk(func(): return game.has_flag("ch13_choice_help") and world.player.controls_enabled and not dlg.is_busy(), 60.0)
 		and c13.exposure() > ex0 + 5.0 and world.survivors.health(who) == health0 and not game.has_item("ancient_rubbing"), "%.0f -> %.0f" % [ex0, c13.exposure()])
 
+	print("HELP choice %s controls %s busy %s health %.0f state %s was %s lift %s item %s ex %.0f" % [game.has_flag("ch13_choice_help"), world.player.controls_enabled, dlg.is_busy(), world.player.health, world.survivors.health(who), health0, c13._busy, game.has_item("ancient_rubbing"), c13.exposure()])
 	ok("c13_only_%s_comes" % who, strange.is_empty(), str(strange))
 	physics_frame.disconnect(_strangers)
 

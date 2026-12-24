@@ -44,7 +44,7 @@ func run() -> void:
 	Input.warp_mouse(_mouse)
 	var t := 0.0
 	while not _done and is_inside_tree():
-		await get_tree().process_frame
+		await Game.clock.frame
 		if not is_inside_tree():
 			break
 		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
@@ -66,7 +66,7 @@ func run() -> void:
 	# the lever goes down and the plate is seen lit before it leaves
 	var s := 0.0
 	while s < 0.45 and is_inside_tree():
-		await get_tree().process_frame
+		await Game.clock.frame
 		s += get_process_delta_time()
 		_ease(minf(get_process_delta_time(), 0.05))
 

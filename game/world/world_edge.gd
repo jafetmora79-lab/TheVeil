@@ -36,7 +36,7 @@ var _env: Environment
 func setup(w: Node) -> void:
 	world = w
 	for i in 3:
-		await get_tree().process_frame
+		await Game.clock.frame
 	_collect()
 
 
@@ -244,7 +244,7 @@ func _take() -> void:
 		var cm := ((c as MeshInstance3D).mesh as QuadMesh).material as ShaderMaterial
 		rise.tween_method(func(v: float): cm.set_shader_parameter("density", v), 0.0, 0.78, 4.2)
 	Sfx.play("colossus_call", at + fwd * 60.0 + Vector3(0, 14, 0), 0.0, 0.6)
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(2.6, false).timeout
 	Sfx.play("colossus_step", at + fwd * 25.0, 2.0, 0.6)
 	# a pack of hounds comes out of it, running straight at him
 	var hounds := _hounds(at, fwd, ground)
@@ -252,7 +252,7 @@ func _take() -> void:
 	var lead: Node3D = hounds[0] if not hounds.is_empty() else null
 	var guard := 0.0
 	while is_instance_valid(lead) and guard < 9.0 and lead.global_position.distance_to(at) > 3.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		guard += get_process_delta_time()
 	report["pack_arrived"] = true
 	# they jump him: the lead hound goes for the throat, the others close in; the view is thrown back
@@ -271,12 +271,12 @@ func _take() -> void:
 			var land := at + fwd * 0.5 + cam.global_basis.x * (i - hounds.size() / 2.0) * 0.5 + Vector3(0, 0.3 + 0.35 * i, 0)
 			jump.tween_property(h, "global_position", land, 0.3 + 0.05 * i).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	jump.tween_method(func(k: float): cam.global_basis = Basis(q0.slerp(q1, k)), 0.0, 1.0, 0.35)
-	await get_tree().create_timer(0.38).timeout
+	await get_tree().create_timer(0.38, false).timeout
 	report["jumped"] = true
 	await hud.fade_to(1.0, 0.25)
 	Sfx.play("hurt", cam.global_position, 4.0, 0.5)
 	report["fade"] = true
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	for h in hounds:
 		if is_instance_valid(h):
 			h.queue_free()

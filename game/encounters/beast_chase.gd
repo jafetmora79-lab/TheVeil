@@ -2,7 +2,7 @@ extends Node
 ## THE VEIL - something big runs the player down along a way (Chapter 14: the Shellcrawler, from the yard to the main road). The player runs FREELY; the beast keeps to `pts` (clear ground), so it is
 ## never in a wall. It gains when it is far behind and only just keeps up when it is close: who runs is always about to be caught, who walks is. A blow hurts, throws the player on and holds it up.
 ## Side by side with the player, `ally` runs a little ahead. `events`: [{"at": metres along the way, "call": Callable}] as the player gets there.
-const REACH := 2.9
+const REACH := 3.6
 const HIT := 24.0
 const FAR := 6.0                             ## m/s when it is 16 m behind or more
 const NEAR := 3.5                            ## and when it is right there (the sprint is 4.3)
@@ -78,11 +78,11 @@ func run(w: Node, b: Node3D, pts: Array, o := {}) -> Dictionary:
 	var off := false
 	if ally:
 		ally.walk_to([])
-		ally.free_walk = true
+		ally.physical = true                                  # with a body: walls are walls (it ran through the gate post, and through houses)
 		ally.set_mood("scared")
 	play.call("Crawl_Forward")
 	while is_inside_tree() and player.health > 0.0 and is_instance_valid(beast):
-		await get_tree().physics_frame
+		await Game.clock.tick
 		var dt := get_physics_process_delta_time()
 		if world.player_held():
 			continue
@@ -151,7 +151,7 @@ func run(w: Node, b: Node3D, pts: Array, o := {}) -> Dictionary:
 			ally_v = _ally(ally, up, dt, ally_v)
 	if ally and is_instance_valid(ally):
 		ally.walk_to([])
-		ally.free_walk = false
+		ally.physical = false
 	return report
 
 
@@ -159,11 +159,11 @@ func run(w: Node, b: Node3D, pts: Array, o := {}) -> Dictionary:
 func _way_to(d: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var c := SphereShape3D.new()
-	c.radius = 0.75
+	c.radius = 1.0
 	q.shape = c
 	q.collision_mask = 1
 	q.exclude = [player.get_rid()]
-	q.transform = Transform3D(Basis(), beast.global_position + Vector3(0, 1.1, 0))
+	q.transform = Transform3D(Basis(), beast.global_position + Vector3(0, 1.3, 0))
 	q.motion = d.normalized() * maxf(d.length() - 1.6, 0.0)
 	return player.get_world_3d().direct_space_state.cast_motion(q)[1] >= 1.0
 
@@ -173,11 +173,16 @@ func _clear() -> bool:
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-## The companion runs a few steps ahead, on the way, never faster than a person can.
+## The companion runs a few steps ahead, on the way, never faster than a person can, round whatever stands between them and it. Its place depends on where the player is ON the way, and a player who is not
+## on their own feet (above the ground, or no longer under way) does not draw it on.
+var _route: Array = []
+var _route_t := 0.0
+
+
 func _ally(anim, up: float, dt: float, v: float) -> float:
-	var n := anim.root as Node3D
+	var n := anim.root as VeilSurvivorBody
 	var un := project(n.global_position)
-	var want := clampf(3.6 + (up + ALLY_AHEAD - un) * 0.9, 0.0, 6.4)
+	var want := clampf(3.6 + (up + ALLY_AHEAD - un) * 0.9, 0.0, 6.0)
 	v = move_toward(v, want, 9.0 * dt)
 	var pd := at(un + 1.2)
 	var slot: Vector3 = pd[0] + Vector3(-pd[1].z, 0, pd[1].x) * 0.95
@@ -187,8 +192,21 @@ func _ally(anim, up: float, dt: float, v: float) -> float:
 	if v < 0.3:
 		anim.walk_to([])
 		return v
-	var ahead: Vector3 = n.global_position + (slot - n.global_position).normalized() * 1.5
-	anim.walk_to([parent.to_local(ahead) if parent else ahead], v)
+	_route_t -= dt
+	var dir := (slot - n.global_position) * Vector3(1, 0, 1)
+	if n.test_move(n.global_transform.translated(Vector3(0, 0.1, 0)), dir) and not VeilSurvivorBody.touched_somebody(n):
+		if _route_t <= 0.0:                                   # something solid in between: the way round it, to a point further on
+			_route_t = 0.6
+			var on: Vector3 = at(un + 4.0)[0]
+			on.y = _ground(on, n.global_position.y)
+			_route = world.npc_route(parent, n.position, parent.to_local(on), n)
+			if not _route.is_empty():
+				anim.walk_to(_route.duplicate(), v)
+		if anim.is_walking():
+			return v
+	elif _route_t > 0.0 and anim.is_walking():
+		return v
+	anim.walk_to([parent.to_local(n.global_position + dir.normalized() * 1.5)], v)
 	return v
 
 
@@ -198,7 +216,7 @@ func leave(play: Callable) -> void:
 	play.call("Crawl_Forward")
 	var t := 0.0
 	while is_instance_valid(beast) and is_inside_tree() and t < 14.0:
-		await get_tree().physics_frame
+		await Game.clock.tick
 		if not is_instance_valid(beast):
 			return                                            # (the scene was over before it was out of sight)
 		var dt := get_physics_process_delta_time()

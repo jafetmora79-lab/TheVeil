@@ -903,7 +903,7 @@ func _end(id: String) -> void:
 
 func _free_when_unseen(n: Node3D, far := 30.0) -> void:
 	while is_instance_valid(n) and _seen(n.global_position) and n.global_position.distance_to(world.player.global_position) < far:
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 	if is_instance_valid(n):
 		_unregister(n)
 		n.queue_free()
@@ -1006,9 +1006,9 @@ func _frank() -> void:
 	a.walk_to([mid], 4.4)
 	_say("lt_officer_help" if victim == "Officer" else "lt_frank_help")
 	while a.is_walking():
-		await get_tree().process_frame
+		await Game.clock.frame
 	a.face_towards(start)                              # a look back over his shoulder
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	a.walk_to([pin], 3.2)                              # the stumble: he loses his pace
 	if VeilMeshyNpcs.monsters_enabled():
 		await _frank_taken_by_grimtalon(p, body, a, pin, fwd, side, false, victim == "Officer")
@@ -1079,7 +1079,7 @@ func _frank() -> void:
 	var t := 0.0
 	var next_scream := 0.5
 	while t < 1.5:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		body.global_transform = Transform3D(lie.basis.rotated(d, sin(t * 21.0) * 0.09), lie.origin)
@@ -1107,7 +1107,7 @@ func _frank() -> void:
 	var grip := _ground(feet + d * 1.7)                # ...to his shoulders, where it takes hold
 	var lie0 := _lying(feet, d)
 	while travelled < 60.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		var kb := clampf(span / 1.0, 0.0, 1.0)
 		kb = kb * kb * (3.0 - 2.0 * kb)
@@ -1154,7 +1154,7 @@ func _frank_taken_by_grimtalon(p: Dictionary, body: Node3D, a, pin: Vector3, fwd
 		a.set_mood("scared")
 		a.walk_to([pin], 3.4)                              # review note #132: at a jog - the taking is immediate once the Colossus is in view
 	while a.is_walking() and t < (5.0 if staged else 4.0):
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	a.walk_to([], 0.0)
 	_fstate("hunt")
@@ -1206,7 +1206,7 @@ func _retreat_player() -> void:
 	for wp in [d_out, d_in]:
 		var guard := 0.0
 		while is_instance_valid(pl) and guard < 12.0:
-			await get_tree().process_frame
+			await Game.clock.frame
 			var dt := get_process_delta_time()
 			guard += dt
 			var to: Vector3 = (wp - pl.global_position) * Vector3(1, 0, 1)
@@ -1250,7 +1250,7 @@ func _crash() -> void:
 	var first := _spawn_car(_lane(x0, x1, EAST_LANE), 15.0, 0)
 	if not first.is_empty():
 		first["scripted"] = true
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	var path := _lane(x0, pl.x + 28.0, EAST_LANE)
 	var second := _spawn_car(path, 15.0, 1)
 	if second.is_empty():
@@ -1262,7 +1262,7 @@ func _crash() -> void:
 	var car: Node3D = second["node"]
 	var wait := 0.0
 	while is_instance_valid(car) and float(second["s"]) < float(second.get("total", 99.0)) - 12.0 and wait < 12.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		wait += get_process_delta_time()
 	if not is_instance_valid(car) or wait >= 12.0:
 		second.erase("crash")                       # held up (something in the road): it just drives on
@@ -1285,7 +1285,7 @@ func _crash() -> void:
 	car.name = "LT_AbandonedCar"
 	Game.world_state["lt_crash"] = [car.global_position.x, car.global_position.y, car.global_position.z, car.global_rotation.y, 1]
 	# the driver gets out and runs (an anonymous civilian), into the mist
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	Sfx.play("door_open", car.global_position, 0.0, 1.2)
 	var seated = second.get("driver")
 	if seated and is_instance_valid(seated):
@@ -1299,7 +1299,7 @@ func _crash() -> void:
 	da.walk_to([_ground(drv.global_position + Vector3(-18.0, 0, -6.0))], 3.6)
 	report["crash_at"] = car.global_position
 	_end("crash")
-	await get_tree().create_timer(6.0).timeout
+	await get_tree().create_timer(6.0, false).timeout
 	_free_when_unseen(drv, 30.0)
 
 
@@ -1320,7 +1320,7 @@ func _police() -> void:
 	oa.talk(2.0)
 	_say("lt_officer_go")
 	var c1 := _spawn_car(_lane(ob.global_position.x - 60.0, MAIN_X.y, EAST_LANE), 13.0, 0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	var c2 := _spawn_car(_lane(ob.global_position.x - 60.0, MAIN_X.y, EAST_LANE), 12.0, 1)
 	for c in [c1, c2]:
 		if not c.is_empty():
@@ -1329,7 +1329,7 @@ func _police() -> void:
 	if not c2.is_empty():
 		var car: Node3D = c2["node"]
 		while is_instance_valid(car) and car.global_position.x < ob.global_position.x - 8.0:
-			await get_tree().process_frame
+			await Game.clock.frame
 		var sp: float = c2["speed"]
 		Sfx.play("door_close", car.global_position, 0.0, 0.4)
 		var tw := create_tween()
@@ -1343,7 +1343,7 @@ func _police() -> void:
 	var src := ob.global_position + Vector3(25.0, 2.0, -20.0)
 	_snd("ev_unknown", src, 0.0)
 	oa.face_towards(src)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	var flee := _ground(ob.global_position + Vector3(30.0, 0, 0))
 	oa.walk_to([flee], 3.8)
 	if people.has("Civilian_B") and is_instance_valid(people["Civilian_B"]["body"]):
@@ -1376,7 +1376,7 @@ func _joan_camera(door: Vector3, target: Node3D, on: Array) -> Camera3D:
 	var aim := [door + Vector3(0, 1.4, 0)]
 	var run := func() -> void:
 		while on[0] and is_instance_valid(cine):
-			await get_tree().process_frame
+			await Game.clock.frame
 			var dt := get_process_delta_time()
 			if is_instance_valid(target) and target.visible:
 				aim[0] = (aim[0] as Vector3).lerp(target.global_position + Vector3(0, 1.2, 0), clampf(dt * 3.5, 0.0, 1.0))
@@ -1418,7 +1418,7 @@ func _joan() -> void:
 	var cam_on := [true]                                           # review note #101: a proper cinematic - the view is taken from the player and cut to a camera on the forecourt that follows the action
 	var cine := _joan_camera(door, jb, cam_on)
 	Sfx.play("door_close", door + Vector3.UP, 6.0, 0.8)           # a door slams
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	jb.global_position = door
 	jb.visible = true
 	ja.set_process(true)
@@ -1433,9 +1433,9 @@ func _joan() -> void:
 		route = [_ground(door + Vector3(8.0, 0, 2.0)), trees]
 	ja.walk_to([_ground(door + Vector3(0, 0, 2.0))], 3.0)
 	while ja.is_walking():
-		await get_tree().process_frame
+		await Game.clock.frame
 	ja.face_towards(door + Vector3(-6.0, 0, -4.0))
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	ja.walk_to(route, 4.4)
 	# the Hound bursts round the corner and follows her line (always on her path, a few metres back)
 	var h := (load(VeilMeshyNpcs.monster_scene(HOUND)) as PackedScene).instantiate() as Node3D
@@ -1452,7 +1452,7 @@ func _joan() -> void:
 	var run_snd := _snd("hound_run_loop", h.global_position, -2.0)
 	var t := 0.0
 	while t < 12.0 and is_instance_valid(h) and is_instance_valid(jb):
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		trail.append(jb.global_position)
@@ -1464,7 +1464,7 @@ func _joan() -> void:
 		if not ja.is_walking() and (not _seen(jb.global_position) or jb.global_position.distance_to(world.player.global_position) > 40.0):
 			break
 	# out of sight among the trees: a scream, far off; her fate unknown
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	_snd("ev_unknown", trees + Vector3.UP * 1.5, -4.0)
 	Sfx.play("hurt", trees + Vector3.UP * 1.5, -8.0, 1.6)
 	_stop(run_snd)
@@ -1520,16 +1520,16 @@ func _window_scene(at: Vector3) -> void:
 	lamp.omni_range = 4.0
 	world.add_child(lamp)
 	lamp.global_position = at + Vector3.UP * 2.2 - (world.player.global_position - at).normalized() * Vector3(1, 0, 1) * 1.2
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	fa.talk(2.4)                                          # waving, calling (unheard through the glass)
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	# behind them, something: the light stutters, dies; a muffled thump; nothing moves again
 	for k in [0.2, 1.4, 0.0, 1.1, 0.0]:
 		lamp.light_energy = k
-		await get_tree().create_timer(0.09).timeout
+		await get_tree().create_timer(0.09, false).timeout
 	Sfx.play("door_close", at + Vector3.UP, -8.0, 0.4)
 	fig.visible = false
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	lamp.queue_free()
 	report["window_at"] = at
 	_end("window")
@@ -1643,7 +1643,7 @@ func snatch_in_shot(P: Vector3, n: Vector3) -> void:
 	_fstate("run")
 	a.walk_to([to], 4.6)
 	_say("lt_officer_help")
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	_fstate("hunt")
 	var approach := (side * s * 0.85 + n * 0.5).normalized()           # across the view, from his side
 	var exit_dir := (n * 0.75 - side * s * 0.55).normalized()          # and away toward the Colossus: the eye that follows them up finds its head
@@ -1663,7 +1663,7 @@ func snatch_in_shot(P: Vector3, n: Vector3) -> void:
 			snatch_state["at"] = body.global_position
 			if snatch_state.get("held", false):
 				snatch_state["held_s"] = float(snatch_state.get("held_s", 0.0)) + get_process_delta_time()
-			await get_tree().process_frame
+			await Game.clock.frame
 	follow.call()
 	await bird.abduct(body, exit_dir, cb, approach, 0.34)
 	snatch_state["on"] = false

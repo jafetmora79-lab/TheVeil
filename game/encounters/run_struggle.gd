@@ -95,7 +95,7 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 	var t := 0.0
 	var caught := false
 	while not _over:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		var prog: float = sg.rescue_progress()
@@ -127,7 +127,7 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 			_over = true
 	if _won:
 		while u_p < total - 0.15:                       # the last metres after the bar fills
-			await get_tree().process_frame
+			await Game.clock.frame
 			var d2 := get_process_delta_time()
 			t += d2
 			u_p = minf(u_p + vmax * d2, total)

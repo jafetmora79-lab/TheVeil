@@ -107,7 +107,7 @@ func _start_chapter7(restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().process_frame                   # (after a night the card is part of the waking: this is for a start from the menu)
+	await Game.clock.frame                   # (after a night the card is part of the waking: this is for a start from the menu)
 	await hud.chapter_cut(7, "THE SUPERMARKET")
 
 
@@ -373,7 +373,7 @@ func _ruth_sarah() -> void:
 		await c5._wait_for(func(): return not Dialogue.is_busy(), 20.0)
 	Game.set_flag("ch6_ruth_sarah_heard")
 	Sfx.play("door_close", hl(Vector3(2.4, 1.2, 4.6)), -10.0, 0.7)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	ruth.visible = true
 	sarah.visible = true
 	if _door and not _door.is_open:
@@ -399,10 +399,10 @@ func _on_choices(id: String, choices: Array) -> void:
 				c5._reparent(pair[0], world)
 				pair[1].start()
 		else:
-			await get_tree().create_timer(1.0).timeout
+			await get_tree().create_timer(1.0, false).timeout
 			if _door and _door.is_open:
 				_door.set_open(false)
-				await get_tree().create_timer(1.2).timeout              # shut first: nobody vanishes in an open doorway
+				await get_tree().create_timer(1.2, false).timeout              # shut first: nobody vanishes in an open doorway
 			ruth.visible = false
 			sarah.visible = false
 		Game.set_flag("ch6_ruth_sarah_met")
@@ -439,7 +439,7 @@ func _voice() -> void:
 	var src := Vector3(40.0, 1.6, -84.0)               # deeper in the houses, behind the alley fences: never shown
 	_play("breath", src, -6.0)
 	await c5._say_wait("c6_voice")
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	_busy["voice_reoffer"] = true
 	await c5._talk("c6_voice_eddie", eddie)
 	_busy["voice"] = false
@@ -508,7 +508,7 @@ func _hound_entrance(spot: Vector3) -> void:
 		var p := run_to.lerp(spot, k)
 		p.y = run_to.y + sin(PI * k) * 1.3
 		h.global_position = p
-		await get_tree().process_frame
+		await Game.clock.frame
 	if not is_instance_valid(h):
 		return
 	Sfx.jumpscare("hound")                                   # the leap lands: hush, boom, stinger, punch-in
@@ -560,7 +560,7 @@ func _hound_struggle() -> void:
 		_play("bark", h.global_position + Vector3(0, 1.0, 0), -2.0)
 	Sfx.play("hurt", player.global_position, 4.0)
 	world._shake(get_viewport().get_camera_3d(), 0.45, 0.06)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	await _checkpoint()
 	hound_ai.set_physics_process(true)
 var flee_enabled := true                                      ## (tests turn it off: they walk a fixed route)
@@ -666,7 +666,7 @@ func _fence_jump() -> void:
 		var p := take_off.lerp(land, k)
 		p.y = take_off.y + sin(PI * k) * 1.9
 		h.global_position = p
-		await get_tree().process_frame
+		await Game.clock.frame
 	if not is_instance_valid(h):
 		return
 	_play("impact", land + Vector3(0, 0.3, 0), -6.0)          # it lands hard on the pavement
@@ -678,7 +678,7 @@ func _fence_jump() -> void:
 
 func _on_bit(_dmg: float) -> void:
 	_play("bark", hound.global_position + Vector3(0, 1.0, 0), -2.0)
-	await get_tree().process_frame
+	await Game.clock.frame
 	if player.get("health") != null and float(player.get("health")) <= CHECKPOINT_HEALTH and float(player.get("health")) > 0.0:
 		# a bad bite is a death: the death cinematic, YOU DIED, RETRY from the autosave (every story step saves)
 		player.damage(float(player.get("health")), hound.global_position)
@@ -701,7 +701,7 @@ func _checkpoint() -> void:
 	for f in [c5.eddie_follow, ruth_follow, sarah_follow]:
 		if f.active:
 			f.recover_behind(2.4 if f == c5.eddie_follow else f.gap)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await hud.fade_to(0.0, 1.0)
 	player.set("controls_enabled", true)
 	_busy["checkpoint"] = false
@@ -888,7 +888,7 @@ func _on_rest(_id: String) -> void:
 	_start_chapter7(false)
 	if p4.flashlight:
 		p4.flashlight.set_on(false)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await hud.chapter_present(8, "THE SUPERMARKET  -  MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(report)

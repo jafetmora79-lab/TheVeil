@@ -52,7 +52,7 @@ func _asked() -> String:
 		if step != "" and world.hud.has_method("set_hint"):
 			var t := "FIRST: " + step
 			world.hud.set_hint(t)
-			get_tree().create_timer(5.0).timeout.connect(func():
+			get_tree().create_timer(5.0, false).timeout.connect(func():
 				if is_instance_valid(world) and world.hud.hint.text == t:
 					world.hud.set_hint(""))
 	return id

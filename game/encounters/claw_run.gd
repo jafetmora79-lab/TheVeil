@@ -82,7 +82,7 @@ func run(w: Node, pts: Array, o := {}) -> Dictionary:
 	var v := 2.5
 	var next_dive := 0
 	while _u < total - 0.05 and player.health > 0.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := minf(get_process_delta_time(), 0.05)
 		_t += dt
 		_stumble = maxf(_stumble - dt, 0.0)
@@ -249,7 +249,7 @@ func _shake(seconds: float, amp: float) -> void:
 	var t := 0.0
 	while t < seconds and is_instance_valid(cam):
 		cam.h_offset = randf_range(-amp, amp)
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if is_instance_valid(cam):
 		cam.h_offset = 0.0
@@ -258,6 +258,7 @@ func _shake(seconds: float, amp: float) -> void:
 # ------------------------------------------------------------------ the key on the screen
 func _build_ui() -> void:
 	_ui = CanvasLayer.new()
+	_ui.add_to_group("veil_overlay")
 	_ui.layer = 11
 	add_child(_ui)
 	var c := CenterContainer.new()

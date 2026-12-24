@@ -152,7 +152,7 @@ func begin(w: Node, chapter9: Node, restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	await hud.chapter_cut(CHAPTER, "THE RENDEZVOUS HOUSE")
 
 
@@ -471,7 +471,7 @@ func _stage_car_group() -> void:
 		mover.go(a, _fl(CAR_WAIT[k]), 2.6)
 	var t := 0.0
 	while not mover.all_done(acts) and t < 8.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	for a in acts:
 		if not a["ok"]:
@@ -499,18 +499,18 @@ func _use_driver(_b: Node) -> void:
 	if not Game.has_flag("ch10_car_door"):
 		_open_driver_door(false)
 		Sfx.play("door_open", door_p, -4.0, 0.9)                         # with the door's movement
-		await get_tree().create_timer(0.7).timeout
+		await get_tree().create_timer(0.7, false).timeout
 		Game.set_flag("ch10_car_door")
 	elif not Game.has_flag("ch10_car_fuel"):
 		await _look(car.global_transform * Vector3(-0.7, 1.15, -0.2), 6.0)   # the dash seen through the open door, from outside
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(0.8, false).timeout
 		Game.set_flag("ch10_car_fuel")
 		st()["car_fuel"] = "empty"
 		Dialogue.say("c10_car_fuel", false, true)
 		_hint("Fuel gauge: empty. The engine won't turn over.")
 	elif not Game.has_flag("ch10_car_glove"):
 		await _look(car.global_transform * Vector3(-0.4, 0.95, 0.1), 6.0)
-		await get_tree().create_timer(1.2).timeout                        # the search takes a moment
+		await get_tree().create_timer(1.2, false).timeout                        # the search takes a moment
 		Game.set_flag("ch10_car_glove")                                  # set with the item: the battery is found once
 		p4._got_batteries(1)
 		report["car_items"] += 1
@@ -530,7 +530,7 @@ func _use_trunk(_b: Node) -> void:
 	Game.set_flag("ch10_car_trunk")
 	_open_trunk(false)
 	Sfx.play("door_open", trunk_p, -4.0, 0.7)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	Game.add_item("water_bottle")
 	report["car_items"] += 1
 	Sfx.play("pickup", trunk_p, -6.0, 0.9)
@@ -578,7 +578,7 @@ func _car_check() -> void:
 			and not Game.has_flag("ch10_car_done") and not _busy.get("car_talk", false):
 		_busy["car_talk"] = true
 		while Dialogue.is_busy():
-			await get_tree().process_frame
+			await Game.clock.frame
 		await c9._talk_group("c10_car", [eddie, ruth])
 		Game.set_flag("ch10_car_done")
 		_busy["car_talk"] = false
@@ -620,7 +620,7 @@ func _look(target: Variant, rate := 5.0, wait := true) -> void:
 		return
 	var t := 0.0
 	while t < 1.4 and _look_error() > 0.06:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 
 
@@ -709,7 +709,7 @@ func _resume_follow() -> void:
 func _hint(t: String) -> void:
 	if hud.has_method("set_hint"):
 		hud.set_hint(t)
-		get_tree().create_timer(3.5).timeout.connect(func():
+		get_tree().create_timer(3.5, false).timeout.connect(func():
 			if is_instance_valid(hud) and hud.hint.text == t:
 				hud.set_hint(""))
 
@@ -751,7 +751,7 @@ func _ground() -> void:
 	burrower._furrow(back)
 	await c8._turn_to(back + Vector3(0, 0.1, 0), 0.6)
 	for i in 3:                                              # the road lifts, and it is coming this way
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.35, false).timeout
 		burrower._furrow(back.lerp(p, 0.18 * (i + 1)))
 	await c8._turn_to(p + Vector3(0, 1.3, 12.0), 0.45)
 	_hold(false)
@@ -850,9 +850,9 @@ func _roadblock_scene() -> void:
 	if van and not _see_prop(player.camera.global_position, van):
 		report["view_failures"] = int(report.get("view_failures", 0)) + 1
 	Dialogue.say("c10_roadblock", false, true)
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(2.6, false).timeout
 	await _look(Vector3(SIDE_ROUTE[0].x, 1.4, SIDE_ROUTE[0].z), 4.0)          # the way on: the gap behind the roadside building
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	Game.set_flag("ch10_roadblock_seen")
 	_release(Scene.ROADBLOCK)
 	_guide()
@@ -893,7 +893,7 @@ func _followed() -> void:
 			said = true
 			Dialogue.say("c10_followed", false, true)
 		while tw.is_running():
-			await get_tree().process_frame
+			await Game.clock.frame
 			if _hound_visible():
 				seen += get_process_delta_time()
 	if is_instance_valid(h):
@@ -949,7 +949,7 @@ func _skitter_scene() -> void:
 		sk = world.expedition.skitter_crossing(Vector3(-70.0, 0.2, -18.0), Vector3(-72.0, 0.2, 20.0))
 	if sk != null:
 		_look(func() -> Vector3: return sk.global_position + Vector3(0, 0.4, 0) if is_instance_valid(sk) else Vector3(-71.0, 0.6, 0.0), 3.5, false)
-	await get_tree().create_timer(3.4).timeout
+	await get_tree().create_timer(3.4, false).timeout
 	Game.set_flag("ch10_skitter_seen")
 	_hurry()
 	_release(Scene.SKITTER)
@@ -978,7 +978,7 @@ func _sarah_stops() -> void:
 	acts.append(pa)
 	var t := 0.0
 	while not mover.all_done(acts) and t < 12.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	for a in acts:
 		if not a["ok"]:
@@ -998,7 +998,7 @@ func _sarah_stops() -> void:
 	_hold(true)                                                                # still held: the choice below is the player's
 	t = 0.0
 	while not Game.has_flag("ch10_choice_made") and t < 600.0:                 # a skipped dialogue never answers for the player
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	_release(Scene.SARAH)
 	_resume_follow()
@@ -1037,7 +1037,7 @@ func _on_choices(id: String, choices: Array) -> void:
 		st()["sarah"] = "rested"
 		Game.set_flag("ch10_sarah_rested")
 		hud.location_caption("AN HOUR LATER", 1.6)
-		await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(1.6, false).timeout
 		if sa:
 			sa.set_downed("")                          # she is up again (a serious wound stays: only the tiredness eased)
 		await hud.fade_to(0.0, 0.8)
@@ -1069,7 +1069,7 @@ func _check_room() -> void:
 		return
 	_busy["room"] = true
 	Game.set_flag("ch10_entrance_checked")
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	Dialogue.say("c10_house_clear", false, true)
 	Game.set_flag("ch10_refuge_checked")
 	_busy["room"] = false
@@ -1091,7 +1091,7 @@ func _gather() -> void:
 	var door: Interactable = its.get("door")
 	if door and not door.is_open:
 		door.set_open(true)                                                    # the door stands open for them
-		await get_tree().create_timer(door.anim_time + 0.1).timeout
+		await get_tree().create_timer(door.anim_time + 0.1, false).timeout
 	var crossed := {}
 	var acts := {}
 	for k in ENTRY_ORDER:
@@ -1102,7 +1102,7 @@ func _gather() -> void:
 		if not acts.has(k):
 			continue
 		mover.go(acts[k], _hfloor(SPOTS[k]), 3.4 if k == "Sarah" else 4.4)
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.35, false).timeout
 	var t := 0.0
 	var retried := {}
 	while t < 40.0:
@@ -1120,7 +1120,7 @@ func _gather() -> void:
 				report["entry_failures"] = int(report.get("entry_failures", 0)) + 1
 		if all_in:
 			break
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if t >= 40.0:
 		report["entry_failures"] = int(report.get("entry_failures", 0)) + 100        # reported loudly: the scene does NOT pretend they arrived
@@ -1137,7 +1137,7 @@ func _gather() -> void:
 			an.set_mood("calm")
 			an.face_towards(hl(Vector3(0.0, 1.5, 6.0)))
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	var npcs: Array = [ruth, eddie]
 	if alive():
 		npcs.append(marcus)
@@ -1173,7 +1173,7 @@ func _rest(_b: Node) -> void:
 	player.heal(30.0)
 	Game.set_flag("ch10_refuge_rested")
 	hud.location_caption("A FEW HOURS LATER", 2.0)
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	# black screen: the waking place is a valid spot beside the rest area, eyes level, looking along the room; then a short walk to the window
 	var wake := _hfloor(WAKE_POS)
 	player.global_position = wake
@@ -1190,9 +1190,9 @@ func _rest(_b: Node) -> void:
 	if not _see(player.camera.global_position, out):
 		report["view_failures"] = int(report.get("view_failures", 0)) + 1
 	player.set_physics_process(true)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	_play_call()
-	await get_tree().create_timer(3.4).timeout                                   # let it land
+	await get_tree().create_timer(3.4, false).timeout                                   # let it land
 	Game.set_flag("chapter_10_complete")             # the next chapter is NOT started here
 	st()["completed"] = {"roster": group(), "choice": st().get("choice", ""), "sarah": st().get("sarah", ""),
 		"refuge": HOUSE}

@@ -226,7 +226,7 @@ func _leg(a: Dictionary, to: Vector3, speed: float) -> bool:
 	var pts: Array = route(pos(a), to, a["radius"], a["heights"])
 	var waited := 0.0
 	while pts.is_empty() and waited < 1.2:                 # a door leaf or a shelf may still be moving out of the way
-		await get_tree().process_frame
+		await Game.clock.frame
 		waited += get_process_delta_time()
 		pts = route(pos(a), to, a["radius"], a["heights"])
 	if pts.is_empty():
@@ -286,7 +286,7 @@ func _leg(a: Dictionary, to: Vector3, speed: float) -> bool:
 				if pts.is_empty():
 					note("blocked for good: %s towards %s" % [n.name, str(to)])
 					return false
-		await get_tree().process_frame
+		await Game.clock.frame
 	if anim != null:
 		anim.walk_to([])
 	return true
@@ -306,12 +306,12 @@ func _animated_leg(a: Dictionary, pts: Array, to: Vector3, speed: float) -> bool
 		anim.walk_to(local_pts, speed)
 		var stall := 0.0
 		var last := pos(a)
-		await get_tree().process_frame
+		await Game.clock.frame
 		while anim.is_walking():
 			if not enabled:
 				anim.walk_to([])
 				return false
-			await get_tree().process_frame
+			await Game.clock.frame
 			var dt := get_process_delta_time()
 			var cur := pos(a)
 			if cur.distance_to(last) < 0.015:

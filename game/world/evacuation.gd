@@ -168,7 +168,7 @@ func _look(target: Variant, rate := 6.0, wait := true) -> void:
 		return
 	var t := 0.0
 	while t < 1.2 and _look_error() > 0.05:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 
 
@@ -413,7 +413,7 @@ func _leg(a: Dictionary, to: Vector3, speed: float) -> bool:
 				if pts.is_empty():
 					_report("blocked for good: %s towards %s" % [n.name, str(to)])
 					return false
-		await get_tree().process_frame
+		await Game.clock.frame
 		if not running:
 			return false
 	if anim != null:
@@ -446,7 +446,7 @@ func _wait_until(label: String, cond: Callable, timeout: float) -> bool:
 	while t < timeout:
 		if cond.call():
 			return true
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 		if not running:
 			return false
@@ -472,7 +472,7 @@ func _recover(a: Dictionary, dest: Vector3) -> void:
 		await _move(a, dest, speed)
 		if _near(a, dest, 0.6):
 			return
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 	_report("%s did not reach %s" % [a["node"].name, str(dest)])
 
 
@@ -495,13 +495,13 @@ func _speak_loop() -> void:
 	_speaking = true
 	while not _speech.is_empty() and running:
 		while Dialogue.is_busy():
-			await get_tree().process_frame
+			await Game.clock.frame
 		var id: String = _speech.pop_front()
 		Dialogue.say(id, false, true)
 		_mix(true)
-		await get_tree().process_frame
+		await Game.clock.frame
 		while Dialogue.is_busy():
-			await get_tree().process_frame
+			await Game.clock.frame
 		_mix(false)
 	_speaking = false
 
@@ -593,7 +593,7 @@ func _pull() -> void:
 		var t := 0.0
 		_look(func() -> Vector3: return _shelf_hands(), 7.0, false)
 		while not _st_over and running:
-			await get_tree().process_frame
+			await Game.clock.frame
 			var dt := get_process_delta_time()
 			t += dt
 			var pr: float = sg.rescue_progress()
@@ -684,7 +684,7 @@ func _open_staff() -> void:
 		return
 	sd.set_open(true)
 	Sfx.play("door_open", ml(STAFF_DOOR + Vector3(0, 1.0, 0)), -2.0, 0.9)
-	await get_tree().create_timer(sd.anim_time + 0.05).timeout
+	await get_tree().create_timer(sd.anim_time + 0.05, false).timeout
 	await _wait_until("staff door passable", _staff_passable, 1.0)
 
 
@@ -703,7 +703,7 @@ func _close_staff(actors: Array) -> void:
 	if sd:
 		sd.set_open(false)
 		Sfx.play("door_close", ml(STAFF_DOOR + Vector3(0, 1.0, 0.6)), 0.0, 0.8)
-		await get_tree().create_timer(sd.anim_time + 0.05).timeout
+		await get_tree().create_timer(sd.anim_time + 0.05, false).timeout
 		p4._play("impact", ml(STAFF_DOOR + Vector3(0, 1.0, -0.4)), 5.0)
 	_release("staff")
 
@@ -752,13 +752,13 @@ func _warning() -> void:
 	_look(ml(Vector3(2.0, 1.5, 6.0)), 6.0, false)
 	for k in 3:
 		p4._play("impact", ml(Vector3(-14.0 + k * 9.0, 2.0, -9.0)), -10.0 + k * 2.0)
-		await get_tree().create_timer(0.8 + k * 0.3).timeout
+		await get_tree().create_timer(0.8 + k * 0.3, false).timeout
 	p4._play("scrape", ml(Vector3(0.0, 1.0, 0.4)), 2.0)
 	p4._flicker_burst(1.0)
 	await _look(ml(Vector3(0.0, 1.5, 0.3)), 6.0)                 # a short look at the front glass
 	_spawn_hounds()
 	_say("c9_warning")
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(1.8, false).timeout
 
 
 func _spawn_hounds() -> void:
@@ -782,7 +782,7 @@ func _spawn_hounds() -> void:
 
 
 func _assault(h: Node3D, i: int) -> void:
-	await get_tree().create_timer(0.3 * i).timeout
+	await get_tree().create_timer(0.3 * i, false).timeout
 	var home: Vector3 = FRONT_SPAWNS[i]
 	while _assault_on and is_instance_valid(h) and running:
 		c8._hplay(h, "Attack_Bite", 0.0)
@@ -797,7 +797,7 @@ func _assault(h: Node3D, i: int) -> void:
 		var back := h.create_tween()
 		back.tween_property(h, "position", home, 0.5).set_trans(Tween.TRANS_SINE)
 		await back.finished
-		await get_tree().create_timer(randf_range(0.15, 0.7)).timeout
+		await get_tree().create_timer(randf_range(0.15, 0.7), false).timeout
 
 
 func _david() -> Node3D:
@@ -861,12 +861,12 @@ func _approach() -> void:
 		da["anim"].face_towards(ml(Vector3(0.0, 1.0, 1.0)))
 	await _look(func() -> Vector3: return _shelf_hands(), 7.0)
 	await _wait_until("facing the shelf", func(): return _look_error() < 0.12, 1.5)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 
 
 func _rise_then_go(a: Dictionary, dest: Vector3, speed: float) -> void:
 	a["done"] = false
-	await get_tree().create_timer(1.3).timeout                 # the rise completes before any locomotion
+	await get_tree().create_timer(1.3, false).timeout                 # the rise completes before any locomotion
 	a["ok"] = await _move(a, dest, speed)
 	a["done"] = true
 
@@ -892,7 +892,7 @@ func _door_watch(door: String, actors: Array, dist: float) -> void:
 				else:
 					await _open_staff()
 				return
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _evacuate_and_david() -> void:
@@ -946,7 +946,7 @@ func _front_burst() -> void:
 	c8._dust(ml(Vector3(0.0, 2.4, 0.3)), 34)
 	world._shake(player.camera, 0.4, 0.04)
 	Sfx.jumpscare("burst")
-	await get_tree().create_timer(1.0).timeout                 # the leaves reach a passable position before anybody crosses
+	await get_tree().create_timer(1.0, false).timeout                 # the leaves reach a passable position before anybody crosses
 	_hound_role_a()
 	_hound_role_b()
 	_hound_role_c()
@@ -963,7 +963,7 @@ func _hound_lunge(h: Node3D, at_local: Vector3) -> void:
 		return
 	h.rotation.y = atan2(d.x, d.z)
 	c8._hplay(h, "Alert", 0.0)
-	await get_tree().create_timer(randf_range(0.5, 0.9)).timeout
+	await get_tree().create_timer(randf_range(0.5, 0.9), false).timeout
 	if not is_instance_valid(h) or not running:
 		return
 	c8._hplay(h, "Attack_Bite", 0.0)
@@ -979,7 +979,7 @@ func _hound_lunge(h: Node3D, at_local: Vector3) -> void:
 			back.tween_property(h, "position", from, 0.4).set_trans(Tween.TRANS_SINE)
 			await back.finished
 	else:
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 
 
 ## A hound that runs a loop of real routes (never stands still), in a stance with a lunge every other stop, until `stop` says so.
@@ -989,7 +989,7 @@ func _hound_laps(h: Node3D, pts: Array, target_local: Vector3, stop: Callable) -
 	while is_instance_valid(h) and running and not stop.call():
 		var ok: bool = await _move(a, pts[i % pts.size()], 6.0)
 		if not ok:
-			await get_tree().create_timer(0.6).timeout
+			await get_tree().create_timer(0.6, false).timeout
 		i += 1
 		if stop.call() or not is_instance_valid(h):
 			break
@@ -999,7 +999,7 @@ func _hound_laps(h: Node3D, pts: Array, target_local: Vector3, stop: Callable) -
 			c8._hplay(h, "Alert", 0.0)
 			var d: Vector3 = target_local - h.position
 			h.rotation.y = atan2(d.x, d.z)
-			await get_tree().create_timer(randf_range(0.3, 0.7)).timeout
+			await get_tree().create_timer(randf_range(0.3, 0.7), false).timeout
 
 
 func _hound_role_a() -> void:
@@ -1048,7 +1048,7 @@ func _david_attack() -> void:
 		var wp: Vector3 = dn.global_position + Vector3(0, 1.1, 0)
 		var hp: Vector3 = hound_a.global_position + Vector3(0, 0.7, 0) if is_instance_valid(hound_a) else wp
 		return wp.lerp(hp, 0.5), 5.0, false)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	var vis_ok := _line_clear(player.camera.global_position, dn.global_position + Vector3(0, 1.1, 0)) and (not is_instance_valid(hound_a) or _line_clear(player.camera.global_position, hound_a.global_position + Vector3(0, 0.7, 0)))
 	if not vis_ok:
 		_report("David's attack is partly hidden from the viewing point")
@@ -1058,7 +1058,7 @@ func _david_attack() -> void:
 	dir.y = 0.0
 	hound_a.rotation.y = atan2(dir.x, dir.z)
 	c8._hplay(hound_a, "Attack_Bite", 0.0)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	Game.set_flag("ch9_clerk_dead")
 	_say("c9_clerk_taken")
 	Sfx.play("hurt", dn.global_position + Vector3(0, 1.3, 0), 6.0, 1.3)
@@ -1152,7 +1152,7 @@ func _marcus_attack_and_choice() -> bool:
 	dir.y = 0.0
 	hound_c.rotation.y = atan2(dir.x, dir.z)
 	c8._hplay(hound_c, "Attack_Bite", 0.0)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	_say("c9_marcus_grabbed")                                   # contact
 	Sfx.jumpscare("hound")
 	Sfx.play("hurt", c9.marcus.global_position + Vector3(0, 1.3, 0), 6.0, 1.0)
@@ -1160,7 +1160,7 @@ func _marcus_attack_and_choice() -> bool:
 	if ma["anim"]:
 		ma["anim"].free_walk = true
 		ma["anim"].set_downed("back")                            # the fall
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	_go(_player_actor(), RECOIL, 3.6)                             # the player staggers back (south, off the shelf end) so the pinned Marcus is in view
 	await _drag(c9.marcus, hound_c, [Vector3(13.0, 0.04, 12.1), MARCUS_DOWN], 1.7, Vector3(0.1, 0, -0.9))
 	if ma["anim"]:
@@ -1174,7 +1174,7 @@ func _marcus_attack_and_choice() -> bool:
 	await _look(func() -> Vector3: return c9.marcus.global_position + Vector3(0, 0.5, 0), 6.0)
 	await _wait_until("camera settled on Marcus", func(): return _look_error() < 0.05, 1.5)
 	while _speaking or Dialogue.is_busy():                       # let the line finish: the player gets the whole window
-		await get_tree().process_frame
+		await Game.clock.frame
 	_enter(Phase.CHOICE)
 	# the choice itself (no timer, no key to hit): go back for him or keep running
 	hud.set_hint("")
@@ -1191,7 +1191,7 @@ func _rescue() -> bool:
 	await _look(func() -> Vector3: return c9.marcus.global_position + Vector3(0, 0.4, 0), 7.0)
 	_struggle("CLICK RAPIDLY  -  PULL MARCUS FREE!", "LEFT CLICK, AGAIN AND AGAIN", 8.0, 0.1)
 	while not _st_over and running:
-		await get_tree().process_frame
+		await Game.clock.frame
 	return _st_won
 
 
@@ -1214,7 +1214,7 @@ func _saved_finish() -> void:
 	Game.set_flag("ch9_marcus_saved")
 	st()["marcus_outcome"] = "survived"
 	st()["evac_marcus_down"] = false
-	await get_tree().create_timer(1.1).timeout                   # up before anybody moves
+	await get_tree().create_timer(1.1, false).timeout                   # up before anybody moves
 	var pa := _player_actor()
 	var ok_m := ma
 	_go(ma, spot(0.5, "marcus"), 4.4)
@@ -1226,7 +1226,7 @@ func _saved_finish() -> void:
 	tw2.tween_method(func(v: float): _attach(v, (1.0 - v) * 14.0), 0.5, 0.0, 2.2)
 	for k in 3:
 		p4._play("scrape", ml(c8._secure_pallet.position), -4.0)
-		await get_tree().create_timer(0.7).timeout
+		await get_tree().create_timer(0.7, false).timeout
 	if tw2.is_running():                       # (one that is over already never says so: the wait would not end)
 		await tw2.finished
 	_attach(0.0, 0.0)
@@ -1261,7 +1261,7 @@ func _staff_exit(saved: bool) -> void:
 		# Marcus runs ahead, opens the staff door as he reaches it and goes through first; the player is a few strides behind him
 		_door_watch("staff", [ma], 2.6)
 		_go(ma, STAFF_CLEAR, RUN_PERSON, [STAFF_APPROACH])
-		await get_tree().create_timer(0.7).timeout
+		await get_tree().create_timer(0.7, false).timeout
 		await _move(pa, STAFF_CLEAR, RUN_PLAYER, [STAFF_APPROACH])
 		await _wait_until("Marcus across the staff door", func(): return ma["done"], 6.0)
 		await _look(ml(STAFF_DOOR + Vector3(0, 1.3, 0)), 6.0)          # turn back only after crossing, to see it shut

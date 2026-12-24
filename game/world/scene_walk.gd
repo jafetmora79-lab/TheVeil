@@ -23,7 +23,7 @@ static func lead(world: Node, pts: Array, look := Vector3.INF, speed := 1.7, low
 			var d: Vector3 = (q - p.global_position) * Vector3(1, 0, 1)
 			if d.length() < 0.06:
 				break
-			await world.get_tree().process_frame
+			await Game.clock.frame
 			var dt := minf(world.get_process_delta_time(), 0.05)
 			v = move_toward(v, speed, 5.0 * dt)
 			t += dt * v

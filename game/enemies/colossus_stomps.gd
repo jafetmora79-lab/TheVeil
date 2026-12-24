@@ -245,7 +245,7 @@ func _dust(host: Node, at: Vector3, r: float) -> void:
 	host.add_child(p)
 	p.global_position = at + Vector3(0, 0.3, 0)
 	p.emitting = true
-	get_tree().create_timer(4.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(4.0, false).timeout.connect(p.queue_free)
 
 
 ## clods of earth thrown out of the print: they fly, drop and stay

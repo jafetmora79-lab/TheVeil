@@ -149,7 +149,7 @@ func _clear_floor_near(p: Vector3) -> Vector3:
 ## Whoever is part of the group is in the house, seen and standing on clear floor, however the chapter was entered (review note #61: Ruth talked without being there when the chapter was
 ## picked from the menu).
 func _ensure_present() -> void:
-	await get_tree().process_frame
+	await Game.clock.frame
 	for k in present():
 		var n := _node(k)
 		if n == null:
@@ -498,7 +498,7 @@ func _opening() -> void:
 	await hud.chapter_present(CHAPTER, "THE MILL HOUSE  -  BEFORE DAWN")
 	_play("deep", hl(Vector3(0, -8, 0)), 6.0)
 	c12._shake(2.4, 0.03)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	_play("clank", hl(Vector3(-20, 3, -18)), 0.0)
 	var cam: Camera3D = player.camera
 	var tw := create_tween()
@@ -507,7 +507,7 @@ func _opening() -> void:
 	lamp.light_energy = 0.6
 	Dialogue.say("c14_wake_noah" if _noah_node() != null else "c14_wake", false, true)       # Noah wakes you when he is in the house (story pass B5)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	_hold(false)
 	_busy["opening"] = false
 	world.save_checkpoint("chapter15_start")
@@ -558,7 +558,7 @@ func _window_scene() -> void:
 	Dialogue.say(_pick("c14_window"), false, true)                   # (spoken by the glass: the view stays where it is)
 	var t := 0.0
 	while (t < 5.6 or Dialogue.is_busy()) and t < 14.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 		if cam.is_position_in_frustum((pack[2] as Node3D).global_position + Vector3(0, 0.4, 0)):
 			report["window_seen"] += 1
@@ -570,13 +570,13 @@ func _window_scene() -> void:
 	tl.tween_method(func(q: float): last.rotation.y = lerp_angle(r0, atan2(d.x, d.z), q), 0.0, 1.0, 0.35)
 	_anim(last, "idle")
 	Sfx.bank_at("sk_chitter", last.global_position + Vector3(0, 0.4, 0), 6.0, 10.0)
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	_play("skitter", last.global_position, 4.0)
 	_anim(last, "crawl")
 	_window_pass(last, -8.0, 5.5)
 	for l in lights:
 		create_tween().tween_property(l, "light_energy", 0.0, 1.4)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	var tb := create_tween()
 	tb.tween_property(cam, "fov", fov0, 0.5)
 	await tb.finished
@@ -628,9 +628,9 @@ func _steady(id: String) -> void:
 		await c8._turn_to(mid, 1.1)
 	Dialogue.confirm_mode = true
 	Dialogue.say(id, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	Dialogue.confirm_mode = false
 
 
@@ -778,7 +778,7 @@ func _defend(_b: Node, k: String) -> void:
 	st()["defenses"] = d
 	_place_defense(k, false)
 	Sfx.play("door_close", player.global_position, -4.0, 0.7)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await hud.fade_to(0.0, 0.35)
 	_hold(false)
 	_busy["defend"] = false
@@ -858,7 +858,7 @@ func _barricade(kind: String, wall: Vector3, dirz: float, _width: float, bottom:
 
 ## When the chapter starts the entrances are shut (nobody wanders out through an open door before it is barricaded: review note #87).
 func _start_shut() -> void:
-	await get_tree().process_frame
+	await Game.clock.frame
 	if Game.has_flag("ch14_evac_started") or Game.has_flag("chapter_14_complete") or Game.has_flag("ch14_run_started") and not Game.has_flag("ch14_run_done"):
 		return
 	_shut_door("front")
@@ -905,7 +905,7 @@ func _check_escape(_b: Node) -> void:
 	var car: bool = Game.has_flag("vehicle_repaired") and world.sedan.global_position.distance_to(house.global_position) < 80.0
 	st()["escape"] = "car" if car else "on_foot"
 	Game.set_flag("ch14_escape_ready")
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await hud.fade_to(0.0, 0.4)
 	_hold(false)
 	_busy["escape"] = false
@@ -1079,7 +1079,7 @@ func _move(c: Node3D, pts: Array, speed: float) -> void:
 func _skitters() -> void:
 	_hold(true)
 	_play("skitter", hl(WINDOW_OUT), 6.0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	var s1 := _make(SKITTER_PATH, "C14_Skitter1", hl(WINDOW_OUT + Vector3(-7.0, 0, -6.0)))
 	skitters.append(s1)
 	_anim(s1, "crawl")
@@ -1106,7 +1106,7 @@ func _skitters() -> void:
 	_refresh_prompts()
 	_hint("BRACE THE WINDOW!")
 	while t > 0.0 and _busy.get("brace_open", false):
-		await get_tree().process_frame
+		await Game.clock.frame
 		t -= get_process_delta_time()
 		if randf() < 0.02:
 			_anim(s1, "lunge")
@@ -1124,7 +1124,7 @@ func _skitters() -> void:
 	for s in skitters:
 		_anim(s, "scuttle")
 		_move(s, [s.global_position + (s.global_position - house.global_position).normalized() * 26.0], 6.0)
-	await get_tree().create_timer(4.5).timeout
+	await get_tree().create_timer(4.5, false).timeout
 	_free_unseen(skitters)
 	Game.set_flag("ch14_skitters_done")
 
@@ -1148,7 +1148,7 @@ func _mash(label: String, need: int, secs: float) -> bool:
 	var t := secs
 	while t > 0.0 and _mash_count < need:
 		_hint("%s   [%s%s]   E / CLICK, FAST   %d" % [label, "#".repeat(_mash_count), "-".repeat(maxi(need - _mash_count, 0)), ceili(t)])
-		await get_tree().process_frame
+		await Game.clock.frame
 		t -= get_process_delta_time()
 	_mash_on = false
 	_hint("")
@@ -1170,7 +1170,7 @@ func _brace_window(_b: Node) -> void:
 		Sfx.play("door_close", hl(c10.WINDOW), 6.0, 0.5)
 		c12._shake(0.3, 0.03)
 		_hint("It holds.")
-		get_tree().create_timer(2.0).timeout.connect(func(): _hint(""))
+		get_tree().create_timer(2.0, false).timeout.connect(func(): _hint(""))
 	_refresh_prompts()
 
 
@@ -1203,7 +1203,7 @@ func _hounds() -> void:
 	# the survivor nearest that door is holding it (walked there, not placed)
 	world.npc_walk(target, (hl(FRONT_IN + Vector3(-0.7, 0, 0.9)) if door == "front" else hl(BACK_IN + Vector3(0.7, 0, -0.9))), 1.6)
 	_play("clank", hl(Vector3(0, 1, -20)), 2.0)
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	for i in 2:
 		var h := _make(VeilMeshyNpcs.monster_scene(HOUND_PATH), "C14_Hound%d" % i, HOUND_FROM[i])
 		hounds.append(h)
@@ -1221,7 +1221,7 @@ func _hounds() -> void:
 	while t < hold_s:
 		_play("claw", out_pt + Vector3(0, 1, 0), 4.0)
 		c12._shake(0.25, 0.02)
-		await get_tree().create_timer(1.1).timeout
+		await get_tree().create_timer(1.1, false).timeout
 		t += 1.1
 	await c9._talk_group("c14_failing", [_node(target)])
 	# it breaks: the door gives, the barricade goes over, the Hound forces its way in
@@ -1275,7 +1275,7 @@ func _rescue(in_pt: Vector3, out_pt: Vector3) -> void:
 		var fall := create_tween()
 		fall.tween_property(tn, "rotation:x", -1.35, 0.35)
 		c12._shake(0.6, 0.06)
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 		tn.rotation.x = 0.0
 	_rescue_left = -1.0
 	var saved: bool = _busy.get("shoved", false)
@@ -1299,7 +1299,7 @@ func _rescue(in_pt: Vector3, out_pt: Vector3) -> void:
 	await _move(hounds[0], [out_pt, out_pt + (out_pt - in_pt).normalized() * 25.0], 6.0)
 	for h in hounds:
 		_move(h, [h.global_position + (h.global_position - house.global_position).normalized() * 25.0], 6.0)
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(4.0, false).timeout
 	_free_unseen(hounds)
 	world.npc_walk(target, hl(spot(target)), 1.0 if not saved else 1.5)
 	await c9._talk_group("c14_after_" + ("saved" if saved else "hurt"), [_node(target), _node("Eddie")])
@@ -1325,6 +1325,7 @@ func _crab() -> void:
 	crab.collision_layer = 0
 	crab.collision_mask = 1
 	crab.global_position = CRAB_HIDE
+	c13.grow_crab(crab)                                      # (the same one)
 	VeilCreatureLook.apply_ground(crab, crab.global_position.y)
 	var ap := crab.get_node_or_null("Model/AnimationPlayer") as AnimationPlayer
 	await c8._turn_to(hl(c10.WINDOW + Vector3(-1.0, -0.5, -6.0)), 1.0)
@@ -1357,7 +1358,7 @@ func _force_back(_b: Node) -> void:
 	_hold(true)
 	Sfx.play("door_close", hl(BACK_IN), 6.0, 0.6)
 	c12._shake(0.5, 0.05)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	_hold(false)
 	st()["escape"] = "forced"
 	_open_back()
@@ -1419,12 +1420,12 @@ func _start_evac(restoring: bool) -> void:
 ## Pressure on the way out, from places it can come from (no endless spawning): the Shellcrawler rounds the house,
 ## a Skitter crosses the field at a distance, a Hound calls in the fog.
 func _pressure() -> void:
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	if crab and is_instance_valid(crab):
 		_move(crab, [hl(Vector3(5.5, 0, 6.0)), hl(Vector3(5.0, 0, 13.5))], 1.8)
 	if world.expedition and not Game.has_flag("ch14_safe"):
 		world.expedition.skitter_crossing(Vector3(-80.0, 0.2, 48.0), Vector3(-118.0, 0.2, 40.0))
-	await get_tree().create_timer(8.0).timeout
+	await get_tree().create_timer(8.0, false).timeout
 	_play("clank", player.global_position + Vector3(20, 1, -10), 0.0)
 
 
@@ -1464,7 +1465,7 @@ func _surround(k: String) -> void:
 		var ring: Vector3 = c + Vector3(cos(TAU * i / 3.0 + 0.6), 0, sin(TAU * i / 3.0 + 0.6)) * 1.5
 		_move(h, [ring], 6.5)
 	_play("claw", c, 4.0)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	for h in _chasers:
 		_anim(h, "attack")
 		h.look_at(Vector3(c.x, h.global_position.y, c.z), Vector3.UP)
@@ -1473,7 +1474,7 @@ func _surround(k: String) -> void:
 		a.set_mood("scared")
 	c12._shake(0.8, 0.03)
 	_play("claw", c, 6.0)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	_hold(false)
 
 
@@ -1494,7 +1495,7 @@ func _tragedy(k: String) -> void:
 		_play("claw", c, 6.0 - i)
 		Sfx.play("hurt", c + Vector3(0, 1, 0), 3.0 - i, 0.8)
 		c12._shake(0.5, 0.03)
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 	if tw.is_running():                       # (one that is over already never says so: the wait would not end)
 		await tw.finished
 	var cam := world.get_viewport().get_camera_3d()
@@ -1508,7 +1509,7 @@ func _tragedy(k: String) -> void:
 	world.add_child(blk)
 	blk.global_position = FENCE_AT + Vector3(0, 2.0, 0)
 	_hint("There is nothing you can do for them now.")
-	get_tree().create_timer(4.0).timeout.connect(func(): _hint(""))
+	get_tree().create_timer(4.0, false).timeout.connect(func(): _hint(""))
 	_hold(false)
 
 
@@ -1543,7 +1544,7 @@ func _separation() -> void:
 		_hold(true)
 		await hud.fade_to(0.85, 0.4)
 		player.hurt_in_scene(15.0, player.global_position + Vector3(0, 0, -2))
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 		await hud.fade_to(0.0, 0.4)
 		_hold(false)
 		c9._start_follow(k)
@@ -1581,7 +1582,7 @@ func _ending() -> void:
 	world.save_checkpoint("chapter15_safe")
 	var t := 0.0
 	while t < 8.0 and not present().all(func(k): return _node(k).global_position.distance_to(SAFE) < 7.0):
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		t += 0.25
 	_hold(true)
 	if _noah_node() != null:
@@ -1595,14 +1596,14 @@ func _ending() -> void:
 	_play("deep", house.global_position, 10.0)
 	for i in 6:
 		lamp.light_energy = 1.4 if i % 2 == 0 else 0.0
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 	c12._shake(1.2, 0.03)
 	_set_fog(true, 1.6)
 	c12._dust()
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	_house_gone(true)                                  # gone into the fog
 	_play("deep", house.global_position + Vector3(0, -6, 0), 6.0)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	_set_fog(true, 0.7)
 	var tb := create_tween()
 	tb.tween_property(cam, "fov", fov0, 1.0)
@@ -1619,7 +1620,7 @@ func _ending() -> void:
 	await c8._turn_to(player.global_position + Vector3(0, -1.0, 0) - player.global_transform.basis.z * 0.6, 1.2)
 	Dialogue.say("c14_back", false, true)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	await hud.fade_to(1.0, 1.6)
 	report["ending_fov_restored"] = absf(cam.fov - fov0) < 0.01
 	_set_fog(false)

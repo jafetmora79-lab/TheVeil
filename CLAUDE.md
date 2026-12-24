@@ -285,6 +285,16 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **The Shellcrawler** (Chapter 14): heard behind the shed (`CRAB_HIDE`), `HIDE_TIME` to get behind the rubble, comes round it by `CRAB_WAY`; the test measures that neither can see the other.
 - **Everything worked by hand on the screen is drawn with `game/minigames/mini_ui.gd`** (plate, badge, dial, meter, key, mouse, lamp): use it for any new minigame. The breakers and the lever are clicked. Test: `minigames_test`.
 
+## The pause menu, nobody carries the player, the handle in the hand (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **Scenes wait on the game's own clock:** `await Game.clock.frame` / `await Game.clock.tick` and `create_timer(s, false)`, never `get_tree().process_frame` / `create_timer(s)`: those run on behind the pause menu. What a minigame draws goes
+  through `VeilMiniUI.sheet` or into the group `veil_overlay` (hidden while a menu is open). Check: `python3 game/tools/check_pause.py` (`--fix`); test `pause_test`.
+- **The player never rides on anybody** (`player.gd`: `platform_floor_layers`, `_free_of_people`): on a companion's head they were carried off through houses. Whoever runs along in a chase (`beast_chase.gd::_ally`) runs with walls. Test: `ladder_out_test`
+  (`-- Marcus ride`).
+- **Turning a wheel** (`turn_task.gd`): the cursor is shown, the handle is taken hold of and led round; the view stands still.
+- **The yard of Chapter 14** (`cover_run.gd`): low from the first cover until the screen is dark; the crab is 1.6 times the town's (`chapter13.gd::grow_crab`) and stops at the wrecks (`_wreck_boxes`, layer 1024: only it runs into them).
+- **Getting up off the floor** (`game/animation/get_up.gd`, by `NpcAnimator.set_downed("")`): roll, hands and knees, a foot under, stand. `an.getting_up()` is true meanwhile. Test: `get_up_test`.
+- **Tentacles that come through an opening:** `game/enemies/feeler.gd` (`VeilFeeler.out`, then set `goal`; `strike`, `still`, `back`). Use it for any new one.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

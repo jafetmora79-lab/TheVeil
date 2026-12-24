@@ -705,7 +705,7 @@ func _open_locker(k: String, door: String, deg: float, at: Vector3) -> void:
 	_busy["locker_" + k] = true
 	VeilPlaces.swing(station, door, deg, 0.6)
 	Sfx.play("door_open", at, -6.0, 1.5)
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	var o: Dictionary = st().get("opened", {})
 	o[k] = true
 	st()["opened"] = o
@@ -762,7 +762,7 @@ func _rejoin(k: String) -> void:
 	var f: VeilCompanionFollow = c9.follows[k]
 	f.stop()
 	for i in 3:                                      # after the world has put the player back where the save says
-		await get_tree().physics_frame
+		await Game.clock.tick
 	var back: Vector3 = player.global_transform.basis.z * Vector3(1, 0, 1)
 	back = back.normalized() if back.length() > 0.01 else Vector3.BACK
 	var placed := false
@@ -986,7 +986,7 @@ func _move_through(to: Vector3, yaw: float, comp_at: Vector3, who := "") -> void
 	f.stop()
 	world.place_survivor(_node(k), comp_at)
 	f.start()
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	await hud.fade_to(0.0, 0.6)
 	_hold(false)
 
@@ -1037,7 +1037,7 @@ func _use_panel(_b: Node) -> void:
 	Game.set_flag("ch12_power_on")
 	# the lights come back; a deep sound from below; the building shakes; the companion reacts
 	_set_power(true, false)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	_play("below", L(Vector3(8.0, -8.0, 50.0)), 4.0)
 	await _shake(1.6, 0.05)
 	await c9._talk_group("c12_power", [_comp()])
@@ -1097,7 +1097,7 @@ func _panel_sequence() -> void:
 		await tf.finished
 	Sfx.play("door_close", L(FUSE_BOX), -2.0, 1.9)
 	_lamp(1, Color(1.0, 0.7, 0.1))
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	# across to the cabinet
 	# (far enough back that the needles, the lamps and the three breakers stand above the plate at the foot of the screen, breaker_puzzle.gd)
 	var front := L(PANEL) + Vector3(-2.35, 1.3, 0.0)
@@ -1141,7 +1141,7 @@ func _panel_sequence() -> void:
 		var nd := panel_node.find_child("Needle%d" % (i + 1), true, false) as Node3D
 		if nd:
 			create_tween().tween_property(nd, "rotation:z", 0.0, 0.4)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	player.camera.current = true
 	cam.queue_free()
 
@@ -1185,9 +1185,9 @@ func _spark(at: Vector3) -> void:
 	world.add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(p.queue_free)
 	var l := _light(at, 4.0, 4.0, Color(0.7, 0.8, 1.0))
-	get_tree().create_timer(0.25).timeout.connect(l.queue_free)
+	get_tree().create_timer(0.25, false).timeout.connect(l.queue_free)
 
 
 func _set_power(on: bool, instant: bool) -> void:
@@ -1208,7 +1208,7 @@ func _set_power(on: bool, instant: bool) -> void:
 		VeilPlaces.light(station, "lamp_pw", 1.0 if k % 2 == 1 else 0.12)
 		for i in lights.size():
 			(lights[i] as OmniLight3D).light_energy = (1.1 if k % 2 == 1 else 0.15) if i > 0 else 0.35
-		await get_tree().create_timer(0.12 + 0.05 * k).timeout
+		await get_tree().create_timer(0.12 + 0.05 * k, false).timeout
 	_set_power(true, true)
 
 
@@ -1335,15 +1335,15 @@ func _vent_cinematic() -> void:
 		cam.global_transform = Transform3D(Basis(q0.slerp(look, smoothstep(0.0, 0.35, k))), at)
 		cam.fov = lerpf(fov0, 48.0, k), 0.0, 1.0, 2.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_play("scratch", vent, 3.0)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	_shake_grate()
 	Sfx.bank_at("sk_stalk", vent, 2.0)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	_play("scratch", vent, 6.0)
 	_shake_grate()
 	if tw.is_running():
 		await tw.finished
-	await get_tree().create_timer(0.75).timeout           # ...and nothing
+	await get_tree().create_timer(0.75, false).timeout           # ...and nothing
 	# shot 2 (cut): low in the chamber, wide: the grate goes, they pour out side by side and find the player
 	var c2 := L(Vector3(17.6, -4.95, 62.9))
 	var mid := L(Vector3(23.2, -5.35, 64.2))
@@ -1366,20 +1366,20 @@ func _vent_cinematic() -> void:
 	Sfx.bank_at("sk_fury", vent, 6.0, 12.0)
 	var push := create_tween()
 	push.tween_property(cam, "global_position", c2 + Vector3(-0.35, 0.06, -0.1), 1.9)
-	await get_tree().create_timer(1.95).timeout
+	await get_tree().create_timer(1.95, false).timeout
 	# shot 3 (cut): the player's own eyes, already on them; then round to the only way out
 	var l: Vector3 = (skitter.global_position + Vector3(0, 0.5, 0) - player.camera.global_position).normalized()
 	player.set_yaw_pitch(atan2(-l.x, -l.z), clampf(asin(l.y), -0.7, 0.5))
 	player.camera.current = true
 	cam.queue_free()
 	Sfx.bank_at("ss_hiss", skitter.global_position, 4.0)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await c8._turn_to(L(Vector3(15.0, -4.6, 61.0)), 0.45)
 
 
 ## One Skitter leaves the duct by these points and stops, turned to the one it has found.
 func _run_out(sk: Node3D, pts: Array, speed: float, delay: float, prey: Vector3) -> void:
-	await get_tree().create_timer(delay).timeout
+	await get_tree().create_timer(delay, false).timeout
 	for p in pts:
 		if not is_instance_valid(sk):
 			return
@@ -1391,7 +1391,7 @@ func _run_out(sk: Node3D, pts: Array, speed: float, delay: float, prey: Vector3)
 		var y0 := sk.rotation.y
 		var t := 0.0
 		while t < secs:
-			await get_tree().process_frame
+			await Game.clock.frame
 			if not is_instance_valid(sk):
 				return
 			t += get_process_delta_time()
@@ -1420,7 +1420,7 @@ func _shake_cam(cam: Camera3D, seconds: float, amp: float) -> void:
 	while t < seconds and is_instance_valid(cam):
 		cam.h_offset = randf_range(-amp, amp)
 		cam.v_offset = randf_range(-amp, amp)
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if is_instance_valid(cam):
 		cam.h_offset = 0.0
@@ -1455,7 +1455,7 @@ func _dust_at(at: Vector3) -> void:
 	world.add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(3.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(3.5, false).timeout.connect(p.queue_free)
 
 
 ## The three hunt. `restoring`: a load or a retry in the middle of it: always the same fair beginning, the records just taken, the way out ahead.
@@ -1492,7 +1492,7 @@ func _companion_runs(k: String) -> void:
 func _restart_chase(k: String) -> void:
 	_hold(true)
 	for i in 3:                                      # after the world has put the player back where the save says
-		await get_tree().physics_frame
+		await Game.clock.tick
 	player.global_position = L(RECORDS_STAND)
 	player.velocity = Vector3.ZERO
 	player.health = maxf(player.health, 60.0)
@@ -1501,7 +1501,7 @@ func _restart_chase(k: String) -> void:
 	player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
 	(c9.follows[k] as VeilCompanionFollow).stop()
 	world.place_survivor(_node(k), L(Vector3(17.8, -6.0, 60.2)))
-	await get_tree().create_timer(1.6).timeout       # (the picture comes back)
+	await get_tree().create_timer(1.6, false).timeout       # (the picture comes back)
 	_hold(false)
 	Dialogue.say("c12_move", false, true)
 	_companion_runs(k)
@@ -1549,7 +1549,7 @@ func _pack_through() -> void:
 	var to := eye + (from - eye).normalized() * 0.75 - Vector3(0, 0.75, 0)
 	var t := 0.0
 	while t < 0.42:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 		var k := minf(t / 0.42, 1.0)
 		l.global_position = from.lerp(to, k * k) + Vector3(0, sin(k * PI) * 0.35, 0)
@@ -1591,7 +1591,7 @@ func _secure_door() -> void:
 	pack = null
 	_refresh_prompts()
 	await c8._turn_to(L(ACCESS), 0.5)
-	await get_tree().create_timer(4.2 if pk != null else 0.3).timeout
+	await get_tree().create_timer(4.2 if pk != null else 0.3, false).timeout
 	_busy["secure"] = false
 	_sound_below()
 
@@ -1619,12 +1619,12 @@ func _sound_below() -> void:
 		an.walk_to([])
 	Sfx.stop_ambience()
 	_hum_player.stop()
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	_play("below", L(Vector3(0.0, -14.0, 40.0)), 8.0)
 	_dust()
 	_shake(3.0, 0.035)
 	await c8._turn_to(L(Vector3(0.0, 1.3, 28.0)), 3.0)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await c9._talk_group("c12_below", [_comp()])
 	Sfx.start_ambience()
 	_hum_player.play()
@@ -1653,7 +1653,7 @@ func _dust() -> void:
 	world.add_child(p)
 	p.global_position = L(Vector3(0.0, 3.1, 25.0))
 	p.emitting = true
-	get_tree().create_timer(4.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(4.0, false).timeout.connect(p.queue_free)
 
 
 func _shake(seconds: float, amp: float) -> void:
@@ -1662,7 +1662,7 @@ func _shake(seconds: float, amp: float) -> void:
 	while t < seconds:
 		cam.h_offset = randf_range(-amp, amp)
 		cam.v_offset = randf_range(-amp, amp)
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
@@ -1678,12 +1678,12 @@ func _supply_choice() -> void:
 	if i == 0:
 		_supplies_door(true, 0.7)
 		Sfx.play("door_open", L(CABINET + Vector3(0, 1.0, 0)), -4.0, 1.3)
-		await get_tree().create_timer(0.7).timeout
+		await get_tree().create_timer(0.7, false).timeout
 		_busy["cabinet"] = true                              # it stands open: the player empties it with their own hand
 		_refresh_prompts()
 		_hint("Empty the cabinet.")
 		while _busy.get("cabinet", false) and is_inside_tree():
-			await get_tree().process_frame
+			await Game.clock.frame
 		await _to_hand("SuppliesItems")
 		Game.set_flag("ch12_supplies_taken")
 		st()["supplies"] = "taken"
@@ -1752,7 +1752,7 @@ func _return_tick() -> void:
 	if a:
 		a.set_mood("calm")
 	world.save_checkpoint("chapter13_return")
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	await c9._talk_group("c12_return", [_node("Ruth"), _node("Eddie")])
 	_busy["return"] = false
 	_ending()

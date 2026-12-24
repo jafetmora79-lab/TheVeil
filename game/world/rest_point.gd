@@ -120,7 +120,7 @@ func _extra_night(hungry: bool) -> void:
 		record_extra.call("extra_night_%d" % (int(Game.world_state.get("extra_nights", 0)) + 1))
 	Game.world_state["extra_nights"] = int(Game.world_state.get("extra_nights", 0)) + 1
 	_night_effects(hungry)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	await hud.fade_to(0.0, 1.6)
 	if player:
 		player.set("controls_enabled", true)

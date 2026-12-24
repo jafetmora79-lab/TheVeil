@@ -99,7 +99,7 @@ func _ready() -> void:
 	sedan = SEDAN_SCRIPT.new()
 	sedan.radio_changed.connect(func(station: String):
 		hud.set_hint("RADIO — " + (station if station != "" else "OFF"))
-		get_tree().create_timer(2.5).timeout.connect(func(): if in_car and hud: hud.set_hint("W accelerate · S brake / reverse · A/D steer · Space handbrake · Q radio · E exit")))
+		get_tree().create_timer(2.5, false).timeout.connect(func(): if in_car and hud: hud.set_hint("W accelerate · S brake / reverse · A/D steer · Space handbrake · Q radio · E exit")))
 	sedan.name = "Sedan"
 	add_child(sedan)
 	sedan.global_transform = (home.get_node("Markers/Sedan_Driveway") as Node3D).global_transform
@@ -231,7 +231,7 @@ func _ready() -> void:
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search")).contains("autotest"):
 		_web_autotest.call_deferred()
 	if Game.load_requested and _restore():
-		await get_tree().process_frame
+		await Game.clock.frame
 		hud.fade_to(0.0, 0.8)
 		hud.set_objective(Game.current_goal(), Game.current_step().get("text", ""))
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -288,7 +288,7 @@ func _opening() -> void:
 	hud.allow_pause = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not Game.has_flag("intro_seen") and (DisplayServer.get_name() != "headless" or force_intro):
-		await get_tree().process_frame
+		await Game.clock.frame
 		intro = load("res://game/world/intro_cinematic.gd").new()   # the town before it all (hold E / Esc: skip)
 		intro.name = "Intro"
 		add_child(intro)
@@ -298,12 +298,12 @@ func _opening() -> void:
 		player.set_yaw_pitch(sp.global_rotation.y, 0.0)
 	if intro_report.is_empty():
 		player.play_wake_up(4.6, false)
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 		hud.chapter_start(1, 2.8)                     # CHAPTER 1 (upper screen) with the time card below it
 		hud.title_card("FRIDAY  —  6:42 PM", 2.4)
 		await hud.fade_to(0.0, 3.0)
 		Dialogue.say("wake", true)
-		await get_tree().create_timer(0.7).timeout       # the wake-up look-around ends (4.6 s): straight into the wash
+		await get_tree().create_timer(0.7, false).timeout       # the wake-up look-around ends (4.6 s): straight into the wash
 		await bathroom.wash_face()                       # first: the bathroom, a splash of water, the mirror
 	else:
 		# the new intro already showed the town: no bed, no wash; fade straight in on your feet
@@ -317,7 +317,7 @@ func _opening() -> void:
 	hud.set_objective(Game.current_goal(), Game.current_step().get("text", ""))
 	hud.set_hint("WASD move · Mouse look · Shift sprint · Space jump · Ctrl crouch · E interact · Tab inventory · Esc pause")
 	Dialogue.say("wake_hint", true)
-	await get_tree().create_timer(9.0).timeout
+	await get_tree().create_timer(9.0, false).timeout
 	if not in_car:
 		hud.set_hint("")
 
@@ -978,7 +978,7 @@ func _talk_camera() -> void:
 		talk_report["max_fov_drop"] = maxf(talk_report["max_fov_drop"], 1.0 - cam.fov / fov0)
 		player.controls_enabled = false           # held for the whole talk (a closing choice panel re-enables them)
 		player.velocity = Vector3.ZERO
-		await get_tree().process_frame
+		await Game.clock.frame
 	# ease back to the first-person view (the player's own camera, unchanged during the talk), then hand back control
 	var t := 0.0
 	while t < 0.4 and id == _talk_id and is_instance_valid(cam):
@@ -988,7 +988,7 @@ func _talk_camera() -> void:
 			src.global_position)
 		cam.fov = lerpf(cam.fov, fov0, k2)
 		player.velocity = Vector3.ZERO
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += dt2
 	if id == _talk_id:
 		talk_report["zoom_outs"] += 1
@@ -1028,7 +1028,7 @@ func talk_shot(seconds: float) -> void:
 	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
 	Dialogue.confirm_mode = false
 	while Time.get_ticks_msec() < until and Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _speaker_head(speaker: String):
@@ -1269,7 +1269,7 @@ func focus_shot(target: Vector3, fov_to := 28.0, t_in := 2.6, hold := 1.8, title
 		return
 	if title != "":
 		hud.location_caption(title, hold)          # small caption: the storefront sign stays the focus
-	await get_tree().create_timer(hold).timeout
+	await get_tree().create_timer(hold, false).timeout
 	if my_id != _cine_id:
 		return
 	var tw2 := create_tween()
@@ -1558,7 +1558,7 @@ func _auto_park() -> void:
 		return Vector2(0.0, 0.0)
 	var ok := true
 	while true:
-		await get_tree().physics_frame
+		await Game.clock.tick
 		if not is_instance_valid(sedan) or not in_car:
 			ok = false
 			break
@@ -1630,7 +1630,7 @@ func _auto_park() -> void:
 	Game.set_flag("reached_town")
 	Game.set_flag("parked")
 	Dialogue.say("parked", true, true)
-	await get_tree().create_timer(1.4).timeout
+	await get_tree().create_timer(1.4, false).timeout
 	if in_car and sedan.driven and absf(sedan.speed) < 0.2:
 		exit_car()                                 # parked: the player gets out by themselves
 	save()
@@ -1654,7 +1654,7 @@ func _fade_park(paths: Dictionary) -> void:
 	var y: float = ((g1["position"] as Vector3).y if g1 else endp.y) + lift
 	sedan.global_transform = Transform3D(Basis.looking_at(fwd * Vector3(1, 0, 1), Vector3.UP), Vector3(endp.x, y, endp.z))
 	for i in 3:
-		await get_tree().physics_frame
+		await Game.clock.tick
 	if in_car:
 		sedan.driver_cam.current = true
 	_auto_parking = false
@@ -1665,7 +1665,7 @@ func _fade_park(paths: Dictionary) -> void:
 	Game.set_flag("parked")
 	await hud.fade_to(0.0, 0.6)
 	Dialogue.say("parked", true, true)
-	await get_tree().create_timer(1.4).timeout
+	await get_tree().create_timer(1.4, false).timeout
 	if in_car and sedan.driven and absf(sedan.speed) < 0.2:
 		exit_car()
 	save()
@@ -2103,7 +2103,7 @@ func _p3_start_mist() -> void:
 		sd.set_open(true)
 	if eddie and eddie.get_parent() == game_shop and animators.has("Eddie"):
 		animators["Eddie"].walk_to([Vector3(0.9, 0.04, 7.5), Vector3(0.0, 0.04, 5.0), Vector3(-0.4, 0.04, 1.7), Vector3(-2.2, 0.04, 1.3)], 1.7)
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	_atmo().apply_preset(night_preset("active"))
 
 
@@ -2112,7 +2112,7 @@ func _stutter_lights(store: Node3D) -> void:
 	for i in 6:
 		for l in ls:
 			(l as Light3D).visible = (i % 2 == 1) or randf() < 0.3
-		await get_tree().create_timer(randf_range(0.08, 0.22)).timeout
+		await get_tree().create_timer(randf_range(0.08, 0.22), false).timeout
 	for l in ls:
 		(l as Light3D).visible = true
 
@@ -2249,7 +2249,7 @@ func _cam_travel(cam: Camera3D, pts: Array, speed: float, look: Callable) -> voi
 			enc_report["cam_cuts"] = enc_report.get("cam_cuts", 0) + 1
 			cam.global_position = b
 			cam.look_at(look.call(b), Vector3.UP)
-			await get_tree().process_frame
+			await Game.clock.frame
 			continue
 		var t := 0.0
 		var dur := maxf(a.distance_to(b) / speed, 0.05)
@@ -2259,7 +2259,7 @@ func _cam_travel(cam: Camera3D, pts: Array, speed: float, look: Callable) -> voi
 			cam.global_position = p
 			var want := Transform3D(Basis(), p).looking_at(look.call(p), Vector3.UP).basis
 			cam.global_basis = Basis(cam.global_basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), minf(get_process_delta_time() * 5.0, 1.0)))
-			await get_tree().process_frame
+			await Game.clock.frame
 			t += get_process_delta_time()
 		cam.global_position = b
 
@@ -2272,7 +2272,7 @@ func _walk_wait(speaker: String, pts: Array, speed: float, timeout: float) -> vo
 	a.walk_to(pts, speed)
 	var t := 0.0
 	while a.is_walking() and t < timeout:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if a.is_walking():
 		a.walk_to([])
@@ -2410,7 +2410,7 @@ func _npc_fright(at: Vector3) -> void:
 		if f:
 			f.set_expression("shocked")
 			f.widen_eyes(2.0)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	for k in ["Eddie", "Marcus"]:
 		var f = faces.get(k)
 		if f:
@@ -2609,7 +2609,7 @@ func _colossus_encounter() -> void:
 	var b0 := cam.global_basis.get_rotation_quaternion()
 	var b1 := Transform3D(Basis(), cam.global_position).looking_at(L + Vector3(0, 4.0, 0) + side * -1.0, Vector3.UP).basis.get_rotation_quaternion()
 	tw0.tween_method(func(q): cam.global_basis = Basis(b0.slerp(b1, q * q * (3.0 - 2.0 * q))), 0.0, 1.0, 1.5)
-	await get_tree().create_timer(anim.length / SPEED * 0.55).timeout   # the held beat (a little shorter than a stride)
+	await get_tree().create_timer(anim.length / SPEED * 0.55, false).timeout   # the held beat (a little shorter than a stride)
 	# the leg comes DOWN FROM ABOVE and stops: no fade. The whole creature starts DROP metres higher (the foot above
 	# the mist ceiling, out of sight) and comes down accelerating (y offset DROP * (1 - k^2)), so the foot drops out of
 	# the mist and stops hard on the road on the contact frame; the horizontal stance-rate walk is unchanged.
@@ -2629,7 +2629,7 @@ func _colossus_encounter() -> void:
 	var elapsed := 0.0
 	var dur := span / (SPEED * STOMP_QUICKEN)                     # the descent ~12% quicker, the pose still lands on t_c
 	while elapsed < dur:                                          # to the very contact frame: no last-frame snap
-		await get_tree().process_frame
+		await Game.clock.frame
 		elapsed += get_process_delta_time()
 		var k := clampf(elapsed / dur, 0.0, 1.0)
 		c.global_position = walk_from.lerp(contact_pos, k) + Vector3.UP * DROP * (1.0 - k * k)
@@ -2674,8 +2674,8 @@ func _colossus_encounter() -> void:
 	for l in get_tree().get_nodes_in_group("veil_streetlight"):
 		if l is Light3D and l.global_position.distance_to(L) < 45.0:
 			(l as Light3D).visible = false
-			get_tree().create_timer(randf_range(0.3, 1.2)).timeout.connect(func(): if is_instance_valid(l): l.visible = true)
-	await get_tree().create_timer(0.9).timeout
+			get_tree().create_timer(randf_range(0.3, 1.2), false).timeout.connect(func(): if is_instance_valid(l): l.visible = true)
+	await get_tree().create_timer(0.9, false).timeout
 	enc_report["foot_planted_drift_m"] = Vector2(_tips_world(sk, foot)[1].x - tips_now[1].x, _tips_world(sk, foot)[1].z - tips_now[1].z).length()
 	# --- Stage 3: the protagonist's face (he is frozen; his eyes go up)
 	var d_leg := (L - P) * Vector3(1, 0, 1)
@@ -2711,7 +2711,7 @@ func _colossus_encounter() -> void:
 	var unhide := c.create_tween()
 	unhide.tween_method(set_far, 40.0, 400.0, 2.6)
 	unhide.tween_callback(set_far.bind(100000.0))
-	await get_tree().create_timer(2.8).timeout
+	await get_tree().create_timer(2.8, false).timeout
 	# --- Stage 4: from his eyes, up the leg into the mist. He is hidden for this shot (the camera sits where his
 	# eyes are, so nothing of him can cut the frame); the view rotates only (one smooth quaternion slerp, no
 	# per-step look_at flips), from a spot that can actually see the leg (moved out from under any awning)
@@ -2752,9 +2752,9 @@ func _colossus_encounter() -> void:
 	away.tween_property(c, "global_position", c.global_position + walk_dir * speed * 30.0, 30.0)
 	away.tween_callback(c.queue_free)
 	_enc_sounds.append(Sfx.play("colossus_step", L + walk_dir * 6.0, 4.0, 0.65))
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	_enc_sounds.append(Sfx.play("colossus_step", L + walk_dir * 12.0, 2.0, 0.6))
-	await get_tree().create_timer(1.6).timeout                  # frozen for a moment
+	await get_tree().create_timer(1.6, false).timeout                  # frozen for a moment
 	# --- Stage 6: back to the first person, eased (no snap); the encounter's sounds fade out with it
 	gaze.queue_free()
 	me.queue_free()
@@ -2893,7 +2893,7 @@ func _tripod_encounter() -> void:
 	var from_scan := Vector3.ZERO
 	var sweep_end := minf(spotted, walk_end)
 	while t < lock_t:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		var rate := 1.8
@@ -2942,7 +2942,7 @@ func _tripod_encounter() -> void:
 	tc.eye.level = 1.5
 	tc.eye.beam_on = true
 	_clerk_flees(P + ((tc.global_position - P) * Vector3(1, 0, 1)).normalized() * 15.0)     # the clerk breaks and runs
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await _eye_scare(tc, cam, curtains)
 	enc_report["eye_zoom"] = true
 	_npc_fright(P + n * 10.0)
@@ -3026,11 +3026,11 @@ func _game_pick_scene() -> void:
 	up.tween_property(cover, "rotation_degrees", Vector3(0, 0, 0), 0.7).set_trans(Tween.TRANS_SINE)
 	up.tween_property(cam, "fov", fov0 * 0.62, 0.9).set_trans(Tween.TRANS_SINE).set_delay(0.3)
 	await up.finished
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	Dialogue.say("game_pick", false, true)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	var down := create_tween().set_parallel(true)
 	down.tween_property(cover, "position", Vector3(0.14, -0.34, -0.40), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	down.tween_property(cam, "fov", fov0, 0.6).set_trans(Tween.TRANS_SINE)
@@ -3163,7 +3163,7 @@ func _tripod_watch(tc: VeilTripodColossus, wd: Vector3) -> void:
 	tc.eye.target = player.camera
 	var t := 0.0
 	while is_instance_valid(tc) and t < 40.0:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 		if t > 3.0 and not _outdoors():
 			break
@@ -3174,7 +3174,7 @@ func _tripod_watch(tc: VeilTripodColossus, wd: Vector3) -> void:
 	add_child(away)
 	away.global_position = tc.global_position + wd * 40.0 + Vector3(0, 2.0, 0)
 	tc.eye.target = away
-	get_tree().create_timer(3.0).timeout.connect(func(): if is_instance_valid(tc): tc.eye.search_on = false)
+	get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(tc): tc.eye.search_on = false)
 	var tw := create_tween()
 	tw.tween_property(tc, "rotation:y", lerp_angle(tc.rotation.y, atan2(-wd.x, -wd.z), 1.0), 2.0)
 	tc.set_walking(true, 0.45)
@@ -3237,7 +3237,7 @@ func _p3_survival_begins(door_out: Vector3, shop_door: Vector3) -> void:
 		Dialogue.say("p3_doors_dead", false, true)
 		if eddie and animators.has("Eddie"):
 			npc_walk("Eddie", game_shop.to_local((game_shop.get_node("Doorways/Entrance_Inside") as Node3D).global_position), 3.2)
-		get_tree().create_timer(2.4).timeout.connect(func(): Dialogue.say("p3_eddie_over_here", false, false))
+		get_tree().create_timer(2.4, false).timeout.connect(func(): Dialogue.say("p3_eddie_over_here", false, false))
 		_p3_spawn_tentacles()
 		_beacon("store_back", shop_door + Vector3(0, 2.4, 0), Color(0.75, 0.85, 1.0))
 	else:
@@ -3291,7 +3291,7 @@ func _clerk_flees(L: Vector3) -> void:
 	enc_report["clerk_fled"] = true
 	_clerk_out = false
 	for i in 200:
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 		if not is_instance_valid(cashier):
 			return
 		var cam := get_viewport().get_camera_3d()
@@ -3311,7 +3311,7 @@ func _shop_regroup(cam: Camera3D, me: Node3D, P: Vector3, n: Vector3, side: Vect
 	_cam_shot = "F"
 	await _walk_wait("Eddie", [Vector3(-3.2, 0.04, 0.75), SHOP_EDDIE_DOOR], 1.8, 3.0)
 	animators["Eddie"].face_towards(P)
-	await get_tree().process_frame
+	await Game.clock.frame
 	var eh = _speaker_head("Eddie")
 	var e_head: Vector3 = eh if eh != null else X * (SHOP_EDDIE_DOOR + Vector3(0, 1.65, 0))
 	var f_cands := []
@@ -3338,7 +3338,7 @@ func _shop_regroup(cam: Camera3D, me: Node3D, P: Vector3, n: Vector3, side: Vect
 	enc_report["eddie_call_cam_clear"] = sight_ok(cam.global_position, e_head)
 	Dialogue.say("p3_eddie_calls", false, true)
 	animators["Protagonist"].look_target = eddie
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	# ---- G: both go back in; Eddie shuts the door behind them; Marcus comes over
 	_cam_shot = "G"
 	var g_pts := []
@@ -3358,7 +3358,7 @@ func _shop_regroup(cam: Camera3D, me: Node3D, P: Vector3, n: Vector3, side: Vect
 	Dialogue.say("p3_colossus", false, true)
 	animators["Protagonist"].look_target = null
 	animators["Eddie"].walk_to([Vector3(-3.2, 0.04, 0.7), Vector3(-3.1, 0.04, 1.75), Vector3(-2.4, 0.04, 1.55), SHOP_TALK["Eddie"]], 1.9)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	animators["Protagonist"].walk_to([Vector3(-3.2, 0.04, -0.35), Vector3(-3.2, 0.04, 0.9), Vector3(-3.05, 0.04, 1.8), SHOP_TALK["Protagonist"]], 1.9)
 	if animators.has("Marcus"):
 		animators["Marcus"].walk_to([Vector3(-3.0, 0.04, 3.0), Vector3(-1.0, 0.04, 3.0), SHOP_TALK["Marcus"]], 1.3)
@@ -3386,7 +3386,7 @@ func _shop_regroup(cam: Camera3D, me: Node3D, P: Vector3, n: Vector3, side: Vect
 				closed = true
 		if names.all(func(k): return not animators.has(k) or not animators[k].is_walking()) and (closed or sd == null):
 			break
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	for k in names:                                         # never left half-way (timeout only)
 		if animators.has(k) and animators[k].is_walking():
@@ -3408,7 +3408,7 @@ func _shop_regroup(cam: Camera3D, me: Node3D, P: Vector3, n: Vector3, side: Vect
 		var want_e: Vector3 = ((animators["Protagonist"].root.global_position - animators["Eddie"].root.global_position) * Vector3(1, 0, 1)).normalized()
 		if tf > 0.5 and fe.angle_to(want_e) < deg_to_rad(12.0):
 			break
-		await get_tree().process_frame
+		await Game.clock.frame
 		tf += get_process_delta_time()
 	var r_e: Vector3 = animators["Eddie"].root.global_position
 	var r_p: Vector3 = animators["Protagonist"].root.global_position
@@ -3454,7 +3454,7 @@ func _shake(cam: Camera3D, seconds: float, amount: float) -> void:
 	while t < seconds and is_instance_valid(cam):
 		var k := 1.0 - t / seconds
 		cam.global_position = base + Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1)) * amount * k
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if is_instance_valid(cam):
 		cam.global_position = base
@@ -3549,14 +3549,14 @@ func _crush_lamp(at: Vector3, on_contact := false) -> void:
 	add_child(sp)
 	sp.global_position = spark_at
 	sp.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(sp.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(sp.queue_free)
 	var flash := OmniLight3D.new()
 	flash.light_color = Color(1.0, 0.8, 0.5)
 	flash.light_energy = 4.0
 	flash.omni_range = 8.0
 	add_child(flash)
 	flash.global_position = spark_at
-	get_tree().create_timer(0.12).timeout.connect(flash.queue_free)
+	get_tree().create_timer(0.12, false).timeout.connect(flash.queue_free)
 	Sfx.play("door_close", spark_at, 4.0, 0.5)
 	enc_report["lamp_light_off"] = best == null or not best.visible
 	if post and post != self:
@@ -3637,7 +3637,7 @@ func _impact_dust(at: Vector3) -> void:
 	add_child(p)
 	p.global_position = at + Vector3(0, 0.2, 0)
 	p.emitting = true
-	get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 
 
 func _p3_spawn_tentacles() -> void:
@@ -3738,7 +3738,7 @@ func _p3_back_inside() -> void:
 	else:
 		# sheltering in the supermarket first: Eddie calls everyone over to the game shop
 		_beacon("shop", (game_shop.get_node("Doorways/Entrance_Outside") as Node3D).global_position + Vector3(0, 2.4, 0), Color(0.7, 0.85, 1.0))
-		await get_tree().create_timer(2.5).timeout
+		await get_tree().create_timer(2.5, false).timeout
 		if not Game.has_flag("p3_in_shop"):
 			Dialogue.say("p3_eddie_calls", false, true)
 
@@ -3823,7 +3823,7 @@ func _fp_walk(cam: Camera3D, to_local: Vector3, speed: float, eye := STAND_EYE) 
 			var want := Transform3D(Basis(), cam.global_position).looking_at(cam.global_position + d.normalized() + Vector3(0, -0.08, 0), Vector3.UP).basis
 			cam.global_basis = Basis(cam.global_basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), minf(dt * 7.0, 1.0)))
 			cam.global_position = player.global_position + Vector3(0, eye - 0.15 + sin(Time.get_ticks_msec() * 0.012) * 0.025 * speed / 4.0, 0)
-			await get_tree().process_frame
+			await Game.clock.frame
 	player.set_physics_process(true)
 
 
@@ -3835,7 +3835,7 @@ func _fp_look(cam: Camera3D, at: Vector3, seconds: float) -> void:
 		t += get_process_delta_time()
 		var k := clampf(t / seconds, 0.0, 1.0)
 		cam.global_basis = Basis(b0.slerp(b1, k * k * (3.0 - 2.0 * k)))
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _fp_track(cam: Camera3D, at: Vector3, rate: float) -> void:
@@ -3905,7 +3905,7 @@ func _shop_seated_talk() -> void:
 			npc_walk("Eddie", STOCK_DOOR_OUT + Vector3(0.1, 0, -0.25), 4.2)
 			var t0 := 0.0
 			while t0 < 5.0 and e.is_walking() and game_shop.to_local(e.root.global_position).distance_to(STOCK_DOOR_OUT) > 0.9:
-				await get_tree().process_frame
+				await Game.clock.frame
 				t0 += get_process_delta_time()
 		await _stock_door(true, 0.28)
 		if e != null and is_instance_valid(e.root) and e.root.get_parent() == game_shop:
@@ -3920,7 +3920,7 @@ func _shop_seated_talk() -> void:
 	var t := 0.0
 	while t < 5.0 and not eddie_through.call():
 		_fp_track(cam, X * (STOCK_IN + Vector3(0, 1.35, 0)), 6.0)
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	seated_report["waited_at_door_s"] = t
 	# Marcus follows him in as soon as the doorway is his
@@ -3930,7 +3930,7 @@ func _shop_seated_talk() -> void:
 			return
 		var t1 := 0.0
 		while t1 < 4.0 and game_shop.to_local(player.global_position).z < 9.0:
-			await get_tree().process_frame
+			await Game.clock.frame
 			t1 += get_process_delta_time()
 		var pts := [DOOR_MID_OUT, DOOR_MID_IN, MARCUS_DOOR_WAIT]
 		var here := _shop_floor(m.root.global_position)
@@ -3950,7 +3950,7 @@ func _shop_seated_talk() -> void:
 	t = 0.0
 	while t < 5.0 and not (inside.call("Marcus") and inside.call("Eddie") and (not animators.has("Marcus") or not animators["Marcus"].is_walking())):
 		_fp_track(cam, X * (STOCK_DOOR_OUT + Vector3(0.0, 1.3, 0.9)), 7.0)
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	for pair in [["Eddie", EDDIE_STAND], ["Marcus", MARCUS_DOOR_WAIT]]:
 		if not inside.call(pair[0]):                       # never left outside (rare; logged): the last metres through the doorway's middle, whatever held him up
@@ -3959,7 +3959,7 @@ func _shop_seated_talk() -> void:
 			animators[pair[0]].pass_people()
 			t = 0.0
 			while t < 2.5 and not inside.call(pair[0]):
-				await get_tree().process_frame
+				await Game.clock.frame
 				t += get_process_delta_time()
 	seated_report["others_in_first"] = inside.call("Eddie") and inside.call("Marcus")
 	_fp_look(cam, X * (STOCK_DOOR_OUT + Vector3(0.2, 1.2, 0.9)), 0.2)
@@ -3967,7 +3967,7 @@ func _shop_seated_talk() -> void:
 	seated_report["marcus_closed_door"] = true
 	seated_report["retreat_s"] = (Time.get_ticks_msec() - t_all) / 1000.0
 	_colossus_step_outside(cam, 0.8)
-	await get_tree().create_timer(1.1).timeout   # everyone holds still, listening
+	await get_tree().create_timer(1.1, false).timeout   # everyone holds still, listening
 	# 3. take a seat: the protagonist on the cardboard box next to him, Marcus on the chair (he walks to it, turns and sits down), Eddie stands
 	var circle := X * (STOCK_CIRCLE + Vector3(0, 1.0, 0))
 	sit_down("Marcus", SEAT_DOCS, SEAT_DOCS_H, STOCK_CIRCLE)
@@ -3980,7 +3980,7 @@ func _shop_seated_talk() -> void:
 	t = 0.0
 	while t < 6.0 and (tw_sit.is_running() or animators.has("Marcus") and not animators["Marcus"].seated):
 		_fp_track(cam, circle, 3.0)
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	seated_report["seated"] = animators.has("Marcus") and animators["Marcus"].seated
 	seated_report["anchor"] = true
@@ -3990,11 +3990,11 @@ func _shop_seated_talk() -> void:
 	Dialogue.confirm_mode = true
 	await _say_all("p3_seated_a")
 	_colossus_step_outside(cam, 1.0)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	await _say_all("p3_seated_b")
 	Dialogue.confirm_mode = false
 	# 4. hold, slow fade, the store goes quiet, 2 HOURS LATER
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	_steps_on = false
 	await hud.fade_to(1.0, 1.8)
 	Sfx.stop_ambience()
@@ -4039,7 +4039,7 @@ func _shop_seated_talk() -> void:
 	cam3.current = true
 	Sfx.start_ambience()
 	await hud.fade_to(0.0, 2.0)
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	# 6. first person again: up, out to the front window - the supermarket's lights across the street
 	await hud.fade_to(1.0, 0.5)
 	me.queue_free()
@@ -4105,7 +4105,7 @@ func _fp_run(cam: Camera3D, pts: Array, speed: float, then_at: Vector3, behind :
 	var v := 0.0
 	var spent := 0.0
 	while s < total and is_instance_valid(cam):
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		spent += dt
 		var top := minf(speed, 1.4 + (total - s) * 4.0)
@@ -4156,7 +4156,7 @@ func sit_down(speaker: String, seat: Vector3, height: float, toward: Vector3, sp
 	npc_walk(speaker, front, speed)
 	var t := 0.0
 	while t < 5.0 and is_instance_valid(a.root) and a.is_walking():
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if not is_instance_valid(a.root):
 		return
@@ -4164,7 +4164,7 @@ func sit_down(speaker: String, seat: Vector3, height: float, toward: Vector3, sp
 	a.face_towards(X * toward)
 	t = 0.0
 	while t < 1.0 and is_instance_valid(a.root) and a.world_forward().dot((X.basis * out).normalized()) < 0.97:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if not is_instance_valid(a.root):
 		return
@@ -4196,9 +4196,9 @@ func _seat(speaker: String, seat: Vector3, height: float, toward: Vector3, edge 
 
 func _say_all(id: String) -> void:
 	Dialogue.say(id, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 ## One heavy Colossus footstep somewhere outside the shop front (sound + a restrained shake of the shot).
@@ -4211,7 +4211,7 @@ func _colossus_step_outside(cam: Camera3D, strength := 0.6) -> void:
 
 func _distant_steps(cam: Camera3D) -> void:
 	while _steps_on and is_instance_valid(cam):
-		await get_tree().create_timer(randf_range(3.5, 5.5)).timeout
+		await get_tree().create_timer(randf_range(3.5, 5.5), false).timeout
 		if _steps_on:
 			_colossus_step_outside(cam, 0.6)
 
@@ -4365,7 +4365,7 @@ func _chase_start() -> void:
 		return
 	_p3_spawn_tentacles()
 	hud.set_hint("RUN TO THE STORE!")
-	get_tree().create_timer(4.0).timeout.connect(func():
+	get_tree().create_timer(4.0, false).timeout.connect(func():
 		if hud.hint.text == "RUN TO THE STORE!":
 			hud.set_hint(""))
 	if _chase_music == null:
@@ -4447,7 +4447,7 @@ func npc_walk(speaker: String, to: Vector3, speed := 1.3) -> void:
 func _place_unseen(n: Node3D, to: Vector3) -> void:
 	var par := n.get_parent_node_3d()
 	while is_instance_valid(n) and n.is_inside_tree() and (on_screen(n.global_position) or on_screen(par.to_global(to))) and not screen_dark():
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 	if is_instance_valid(n) and n.has_method("place_at"):
 		n.place_at(par.to_global(to))
 
@@ -4682,7 +4682,7 @@ func _p3_market_arrival() -> void:
 		await _arrival_turn_to(at, 0.7)
 		var t := 0.0
 		while t < 0.7 and not skipped:
-			await get_tree().process_frame
+			await Game.clock.frame
 			t += get_process_delta_time()
 			skipped = _arrival_skip_held(get_process_delta_time())
 		npc_walk("Marcus", ARRIVAL_MARCUS_PATH, 3.3)
@@ -4702,7 +4702,7 @@ func _p3_market_arrival() -> void:
 		var stuck_t := 0.0
 		var last := player.global_position
 		while i < route.size() and not skipped:
-			await get_tree().physics_frame
+			await Game.clock.tick
 			var dt := get_physics_process_delta_time()
 			skipped = _arrival_skip_held(dt)
 			var goal := market.global_transform * (route[i] as Vector3)
@@ -4751,7 +4751,7 @@ func _p3_market_arrival() -> void:
 	_p3_reach_market(true)
 	if not skipped:
 		await _arrival_turn_to(market.global_transform * Vector3(-7.5, 1.0, 5.0), 1.1)
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		await _arrival_turn_to(market.global_transform * Vector3(-1.0, 1.2, 12.0), 1.0)
 		Dialogue.say("p3_market", false, true)
 		await _arrival_wait_lines()
@@ -4798,9 +4798,9 @@ func _arrival_turn_to(at: Vector3, secs: float) -> void:
 
 
 func _arrival_wait_lines() -> void:
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 		if _arrival_skip_held(get_process_delta_time()):
 			Dialogue.skip()
 
@@ -5108,7 +5108,7 @@ func _finish() -> void:
 		return
 	_ending = true
 	save()
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	hud.set_end_text("THE VEIL  -  ACT I", "The mist has swallowed Greyhaven. You are not alone in here.",
 		"Act I continues in the next development phase.")
 	hud.show_end(drive_time)
@@ -5173,7 +5173,7 @@ func exit_car() -> void:
 		survivors.leave_car()
 	hud.set_speed(-1.0)
 	hud.set_hint("")
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	sedan.swing_door(false, 0.35)
 
 
@@ -5401,25 +5401,25 @@ func _start_phase4(restoring: bool) -> void:
 
 ## Opt-in browser check (play/?autotest): runs the story interactions inside the exported build and logs results.
 func _web_autotest() -> void:
-	await get_tree().create_timer(12.0).timeout
+	await get_tree().create_timer(12.0, false).timeout
 	var fr: Interactable = interactables.values().filter(func(i): return i.label == "Refrigerator")[0]
 	fr.interact(player)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	var keys: Interactable = interactables.values().filter(func(i): return i.item_id == "car_keys")[0]
 	keys.interact(player)
 	interactables["home/INT_Door_Front"].interact(player)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	player.global_position = get_node("Trigger_LeftHouse").global_position + Vector3(0, -0.6, 0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	player.global_position = sedan.global_transform * Vector3(-1.6, 0.1, -0.3)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	enter_car()
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	var p0 := sedan.global_position
 	sedan.autopilot = func(_d): return Vector3(1.0, 0.0, 0.0)
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	sedan.autopilot = func(_d): return Vector3(0.0, 1.0, 0.0)
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	sedan.autopilot = Callable()
 	save()
 	print("[Autotest] fridge_open=%s fridge_flag=%s keys=%s front_door=%s left_house=%s in_car=%s moved=%.1fm step=%s saved=%s" % [

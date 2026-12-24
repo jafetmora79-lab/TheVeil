@@ -132,7 +132,7 @@ func begin(w: Node, chapter8: Node, restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().process_frame                   # (after a night the card is part of the waking: this is for a start from the menu)
+	await Game.clock.frame                   # (after a night the card is part of the waking: this is for a start from the menu)
 	await hud.chapter_cut(CHAPTER, "THE SUPERMARKET")
 
 
@@ -225,8 +225,8 @@ func _grow(it: Interactable) -> void:
 
 
 func _settle(nodes: Array) -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	for n in nodes:
 		var node := n as Node3D
@@ -633,9 +633,9 @@ func _talk_group(id: String, npcs: Array) -> void:
 		world.player.controls_enabled = false
 		world.player.velocity = Vector3.ZERO
 		Dialogue.say(id, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy() or world.conversing:
-		await get_tree().process_frame
+		await Game.clock.frame
 	if held:
 		world.player.controls_enabled = true
 
@@ -736,7 +736,7 @@ func _check_bin() -> void:
 func _hint(t: String) -> void:
 	if hud.has_method("set_hint"):
 		hud.set_hint(t)
-		get_tree().create_timer(3.5).timeout.connect(func():
+		get_tree().create_timer(3.5, false).timeout.connect(func():
 			if is_instance_valid(hud) and hud.hint.text == t:
 				hud.set_hint(""))
 
@@ -756,10 +756,10 @@ func _check_prepared() -> void:
 func _warning_later() -> void:
 	# right after the last word with the crew: nobody is left free to wander to the doors (the controls stay held until the cinematic has them)
 	_hold(true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy() or world.conversing:
 		_hold(true)
-		await get_tree().process_frame
+		await Game.clock.frame
 	_run_warning()
 
 
@@ -815,7 +815,7 @@ func _prowl() -> void:
 		if not is_instance_valid(h) or _busy.get("pinned", false):
 			return
 		c8._hplay(h, "Alert", 0.0)
-		await get_tree().create_timer(randf_range(1.0, 2.2)).timeout
+		await get_tree().create_timer(randf_range(1.0, 2.2), false).timeout
 		i += 1
 
 
@@ -869,7 +869,7 @@ func _escaped() -> void:
 	_lookback()
 	if Game.has_flag("vehicle_repaired"):
 		# the repaired car stays at the lot (Chapters 14 and 15 remember it there): said why, once out the back
-		get_tree().create_timer(4.5).timeout.connect(func(): Dialogue.say("c9_no_car", false, false))
+		get_tree().create_timer(4.5, false).timeout.connect(func(): Dialogue.say("c9_no_car", false, false))
 
 
 ## A brief first-person look back: the store in the fog, its emergency lights stuttering, the noises inside.
@@ -886,10 +886,10 @@ func _lookback() -> void:
 			var l := market.get_node_or_null("Lights/" + n) as Light3D
 			if l:
 				l.visible = randf() > 0.5
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 	c8._bark(ml(Vector3(4.0, 1.0, 12.0)))
 	p4._play("scrape", ml(Vector3(6.0, 1.0, 15.0)), 0.0)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	_hold(false)
 	Game.set_flag("ch9_lookback_done")
 	Dialogue.say("c9_outside_a", false, true)
@@ -902,9 +902,9 @@ func _lookback() -> void:
 
 
 func _wait_lines() -> void:
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func roster() -> Array:
@@ -931,7 +931,7 @@ func _rendezvous() -> void:
 		(follows[k] as VeilCompanionFollow).stop()
 	if rv_door and not rv_door.is_open:
 		rv_door.set_open(true)
-		await get_tree().create_timer(rv_door.anim_time + 0.1).timeout
+		await get_tree().create_timer(rv_door.anim_time + 0.1, false).timeout
 	var spots := _rv_spots()
 	var dl := _rv_door_local()
 	var acts := {}
@@ -952,7 +952,7 @@ func _rendezvous() -> void:
 	var crossed := {}
 	for k in acts:
 		mover.go(acts[k], spots[k], 3.4 if k == "Sarah" else 4.6)
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.35, false).timeout
 	var t := 0.0
 	var retried := {}
 	while t < 45.0:
@@ -968,7 +968,7 @@ func _rendezvous() -> void:
 				mover.go(a, spots[k], 2.6)
 		if all_in:
 			break
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	# the last one in shuts the door behind them all (once nobody is in its swing)
 	var door_w := rv_house.to_global(Vector3(dl.x, 0.0, dl.z))
@@ -981,7 +981,7 @@ func _rendezvous() -> void:
 				clear = false
 		if clear:
 			break
-		await get_tree().process_frame
+		await Game.clock.frame
 		tc += get_process_delta_time()
 	if rv_door:
 		var last_k: String = acts.keys()[acts.size() - 1]
@@ -990,7 +990,7 @@ func _rendezvous() -> void:
 			lan.face_towards(door_w + Vector3(0, 1.2, 0))
 		Sfx.play("door_close", door_w + Vector3(0, 1.0, 0), -2.0, 0.8)
 		rv_door.set_open(false)
-		await get_tree().create_timer(rv_door.anim_time + 0.2).timeout
+		await get_tree().create_timer(rv_door.anim_time + 0.2, false).timeout
 	for k in acts:
 		var an = world.animators.get(k)
 		if an:

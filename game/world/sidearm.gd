@@ -236,13 +236,13 @@ func fire() -> void:
 	light.omni_range = 6.0
 	cam.add_child(light)
 	light.position = Vector3(0.25, -0.2, -0.8)
-	get_tree().create_timer(0.06).timeout.connect(light.queue_free)
+	get_tree().create_timer(0.06, false).timeout.connect(light.queue_free)
 	_ensure_view()
 	_kick = 1.0
 	if _flash:
 		_flash.visible = true
 		_flash.rotation.z = randf() * TAU
-		get_tree().create_timer(0.05).timeout.connect(func():
+		get_tree().create_timer(0.05, false).timeout.connect(func():
 			if is_instance_valid(_flash):
 				_flash.visible = false)
 	world.player.set_yaw_pitch(world.player.rotation.y, world.player.head.rotation.x + 0.035)    # a little kick
@@ -301,7 +301,7 @@ func _hit(n: Node3D) -> void:
 			if String(an).to_lower().contains("hit") and String(an) != was:
 				ap.play(an)
 				if was != "":                          # a flinch, then back to whatever it was doing
-					get_tree().create_timer(minf(ap.current_animation_length, 0.6)).timeout.connect(func():
+					get_tree().create_timer(minf(ap.current_animation_length, 0.6), false).timeout.connect(func():
 						if is_instance_valid(ap) and ap.has_animation(was):
 							ap.play(was))
 				break
@@ -316,7 +316,7 @@ func _hit(n: Node3D) -> void:
 	if not (ai and ai.has_method("shot")) and String(n.name) in ROAMERS and ai and "state" in ai:
 		ai.state = "RETURN"                            # it turns back and leaves (the expedition removes it unseen)
 		if ai.get("voice"):
-			get_tree().create_timer(0.4).timeout.connect(func():
+			get_tree().create_timer(0.4, false).timeout.connect(func():
 				if is_instance_valid(ai):
 					ai.voice.hurt())                     # limping off, whimpering
 		report["driven_off"] += 1
@@ -469,7 +469,7 @@ func _hint(t: String, hold: float) -> void:
 	var hud = world.hud
 	if hud and hud.has_method("set_hint"):
 		hud.set_hint(t)
-		get_tree().create_timer(hold).timeout.connect(func():
+		get_tree().create_timer(hold, false).timeout.connect(func():
 			if is_instance_valid(hud) and hud.hint.text == t:
 				hud.set_hint(""))
 
@@ -564,7 +564,7 @@ func handover(choice: Node) -> void:
 		world.npc_walk(who, par.to_local(spot) if par else spot, 2.6)
 		var t := 0.0
 		while t < 40.0 and not _in_reach(npc) and not (t > 1.0 and not a.is_walking()):
-			await get_tree().process_frame
+			await Game.clock.frame
 			t += get_process_delta_time()
 		a.walk_to([])
 		if not _in_reach(npc) and npc.global_position.distance_to(world.player.global_position) > 6.0:
@@ -580,7 +580,7 @@ func handover(choice: Node) -> void:
 	else:
 		Dialogue.say(id, false, true)
 		while Dialogue.is_busy():
-			await get_tree().process_frame
+			await Game.clock.frame
 	st()["tutorial"] = "offered"
 	st()["from"] = who
 	Game.add_item("handgun")                          # (one gun: has_gun() is checked before anything is given)

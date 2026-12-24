@@ -613,7 +613,7 @@ func board_car(instant := false) -> void:
 			world.npc_walk(n, body.get_parent_node_3d().to_local(door), 2.2)
 	var t := 0.0
 	while not instant and t < 8.0 and walking.any(func(w): return Vector2((w[1] as Node3D).global_position.x - (w[4] as Vector3).x, (w[1] as Node3D).global_position.z - (w[4] as Vector3).z).length() > 0.7):
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	for w in walking:
 		_seat(w[0], w[1], w[2], w[3])
@@ -888,13 +888,13 @@ func _search(n: String, it: Interactable) -> void:
 	var t := 0.0
 	while t < 9.0 and is_instance_valid(it) and not it.taken and Vector2(body.global_position.x - it.global_position.x,
 			body.global_position.z - it.global_position.z).length() > 1.25:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if is_instance_valid(it) and not it.taken and t < 9.0:
 		if it.container and not it.container.is_open:
 			it.container.set_open(true)
 			Sfx.play("door_open", it.container.global_position, -6.0, 1.3)
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 		if is_instance_valid(it) and not it.taken:
 			var id := it.item_id
 			var nm: String = Game.item_info(id).get("name", id)
@@ -943,7 +943,7 @@ func _mark(key: String, at: Vector3, seconds: float, watch: Node = null) -> void
 	# it goes as soon as the thing is taken (or the player has stood on the spot): the marker used to hang in the air after the pickup (review note #40)
 	var t := 0.0
 	while t < seconds and is_instance_valid(m):
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		t += 0.3
 		if watch != null and (not is_instance_valid(watch) or bool(watch.get("taken"))):
 			break

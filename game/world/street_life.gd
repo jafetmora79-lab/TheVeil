@@ -155,5 +155,5 @@ func _edge_check() -> void:
 		bs.misses = 1                                  # no second chance out here
 		bs.trigger(true)
 		report["edge_kills"] = int(report.get("edge_kills", 0)) + 1
-		await get_tree().create_timer(12.0).timeout
+		await get_tree().create_timer(12.0, false).timeout
 		_edge_busy = false

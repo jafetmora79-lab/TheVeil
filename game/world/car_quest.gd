@@ -96,7 +96,7 @@ func setup(e: Node) -> void:
 
 func _restore_fitted() -> void:
 	for i in 3:
-		await get_tree().process_frame
+		await Game.clock.frame
 	fitted_props()                                     # a load: the parts already fitted are back in the car
 
 
@@ -139,8 +139,8 @@ func place() -> void:
 		if c.has("prop"):
 			props[String(c["site"])] = _prop(c)
 	# their colliders are in the physics space from the next frames on: the parts are seated on them after that
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	for c in ex.cfg.get("vehicle_parts", []):
 		var pr: Node3D = props.get(String(c.get("site", "")))
 		match String(c.get("site", "")):
@@ -343,7 +343,7 @@ func _battery_cable(side: String) -> void:
 	await _peek(term.global_position, 0.8, 0.15)
 	_snd("click", term.global_position, -2.0)
 	_unclamp(bat, side, false)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	st[side] = true
 	await _peek_back()
 	busy = false
@@ -533,7 +533,7 @@ func _fuse_panel() -> void:
 	await tw.finished
 	part_state("car_fuse")["panel"] = true
 	_fuse_steps()
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await _peek_back()
 	busy = false
 	_fuse_steps()
@@ -588,7 +588,7 @@ func _fuse_pull() -> void:
 	if cam:
 		t4.tween_property(good, "global_position", cam.global_transform * Vector3(0.05, -0.16, -0.32), 0.4)      # up into the hand
 		await t4.finished
-		await get_tree().create_timer(0.35).timeout                                                           # a look at it
+		await get_tree().create_timer(0.35, false).timeout                                                           # a look at it
 	good.visible = false
 	_acquire("car_fuse")
 	await _peek_back()
@@ -637,7 +637,7 @@ func _take_relay() -> void:
 	await _peek(relay.global_position + Vector3(0, 0.12, 0), 0.8, 0.15)  # leaning in over the open engine bay
 	if bx:
 		await _relay_lid(bx, true)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	var cam := (ex._player() as Node3D).get("camera") as Camera3D
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(relay, "global_position", cam.global_transform * Vector3(0.0, -0.12, -0.28), 0.5)
@@ -813,7 +813,7 @@ func _save() -> void:
 
 func _say(t: String, secs: float) -> void:
 	world.hud.show_subtitle(t)
-	get_tree().create_timer(secs).timeout.connect(func() -> void:
+	get_tree().create_timer(secs, false).timeout.connect(func() -> void:
 		if is_instance_valid(world) and world.hud.sub.text == t:
 			world.hud.show_subtitle(""))
 
@@ -981,6 +981,7 @@ func _end_pull(won: bool) -> void:
 
 func _build_ui() -> void:
 	_ui = CanvasLayer.new()
+	_ui.add_to_group("veil_overlay")
 	_ui.layer = 11
 	_ui.visible = false
 	add_child(_ui)
@@ -1040,11 +1041,11 @@ func install(id: String) -> void:
 			await _carry_in(bat, Transform3D(car.global_basis * Basis(Vector3.UP, PI * 0.5), slot), 0.7)
 			_snd("thud", slot, -6.0)
 			_say("Battery in. Positive... negative.", 2.4)
-			await get_tree().create_timer(0.6).timeout
+			await get_tree().create_timer(0.6, false).timeout
 			_snd("click", slot + car.global_basis.x * 0.1, -4.0)
-			await get_tree().create_timer(0.5).timeout
+			await get_tree().create_timer(0.5, false).timeout
 			_snd("click", slot - car.global_basis.x * 0.1, -4.0)
-			await get_tree().create_timer(0.4).timeout
+			await get_tree().create_timer(0.4, false).timeout
 			await _peek_back()
 			await _hood(hood, false)
 		"car_fuse":
@@ -1069,7 +1070,7 @@ func install(id: String) -> void:
 				await tf.finished
 			_snd("click", box.global_position, -3.0)
 			_say("Fuse in.", 1.8)
-			await get_tree().create_timer(0.4).timeout
+			await get_tree().create_timer(0.4, false).timeout
 			if cover:
 				var tc := create_tween()
 				tc.tween_property(cover, "rotation:y", 0.0, 0.3)
@@ -1092,12 +1093,12 @@ func install(id: String) -> void:
 			await tr.finished
 			_snd("click", dest.origin, -3.0)
 			_say("Relay seated.", 2.0)
-			await get_tree().create_timer(0.5).timeout
+			await get_tree().create_timer(0.5, false).timeout
 			await _relay_lid(bx, false)
 			await _peek_back()
 			await _hood(hood, false)
 		_:
-			await get_tree().create_timer(0.8).timeout
+			await get_tree().create_timer(0.8, false).timeout
 	fitted_props()
 
 
@@ -1362,7 +1363,7 @@ func fitted_props() -> void:
 func _hood(hood: Node3D, open: bool) -> void:
 	if hood == null:
 		Sfx.play("door_close", world.sedan.global_position + Vector3(0, 0.8, 0), -8.0, 0.6)
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 		return
 	if not hood.has_meta("cq_base"):
 		hood.set_meta("cq_base", hood.rotation.x)
@@ -1380,13 +1381,13 @@ func start_engine() -> void:
 	await car.swing_door(true, 0.4)
 	await _peek(car.global_transform * Vector3(-0.37, 0.95, -0.35), 0.5, 0.2)
 	_snd("crank", at, -2.0)
-	await get_tree().create_timer(1.7).timeout
+	await get_tree().create_timer(1.7, false).timeout
 	_say("Come on...", 1.6)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	_snd("crank", at, -2.0)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	_snd("catch", at, 0.0)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	world.hud.location_caption("VEHICLE REPAIRED\nLet's hope it stays that way.", 3.0)
 	await _peek_back()
 	await car.swing_door(false, 0.4)

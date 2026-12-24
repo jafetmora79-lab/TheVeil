@@ -33,7 +33,7 @@ var _placed := false
 func setup(w: Node) -> void:
 	world = w
 	for i in 3:
-		await get_tree().process_frame
+		await Game.clock.frame
 	for n in world.find_children("RD_*", "Node3D", true, false):
 		var nm := String(n.name)
 		if not (nm.begins_with("RD_Shoulder_Rural") or nm.begins_with("RD_Curve_Gentle") or nm.begins_with("RD_Transition")):

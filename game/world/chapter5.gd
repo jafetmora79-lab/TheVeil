@@ -192,8 +192,8 @@ func _door_spot() -> Vector3:
 
 ## Rest the stash (backpack, origin at its base) on the collider below it: the counter top.
 func _settle_stash(stash: Node3D) -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var ex: Array[RID] = [player.get_rid()]
 	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(stash.global_position + Vector3(0, 0.4, 0),
@@ -488,12 +488,12 @@ func _marcus_gives_map() -> void:
 	if nav == null or Game.has_flag("map_acquired") or marcus == null:
 		return
 	nav._giving = true
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	var ok: bool = await world.converse(["map_intro_marcus"], [marcus]) if world.has_method("converse") else false
 	if not ok:
 		Dialogue.say("map_intro_marcus", false, true)
 	while Dialogue.is_busy() or world.conversing:
-		await get_tree().process_frame
+		await Game.clock.frame
 	nav._acquired("")
 	nav._giving = false
 
@@ -526,7 +526,7 @@ func _head_out(_b: Node) -> void:
 	Dialogue.say("c5_eddie_exit", false, true)
 	await _wait_for(func(): return not a.is_walking(), 8.0)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	_set_doors(true)
 	st()["eddie"] = "following"
 	_reparent(eddie, world)
@@ -548,7 +548,7 @@ func _entered_house() -> void:
 
 
 func _on_pickup(_by: Node, kind: String) -> void:
-	await get_tree().process_frame                 # the pickup's story flag is set right after `used`
+	await Game.clock.frame                 # the pickup's story flag is set right after `used`
 	if kind == "batteries" and p4.flashlight:
 		p4.flashlight.add_spares(2)                 # the pack really refills the flashlight's spare count
 	if not Game.has_flag("c5_found_said"):
@@ -567,11 +567,11 @@ func _use_radio(_b: Node) -> void:
 	Game.set_flag("c5_radio_used")
 	its["radio"].prompt_text = ""
 	await (radio as VeilRadio).play_broadcast("c5_radio_broadcast")
-	await get_tree().create_timer(1.2).timeout      # the transmission stops: silence
+	await get_tree().create_timer(1.2, false).timeout      # the transmission stops: silence
 	await _talk("c5_radio_eddie", eddie)
 	Game.set_flag("c5_radio_done")
 	hud.set_hint("Someone was on the radio. Check the houses nearby for survivors.")
-	get_tree().create_timer(9.0).timeout.connect(func(): if is_instance_valid(hud) and hud.hint.text.begins_with("Someone was on the radio"): hud.set_hint(""))
+	get_tree().create_timer(9.0, false).timeout.connect(func(): if is_instance_valid(hud) and hud.hint.text.begins_with("Someone was on the radio"): hud.set_hint(""))
 	world._beacon("c5", ml(Vector3(0, 3.0, -1.5)), Color(0.8, 0.9, 1.0))
 	_refresh_prompts()
 
@@ -612,7 +612,7 @@ func _survivor_encounter() -> void:
 	if Dialogue.is_busy():
 		await _wait_for(func(): return not Dialogue.is_busy(), 20.0)
 	Sfx.play("door_close", shouse.global_transform * Vector3(-0.3, 1.2, 5.0), -10.0, 0.6)   # someone moves inside
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	var door: Interactable = its.get("c5/%s/INT_Door_Front" % SURVIVOR_HOUSE)
 	survivor.visible = true
 	if door and not door.is_open:
@@ -644,7 +644,7 @@ func _on_choices(id: String, choices: Array) -> void:
 		])
 		Game.set_flag("c5_survivor_following")
 	elif door and door.is_open:
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 		door.set_open(false)
 
 
@@ -769,7 +769,7 @@ func _on_rest(_id: String) -> void:
 	_start_chapter6(false)
 	if p4.flashlight:
 		p4.flashlight.set_on(false)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await hud.chapter_present(7, "THE SUPERMARKET  -  THE NEXT MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(report)
@@ -814,11 +814,11 @@ func _talk(id: String, npc: Node3D, more: Array = []) -> void:
 		Dialogue.say(id, false, true)
 		for m in more:
 			while Dialogue.is_busy():
-				await get_tree().process_frame
+				await Game.clock.frame
 			Dialogue.say(m, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy() or (world.get("conversing") == true):
-		await get_tree().process_frame
+		await Game.clock.frame
 	if held:
 		world.player.controls_enabled = true
 
@@ -835,15 +835,15 @@ func _talk_start(id: String, npc: Node3D) -> void:
 
 func _say_wait(id: String) -> void:
 	Dialogue.say(id, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _wait_for(cond: Callable, seconds: float) -> void:
 	var t := 0.0
 	while not cond.call() and t < seconds:
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 
 

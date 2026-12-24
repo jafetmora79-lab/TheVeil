@@ -119,7 +119,7 @@ func begin(w: Node, chapter10: Node, restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	await hud.chapter_cut(CHAPTER, "THE MILL HOUSE  -  MORNING")
 
 
@@ -185,8 +185,8 @@ func _setup_road() -> void:
 
 
 func _settle(nodes: Array) -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	for n in nodes:
 		var node := n as Node3D
@@ -553,7 +553,7 @@ func _read_tick(delta: float, item: String, found: String, read: String) -> void
 
 func _after_note() -> void:
 	while (hud.get("inv_panel") and hud.inv_panel.visible) or Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	var npcs: Array = [_node("Marcus"), _node("Eddie")] if alive() else [_node("Ruth")]
 	await c9._talk_group("c11_campsite_alive" if alive() else "c11_campsite_lost", npcs)
 	_guide()
@@ -602,7 +602,7 @@ func _field() -> void:
 			var v := (h.global_position + Vector3(0, 0.7, 0) - cam.global_position).normalized()
 			player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), 1.0 - exp(-7.0 * dt)), player.head.rotation.x)
 			report["field_min_fov"] = minf(float(report["field_min_fov"]), cam.fov)
-			await get_tree().process_frame
+			await Game.clock.frame
 	var tw := h.create_tween()
 	tw.tween_property(h, "global_position", b, h.global_position.distance_to(b) / 1.6)
 	Sfx.bank_at("hound_sniff", h.global_position + Vector3(0, 0.5, 0), 4.0, 12.0)
@@ -675,7 +675,7 @@ func _wait_inside() -> void:
 	while t < 10.0:
 		if group().all(func(k): return in_area(_node(k), "living")):
 			break
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		t += 0.25
 	_place_waiting()
 
@@ -718,7 +718,7 @@ func _attack() -> void:
 	Sfx.hush(6.0)
 	p4._play("scrape", fl(SIDE_WINDOW + Vector3(0, 0, -0.4)), 3.0)
 	await c8._turn_to(fl(SIDE_WINDOW), 0.6)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	p4._play("scrape", fl(Vector3(6.4, 1.0, 7.0)), 3.0)
 	var bd := farm.find_child("INT_Door_Back", true, false) as Node3D
 	var gap := fl(BACK_DOOR + Vector3(0.25, 0.35, 0))
@@ -737,7 +737,7 @@ func _attack() -> void:
 	lamp.omni_range = 5.0
 	world.add_child(lamp)
 	lamp.global_position = fl(Vector3(1.5, 2.3, 10.4))
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	var t0 := bd.transform if bd else Transform3D.IDENTITY
 	var inward := signf(world._toward_deg(bd, 40.0, fl(Vector3(1.0, 1.4, 9.0)))) if bd else 1.0
 	for blow in 2:
@@ -748,7 +748,7 @@ func _attack() -> void:
 			var tj := create_tween()
 			tj.tween_property(bd, "transform", Transform3D(t0.basis * Basis(Vector3.UP, deg_to_rad(inward * 4.0)), t0.origin), 0.05)
 			tj.tween_property(bd, "transform", t0, 0.15)
-		await get_tree().create_timer(0.75).timeout
+		await get_tree().create_timer(0.75, false).timeout
 	# through, as far as the chain
 	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
 	var h := ps.instantiate() as Node3D
@@ -780,7 +780,7 @@ func _attack() -> void:
 	var t := 0.0
 	var snarl := 1.1
 	while t < 3.4 or t < 5.5 and Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		snarl -= dt
@@ -876,7 +876,7 @@ func _escape_tick() -> void:
 			hound_ai.state = "RETURN"
 		var h := hound
 		if h and is_instance_valid(h):
-			get_tree().create_timer(6.0).timeout.connect(func():
+			get_tree().create_timer(6.0, false).timeout.connect(func():
 				if is_instance_valid(h):
 					_leave_unseen(h))
 		hound = null
@@ -894,7 +894,7 @@ func _ending() -> void:
 	# the group catches up, then the talk at the roadside (the shared talk camera)
 	var t := 0.0
 	while t < 8.0 and not group().all(func(k): return _node(k).global_position.distance_to(SAFE) < 8.0):
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		t += 0.25
 	_place_at_safe()
 	var npcs: Array = [_node("Eddie"), _node("Ruth"), _node("Marcus") if alive() else _node("Sarah")]
@@ -910,14 +910,14 @@ func _ending() -> void:
 	await tz.finished
 	for k in 4:
 		far_light.light_energy = 0.3 if k % 2 == 0 else 1.6
-		await get_tree().create_timer(0.18).timeout
+		await get_tree().create_timer(0.18, false).timeout
 	shadow.visible = true
 	var ts := create_tween()
 	ts.tween_property(shadow, "position:x", shadow.position.x + 4.4, 2.2)
 	await ts.finished
 	shadow.visible = false
 	far_light.light_energy = 1.6
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	var tb := create_tween()
 	tb.tween_property(cam, "fov", fov0, 1.0).set_trans(Tween.TRANS_SINE)
 	await tb.finished
@@ -1023,7 +1023,7 @@ func hound_concealed(h: Node3D) -> bool:
 
 func _leave_unseen(h: Node3D, wait := 0.0) -> void:
 	if wait > 0.0:
-		await get_tree().create_timer(wait).timeout
+		await get_tree().create_timer(wait, false).timeout
 	var walked := 0.0
 	var stood := false
 	while is_instance_valid(h) and is_inside_tree():
@@ -1041,4 +1041,4 @@ func _leave_unseen(h: Node3D, wait := 0.0) -> void:
 			elif not stood:
 				stood = true
 				c8._hplay(h, "Idle", 0.0)                # far out in the fog: it stands, watching back
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout

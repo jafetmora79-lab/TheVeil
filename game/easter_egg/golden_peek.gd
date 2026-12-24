@@ -241,7 +241,7 @@ func _scare() -> void :
 		t += get_process_delta_time()
 		var k:= smoothstep(0.0, 1.0, minf(t / 0.18, 1.0))
 		player.set_yaw_pitch(lerp_angle(yaw0, yaw1, k), lerpf(pitch0, pitch1, k))
-		await get_tree().process_frame
+		await Game.clock.frame
 	player.set_yaw_pitch(yaw1, pitch1)
 
 
@@ -276,7 +276,7 @@ func _scare() -> void :
 		rush.position = centre - SIDE_FACE * scale_px
 		var face_at:= rush.position + SIDE_FACE * scale_px
 		report["rush_max_face_error_px"] = maxf(report["rush_max_face_error_px"], face_at.distance_to(centre))
-		await get_tree().process_frame
+		await Game.clock.frame
 	report["lunge_s"] = _clock - t0
 	report["face_center_error_px"] = report["rush_max_face_error_px"]
 	rush.queue_free()
@@ -330,10 +330,10 @@ func _scare() -> void :
 	player.controls_enabled = true
 
 	while _clock - impact < IMPACT_MIX.get_length():
-		await get_tree().process_frame
+		await Game.clock.frame
 	report["audio_end"] = _clock - impact
 	_audio.queue_free()
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	if not Game.has_flag("egg_golden_reaction"):
 		Game.set_flag("egg_golden_reaction")
 		report["line_at"] = _clock - impact

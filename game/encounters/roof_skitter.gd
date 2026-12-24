@@ -261,6 +261,7 @@ func _spawn() -> void :
 
 func _ui() -> void :
 	layer = CanvasLayer.new()
+	layer.add_to_group("veil_overlay")
 	layer.layer = 60
 	add_child(layer)
 	var panel:= Control.new()
@@ -316,8 +317,8 @@ func _encounter() -> void :
 	p.look_enabled = false
 	p.velocity = Vector3.ZERO
 	_build_visual_roof()
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	_spawn()
 	_sting(-12.0)                                     # it appears: the horror sting (no high rattle)
 	var direction:= (creature.global_position + Vector3.UP * 0.3 - cam.global_position).normalized()
@@ -329,7 +330,7 @@ func _encounter() -> void :
 		var k:= clampf(t / 0.3, 0, 1)
 		p.set_yaw_pitch(lerp_angle(saved_yaw, yaw, k), lerpf(saved_pitch, pitch, k))
 		cam.fov = lerpf(saved_fov, 55.0, k)
-		await get_tree().process_frame
+		await Game.clock.frame
 
 	_play("Crawl")
 	var crawl_start:= _roof_at(11.0, 6.0) - Vector3.UP * feet_y
@@ -351,7 +352,7 @@ func _encounter() -> void :
 		pitch = asin(clampf(aim.y, -1, 1))
 		p.set_yaw_pitch(yaw, pitch)
 		cam.fov = lerpf(55.0, 43.0, smoothstep(0, 1, minf(t / 0.7, 1)))
-		await get_tree().process_frame
+		await Game.clock.frame
 	roof = creature.global_position
 	report["crawl_distance"] = crawl_start.distance_to(roof)
 	report["crawl_s"] = t
@@ -381,7 +382,7 @@ func _encounter() -> void :
 		creature.global_position = drop_from.lerp(drop_to, k) + Vector3.UP * sin(k * PI) * 0.6
 		_aim_at_creature(cam, p, 0.3)
 		cam.fov = lerpf(43.0, 58.0, k)
-		await get_tree().process_frame
+		await Game.clock.frame
 	if open_yard:
 		creature.global_position = drop_to
 		grounded = true
@@ -405,7 +406,7 @@ func _encounter() -> void :
 		_aim_at_creature(cam, p, 0.35)
 		_hold_still(p)
 		cam.fov = lerpf(58.0, saved_fov, clampf(t / run_s, 0, 1))
-		await get_tree().process_frame
+		await Game.clock.frame
 	grounded = false
 	# the leap: it lands on the chest as the player falls backwards
 	if animation: animation.speed_scale = 1.4
@@ -432,7 +433,7 @@ func _encounter() -> void :
 		cam.position = cam0 + p.head.global_basis.inverse() * (down_back * fall)
 		cam.rotation.z = sin(fall * PI) * 0.25
 		cam.fov = lerpf(fov_start, 64.0, fall)
-		await get_tree().process_frame
+		await Game.clock.frame
 	Sfx.play("hurt", cam.global_position, 0.0, 0.8)
 	Sfx.bank_at("ss_impact", cam.global_position, 0.0, 6.0)
 	creature.global_position = chest
@@ -471,7 +472,7 @@ func _encounter() -> void :
 		cam.rotation.z = sin(t * 38.0) * 0.06
 		_hold_still(p)
 		cam.position = cam0 + p.head.global_basis.inverse() * (down_back + Vector3(sin(t * 31.0) * 0.02, sin(t * 23.0) * 0.015, 0))
-		await get_tree().process_frame
+		await Game.clock.frame
 	struggling = false
 	var won:= clicks >= CLICKS
 	report["won"] = won
@@ -506,7 +507,7 @@ func _encounter() -> void :
 		cam.position = cam0 + p.head.global_basis.inverse() * (down_back * (1.0 - smoothstep(0.0, 1.0, k)))    # back on their feet
 		_hold_still(p)
 		_track_ground(cam, p, k)
-		await get_tree().process_frame
+		await Game.clock.frame
 	creature.global_position = landing
 	creature.rotation.z = 0
 	cam.position = cam0
@@ -532,7 +533,7 @@ func _encounter() -> void :
 		_aim_at_creature(cam, p, 0.25)
 		cam.rotation.z = 0.0
 		_hold_still(p)
-		await get_tree().process_frame
+		await Game.clock.frame
 	var toward_lens := ((cam.global_position-creature.global_position)*Vector3(1,0,1)).normalized()
 	report["facing_lens_dot"] = creature.global_basis.z.normalized().dot(toward_lens)
 	for rig in creature.find_children("*","Skeleton3D",true,false):
@@ -563,7 +564,7 @@ func _encounter() -> void :
 			creature.global_position = _ground(last.lerp(destination, kk)) + Vector3.UP * sin(kk * PI) * hop
 			if hop == 0.0: _snap()
 			_track_ground(cam,p,1.0)
-			await get_tree().process_frame
+			await Game.clock.frame
 		last = destination
 	report["returned_toward_house"] = last.distance_to(house.global_position) < landing.distance_to(house.global_position)
 	report["escaped_left"] = house.to_local(last).x < house.to_local(saved_position).x

@@ -31,10 +31,13 @@ var settings := {"mouse_sensitivity": 0.22, "master_volume": 0.8, "fullscreen": 
 var load_requested := false
 var play_time := 0.0
 var player_name := "YOU"
+## the clock that stops with the game: scenes wait on Game.clock.frame / .tick (frame_clock.gd)
+var clock: Node = preload("res://game/autoload/frame_clock.gd").new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(clock)
 	_setup_input()
 	_load_data()
 	load_settings()

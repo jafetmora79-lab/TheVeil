@@ -239,8 +239,8 @@ var placement := {}
 
 
 func _settle_items() -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	for k in ["flashlight", "batteries", "battery_single"]:
 		var it: Interactable = its.get(k)
@@ -508,13 +508,13 @@ func _lay_companion_bed(nm: String, spot: Vector3, bedr: Node3D) -> void:
 	var a = world.animators[nm]
 	var t := 0.0
 	while t < 9.0 and a.is_walking():
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
-	await get_tree().create_timer(0.6).timeout              # (picking it up)
+	await get_tree().create_timer(0.6, false).timeout              # (picking it up)
 	world.npc_walk(nm, spot + Vector3(0.0, 0, 0.9), 1.4)
 	t = 0.0
 	while t < 12.0 and a.is_walking():
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if is_instance_valid(bedr):
 		bedr.visible = true
@@ -631,7 +631,7 @@ func _got_flashlight() -> void:
 	flashlight.set_on(true)
 	Dialogue.say("p4_flashlight", false, true)
 	hud.set_hint("Flashlight: F turns it on / off  ·  Tab: inventory")
-	get_tree().create_timer(6.0).timeout.connect(func(): if is_instance_valid(hud): hud.set_hint(""))
+	get_tree().create_timer(6.0, false).timeout.connect(func(): if is_instance_valid(hud): hud.set_hint(""))
 
 
 func _got_batteries(n: int) -> void:
@@ -654,7 +654,7 @@ func _need_light() -> bool:
 	if Game.has_flag("p4_flashlight") or Game.has_item("flashlight"):
 		return false
 	hud.set_hint("Too dark to work back here. Find a flashlight first - the customer service desk.")
-	get_tree().create_timer(4.0).timeout.connect(func(): if is_instance_valid(hud): hud.set_hint(""))
+	get_tree().create_timer(4.0, false).timeout.connect(func(): if is_instance_valid(hud): hud.set_hint(""))
 	return true
 
 
@@ -755,24 +755,24 @@ func _throw_breaker(_b: Node) -> void:
 	var v: Vector3 = (face - player.camera.global_position).normalized()
 	player.set_yaw_pitch(atan2(-v.x, -v.z), clampf(asin(clampf(v.y, -1.0, 1.0)), -0.5, 0.5))
 	Dialogue.say("p4_breaker", false, true)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	# 1. the door: the latch, then it swings open
 	Sfx.play("door_open", face, -2.0, 1.3)
 	await _bx_tween(_bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# 2. the breakers: the lever thrown up with both hands' weight - a hard clunk
 	Sfx.play("door_close", face, 3.0, 1.9)
 	await _bx_tween(_bx_lever, "rotation:x", deg_to_rad(10.0), 0.55, Tween.TRANS_BACK)
 	Sfx.play("pickup", face, 0.0, 0.6)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	# 3. the main switch, flipped
 	await _bx_tween(_bx_switch, "rotation:x", deg_to_rad(30.0), 0.25)
 	Sfx.play("pickup", face, 0.0, 1.5)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	# 4. the door shut
 	await _bx_tween(_bx_door, "rotation:y", 0.0, 0.6)
 	Sfx.play("door_close", face, 0.0, 1.1)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	# 5. only now: the hum, and the lights come back
 	Game.set_flag("p4_breaker")
 	_apply()
@@ -887,10 +887,10 @@ func _on_choices(id: String, choices: Array) -> void:
 	Game.set_flag("p4_choice_made")
 	Dialogue.say(c["next"], false, true)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	Game.set_flag("p4_talk_done")
 	if not Game.has_flag("p4_choice_noah"):           # "we can't leave Noah": the outside scene starts at once
-		await get_tree().create_timer(float(cfg.get("threat", {}).get("delay_after_talk", 5.0))).timeout
+		await get_tree().create_timer(float(cfg.get("threat", {}).get("delay_after_talk", 5.0)), false).timeout
 	_run_threat()
 
 
@@ -915,11 +915,11 @@ func _run_threat() -> void:
 	if Game.has_flag("p4_choice_noah"):
 		await _hound_charge()
 		Sfx.stop_ambience()
-		await get_tree().create_timer(3.0).timeout
+		await get_tree().create_timer(3.0, false).timeout
 		Sfx.start_ambience()
 		Dialogue.say("p4_skitter_after", false, true)      # (they stood in front of it: nobody takes it for a dog)
 		while Dialogue.is_busy():
-			await get_tree().process_frame
+			await Game.clock.frame
 		Game.set_flag("p4_threat_done")
 		_threat_running = false
 		_apply()
@@ -936,7 +936,7 @@ func _run_threat() -> void:
 		anims[k].face_towards(ml(Vector3(0, 1.2, -4.0)))
 	# 2. a shape passes behind the front glass, half lost in the mist
 	_spawn_hound()
-	await get_tree().create_timer(7.5).timeout
+	await get_tree().create_timer(7.5, false).timeout
 	# 3. it hits the barricaded rear exit: wind-up, the strike's contact frame = impact (sound, the leaf jolts
 	#    against the pallets and rebounds, lights flicker), recovery, then it is gone
 	await _door_strike()
@@ -945,11 +945,11 @@ func _run_threat() -> void:
 		hound.queue_free()
 	# 4. silence
 	Sfx.stop_ambience()
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	Sfx.start_ambience()
 	Dialogue.say("p4_threat_after", false, true)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	Game.set_flag("p4_threat_done")
 	_threat_running = false
 	_apply()
@@ -988,7 +988,7 @@ func _fp_to(cam: Camera3D, pts: Array, speed: float) -> void:
 			var want := Transform3D(Basis(), cam.global_position).looking_at(cam.global_position + d.normalized() + Vector3(0, -0.06, 0), Vector3.UP).basis
 			cam.global_basis = Basis(cam.global_basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), minf(dt * 8.0, 1.0)))
 			cam.global_position = player.global_position + Vector3(0, EYE - 0.15 + sin(Time.get_ticks_msec() * 0.013) * 0.02 * speed / 4.0, 0)
-			await get_tree().process_frame
+			await Game.clock.frame
 	player.set_physics_process(true)
 
 
@@ -1000,7 +1000,7 @@ func _fp_face(cam: Camera3D, at: Vector3, seconds: float) -> void:
 		t += get_process_delta_time()
 		var k := clampf(t / seconds, 0.0, 1.0)
 		cam.global_basis = Basis(b0.slerp(b1, k * k * (3.0 - 2.0 * k)))
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _floor_y(p: Vector3) -> float:
@@ -1026,7 +1026,7 @@ func _skitter_run(sk: Node3D, ap: AnimationPlayer, to_local: Vector3, speed: flo
 		sk.global_position = p
 		sk.rotation.y = lerp_angle(sk.rotation.y, atan2(d.x, d.z), minf(dt * 10.0, 1.0))   # the model faces +Z
 		charge_report["max_speed"] = maxf(float(charge_report.get("max_speed", 0.0)), speed)
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 ## Turn the first-person camera towards `at` a little each frame (follows a moving thing smoothly).
@@ -1186,7 +1186,7 @@ func _hold_cam(cam: Camera3D) -> void:
 			cam.current = true
 		player.set("controls_enabled", false)
 		player.set("look_enabled", false)
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 var _music_player: AudioStreamPlayer
@@ -1228,7 +1228,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		world.end_conversation()
 	var wt := 0.0
 	while wt < 3.0 and (world.get("conversing") or world.get("_talk_cam") != null):
-		await get_tree().process_frame
+		await Game.clock.frame
 		wt += get_process_delta_time()
 	player.set("controls_enabled", false)
 	player.set("look_enabled", false)
@@ -1256,11 +1256,11 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		ap = spawned[1]
 	# 1. out of the front doors with Marcus (Eddie waits inside)
 	set_doors.call(true)
-	await get_tree().create_timer(0.8).timeout     # the leaves are fully apart before anyone walks through
+	await get_tree().create_timer(0.8, false).timeout     # the leaves are fully apart before anyone walks through
 	world.npc_walk("Marcus", Vector3(1.1, 0.04, doors_z - 2.0), 1.4)
 	await _fp_to(cam, [Vector3(1.5, 0.04, 4.4), Vector3(1.5, 0.04, 1.8), Vector3(0.3, 0.04, 1.0), Vector3(0.3, 0.04, doors_z - 2.4)], 1.7)
 	await _fp_face(cam, ml(Vector3(-1.5, 1.5, doors_z - 14.0)), 0.8)
-	await get_tree().create_timer(1.6).timeout     # the street is quiet
+	await get_tree().create_timer(1.6, false).timeout     # the street is quiet
 	# 2. a sound on the roof across the street (the building to the left of the game store): the protagonist looks
 	# up; the Skitter creeps to the roof edge and crouches; a short focus (first-person zoom) on its silhouette
 	var front := 0.9
@@ -1282,7 +1282,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		tc.tween_property(sk, "global_position", edge + Vector3(0, 0.04, 0), 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		var tz := 0.0
 		while tz < 1.1:                                 # the eyes follow it to the edge
-			await get_tree().process_frame
+			await Game.clock.frame
 			tz += get_process_delta_time()
 			_fp_track(cam, sk.global_position + Vector3(0, 0.35, 0), 6.0)
 		if ap and ap.has_animation("Idle_Twitch"):
@@ -1293,7 +1293,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		Dialogue.say("p4_skitter_seen", false, true)      # barks (no conversation camera, the action goes on)
 		var hold := 0.0
 		while hold < 1.5:                               # zoom in (0.6 s) + recognise the silhouette (0.9 s)
-			await get_tree().process_frame
+			await Game.clock.frame
 			hold += get_process_delta_time()
 			_fp_track(cam, sk.global_position + Vector3(0, 0.3, 0), 8.0)
 		var eye := cam.global_position
@@ -1319,7 +1319,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		var tj := 0.0
 		var max_dip := 0.0
 		while tj < t_air:
-			await get_tree().process_frame
+			await Game.clock.frame
 			tj += get_process_delta_time()
 			var k := clampf(tj / t_air, 0.0, 1.0)
 			var pos := from.lerp(land, k) + Vector3(0, 4.0 * peak * k * (1.0 - k), 0)
@@ -1351,10 +1351,10 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		await _fp_face(cam, ml(Vector3(0.2, 1.3, doors_z - 3.0)), 0.35)
 		var wm := 0.0                                 # Marcus is through before the doors close
 		while wm < 1.5 and market.to_local(world.marcus.global_position).z < doors_z + 0.9:
-			await get_tree().process_frame
+			await Game.clock.frame
 			wm += get_process_delta_time()
 		set_doors.call(false)
-		await get_tree().create_timer(0.75).timeout
+		await get_tree().create_timer(0.75, false).timeout
 		charge_report["doors_closed"] = true
 	closing.call()
 	# the Skitter covers the rest so that it arrives just after the doors are shut
@@ -1362,7 +1362,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		var dist := ml(hit_at).distance_to(sk.global_position)
 		await _skitter_run(sk, ap, hit_at, dist / 2.9)
 	while not charge_report.get("doors_closed", false):
-		await get_tree().process_frame
+		await Game.clock.frame
 	charge_report["closed_before_hit"] = true
 	charge_report["inside_at_hit"] = market.to_local(player.global_position).z > doors_z + 0.8
 	# 4. the slam: on the shut doors (sound, leaves and view shake, lights)
@@ -1398,7 +1398,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		ts.tween_property(sk, "rotation:z", 0.08, 0.08)
 		ts.tween_property(sk, "rotation:z", 0.0, 0.08)
 		await ts.finished
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.35, false).timeout
 		# 6. turns left and scuttles off into the fog
 		if scut:
 			scut.play()
@@ -1424,7 +1424,7 @@ func _night_banging() -> void:
 	var bd: Node3D = its.get("back_door")
 	var base: Transform3D = _base.get("back", bd.transform if bd else Transform3D())
 	for k in 6:
-		await get_tree().create_timer([0.9, 1.6, 0.5, 2.2, 0.7, 1.4][k]).timeout
+		await get_tree().create_timer([0.9, 1.6, 0.5, 2.2, 0.7, 1.4][k], false).timeout
 		_play("impact", ml(BACKDOOR_HANDLE), 3.0 - k * 0.5)
 		if bd:
 			var tw := create_tween()
@@ -1513,7 +1513,7 @@ func _door_strike() -> void:
 			strike_report["sk"] = sk
 			_play("scrape", ml(Vector3(8.0, 1.0, BACKDOOR_OUTSIDE_Z + 1.0)), 0.0)   # it comes up to the door
 			ap.play("Attack_Bite", 0.1)
-	await get_tree().create_timer(t_hit).timeout
+	await get_tree().create_timer(t_hit, false).timeout
 	# contact: measured, not assumed (snout ~0.25 m past the head bone)
 	var skc = strike_report.get("sk")
 	if skc and is_instance_valid(skc):
@@ -1554,7 +1554,7 @@ func _flicker_burst(seconds: float) -> void:
 		for l in on_lights:
 			(l as Light3D).visible = rng.randf() > 0.55
 		var dt := rng.randf_range(0.04, 0.14)
-		await get_tree().create_timer(dt).timeout
+		await get_tree().create_timer(dt, false).timeout
 		t += dt
 	for l in on_lights:
 		(l as Light3D).visible = true
@@ -1644,7 +1644,7 @@ func _open_supplies_text() -> void:
 					if r in ["food", "water"] and world.deposit_shelter_item(i):
 						got[r] += 1
 				hud.set_hint("Deposited %d Food and %d Water." % [got["food"], got["water"]])
-				get_tree().create_timer(3.0).timeout.connect(func(): hud.set_hint(""))
+				get_tree().create_timer(3.0, false).timeout.connect(func(): hud.set_hint(""))
 			"put":
 				world.deposit_shelter_item(String(act[1]))
 			"take":
@@ -1703,11 +1703,11 @@ func _on_slept(_id: String) -> void:
 	Game.set_flag("p4_slept")
 	if flashlight:
 		flashlight.set_on(false)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	if Game.has_flag("p4_choice_wait") and not Game.has_flag("p4_night_banging"):
 		Game.set_flag("p4_night_banging")
 		await _night_banging()                        # in the dark: something at the back door, all night
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 	await hud.title_card("SATURDAY", 2.8)
 	_start_chapter5(false)                         # still black: the morning positions are set before the fade
 	await hud.fade_to(0.0, 2.0)

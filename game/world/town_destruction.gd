@@ -49,7 +49,7 @@ var _t := 0.0
 func setup(w: Node) -> void:
 	world = w
 	for i in 2:
-		await get_tree().process_frame
+		await Game.clock.frame
 	if after_skip():
 		apply_spread()
 
@@ -87,7 +87,7 @@ func apply_spread() -> void:
 		if h == null or h.get_node_or_null("Destroyed") != null:
 			continue
 		report[id] = _swap(h, String(TARGETS[id]), avoid)
-		await get_tree().process_frame
+		await Game.clock.frame
 		if not is_instance_valid(world):
 			return
 	applying = false

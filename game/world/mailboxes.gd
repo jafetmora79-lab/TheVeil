@@ -64,6 +64,6 @@ func _open(n: Node3D, it: Interactable, key: String) -> void:
 		text = "In the mailbox: " + String(Game.item_info(what).get("name", what)).to_lower() + "."
 	if world.hud and world.hud.has_method("set_hint"):
 		world.hud.set_hint(text)
-		world.get_tree().create_timer(4.0).timeout.connect(func():
+		world.get_tree().create_timer(4.0, false).timeout.connect(func():
 			if is_instance_valid(world.hud) and world.hud.hint.text == text:
 				world.hud.set_hint(""))

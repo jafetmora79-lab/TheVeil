@@ -380,7 +380,7 @@ func _run() -> void:
 	var over_plate := func():
 		var pz: Node = null
 		for n in c12.get_children():
-			if n is VeilBreakerPuzzle:
+			if n.get_script() == load("res://game/minigames/breaker_puzzle.gd"):
 				pz = n
 		var cam := root.get_camera_3d()
 		if pz == null or pz._c == null or cam == null or cam.fov < 61.9 or seen_above[0] >= 0:

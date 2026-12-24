@@ -169,7 +169,7 @@ func _spawn(id: String, velocity: Vector3, thrown: bool) -> RigidBody3D:
 		# a dropped item can be picked up again; the body goes when it is taken
 		var it := Interactable.attach(rb, {"kind": "pickup", "label": String(info.get("name", id)), "item_id": id})
 		it.used.connect(func(_by):
-			get_tree().create_timer(0.4).timeout.connect(func():
+			get_tree().create_timer(0.4, false).timeout.connect(func():
 				if is_instance_valid(rb):
 					rb.queue_free()))
 	if not thrown:
@@ -182,7 +182,7 @@ func _spawn(id: String, velocity: Vector3, thrown: bool) -> RigidBody3D:
 				rb.linear_velocity = Vector3.ZERO
 				rb.global_position = world.player.global_position + Vector3(0, 0.6, 0) - world.player.camera.global_transform.basis.z * 0.8)
 		guard.start()
-	get_tree().create_timer(10.0 if thrown else LIFETIME).timeout.connect(func():
+	get_tree().create_timer(10.0 if thrown else LIFETIME, false).timeout.connect(func():
 		if is_instance_valid(rb):
 			rb.queue_free())
 	Sfx.play("pickup", rb.global_position, -12.0, 0.7)          # the little whoosh
@@ -233,6 +233,6 @@ func _hint(t: String) -> void:
 	var hud = world.get("hud")
 	if hud and hud.has_method("set_hint"):
 		hud.set_hint(t)
-		get_tree().create_timer(3.5).timeout.connect(func():
+		get_tree().create_timer(3.5, false).timeout.connect(func():
 			if is_instance_valid(hud) and hud.hint.text == t:
 				hud.set_hint(""))

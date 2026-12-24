@@ -30,7 +30,7 @@ func _after() -> void:
 	name = "TimingRingOver"
 	set_process_input(false)
 	while _late < 0.4 and is_inside_tree():
-		await get_tree().process_frame
+		await Game.clock.frame
 		_late += get_process_delta_time()
 		_c.queue_redraw()
 	queue_free()
@@ -39,7 +39,7 @@ func _after() -> void:
 func _go() -> bool:
 	_c = VeilMiniUI.sheet(self, _draw_it)
 	while _res == 0 and is_inside_tree():
-		await get_tree().process_frame
+		await Game.clock.frame
 		_t += get_process_delta_time()
 		if auto == "good" and _open():
 			_res = 1

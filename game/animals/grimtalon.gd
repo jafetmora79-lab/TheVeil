@@ -268,7 +268,7 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 	var grip_off := Vector3.ZERO
 	var flying := exit_flat
 	while t < T:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		var k := clampf(t / T, 0.0, 1.0)
@@ -302,7 +302,7 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 	var gone := false
 	var slack := victim.global_position - (grip_point() - Vector3(0, shoulder, 0)) if is_instance_valid(victim) else Vector3.ZERO      # what is left between hand and shoulder closes in a blink, it never snaps
 	while not gone:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt2 := get_process_delta_time()
 		s += dt2
 		up_v = minf(up_v + 9.0 * dt2, 17.0)

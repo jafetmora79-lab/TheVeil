@@ -49,7 +49,7 @@ func trigger(no_escape := false) -> void:
 	var t := 0.0
 	var ducked := false
 	while t < WINDOW:
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		if player.crouching or auto == "duck":
@@ -75,7 +75,7 @@ func trigger(no_escape := false) -> void:
 		world.hud.set_hint("They pass over you.")
 		VeilGrimtalon.retire_all(birds, away)
 		misses = 0
-		await get_tree().create_timer(2.0).timeout
+		await get_tree().create_timer(2.0, false).timeout
 		world.hud.set_hint("")
 		busy = false
 		return
@@ -88,7 +88,7 @@ func trigger(no_escape := false) -> void:
 		world._shake(cam, 0.6, 0.07)
 		world.hud.set_hint("They tear at you. Get down - NOW - the next pass will kill you.")
 		VeilGrimtalon.retire_all(birds, away)
-		await get_tree().create_timer(3.0).timeout
+		await get_tree().create_timer(3.0, false).timeout
 		world.hud.set_hint("")
 		busy = false
 		return
@@ -112,7 +112,7 @@ func trigger(no_escape := false) -> void:
 	for k in 6:
 		world._shake(cam, 0.4, 0.05)
 		Sfx.play("grimtalon", player.global_position, 1.0, 1.03)
-		await get_tree().create_timer(0.55).timeout
+		await get_tree().create_timer(0.55, false).timeout
 	await world.hud.fade_to(1.0, 0.6)
 	follow = false
 	for g in birds:

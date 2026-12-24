@@ -80,9 +80,9 @@ func play_broadcast(id: String) -> void:
 	hiss.stop()
 	_set_lit(true)
 	Dialogue.say(id, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	_set_lit(false)                       # quiet again: no hiss, no light
 
 

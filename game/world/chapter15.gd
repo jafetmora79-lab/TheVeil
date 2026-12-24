@@ -511,7 +511,7 @@ func _apply() -> void:
 ## has put the player where the save had them).
 func _back_in() -> void:
 	for f in 3:
-		await get_tree().physics_frame
+		await Game.clock.tick
 	if player.global_position.distance_to(UL(GREAT)) > 40.0:
 		player.global_position = UL(GREAT + Vector3(0.0, 0.1, -12.5))
 		player.velocity = Vector3.ZERO
@@ -521,7 +521,7 @@ func _back_in() -> void:
 ## just built, so this waits for the physics world to know its floor (else every placement is refused).
 func _place_in_chamber() -> void:
 	for f in 3:
-		await get_tree().physics_frame
+		await Game.clock.tick
 	var cn: Array = present().duplicate()
 	var ca := {}
 	var ci := 0
@@ -567,15 +567,15 @@ func _noah_end(ending: String) -> void:
 func _knock_motif() -> void:
 	var at := player.global_position
 	for i in 4:
-		await get_tree().create_timer(0.3 if i < 3 else 0.7).timeout
+		await get_tree().create_timer(0.3 if i < 3 else 0.7, false).timeout
 		Sfx.play("door_close", at, 0.0, 2.0 if i < 3 else 1.1)
 	Dialogue.say("c15_knock", false, true)
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(2.6, false).timeout
 	for i in 4:
-		await get_tree().create_timer(0.35 if i < 3 else 0.8).timeout
+		await get_tree().create_timer(0.35 if i < 3 else 0.8, false).timeout
 		Sfx.play("door_close", UL(SEAL + Vector3(0, 1.0, 14.0)), -12.0, 1.5 if i < 3 else 0.9)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 func _place_refuge() -> void:
@@ -601,7 +601,7 @@ func _place_refuge() -> void:
 ## Once the physics world knows the office (the first frames after it is built it knows nothing): each person to a clear spot near their post, spaced apart.
 func _refine_refuge() -> void:
 	for f in 3:
-		await get_tree().physics_frame
+		await Game.clock.tick
 	if Game.has_flag("ch15_set_out"):
 		return
 	var names: Array = present().duplicate()
@@ -860,7 +860,7 @@ func _set_out(_b: Node) -> void:
 		c9._start_follow(k)
 	_slow_injured()
 	_set_fog(true, 0.8)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await hud.fade_to(0.0, 0.7)
 	_hold(false)
 	_busy["door"] = false
@@ -1032,7 +1032,7 @@ func _colossus_reveal() -> void:
 	await tz.finished
 	await c8._turn_to(colossus.global_position + Vector3(0, 22.0, 12.0), 2.2)
 	report["colossus_in_view"] = cam.is_position_in_frustum(colossus.global_position + Vector3(0, 8.0, 6.0))
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	var tb := create_tween()
 	tb.tween_property(cam, "fov", fov0, 0.8)
 	await tb.finished
@@ -1117,7 +1117,7 @@ func _materialize(into: bool) -> void:
 		vis = not vis
 		col.visible = vis if i < steps.size() - 1 else into
 		flash.light_energy = 6.0 if vis else 0.0
-		await get_tree().create_timer(float(steps[i])).timeout
+		await get_tree().create_timer(float(steps[i]), false).timeout
 		if not is_instance_valid(col):
 			break
 	flash.queue_free()
@@ -1192,7 +1192,7 @@ func _retry() -> void:
 	_col_t = 7.0
 	colossus.rotation.y = 0.0
 	_col_play("Walk_Heavy")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await hud.fade_to(0.0, 0.6)
 	_hold(false)
 	_busy["colossus"] = false
@@ -1210,7 +1210,7 @@ func _crossed() -> void:
 	tw.tween_property(colossus, "rotation:y", PI * 0.5, 4.0).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(colossus, "global_position", colossus.global_position + Vector3(-320.0, 0, 20.0), 110.0)
 	tw.chain().tween_callback(func(): if is_instance_valid(colossus): colossus.queue_free())    # far in the mist by then
-	get_tree().create_timer(20.0).timeout.connect(func(): _materialize(false))                   # and it shifts OUT of this world before it is lost to sight (review note #72)
+	get_tree().create_timer(20.0, false).timeout.connect(func(): _materialize(false))                   # and it shifts OUT of this world before it is lost to sight (review note #72)
 	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 3.0)
 	_district_pressure()
 	_guide()
@@ -1218,7 +1218,7 @@ func _crossed() -> void:
 
 ## The district: a Skitter across a roof, a Hound up the road behind - run for the passage.
 func _district_pressure() -> void:
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	var sk: Node3D = c13._make_skitter("C15_RoofSkitter", c13.D(c13.ROOF_RUN[0]))
 	creatures.append(sk)
 	var tw := create_tween()
@@ -1226,7 +1226,7 @@ func _district_pressure() -> void:
 	tw.tween_property(sk, "global_position", c13.D(c13.ROOF_RUN[2]), 0.7)
 	tw.tween_callback(sk.queue_free)                 # down behind the house, out of sight
 	Dialogue.say(_cast(_pick("c15_roof")), false, true)
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	if Game.has_flag("ch15_in_passage"):
 		return
 	var at := Vector3(-108.0, 0.15, 6.0)
@@ -1278,7 +1278,7 @@ func _enter_passage(_b: Node) -> void:
 	for k in pn:
 		pa[k] = c13.U_ENTRY + Vector3(-0.5 + 1.0 * (pi % 2), 0.0, 2.4 - 0.9 * (pi / 2))             # behind, in the corridor
 		pi += 1
-	await get_tree().physics_frame
+	await Game.clock.tick
 	var ps := _free_spots(pn, pa, UL, [[c13.U_ENTRY + Vector3(0, 0, 3.4), 0.9]], 0.95, 2.0)
 	for k in pn:
 		world.place_survivor(_node(k), UL(ps[k]))
@@ -1287,7 +1287,7 @@ func _enter_passage(_b: Node) -> void:
 	_build_rubble_wall()
 	_set_fog(false)
 	world.save_checkpoint("chapter16_passage")
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await hud.fade_to(0.0, 0.7)
 	_hold(false)
 	_busy["passage"] = false
@@ -1476,7 +1476,7 @@ func _control_done_look(k: String) -> void:
 		if r:
 			r.material_override = lamp
 	VeilPlaces.light(deep, "line_" + k.to_lower(), true)     # (and the channel from it across the floor)
-	await get_tree().create_timer(0.5).timeout           # 3. a beat, then the world answers
+	await get_tree().create_timer(0.5, false).timeout           # 3. a beat, then the world answers
 
 
 ## The seal: the camera drawn toward it, the flashlight flickers, a vast shadow moves behind the stone, the chamber
@@ -1557,7 +1557,7 @@ func _drop_stone(at: Vector3) -> void:
 	world.add_child(dust)
 	dust.global_position = Vector3(at.x, c13.U.y + 8.6, at.z)
 	dust.emitting = true
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	var stone := Node3D.new()
 	var rk := load(PROPS + ["ANC_Rock_A.glb", "ANC_Rock_B.glb", "ANC_Rock_C.glb"][randi() % 3]) as PackedScene
 	if rk:
@@ -1575,7 +1575,7 @@ func _drop_stone(at: Vector3) -> void:
 		report["debris_hits"] += 1
 		player.damage(10.0 if _ug_idle < 7.0 else 22.0, stone.global_position)
 	dust.queue_free()
-	get_tree().create_timer(6.0).timeout.connect(stone.queue_free)
+	get_tree().create_timer(6.0, false).timeout.connect(stone.queue_free)
 
 
 # ------------------------------------------------------------------ the decision
@@ -1629,7 +1629,7 @@ func _to_outer(and_player: bool) -> void:
 			a.set_mood("calm")
 			a.face_towards(BEYOND + Vector3(0, 1.5, 40.0))
 	Sfx.start_ambience()
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await hud.fade_to(0.0, 1.6)
 
 
@@ -1643,14 +1643,14 @@ func _ending_a() -> void:
 	for k in present():
 		c9._start_follow(k)
 	while _busy.get("outer_open", false):
-		await get_tree().process_frame
+		await Game.clock.frame
 	await _to_outer(true)
 	await _look_back("c15_end_a" + _end_suffix(), 0.0)
 	await _noah_end("A")
 	_walk_away()
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	_mist_edge()
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	await _finish("A")
 
 
@@ -1677,7 +1677,7 @@ func _ending_b() -> void:
 	_controls_state()                                  # (both have sprung back)
 	_refresh_seal_prompts()
 	while int(st().get("seal_steps", 0)) < 2:
-		await get_tree().process_frame
+		await Game.clock.frame
 	_busy["seal_mode"] = false
 	c13._play("deep", UL(SEAL), 10.0)
 	var tw := create_tween()
@@ -1691,7 +1691,7 @@ func _ending_b() -> void:
 	_refresh_prompts()
 	_guide()
 	while _busy.get("outer_open", false):
-		await get_tree().process_frame
+		await Game.clock.frame
 	await _to_outer(true)
 	# the mist over Greyhaven pulls back - a little
 	await _look_back("c15_end_b" + _end_suffix(), 0.0)
@@ -1746,7 +1746,7 @@ func _ending_c() -> void:
 	_hint("Hold the passage. Pull both levers: the marked one first, then the one across the chamber.")
 	_refresh_seal_prompts()
 	while int(st().get("seal_steps", 0)) < 2:
-		await get_tree().process_frame
+		await Game.clock.frame
 	_busy["seal_mode"] = false
 	# the way out comes down behind them; the seal closes; the shape is gone; silence
 	outer_block.visible = true
@@ -1764,22 +1764,22 @@ func _ending_c() -> void:
 	c13._flashlight_flicker(3.4)
 	await tw.finished
 	Sfx.stop_ambience()
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	await c8._turn_to(UL(OUTER + Vector3(0, 1.4, 0)), 2.0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	if _noah_node() != null:
 		await _knock_motif()                              # the code Noah taught the whole group, answered from beyond the stone (ambiguous)
 	c13._play("voice", UL(SEAL + Vector3(0, 0, 12.0)), -2.0)
 	Dialogue.say("c15_voice", false, true)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	await hud.fade_to(1.0, 2.4)
 	# the epilogue: the others, beyond the town (seen from a distance; the protagonist is not there)
 	await _to_outer(false)
 	await _tg("c15_end_c" + _end_suffix(), [_node(voice())])
 	await _noah_end("C")
 	_walk_away()
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	await _finish("C")
 
 
@@ -1795,7 +1795,7 @@ func _look_back(id: String, _d: float) -> void:
 	var far0 := cam.far
 	cam.far = maxf(far0, 400.0)
 	await c8._turn_to(BEYOND + Vector3(0, 6.0, 120.0), 2.0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	cam.far = far0
 	_hold(false)
 	await _tg(id, [_node(voice())])

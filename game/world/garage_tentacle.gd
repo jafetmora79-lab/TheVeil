@@ -77,8 +77,8 @@ func _reveal() -> void:
 		_door_jolt(0.05 + 0.05 * k)
 		p4._play("impact", p4.ml(Vector3(20.1, 0.9, 15.9)), 3.0 + 3.0 * k)
 		world._shake(cam, 0.18, 0.02 + 0.025 * k)
-		await get_tree().create_timer(0.3).timeout
-	await get_tree().create_timer(0.38).timeout           # nothing
+		await get_tree().create_timer(0.3, false).timeout
+	await get_tree().create_timer(0.38, false).timeout           # nothing
 	# it is through, and at his face; he is thrown back
 	var eye: Vector3 = p4.market.to_local(cam.global_position)
 	var back := Vector3(minf(eye.x, 17.35), eye.y, clampf(eye.z, 15.2, 16.6))
@@ -97,8 +97,9 @@ func _reveal() -> void:
 	report["face_gap_m"] = _limb.tip().distance_to(p4.market.to_local(cam.global_position))
 	# it hangs there, feeling for him
 	Sfx.bank_at("te_wet", p4.ml(face), 3.0, 8.0)
+	_limb.writhe = 0.5                                # (the tip in the pallets beside him otherwise, now and then)
 	create_tween().tween_property(_limb, "hook", 0.75, 0.5).set_trans(Tween.TRANS_SINE)
-	_go(face + Vector3(0.12, 0.2, 0.3), 0.55, _slack(face, 0.5), Vector3(-1, -0.25, 0))
+	_go(face + Vector3(0.12, 0.2, clampf(15.75 - face.z, -0.3, 0.3)), 0.55, _slack(face, 0.5), Vector3(-1, -0.25, 0))
 	await _watch(cam, 0.55, 9.0)
 	# up, and down on the floor in front of his feet
 	report["through_gap"] = _through_gap()
@@ -116,6 +117,7 @@ func _reveal() -> void:
 	world._shake(cam, 0.25, 0.06)
 	await _watch(cam, 0.22, 8.0)
 	report["clearance_hits"] = (report["clearance_hits"] as Array) + _clearance()
+	_limb.writhe = 1.0
 	report["revealed"] = trio.size() == 1
 	# control back (move + look), then the timer
 	p4._cam_held = null
@@ -148,7 +150,7 @@ func _door_jolt(by: float) -> void:
 func _watch(cam: Camera3D, secs: float, rate: float) -> void:
 	var t := 0.0
 	while t < secs and is_instance_valid(cam) and is_instance_valid(_limb):
-		await get_tree().process_frame
+		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
 		var at: Vector3 = p4.ml(_limb.tip().lerp(_limb.gate, 0.12))
@@ -172,7 +174,7 @@ func _escape() -> void:
 		if mp:
 			mp.volume_db = lerpf(-14.0, -1.0, 1.0 - time_left / ESCAPE_S)      # it builds as time runs out
 		_trio_tick(dt)
-		await get_tree().process_frame
+		await Game.clock.frame
 	hud.set_hint("")
 	report["time_left"] = time_left
 	if closing:
@@ -263,7 +265,7 @@ func _short_of(at: Vector3, by := 0.75) -> Vector3:
 
 
 func _pause(secs: float) -> void:
-	await get_tree().create_timer(maxf(secs, 0.01)).timeout
+	await get_tree().create_timer(maxf(secs, 0.01), false).timeout
 
 
 func _beat(k: String, what: String, pace := 1.0) -> void:
@@ -384,7 +386,7 @@ func _clearance() -> Array:
 			continue                                       # under / behind the door: not the bay
 		q.transform = Transform3D(Basis(), p4.ml(_limb.points[i]))
 		for h in space.intersect_shape(q, 4):
-			hits.append("%d:%s" % [i, String((h["collider"] as Node).name)])
+			hits.append("%d:%s %s" % [i, String((h["collider"] as Node).name), _limb.points[i].snapped(Vector3.ONE * 0.01)])
 	return hits
 
 
@@ -400,13 +402,13 @@ func _survived() -> void:
 		_beat(k, "retract")
 	report["retracted"] = true
 	while not Game.has_flag("p4_loading_down"):
-		await get_tree().process_frame
+		await Game.clock.frame
 	p4._play("impact", p4.ml(Vector3(20.1, 0.9, 15.9)), 6.0)   # one heavy hit on the shut door
 	world._shake(player.get("camera"), 0.3, 0.04)
 	p4._music_stop(0.15)
 	_free_trio()
 	report["cleaned_up"] = true
-	await get_tree().create_timer(1.4).timeout         # silence
+	await get_tree().create_timer(1.4, false).timeout         # silence
 	Dialogue.say("p4_garage_safe", false, true)
 	Sfx.start_ambience()
 	Game.set_flag("p4_garage_done")
@@ -446,7 +448,7 @@ func _taken() -> void:
 	wind.tween_property(_limb, "wrap", 1.0, 0.32).set_delay(0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	Sfx.play("hurt", feet, -2.0, 0.7)
 	await p4._fp_face(cam, feet + Vector3(0, 0.1, 0) - out_dir * 0.15, 0.3)   # looks down: it has his leg
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	# he falls
 	var tf := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tf.tween_property(cam, "global_position", feet + Vector3(0, 0.32, 0) - out_dir * 0.2, 0.35)
@@ -471,7 +473,7 @@ func _taken() -> void:
 			_limb.wrap_at = foot
 			_limb.head = foot
 			_limb.feed = minf(_limb.gate.distance_to(foot) * 1.03 + 1.2, _limb.length() - 0.6)
-		await get_tree().process_frame
+		await Game.clock.frame
 	p4._play("slither", gap, 6.0)
 	var hud: Node = world.get("hud")
 	await hud.fade_to(1.0, 0.25)                        # into the dark

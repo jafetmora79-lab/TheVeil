@@ -94,7 +94,7 @@ func _start_chapter8(restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().process_frame                   # (after a night the card is part of the waking: this is for a start from the menu)
+	await Game.clock.frame                   # (after a night the card is part of the waking: this is for a start from the menu)
 	await hud.chapter_cut(8, "THE SUPERMARKET")
 
 
@@ -509,10 +509,10 @@ func _birds(flag: String, warned: bool) -> void:
 	if warned:
 		Sfx.play("grimtalon", player.global_position + Vector3(-20, 26, 0), -2.0, 1.05)
 		Dialogue.say("c7_birds", false, true)
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 	var t := 0.0
 	while t < 8.0 and not birds.can_start():
-		await get_tree().process_frame
+		await Game.clock.frame
 		t += get_process_delta_time()
 	if birds.can_start():
 		await birds.trigger()
@@ -576,7 +576,7 @@ func _pack_cinematic() -> void:
 	var fov0 := cam.fov
 	var zt := create_tween()
 	zt.tween_property(cam, "fov", fov0 * 0.8, 1.6)
-	await get_tree().create_timer(1.8).timeout          # they pour out of the mist, coming
+	await get_tree().create_timer(1.8, false).timeout          # they pour out of the mist, coming
 	var z2 := create_tween()
 	z2.tween_property(cam, "fov", fov0, 0.4)
 	var turn := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -657,7 +657,7 @@ func _pack_run_struggle() -> void:
 ## Marcus sees them first and shouts; a second line half way.
 func _marcus_shout() -> void:
 	Dialogue.say("c7_pack_marcus", false, true)
-	await get_tree().create_timer(4.5).timeout
+	await get_tree().create_timer(4.5, false).timeout
 	if _pack_cine and not Dialogue.is_busy():
 		Dialogue.say("c7_pack_marcus2", false, true)
 
@@ -691,7 +691,7 @@ func _pack_caught() -> void:
 	for i in 5:
 		world._shake(cam, 0.4, 0.05)
 		Sfx.play("grimtalon", player.global_position, 1.0, 1.03)
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 	await hud.fade_to(1.0, 0.6)
 	follow = false
 	for sk in _pack:
@@ -723,7 +723,7 @@ func _pack_door_finish(dz: float) -> void:
 		mam.face_towards(door_w)
 		mam.react(0.9, 1.0)
 	Dialogue.say("c7_pack_door", false, true)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	c5._set_doors(false)                         # Eddie shoves the doors shut
 	for i in 3:                                  # the slams
 		for sk in _pack:
@@ -732,7 +732,7 @@ func _pack_door_finish(dz: float) -> void:
 				VeilCreatureLook.skitter_anim(sk, "attack", 0.0, 0.05)
 		Sfx.play("impact", door_w + Vector3(0, 1.0, 0), 4.0, 0.8 + i * 0.1)
 		world._shake(get_viewport().get_camera_3d(), 0.3, 0.04)
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 	# they give up and run back west, the way they came
 	var k := 0
 	for sk in _pack:
@@ -745,7 +745,7 @@ func _pack_door_finish(dz: float) -> void:
 			mv.tween_callback(_leave_unseen.bind(sk))
 		k += 1
 	_pack.clear()
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	player.controls_enabled = true
 	if hud.has_method("set_hint"):
 		hud.set_hint("")
@@ -829,7 +829,7 @@ func _on_rest(_id: String) -> void:
 	_start_chapter8(false)
 	if p4.flashlight:
 		p4.flashlight.set_on(false)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await hud.chapter_present(9, "THE SUPERMARKET  -  MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(report)
@@ -965,7 +965,7 @@ func _skitter_intro() -> void:
 	tw.parallel().tween_property(cam, "fov", fov0 * 0.75, 1.4)
 	await tw.finished
 	qa_report["intro_facing"] = (-cam.global_transform.basis.z).dot(v.normalized())
-	await get_tree().create_timer(2.0).timeout         # they keep moving around the car, in view
+	await get_tree().create_timer(2.0, false).timeout         # they keep moving around the car, in view
 	var back := create_tween()
 	back.tween_property(cam, "fov", fov0, 0.6)
 	await back.finished
@@ -1035,7 +1035,7 @@ func _lunge(sk: Node3D) -> void:
 	var hop := sk.create_tween()
 	hop.tween_method(func(k: float):
 		sk.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.7, 0), 0.0, 1.0, dur * 0.55)
-	await get_tree().create_timer(dur * 0.5).timeout   # the contact moment of the lunge
+	await get_tree().create_timer(dur * 0.5, false).timeout   # the contact moment of the lunge
 	if not is_instance_valid(sk) or _skitters_done():
 		return
 	if sk.global_position.distance_to(player.global_position) < 5.5:
@@ -1043,7 +1043,7 @@ func _lunge(sk: Node3D) -> void:
 		if player.has_method("damage") and hp != null:
 			player.damage(minf(10.0, maxf(float(hp) - 5.0, 0.0)), sk.global_position)
 		report_lunges += 1
-	await get_tree().create_timer(dur * 0.4).timeout
+	await get_tree().create_timer(dur * 0.4, false).timeout
 	if not is_instance_valid(sk) or _skitters_done():
 		return
 	VeilCreatureLook.skitter_anim(sk, "scuttle", 9.0)                      # and scuttles straight back to its place
@@ -1125,7 +1125,7 @@ func _blink_alarm_lights(seconds: float) -> void:
 			if is_instance_valid(l):
 				l.visible = on
 				(l.get_child(0) as Node3D).visible = on
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 		t += 0.1
 	for l in _alarm_lights:
 		if is_instance_valid(l):
@@ -1178,7 +1178,7 @@ func _set_off_alarm(_b: Node) -> void:
 		ma.face_towards(ALARM_POS)
 		ma.talk(5.0)
 	Dialogue.say("c7_throw", false, true)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	var cam_yaw0: float = player.rotation.y
 	var d: Vector3 = ALARM_POS - player.global_position
 	d.y = 0.0
@@ -1186,7 +1186,7 @@ func _set_off_alarm(_b: Node) -> void:
 	tw.tween_method(func(k: float): player.set_yaw_pitch(lerp_angle(cam_yaw0, atan2(-d.x, -d.z), k), lerpf(player.head.rotation.x, -0.08, k)), 0.0, 1.0, 0.8)
 	await tw.finished
 	while Dialogue.is_busy():
-		await get_tree().process_frame
+		await Game.clock.frame
 	await _throw_bottle()                            # picked up, wound up, thrown: glass on the car, then the alarm (review notes #97, #116)
 	player.controls_enabled = true
 	var a := AudioStreamPlayer3D.new()
@@ -1196,7 +1196,7 @@ func _set_off_alarm(_b: Node) -> void:
 	world.add_child(a)
 	a.global_position = ALARM_POS + Vector3(0, 1.2, 0)
 	a.play()
-	get_tree().create_timer(8.0).timeout.connect(a.queue_free)
+	get_tree().create_timer(8.0, false).timeout.connect(a.queue_free)
 	_blink_alarm_lights(8.0)                         # the car flashes its lights like any alarm
 	_busy["fleeing"] = true                           # (QA-008) the car is clear only once they have gone to the noise
 	if hud.has_method("set_hint"):
@@ -1245,7 +1245,7 @@ func _leave_unseen(sk: Node3D) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam == null or not cam.is_position_in_frustum(sk.global_position + Vector3(0, 0.5, 0)):
 			break
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 	if is_instance_valid(sk):
 		skitters.erase(sk)
 		sk.queue_free()

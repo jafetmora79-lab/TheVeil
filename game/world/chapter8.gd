@@ -150,7 +150,7 @@ func _start_chapter9(restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().process_frame                   # (after a night the card is part of the waking: this is for a start from the menu)
+	await Game.clock.frame                   # (after a night the card is part of the waking: this is for a start from the menu)
 	await hud.chapter_cut(9, "THE SUPERMARKET")
 
 
@@ -280,8 +280,8 @@ func _pickup(n: Node3D, key: String, item: String, label: String) -> void:
 
 ## Items rest on the surface below them (counter top, pallet top): a ray down against the world colliders.
 func _settle(nodes: Array) -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	await Game.clock.tick
+	await Game.clock.tick
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	for n in nodes:
 		var node := n as Node3D
@@ -670,7 +670,7 @@ func _use_barricade(_b: Node) -> void:
 
 
 func _clear_hint_later() -> void:
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	if hud.has_method("set_hint"):
 		hud.set_hint("")
 
@@ -681,9 +681,9 @@ func _inspect_barricade() -> void:
 	_hold(true)
 	_play("creak", ml(BARRICADE_LOOK), -2.0)
 	await _turn_to(ml(Vector3(8.1, 1.05, 17.35)), 0.6)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	_play("creak", ml(BARRICADE_LOOK), -5.0)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	_hold(false)
 	await c5._talk("c8_marcus_damage", marcus)
 	Game.set_flag("ch8_barricade_inspected")
@@ -728,8 +728,8 @@ func _repair() -> void:
 		b.visible = true
 		for k in 3:
 			p4._play("impact", ml(b.position), -14.0)
-			await get_tree().create_timer(0.28).timeout
-		await get_tree().create_timer(0.2).timeout
+			await get_tree().create_timer(0.28, false).timeout
+		await get_tree().create_timer(0.2, false).timeout
 	Game.remove_item("repair_boards")
 	Game.remove_item("duct_tape")                     # tools are temporary: the hammer goes too once the job is done (review note #106)
 	Game.remove_item("hammer")
@@ -754,9 +754,9 @@ func _power_fail() -> void:
 		var l := market.get_node_or_null("Lights/" + n) as Light3D
 		if l:
 			l.visible = false
-		await get_tree().create_timer(0.22).timeout
+		await get_tree().create_timer(0.22, false).timeout
 	_lights_all(false)                               # a moment of complete darkness
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	Game.set_flag("ch8_power_failed")
 	_lights("out")
 	# in the dark, everyone moves up to the back aisle, where the next scene finds them
@@ -787,7 +787,7 @@ func _use_panel(_b: Node) -> void:
 		_play("hum", ml(PANEL), -10.0)
 		if hud.has_method("set_hint"):
 			hud.set_hint("The main breaker has tripped. A cable has worked loose from its terminal.")
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 		Game.set_flag("ch8_panel_inspected")
 		_hold(false)
 		_busy["panel"] = false
@@ -800,23 +800,23 @@ func _use_panel(_b: Node) -> void:
 		var sp := ps.instantiate() as Node3D
 		market.add_child(sp)
 		sp.position = PANEL + Vector3(0, 0.1, -0.12)
-		get_tree().create_timer(1.2).timeout.connect(sp.queue_free)
+		get_tree().create_timer(1.2, false).timeout.connect(sp.queue_free)
 	_play("spark", ml(PANEL), -2.0)
 	if absf(p4._bx_door.rotation.y) < 0.1:                         # (a load between the look and the fix: the door is shut again)
 		Sfx.play("door_open", ml(PANEL), -2.0, 1.3)
 		await p4._bx_tween(p4._bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
-	await get_tree().create_timer(0.6).timeout                     # the cable pushed back onto its terminal
+	await get_tree().create_timer(0.6, false).timeout                     # the cable pushed back onto its terminal
 	Sfx.play("click", ml(PANEL), -2.0)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	Sfx.play("door_close", ml(PANEL), 3.0, 1.9)                    # the breaker lever thrown up: a hard clunk
 	await p4._bx_tween(p4._bx_lever, "rotation:x", deg_to_rad(10.0), 0.55, Tween.TRANS_BACK)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	await p4._bx_tween(p4._bx_switch, "rotation:x", deg_to_rad(30.0), 0.25)   # the main switch flipped
 	Sfx.play("pickup", ml(PANEL), 0.0, 1.5)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await p4._bx_tween(p4._bx_door, "rotation:y", 0.0, 0.6)         # and the door shut
 	Sfx.play("door_close", ml(PANEL), 0.0, 1.1)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	Game.set_flag("ch8_power_restored")
 	_lights("partial")
 	p4._flicker_burst(0.8)
@@ -855,18 +855,18 @@ func _run_attack() -> void:
 	# 1. a heavy thud from the rear exit, then silence
 	await _turn_to(ml(Vector3(DOORWAY.x, 1.45, 15.5)), 0.7)
 	await _impact(0.6)
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	Dialogue.say("c8_impact", false, true)
 	Sfx.play_music("res://game/audio/library/music_hound_chase_LOOP.wav", true, -6.0, 1.5)      # the music turns frantic from here until the entrance holds
 	# 2. another one
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	await _impact(0.8)
 	world.npc_walk("Survivor", CAUGHT_AT, 1.0)          # the temporary survivor goes to look (the others back away)
 	world.npc_walk("Marcus", PRE_MARCUS + Vector3(0.8, 0, -0.5), 1.2)
 	world.npc_walk("Sarah", PRE_SARAH + Vector3(-0.2, 0, -0.3), 1.0)
 	while Dialogue.is_busy():
-		await get_tree().process_frame
-	await get_tree().create_timer(0.8).timeout
+		await Game.clock.frame
+	await get_tree().create_timer(0.8, false).timeout
 	# 3. the third: the barricade partly gives way (pallets shoved aside, boards down, the leaf forced open)
 	await _impact(1.0)
 	_secure_pallet.visible = true                              # (the stack is in the aisle before the Hound comes: it never pops in later)
@@ -874,7 +874,7 @@ func _run_attack() -> void:
 	# the others back away toward the front of the store
 	world.npc_walk("Eddie", PRE_EDDIE + Vector3(-0.8, 0, -1.0), 1.6)
 	world.npc_walk("Ruth", PRE_RUTH + Vector3(0.4, 0, -1.2), 1.6)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	# 4. it comes through: straight at whoever is in the doorway
 	await _hound_burst()
 	_busy["attack"] = false
@@ -966,7 +966,7 @@ func _hound_burst() -> void:
 	var reached := false
 	var win_t := 0.0
 	while win_t < 6.6 and drag.is_running():
-		await get_tree().process_frame
+		await Game.clock.frame
 		win_t += get_process_delta_time()
 		if player.global_position.distance_to(temp.global_position) < 2.3:
 			reached = true
@@ -986,7 +986,7 @@ func _hound_burst() -> void:
 		saved = await sg.rescue("CLICK RAPIDLY  -  PULL HIM FREE!", "LEFT CLICK, AGAIN AND AGAIN", 7.0)
 		if not saved:
 			drag.play()
-			await get_tree().create_timer(maxf(7.0 - win_t, 1.2)).timeout
+			await get_tree().create_timer(maxf(7.0 - win_t, 1.2), false).timeout
 	else:
 		if drag.is_running():                       # (one that is over already never says so: the wait would not end)
 			await drag.finished
@@ -1006,7 +1006,7 @@ func _hound_burst() -> void:
 			ta.set_downed("")
 		Dialogue.say("c8_cashier_saved", false, true)
 		world.npc_walk("Survivor", TEMP_SAVED, 0.9)           # she gets up and limps to a spot out of the way, then lies down hurt
-		get_tree().create_timer(5.0).timeout.connect(func():
+		get_tree().create_timer(5.0, false).timeout.connect(func():
 			var tb = world.animators.get("Survivor")
 			if tb and Game.has_flag("ch8_temp_survivor_saved"):
 				tb.set_downed("side"))
@@ -1033,7 +1033,7 @@ func _hound_burst() -> void:
 		_hplay(h, "Alert", 0.0)
 	if not saved:
 		Dialogue.say("c8_cashier_lost" if reached else "c8_cashier_abandoned", false, true)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await _sarah_bite()                                # the Hound comes for Sarah: bite, rescue, barricade
 	_hold(false)
 	_refresh_prompts()
@@ -1089,7 +1089,7 @@ func _sarah_bite() -> void:
 		sa.set_mood("scared")
 	if sarah.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.8:
 		world.npc_walk("Sarah", BITE_SARAH_AT, 1.4)           # she backs into the Hound's path on her own feet (never placed)
-		await get_tree().create_timer(1.5).timeout
+		await get_tree().create_timer(1.5, false).timeout
 	if sa:
 		sa.face_towards(h.global_position)
 	await _turn_to(ml(BITE_SARAH_AT + Vector3(0, 1.0, 0)), 0.4)
@@ -1114,7 +1114,7 @@ func _sarah_bite() -> void:
 	var shake := func() -> void:
 		var tt := 0.0
 		while holding[0] and is_instance_valid(h):
-			await get_tree().process_frame
+			await Game.clock.frame
 			tt += get_process_delta_time()
 			var arm := _arm_point(sarah)
 			var head := _hound_head(h)
@@ -1123,7 +1123,7 @@ func _sarah_bite() -> void:
 			bite_report["jaw_to_arm_m"] = Vector2(arm.x - head.x, arm.z - head.z).length()
 	shake.call()
 	_snd_loop_hold(h)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	# B. the protagonist runs to her (the real body moves; the camera is the player's)
 	Dialogue.say("c8_rescue_go", false, true)
 	await _fp_move(RESCUE_STAND, 0.55)
@@ -1156,7 +1156,7 @@ func _sarah_bite() -> void:
 	_hplay(h, "Alert", 0.0)
 	Dialogue.say("c8_rescue_won" if won else "c8_rescue_lost", false, true)
 	# D. the barricade: across the doorway with the pallet stack (the existing push), the Hound beaten back
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	bite_report["barricade"] = true
 	# she scrambles out of the doorway first: the shelves used to be shoved straight through her where she lay
 	if sa:
@@ -1346,7 +1346,7 @@ func _shove_aisle(from_t: float, to_t: float, title: String, hint: String) -> vo
 		_shove_go(sg, title, hint, 11.0, 0.075)
 		var t := 0.0
 		while not _push_over:
-			await get_tree().process_frame
+			await Game.clock.frame
 			var dt := get_process_delta_time()
 			t += dt
 			var pr: float = sg.rescue_progress()
@@ -1393,7 +1393,7 @@ func _push_secure(_b: Node) -> void:
 	_hold(true)
 	hud.set_marker(null, "")
 	while _busy.get("lunge", false):
-		await get_tree().process_frame
+		await Game.clock.frame
 	await _shove_aisle(0.0, 1.0, "CLICK RAPIDLY  -  SHOVE THE SHELVES ACROSS THE DOORWAY!", "LEFT CLICK, AGAIN AND AGAIN  -  EDDIE PUSHES WITH YOU")
 	var pal := _secure_pallet
 	pal.position = SECURE_BLOCK
@@ -1410,7 +1410,7 @@ func _push_secure(_b: Node) -> void:
 		var tp := create_tween()
 		tp.tween_property(pal, "position", SECURE_BLOCK + Vector3(0, 0, -0.05), 0.05)
 		tp.tween_property(pal, "position", SECURE_BLOCK, 0.25)
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(0.8, false).timeout
 		if is_instance_valid(h):
 			_hplay(h, "Run", 5.0)
 			await _hound_run(h, [Vector3(8.0, 0.0, 16.2), HOUND_OUT + Vector3(0, 0, 3.0)], 5.0)
@@ -1470,7 +1470,7 @@ func _help_sarah(_b: Node) -> void:
 	_hold(true)
 	await hud.fade_to(1.0, 0.6)
 	_apply()
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await hud.fade_to(0.0, 0.8)
 	_hold(false)
 	_busy["after"] = false
@@ -1482,9 +1482,9 @@ func _talk_group(id: String, npcs: Array) -> void:
 	var ok: bool = await world.converse([id], npcs)
 	if not ok:
 		Dialogue.say(id, false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy() or world.conversing:
-		await get_tree().process_frame
+		await Game.clock.frame
 
 
 # ------------------------------------------------------------------ scene 8: the aftermath, completion
@@ -1506,11 +1506,11 @@ func _aftermath() -> void:
 	if not ok:
 		Dialogue.say(first, false, true)
 		while Dialogue.is_busy():
-			await get_tree().process_frame
+			await Game.clock.frame
 		Dialogue.say("c8_aftermath", false, true)
-	await get_tree().process_frame
+	await Game.clock.frame
 	while Dialogue.is_busy() or world.conversing:
-		await get_tree().process_frame
+		await Game.clock.frame
 	Game.set_flag("ch8_aftermath_complete")
 	Game.set_flag("shelter_evacuation_concern")
 	Game.set_flag("chapter_8_complete")              # Chapter 9 is NOT started here
@@ -1532,7 +1532,7 @@ func _on_rest(_id: String) -> void:
 	_start_chapter9(false)
 	if p4.flashlight:
 		p4.flashlight.set_on(false)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await hud.chapter_present(10, "THE SUPERMARKET  -  THE LAST MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(r)
@@ -1563,7 +1563,7 @@ func _turn_to(at: Vector3, seconds: float) -> void:
 		t += get_process_delta_time()
 		var k := smoothstep(0.0, 1.0, clampf(t / seconds, 0.0, 1.0))
 		player.set_yaw_pitch(lerp_angle(yaw0, yaw1, k), lerpf(pitch0, pitch1, k))
-		await get_tree().process_frame
+		await Game.clock.frame
 	player.set_yaw_pitch(yaw1, pitch1)
 
 
@@ -1578,7 +1578,7 @@ func _fp_move(to_local: Vector3, seconds: float) -> void:
 	while t < seconds:
 		t += get_process_delta_time()
 		player.global_position = from.lerp(to, smoothstep(0.0, 1.0, clampf(t / seconds, 0.0, 1.0)))
-		await get_tree().process_frame
+		await Game.clock.frame
 	player.global_position = to
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(true)
@@ -1613,7 +1613,7 @@ func _dust(at: Vector3, amount: int) -> void:
 	world.add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(2.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(2.5, false).timeout.connect(p.queue_free)
 
 
 func _bark(at: Vector3) -> void:

@@ -255,7 +255,41 @@ var _down := 0.0
 var _model: Node3D
 var _model_rest := Transform3D.IDENTITY
 var _face_l := Vector3.ZERO
+var _down_mode := "side"
+var _up: VeilGetUp = null               ## getting up off the floor (get_up.gd): on hands and knees, a foot under them, up
+var _up_at := Vector3.INF
+
+
+var _settle := 0.0                      ## just up: from standing into whatever they do next, over 0.4 s
+
+
+func _stop_getting_up() -> void:
+	_up = null
+	_settle = 0.4
+	for i in skel.get_bone_count():
+		skel.set_bone_pose_rotation(i, _rest[i].get_rotation_quaternion())
+		skel.set_bone_pose_position(i, _rest_pos[i])
+
+
+func getting_up() -> bool:
+	return _up != null
+
+
 func set_downed(mode: String) -> void:
+	if mode == "" and downed != "" and _native and _clip_on and _clip in LYING_CLIPS.values() and root.is_visible_in_tree():
+		var w := root.get_tree().get_first_node_in_group("veil_world")
+		if w == null or not w.screen_dark():                  # (in the dark nobody sees them do it: they stand)
+			_up = VeilGetUp.new()
+			_up.begin(self)
+			_up_at = root.global_position
+			_ap.stop()
+			_clip = ""
+			_clip_on = false
+			skel.position.y = 0.0
+			_down = 0.0
+	elif mode != "":
+		_up = null
+		_down_mode = mode
 	downed = mode
 	if mode != "":
 		seated = false
@@ -300,7 +334,7 @@ func _update_downed(delta: float) -> void:
 		return
 	var f := _face_l if _face_l.length() > 0.5 else Vector3(0, 0, 1)                     # the way the face looks, in the character's own frame
 	var k := smoothstep(0.0, 1.0, _down)
-	var mode := downed if downed != "" else "side"
+	var mode := downed if downed != "" else _down_mode         # (up again the way they went down, not rolled over on the side first)
 	var basis_l := Basis.IDENTITY
 	if mode == "back":
 		var axis := f.cross(Vector3.UP).normalized()
@@ -460,8 +494,16 @@ func world_forward() -> Vector3:
 func _process(delta: float) -> void:
 	_npc_steps(delta)
 	if skel == null or not root.is_visible_in_tree():
+		if _up != null:
+			_stop_getting_up()
 		return
 	_t += delta
+	if _up != null:
+		# carried off, sat down, seized or put somewhere else in the middle of it: that is what counts
+		if seated or hang > 0.0 or crouch > 0.0 or _jump_t >= 0.0 or root.global_position.distance_to(_up_at) > 0.6 or _up.t >= VeilGetUp.CLEAR and not _path.is_empty() or not _up.step(delta):
+			_stop_getting_up()
+		else:
+			return
 	_hang = move_toward(_hang, hang, delta * 5.0)
 	_crouch = move_toward(_crouch, crouch, delta * 3.0)
 	if _crouch > 0.01:
@@ -498,8 +540,14 @@ func _process(delta: float) -> void:
 	if _native:
 		_native_step()
 		if _clip_on:
+			_settle = 0.0
 			return
 	_pose()
+	if _settle > 0.0:
+		_settle -= delta
+		var kw := smoothstep(0.0, 1.0, 1.0 - _settle / 0.4)
+		for i in skel.get_bone_count():
+			skel.set_bone_pose_rotation(i, _rest[i].get_rotation_quaternion().slerp(skel.get_bone_pose_rotation(i), kw))
 	if _hang > 0.01:
 		_pose_hang()
 
@@ -827,6 +875,8 @@ func _headway(delta: float) -> void:
 
 
 func _update_walk(delta: float) -> void:
+	if _up != null and _up.t < VeilGetUp.CLEAR:
+		return                                        # first on their feet, then off
 	if _path.is_empty():
 		_gap_t += delta
 		if _gap_t > 0.4:

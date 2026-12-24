@@ -70,6 +70,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(46.0)
 	floor_snap_length = 0.35
 	floor_constant_speed = true                                 # stairs at walking pace, up and down alike
+	platform_floor_layers = 1                                   # carried along by the world only, never by somebody whose head they came to stand on (_free_of_people)
 	capsule = CapsuleShape3D.new()
 	capsule.radius = RADIUS
 	capsule.height = HEIGHT
@@ -131,6 +132,23 @@ var auto_input := Vector2.ZERO
 ## walls and vehicles stay solid), until the two are clear of each other again.
 var _people_t := 0.0
 var _people_check := 0.0
+
+
+## Two bodies in one spot (a scene walks both without collisions), or the player on somebody's head: the physics made whoever ran on push or CARRY the player along, through the whole district in Chapter 14
+## (the companion there keeps ahead of the player, so it only ever ran faster). They pass through each other instead, until they are clear.
+func _free_of_people() -> void:
+	if not (collision_mask & VeilSurvivorBody.LAYER):
+		return
+	for n in get_tree().get_nodes_in_group("veil_survivor"):
+		var b := n as VeilSurvivorBody
+		if b == null or b.collision_layer == 0:
+			continue
+		var d := global_position - b.global_position
+		if Vector2(d.x, d.z).length() < (RADIUS + VeilSurvivorBody.RADIUS) * 0.88 and d.y > -HEIGHT and d.y < VeilSurvivorBody.HEIGHT + 0.15:
+			collision_mask &= ~VeilSurvivorBody.LAYER
+			_people_t = 0.0
+			_people_check = 0.3
+			return
 
 
 func _past_people(pushing: bool, was: Vector3, step: float, delta: float) -> void:
@@ -202,6 +220,7 @@ func _physics_process(delta: float) -> void:
 	if not jump and is_on_floor() and hv.length() > 0.05 and get_floor_normal().y > 0.93:
 		_step_up(hv, delta)                      # (flat ground only: stairs are ramps, a lift there only jolts)
 	var was := global_position
+	_free_of_people()
 	move_and_slide()
 	_past_people(dir.length() > 0.1, was, speed * delta, delta)
 	_debug_pushed_back(delta)

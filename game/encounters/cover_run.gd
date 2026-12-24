@@ -5,7 +5,11 @@ extends Node
 ##   var r: Dictionary = await run(world, {"beast": Node3D, "covers": [world points], "via": [a point on the way to each cover, and to `last`], "hide": [what to look past, one a cover], "last": world point, "lane": [a, b], "companion": NpcAnimator, "play": Callable(clip),
 ##   "first": the way to the first cover, "enter": where it comes out along (it waits out of sight until they are down), "out": Callable() as it comes into view, "entered": Callable() once it is out, "late": true = one mistake is used up already})
 const FORGIVEN := 1
-const EYES := 0.55                     ## how much lower than standing
+const EYES := 0.72                     ## how much lower than standing, down behind it
+const OVER := 0.46                     ## and to look over it: still on their haunches (they used to stand up to look)
+## The beast's body: it goes no nearer to anything solid than this. SOLID_LAYER: what it alone runs into (the wrecks with their doors open: chapter13.gd puts a box round each).
+const GIRTH := 1.35
+const SOLID_LAYER := 1024
 var world: Node
 var player: Node3D
 var report := {"legs": 0, "misses": 0, "caught": 0, "max_step": 0.0}
@@ -16,6 +20,7 @@ var _dir := 1.0
 var _mode := "pace"
 var _t := 0.0
 var _peek := 0.0
+var _low := false                      ## (the view comes down from standing as this begins, and stays down)
 var _own := true                       ## this script holds the view (not while they move)
 var _was := Vector3.INF
 var _way: Array = []                   ## (coming out) the points still ahead of it
@@ -31,6 +36,7 @@ func run(w: Node, o: Dictionary) -> Dictionary:
 	player.controls_enabled = false
 	an.crouch = 1.0
 	an.free_walk = true
+	_low = true
 	var i := 0
 	var misses := 0
 	var coming: Array = o.get("enter", [])
@@ -85,16 +91,37 @@ func run(w: Node, o: Dictionary) -> Dictionary:
 		_beast.global_position = _lane()
 		_was = Vector3.INF
 		_mode = "pace"
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 		await world.hud.fade_to(0.0, 0.6)
 	_own = false
 	_mode = "done"
-	an.crouch = 0.0
-	an.free_walk = false
-	var tw := create_tween()
-	tw.tween_property(player.camera, "v_offset", 0.0, 0.3)
+	an.free_walk = false                                    # (they are still down: `stand` once nobody sees it)
+	if player.health <= 0.0:
+		stand(player, an)
 	report["died"] = player.health <= 0.0
 	return report
+
+
+## On their feet again, both.
+static func stand(p: Node3D, an: NpcAnimator) -> void:
+	an.crouch = 0.0
+	p.camera.v_offset = 0.0
+
+
+## How far it gets from `at` toward `to` before something solid is in its way.
+func _free_to(at: Vector3, to: Vector3) -> Vector3:
+	var d := (to - at) * Vector3(1, 0, 1)
+	if d.length() < 0.01:
+		return at
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = GIRTH
+	q.shape = s
+	q.collision_mask = 1 | SOLID_LAYER
+	q.exclude = [player.get_rid()]
+	q.transform = Transform3D(Basis(), at + Vector3(0, GIRTH + 0.12, 0))
+	q.motion = d
+	return at + d * maxf(player.get_world_3d().direct_space_state.cast_motion(q)[0] - 0.02, 0.0)
 
 
 func _lane() -> Vector3:
@@ -106,7 +133,7 @@ func _beside(p: Vector3) -> Vector3:
 
 
 func _wait(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await get_tree().create_timer(s, false).timeout
 
 
 ## Bent low, both of them, along the ground to the next cover.
@@ -216,9 +243,9 @@ func _process(dt: float) -> void:
 			yaw = atan2(to_p.x, to_p.z)
 			(_o["play"] as Callable).call("Idle")
 		"come", "strike":
-			var stop := 3.4 if _mode == "come" else 1.9
-			if to_p.length() > stop:
-				goal = at + to_p.normalized() * (to_p.length() - stop)
+			var stop := 4.0 if _mode == "come" else 2.6
+			if to_p.length() > stop:                          # to the far side of what they are behind, and over the top of it; never through it
+				goal = _free_to(at, at + to_p.normalized() * (to_p.length() - stop))
 			speed = 7.0 if _mode == "come" else 11.0
 			yaw = atan2(to_p.x, to_p.z)
 		"listen":
@@ -236,12 +263,17 @@ func _process(dt: float) -> void:
 		return
 	# the player's eyes: over the edge at it, or down behind the wreck
 	var cam: Camera3D = player.camera
-	if _peek > 0.9 and cam.v_offset > -0.12:
+	if _low:
+		if report.has("highest"):
+			report["highest"] = maxf(report["highest"], cam.v_offset)
+		elif cam.v_offset < -OVER + 0.05:
+			report["highest"] = cam.v_offset
+	if _peek > 0.9 and cam.v_offset > -OVER - 0.05:
 		report["peeks"] = int(report.get("peeks", 0)) + 1
-		var h: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position + Vector3(0, cam.v_offset, 0), at + Vector3(0, 1.35, 0), 1))
-		if h.is_empty() or (h["position"] as Vector3).distance_to(at) < 2.2:
+		var h: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position + Vector3(0, cam.v_offset, 0), at + Vector3(0, 1.7, 0), 1))
+		if h.is_empty() or (h["position"] as Vector3).distance_to(at) < 2.8:
 			report["seen"] = int(report.get("seen", 0)) + 1
-	cam.v_offset = lerpf(cam.v_offset, -EYES + 0.5 * _peek, 1.0 - exp(-6.0 * dt))
-	var v := (at + Vector3(0, 0.9, 0) - cam.global_position).normalized()
+	cam.v_offset = lerpf(cam.v_offset, -EYES + (EYES - OVER) * _peek, 1.0 - exp(-6.0 * dt))
+	var v := (at + Vector3(0, 1.3, 0) - cam.global_position).normalized()
 	var k := 1.0 - exp(-(5.0) * dt)
 	player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), k), lerpf(player.head.rotation.x, clampf(v.y, -0.4, 0.3), k))

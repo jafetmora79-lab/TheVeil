@@ -27,7 +27,7 @@ func run(w: Node, from: Vector3, done: Callable) -> Dictionary:
 	running = true
 	_busy = 1.2
 	while is_inside_tree() and player.health > 0.0 and not done.call():
-		await get_tree().physics_frame
+		await Game.clock.tick
 		if world.player_held():
 			continue
 		_tick(get_physics_process_delta_time())
@@ -69,7 +69,7 @@ func _tick(dt: float) -> void:
 ## Done with: whatever is still up goes down first, and then this goes too.
 func retire() -> void:
 	while _up > 0 and is_inside_tree():
-		await get_tree().process_frame
+		await Game.clock.frame
 	queue_free()
 
 
@@ -129,7 +129,7 @@ func _come_up(g: Vector3) -> void:
 	var tw := m.create_tween()
 	tw.tween_method(m.grow, 0.0, 1.0, WARN)
 	Sfx.play("veil_rumble", g, 4.0, 1.25)
-	await get_tree().create_timer(WARN).timeout
+	await get_tree().create_timer(WARN, false).timeout
 	if not is_inside_tree() or not is_instance_valid(m):
 		return
 	world._ground_burst(g)
@@ -146,7 +146,7 @@ func _come_up(g: Vector3) -> void:
 	var left := UP
 	var hit := false
 	while left > 0.0 and is_instance_valid(t):
-		await get_tree().physics_frame
+		await Game.clock.tick
 		left -= get_physics_process_delta_time()
 		if not hit and not world.player_held() and ((player.global_position - g) * Vector3(1, 0, 1)).length() < R_HIT:
 			hit = true
@@ -158,7 +158,7 @@ func _come_up(g: Vector3) -> void:
 		if t.has_method("play"):
 			t.play("Retract", 0.2)
 		Sfx.bank_at("te_retreat", g + Vector3(0, 1, 0), -4.0, 6.0)
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(t):
 		t.queue_free()
 	_up -= 1

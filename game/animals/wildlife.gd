@@ -189,14 +189,14 @@ func _cine(car: Node3D, deer: VeilAnimal, stop_at: Vector3, fwd: Vector3, right:
 	tw.tween_property(deer, "rotation:y", lerp_angle(deer.rotation.y, face, 1.0), 0.35)
 	deer._yaw = face
 	while absf(float(car.speed)) > 0.15 and is_instance_valid(deer):
-		await world.get_tree().process_frame
+		await Game.clock.frame
 	Dialogue.say("deer_stop", false, true)
-	await world.get_tree().create_timer(2.2).timeout
+	await world.get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(deer):
 		deer.run_to(deer.global_position - right * 40.0)
-	await world.get_tree().create_timer(2.0).timeout
+	await world.get_tree().create_timer(2.0, false).timeout
 	Dialogue.say("deer_after", false, false)
-	await world.get_tree().create_timer(1.6).timeout
+	await world.get_tree().create_timer(1.6, false).timeout
 	car.drive_script = Callable()                                            # the drive is the player's again
 	car.script_decel = old_decel
 	report["scare_done"] = true

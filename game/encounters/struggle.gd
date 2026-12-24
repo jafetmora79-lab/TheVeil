@@ -103,7 +103,7 @@ func rescue(title: String, hint: String, seconds: float, hold_id := "hs_hold", p
 	_grip.stream = Sfx.bank("pl_grip")
 	_grip.play()
 	while active:
-		await get_tree().process_frame
+		await Game.clock.frame
 	return _rescue_won
 
 
@@ -376,12 +376,12 @@ func _throw(ai: Node, st: Dictionary, won: bool) -> void:
 		return
 	_one("ss_ground", -2.0)
 	_anim(ai, String(st.get("react", "Hit_React")), false)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	if not is_instance_valid(ai) or not is_instance_valid(body):
 		return
 	_one("ss_threat", 0.0)
 	_anim(ai, "Alert", false)
-	await get_tree().create_timer(0.85).timeout
+	await get_tree().create_timer(0.85, false).timeout
 	if not is_instance_valid(ai) or not is_instance_valid(body):
 		return
 	body.collision_layer = 1
@@ -415,7 +415,7 @@ func _queue(lines: Array, db: float) -> void:
 		if float(l[0]) <= 0.0:
 			_one(String(l[1]), db)
 		else:
-			get_tree().create_timer(float(l[0])).timeout.connect(_queued.bind(seq, String(l[1]), db))
+			get_tree().create_timer(float(l[0]), false).timeout.connect(_queued.bind(seq, String(l[1]), db))
 
 
 func _queued(seq: int, id: String, db: float) -> void:
@@ -445,6 +445,7 @@ func _shake(amount: float) -> void:
 
 func _build_ui() -> void:
 	_ui = CanvasLayer.new()
+	_ui.add_to_group("veil_overlay")
 	_ui.layer = 11
 	_ui.visible = false
 	add_child(_ui)

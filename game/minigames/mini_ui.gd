@@ -181,6 +181,7 @@ static func sheet(host: Node, paint: Callable) -> Control:
 	host.add_to_group("veil_minigame")
 	var layer := CanvasLayer.new()
 	layer.layer = 11
+	layer.add_to_group("veil_overlay")                           # (out of sight behind the pause menu: frame_clock.gd)
 	host.add_child(layer)
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
