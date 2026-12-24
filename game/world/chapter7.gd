@@ -94,8 +94,8 @@ func _start_chapter8(restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().create_timer(2.6).timeout       # after the wake-up fade
-	await hud.chapter_start(8)
+	await get_tree().process_frame                   # (after a night the card is part of the waking: this is for a start from the menu)
+	await hud.chapter_cut(8, "THE SUPERMARKET")
 
 
 func st() -> Dictionary:
@@ -517,7 +517,7 @@ func _pack_cinematic() -> void:
 	tw.tween_method(func(k: float): player.set_yaw_pitch(lerp_angle(yaw0, yaw1, k), lerpf(pitch0, 0.0, k)), 0.0, 1.0, 0.9)
 	await tw.finished
 	Sfx.jumpscare("burst")
-	Sfx.play("colossus_call", p0 + Vector3(-30, 6, 0), 2.0, 1.9)
+	Sfx.play("grimtalon", p0 + Vector3(-30, 6, 0), 2.0, 1.03)
 	if ps:
 		for i in 3:
 			var sk := ps.instantiate() as Node3D
@@ -650,7 +650,7 @@ func _pack_caught() -> void:
 				j += 1, 0.0, 1.0, 2.8)
 	for i in 5:
 		world._shake(cam, 0.4, 0.05)
-		Sfx.play("colossus_call", player.global_position, 1.0, 1.9)
+		Sfx.play("grimtalon", player.global_position, 1.0, 1.03)
 		await get_tree().create_timer(0.5).timeout
 	await hud.fade_to(1.0, 0.6)
 	follow = false
@@ -789,8 +789,8 @@ func _on_rest(_id: String) -> void:
 	_start_chapter8(false)
 	if p4.flashlight:
 		p4.flashlight.set_on(false)
-	await get_tree().create_timer(1.0).timeout
-	await hud.fade_to(0.0, 2.0)
+	await get_tree().create_timer(0.6).timeout
+	await hud.chapter_present(9, "THE SUPERMARKET  -  MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(report)
 	p4.rest.interactable.prompt_text = "[E] Sleep"

@@ -250,7 +250,9 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *An empty farmhouse. On the bed upstairs: "Dad, if you find this, I'm okay. I'm going to the farmhouse farther down the road. Please don't come after dark."*
 
 {{c11_message_alive}}
-**DANGER:** a Hound breaks in on you; you lead everyone out of the front and across the field. Its bites hurt; at zero you retry.
+*Claws on the glass at the front. Everybody backs away from the window. Then the back door behind you blows open on its chain, and a Hound has its head and a shoulder in the gap. It pulls out, and you hear it run round the house.*
+
+**DANGER:** you get to the front door before it; you lead everyone out of the front and across the field. Its bites hurt; at zero you retry.
 
 *Far off, a lamp in a window. A shape passes behind it.*
 
@@ -264,24 +266,24 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{c12_ribbon_alive}}
 **CHOICE - who goes:** Marcus, Eddie and you, or just Marcus and you. *Without Marcus: Eddie and you, or alone.*
 
-*You cross the field at first light, post to chalked post. A Hound circles the house.*
+*You cross the field at first light, post to chalked post. Something moves in the grass beside you, stops when you stop, and comes up in your face. Nothing you can shoot; it is gone again. A Hound circles the house.*
 
 **DANGER:** if it gets you, everyone falls back together to the last post and waits for the gap.
 
-*At the last post Marcus stays down and waits. You go on. You cannot knock with the Hound on you. Three short, one long. Far off, something answers, and the Hound runs to it and does not come back.*
+*At the last post Marcus stays down and waits. You go on, up the steps, and stand close at the door. Three short, one long.*
 
 {{c12_knock_answered}}
 {{c12_noah_ask}}
 {{c12_noah_ask_alive}}
 {{c12_noah_test}}
-**CHOICE:** a wrong answer gets a "Nope" and another try. The right one is the keychain.
+**CHOICE:** a wrong answer gets a "Nope" and one more try. **Wrong twice, and the Hound has heard you:** it is up the steps and on you; hurt, you get away from the porch and have to come back. The right one: the color, or the keychain.
 
 {{c12_noah_keychain}}
 {{c12_noah_open}}
-*The door opens. He steps back into the room.*
+*The door opens. Far off something answers, and the Hound runs to it and does not come back. You go in.*
 
 {{c12_noah_in}}
-*You walk in by yourself. Marcus comes running from the post, up the steps and in. Noah shuts the door; you talk in his living room.*
+*Marcus comes running from the post, up the steps and in. Noah shuts the door; you talk in his living room.*
 
 {{c12_reunion_alive}}
 {{c12_noah_why}}
@@ -303,6 +305,8 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{c12_noah_free}}
 *Too many wounds and you begin again in Noah's house. Noah himself is never taken.*
 
+*The front door is shut behind you all, and stays shut until you set out again.*
+
 {{c12_arrive_alive}}
 {{c12_below_why}}
 
@@ -311,7 +315,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *You and Eddie (or another) cross the road to the maintenance station. A dead radio, an inspection report, a log.*
 
 {{c12_clue_log}}
-*You fit the main fuse. The lights come on, and something below moves. Down the ramp: tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
+*The fuse hangs in a locker in the stores. You fit it, and set the three breakers until every line is fed. The lights come on, and something below moves. Down the ramp: tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
 
 {{c12_chamber}}
 *You take the records. Skitters pour out of the vent.*
@@ -326,7 +330,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{c12_map}}
 
 ## Chapter 14. Into the Veil
-**The next day. The abandoned district.**
+**The next day. The mill house, round the map; then the abandoned district.**
 
 {{c13_road}}
 **CHOICE - who comes with you:** Eddie, Ruth, Sarah or Marcus, if fit. *They speak all the lines below.*
@@ -336,25 +340,27 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{c13_sign}}
 **DANGER:** a Skitter patrols the street. Crouch past it, or it hits you.
 
-*A checkpoint. You find the crank in the guard office and open the gate. In the yard the Shellcrawler comes out from behind the shed.*
+*A checkpoint. You take the crank from the locker in the guard office, and the Skitter in the street goes off after something else. You wind the gate open by hand. Inside, against the wall to the right, stands the Shellcrawler.*
 
 {{c13_crab}}
-**DANGER:** heavy hits; run round the wreck to the passage it cannot fit into.
+**DANGER:** it hunts by sound. You go bent double from wreck to wreck, each time it turns away. The first sound you make, it comes and listens, and goes. The second, it has you, and you begin again at the first car. At the end, the stairs, where it cannot follow.
 
-*In the dark a voice you know.*
+*Its claws hammer on the hatch overhead.*
 
-{{c13_voice}}
-*A sealed stone doorway. You raise the slab, move the beam. It opens. The mist moves toward it, then out. Something vast shifts in the dark, and the roof comes down.*
+{{c13_voice_react}}
+*A sealed stone doorway. You turn the hoist wheel until the chain has the weight, and the two of you heave the girder off it. It opens. The mist moves toward it, then out. Something vast shifts in the dark, and the roof comes down: on the way you came by, and on the one with you, almost at the hole in the wall. A long limb feels its way in through the doorway.*
 
 {{c13_shadow}}
 {{c13_trapped}}
 
 **CHOICE:**
-- **Free them.** *You lose some supplies. They remember it.*
-- **Save the rubbing first.** *They are hurt, and trust you less. The rubbing explains more in the finale.*
+- **Lift the timber off them.** *You lose some supplies. They remember it.*
+- **Save the rubbing first.** *More comes down on them before you lift it. They are hurt, and trust you less. The rubbing explains more in the finale.*
+
+*Through the broken wall, up the red ladder, out of a manhole in the yard.*
 
 {{c13_return}}
-*Late that night, at the window, the mist is closer.*
+*Late that night the others sleep. The two of you stand at the window. The mist is closer.*
 
 {{c13_night}}
 
@@ -366,6 +372,8 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 **The mill house. A deep vibration wakes you.**
 
 {{c14_wake_noah}}
+*Three Skitters come out of the mist at the end of the yard and go by, a few metres off. The last one stops and looks in.*
+
 {{c14_window}}
 {{c14_meeting}}
 {{c14_noah_log}}

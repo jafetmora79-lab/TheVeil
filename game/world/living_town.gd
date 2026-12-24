@@ -1161,7 +1161,7 @@ func _frank_taken_by_grimtalon(p: Dictionary, body: Node3D, a, pin: Vector3, fwd
 	var approach := (fwd * 0.75 + side * 0.65).normalized()
 	var exit_dir := (fwd * 0.45 - side * 0.9).normalized()
 	var bird := VeilGrimtalon.spawn(world, pin + approach * 75.0 + Vector3(0, 48.0, 0), 0.0)
-	Sfx.play("colossus_call", pin + approach * 45.0 + Vector3(0, 40.0, 0), 4.0, 1.9)          # a screech from the sky
+	Sfx.play("grimtalon", pin + approach * 45.0 + Vector3(0, 40.0, 0), 4.0, 1.03)          # a screech from the sky
 	a.face_towards(pin + approach * 30.0 + Vector3(0, 30.0, 0))
 	a.set_mood("scared")
 	_say("lt_officer_help" if officer else "lt_frank_help")
@@ -1172,7 +1172,7 @@ func _frank_taken_by_grimtalon(p: Dictionary, body: Node3D, a, pin: Vector3, fwd
 		if s == "grab":
 			a.set_process(false)
 			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 4.0, 0.9)
-			Sfx.play("colossus_call", body.global_position + Vector3(0, 3.0, 0), 2.0, 2.0)
+			Sfx.play("grimtalon", body.global_position + Vector3(0, 3.0, 0), 2.0, 1.06)
 		elif s == "carry":
 			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 2.0, 1.2)
 			_say("lt_eddie_officer" if officer else "lt_eddie_frank")
@@ -1648,14 +1648,14 @@ func snatch_in_shot(P: Vector3, n: Vector3) -> void:
 	var approach := (side * s * 0.85 + n * 0.5).normalized()           # across the view, from his side
 	var exit_dir := (n * 0.75 - side * s * 0.55).normalized()          # and away toward the Colossus: the eye that follows them up finds its head
 	var bird := VeilGrimtalon.spawn(world, body.global_position + approach * 26.0 + Vector3(0, 17.0, 0), 0.0)
-	Sfx.play("colossus_call", body.global_position + approach * 20.0 + Vector3(0, 14.0, 0), 4.0, 1.9)          # a screech from the sky
+	Sfx.play("grimtalon", body.global_position + approach * 20.0 + Vector3(0, 14.0, 0), 4.0, 1.03)          # a screech from the sky
 	var cb := func(st: String):
 		_fstate(st)
 		if st == "grab":
 			a.set_process(false)
 			snatch_state["held"] = true
 			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 5.0, 0.9)
-			Sfx.play("colossus_call", body.global_position + Vector3(0, 3.0, 0), 2.0, 2.0)
+			Sfx.play("grimtalon", body.global_position + Vector3(0, 3.0, 0), 2.0, 1.06)
 		elif st == "carry":
 			Sfx.play("hurt", body.global_position + Vector3(0, 1.4, 0), 3.0, 1.2)
 	var follow := func() -> void:

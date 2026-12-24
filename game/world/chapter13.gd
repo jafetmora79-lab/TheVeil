@@ -32,8 +32,8 @@ const SIGN_2 := Vector3(-2.6, 0.0, 6.0)                 # district-local: the sa
 const HOUSES := [["RES_House_Abandoned", Vector3(-6.8, 0.0, 12.0), -PI * 0.5], ["RES_House_Cottage_B", Vector3(6.8, 0.0, 14.0), PI * 0.5],
 	["RES_House_Bungalow", Vector3(-6.8, 0.0, 28.0), -PI * 0.5], ["RES_House_MillWorker_B", Vector3(6.8, 0.0, 31.0), PI * 0.5]]   # backs to the fences
 const CARS := [["VEH_Sedan_Damaged", Vector3(-5.0, 0.0, 8.0), 0.3], ["VEH_Pickup_Abandoned", Vector3(-4.5, 0.0, 30.5), -0.2],
-	["VEH_Sedan_Dusty", Vector3(6.0, 0.0, 55.0), 1.2], ["VEH_PoliceCruiser_Abandoned", Vector3(-7.0, 0.0, 66.0), 2.0]]
-const MIST_ZONES := [[Vector3(-3.5, 0.0, 13.0), 4.5], [Vector3(5.0, 0.0, 26.0), 4.5], [Vector3(0.0, 0.0, 60.0), 5.0]]
+	["VEH_Sedan_Damaged", Vector3(-7.2, 0.0, 58.2), 0.12], ["VEH_PoliceCruiser_Abandoned", Vector3(-6.6, 0.0, 65.4), -0.15], ["VEH_Sedan_Dusty", Vector3(-3.6, 0.0, 71.2), 0.3]]
+const MIST_ZONES := [[Vector3(-3.5, 0.0, 13.0), 4.5], [Vector3(5.0, 0.0, 26.0), 4.5]]
 const CLEAR_ZONES := [[Vector3(0.0, 0.0, 2.0), 4.0], [Vector3(9.0, 0.0, 40.0), 3.5]]     # the old road's lamp; the checkpoint office
 const ROOF_RUN := [Vector3(13.5, 7.6, 9.5), Vector3(13.5, 7.6, 18.5), Vector3(18.0, 3.0, 19.0)]
 const SKITTER_PATROL := [Vector3(-1.5, 0.0, 34.0), Vector3(-1.5, 0.0, 22.0), Vector3(2.5, 0.0, 19.0), Vector3(-1.5, 0.0, 22.0)]
@@ -42,11 +42,16 @@ const OFFICE := [Vector3(9.0, 0.0, 40.0), Vector3(6.0, 3.0, 6.0)]               
 const CRANK_AT := Vector3(10.9, 0.0, 41.6)
 const RELEASE_AT := Vector3(3.2, 1.2, 43.5)
 const NOTE_AT := Vector3(7.15, 1.08, 42.2)
-const CRAB_HIDE := Vector3(9.5, 0.0, 73.2)
+const CRAB_HIDE := Vector3(14.5, 0.0, 49.0)            # behind the wall to the right of the gate: nobody in the street can see it, whoever has come through has it in plain view (note #153)
+const CRAB_OUT := Vector3(8.0, 0.0, 51.5)
+const CRAB_LANE := [Vector3(1.2, 0.0, 53.5), Vector3(1.6, 0.0, 69.5)]
+## the way through the yard, bent low, wreck to wreck (cover_run.gd): where the player kneels
+const COVERS := [Vector3(-4.8, 0.0, 52.0), Vector3(-9.5, 0.0, 58.0), Vector3(-9.4, 0.0, 65.3), Vector3(-5.6, 0.0, 71.2)]
+const COVER_VIA := [Vector3(-4.8, 0.0, 50.3), Vector3(-9.5, 0.0, 55.0), Vector3(-9.4, 0.0, 61.5), Vector3(-9.4, 0.0, 69.0), Vector3(-5.2, 0.0, 74.6)]        # round the wrecks: a point on the way to each, and to the door (chapter13_test checks that nothing solid is in it)
+const COVER_END := Vector3(-0.5, 0.0, 74.8)
 const SHED := Vector3(9.5, 0.0, 69.0)
 const PASSAGE := Vector3(0.0, 1.2, 75.6)
 const DRAIN := Vector3(-8.0, 0.0, 47.5)
-const COURT_ROUTE := [Vector3(0.0, 0.0, 47.0), Vector3(-9.0, 0.0, 55.0), Vector3(-10.0, 0.0, 70.0), Vector3(-2.0, 0.0, 73.5)]
 # ---- the passage and the ancient entrance: underground-local frame (deep below the district)
 const U := Vector3(-125.0, -45.0, 120.0)
 const U_ENTRY := Vector3(0.0, 0.1, 1.2)
@@ -57,9 +62,14 @@ const DOORWAY := Vector3(12.0, 2.0, 40.0)
 const PLAQUE := Vector3(4.4, 1.5, 34.0)
 const EVIDENCE := Vector3(17.0, 0.05, 38.8)
 const CRAWL := Vector3(4.0, 0.0, 30.0)                  # the damaged passage out (west wall)
+const LADDER := Vector3(-3.82, 0.0, 30.0)               # the red rungs at the end of it, up the shaft (note #159)
+const PINNED := Vector3(6.6, 0.0, 30.2)                # where the timber comes down on the companion: in the open, in front of the broken wall
 const COLLAPSE := Vector3(12.0, 1.6, 25.2)
 const VOID_SHAPE := Vector3(12.0, 4.0, 62.0)
 # ---- the mill-worker house (house-local): the window for the last scene
+const NIGHT_PLAYER := Vector3(-0.85, 0.7, 4.75)
+const NIGHT_BESIDE := Vector3(0.45, 0.61, 4.65)
+const NIGHT_REST := {"Eddie": Vector3(-1.5, 0.61, 7.3), "Ruth": Vector3(0.05, 0.61, 7.4), "Sarah": Vector3(1.6, 0.61, 7.3), "Marcus": Vector3(2.1, 0.61, 6.2), "Noah": Vector3(2.2, 0.61, 5.2)}
 const NIGHT_LIGHT := Vector3(-60.0, 4.0, -40.0)
 
 var world: Node
@@ -427,7 +437,7 @@ func _build_district() -> void:
 	c12._light(D(Vector3(1.0, 1.9, 77.0)), 0.5, 4.0, Color(1.0, 0.85, 0.6))
 	c12._light(D(o + Vector3(0, 2.6, 0)), 0.5, 6.0, Color(0.9, 0.85, 0.7))
 	its["note"] = _spot("C13_Note", D(NOTE_AT), Vector3(0.8, 0.6, 0.8), _read_note)
-	its["crank"] = _spot("C13_Crank", D(CRANK_AT + Vector3(0, 0.6, 0)), Vector3(1.2, 1.2, 1.2), _take_crank)
+	its["crank"] = _spot("C13_Crank", D(CRANK_AT + Vector3(0.2, 1.0, 0)), Vector3(0.7, 2.0, 0.9), _take_crank)
 	its["release"] = _spot("C13_ReleaseUse", D(RELEASE_AT + Vector3(0, 0, -0.75)), Vector3(1.2, 1.6, 0.6), _use_release)
 	# the courtyard: a collapsed shed (the Shellcrawler waits behind it), debris, a storm drain
 	VeilPlaces.undraw(_dbox("Shed", SHED + Vector3(0, 1.3, 0), Vector3(5.0, 2.6, 3.0), "grime"))
@@ -437,13 +447,12 @@ func _build_district() -> void:
 	var fallen: StaticBody3D = _box(dist, "Slab", D(Vector3(6.5, 0.9, 65.0)), Vector3(4.0, 0.25, 2.0), "concrete", true, Basis(Vector3.UP, D_YAW).rotated(Vector3.FORWARD, 0.35))
 	VeilPlaces.undraw(fallen)
 	VeilPlaces.part(yard, "FallenWall").global_transform = fallen.global_transform
-	_prop("02_Town/Street_Props/SP_DrainGrate.glb", "C13_Drain", D(DRAIN), D_YAW)
+	VeilPlaces.put(dist, "drain_hatch", Transform3D(Basis(Vector3.UP, D_YAW + PI), D(DRAIN)))       # the way out from below: a manhole house with its lid thrown back (note #160)
 	its["passage"] = _spot("C13_Passage", D(PASSAGE + Vector3(0, 0, 0.6)), Vector3(2.4, 2.0, 1.2), _enter_passage)
 	# dense mist (visible), lighter wisps; the mist the chapter thickens on the way back is the world fog
 	for z in MIST_ZONES:
 		var c: Vector3 = z[0]
-		for k in 3:
-			_mist_quad(dist, D(c + Vector3(0, 0.25 + k * 0.6, 0)), Vector2(z[1] * 2.2, z[1] * 2.2), 0.5 - k * 0.12)
+		VeilLowMist.fill(dist, D(c), Vector2.ONE * z[1] * 1.6, 0.34, Color(0.82, 0.84, 0.86), 1.2)
 		for k in 4:
 			var a := k * PI * 0.5
 			_mist_quad(dist, D(c + Vector3(cos(a), 0, sin(a)) * z[1] * 0.5 + Vector3(0, 1.4, 0)), Vector2(z[1] * 1.6, 2.8), 0.28, true)
@@ -521,7 +530,7 @@ func _build_under() -> void:
 	VeilPlaces.undraw(_ubox("Crawl", Vector3(0.0, 1.0, 28.8), Vector3(8.0, 2.0, 0.3), "damp"))
 	VeilPlaces.undraw(_ubox("Crawl", Vector3(0.0, 1.0, 31.2), Vector3(8.0, 2.0, 0.3), "damp"))
 	VeilPlaces.undraw(_ubox("CrawlEnd", Vector3(-4.0, 1.0, 30.0), Vector3(0.3, 2.0, 2.6), "damp"))
-	VeilPlaces.undraw(_ubox("CrawlRoof", Vector3(0.0, 2.1, 30.0), Vector3(8.0, 0.2, 2.6), "damp"))
+	VeilPlaces.undraw(_ubox("CrawlRoof", Vector3(0.65, 2.1, 30.0), Vector3(6.9, 0.2, 2.6), "damp"))
 	collapse_block = _ubox("Collapse", COLLAPSE + Vector3(0, 6.0, 0), Vector3(2.6, 3.2, 1.2), "concrete")
 	VeilPlaces.undraw(collapse_block)
 	VeilPlaces.put(collapse_block, "rubble_plug", collapse_block.global_transform, true)
@@ -541,16 +550,17 @@ func _build_under() -> void:
 	_gallery_dressing()
 	slab_hoist = VeilPlaces.put(under, "slab_hoist", Transform3D(Basis(Vector3.UP, -PI * 0.5), UL(WINCH)), true)
 	VeilPlaces.put(world, "evidence", Transform3D(Basis(Vector3.UP, 0.4), UL(Vector3(EVIDENCE.x, 0.0, EVIDENCE.z))), true).name = "C13_Evidence"
-	joist = VeilPlaces.put(under, "joist", Transform3D(Basis(Vector3.UP, 0.25), UL(Vector3(-2.9, 0.0, 30.35))), true)
+	joist = VeilPlaces.put(under, "joist", Transform3D(Basis(Vector3.UP, 0.25), UL(PINNED + Vector3(0.0, 0.12, 0.45))), true)
 	joist.visible = false
 	for k in [["winch", WINCH + Vector3(-0.4, 1.0, 0), Vector3(0.8, 1.4, 1.2), _use_winch], ["beam", BEAM + Vector3(0, 1.0, 0), Vector3(1.2, 1.6, 2.6), _move_beam],
 			["plaque", PLAQUE, Vector3(0.6, 1.0, 1.6), _examine.bind("plaque")], ["markings", Vector3(19.6, 2.0, 28.0), Vector3(0.6, 1.6, 1.6), _examine.bind("markings")],
 			["fragments", Vector3(9.0, 0.6, 36.0), Vector3(1.2, 1.0, 1.2), _examine.bind("fragments")], ["evidence", EVIDENCE + Vector3(0, 0.3, 0), Vector3(0.9, 0.9, 0.9), _take_evidence],
-			["crawl", CRAWL + Vector3(-1.5, 1.0, 0), Vector3(1.0, 1.8, 2.2), _use_crawl], ["help", Vector3(-1.0, 1.0, 30.0), Vector3(1.4, 1.8, 2.2), _help_companion]]:
+			["crawl", LADDER + Vector3(0.35, 1.2, 0), Vector3(0.7, 2.4, 1.6), _use_crawl], ["help", PINNED + Vector3(0, 0.6, 0), Vector3(1.6, 1.4, 1.6), _help_companion]]:
 		its[k[0]] = _spot("C13_" + String(k[0]), UL(k[1]), k[2], k[3])
+	c12._light(UL(LADDER + Vector3(0.45, 3.6, 0)), 1.5, 7.0, Color(0.78, 0.86, 1.0))         # daylight, down the shaft
 	# low mist in the gallery
-	for m in [[Vector3(0, 0.25, 6.0), Vector2(2.3, 12.0)], [Vector3(6.0, 0.25, 12.0), Vector2(12.0, 2.3)], [Vector3(12.0, 0.3, 32.0), Vector2(15.0, 15.0)]]:
-		_mist_quad(under, UL(m[0]), m[1], 0.35)
+	for m in [[Vector3(0, 0.0, 6.0), Vector2(1.6, 11.0)], [Vector3(6.0, 0.0, 12.0), Vector2(11.0, 1.6)], [Vector3(12.0, 0.0, 32.0), Vector2(13.5, 13.5)]]:
+		VeilLowMist.fill(under, UL(m[0]), m[1], 0.12)
 
 
 ## The empty corridors are the old Public Works SERVICE GALLERIES (the plaque says so): pipe runs and a cable tray along the ceiling, stencilled gallery / valve / no-entry signs on the walls,
@@ -691,7 +701,7 @@ func _set_fog(thick: bool, amount := 1.0) -> void:
 
 # ------------------------------------------------------------------ state from flags (fresh start and loads)
 func _apply() -> void:
-	if Game.has_flag("ch13_crank_found") and not Game.has_flag("ch13_gate_open") and not Game.has_item("gate_crank"):
+	if Game.has_flag("ch13_crank_found") and not Game.has_flag("ch13_gate_open") and not Game.has_item("gate_crank") and not st().get("fitted", false):
 		Game.add_item("gate_crank")                # (QA-002) repair: a save with the crank marked found but missing
 	_node("Marcus").visible = alive()
 	if Game.has_flag("ch14_started"):
@@ -709,6 +719,13 @@ func _apply() -> void:
 		doorway_slab.position = UL(DOORWAY + Vector3(0, -4.2, 0))
 	if Game.has_flag("ch13_collapsed"):
 		_drop_collapse(true)
+		if not Game.has_flag("ch13_choice_made"):                      # (a load at the choice: the companion under the timber, the thing in the doorway)
+			world.place_survivor(_comp(), UL(PINNED))
+			world.animators[companion()].set_downed("back")
+			_pinned_light(UL(PINNED))
+		if not Game.has_flag("ch13_out_of_passage"):
+			_door_light(3.2)
+			_limb_out()
 	var out: bool = Game.has_flag("ch13_set_out") and not Game.has_flag("ch13_returned")
 	var k := companion()
 	if out:
@@ -725,10 +742,14 @@ func _apply() -> void:
 		_set_fog(true, 0.6)
 	if Game.has_flag("ch13_collapsed") and not Game.has_flag("ch13_choice_made"):
 		_decide.call_deferred()
-	if Game.has_flag("ch13_street_seen") and not Game.has_flag("ch13_returned") and not Game.has_flag("ch13_in_passage"):
+	if st().get("fitted", false) and not Game.has_flag("ch13_gate_open"):
+		_gate_at(float(st().get("gate_share", 0.0)))
+	if Game.has_flag("ch13_street_seen") and not Game.has_flag("ch13_crank_found") and not Game.has_flag("ch13_returned") and not Game.has_flag("ch13_in_passage"):
 		_spawn_patroller()
 	if Game.has_flag("ch13_gate_open") and not Game.has_flag("ch13_in_passage"):
 		_spawn_crab(true)
+		if Game.has_flag("ch13_crab_seen"):
+			_cover_run.call_deferred()                       # (a load in the yard: from the first cover)
 	_apply_exposure(exposure())
 	_refresh_prompts()
 	_guide()
@@ -740,14 +761,14 @@ func _things_state() -> void:
 		return
 	var got := Game.has_flag("ch13_crank_found")
 	if not _busy.get("crank", false):
-		VeilPlaces.swing(yard, "CrankDoor", -110.0 if got else 0.0)
+		VeilPlaces.swing(yard, "CrankDoor", -110.0 if got or st().get("crank_open", false) else 0.0)
 		VeilPlaces.show_part(yard, "CrankItem", not got)
 	VeilPlaces.show_part(yard, "NoteSheet", not Game.has_item("checkpoint_note"))
-	VeilPlaces.show_part(gate_winch, "Crank", Game.has_flag("ch13_gate_open") or _busy.get("gate", false))
+	VeilPlaces.show_part(gate_winch, "Crank", Game.has_flag("ch13_gate_open") or st().get("fitted", false))
 	if joist:
 		joist.visible = Game.has_flag("ch13_collapsed")
-		if Game.has_flag("ch13_choice_made"):                     # lifted off, against the wall
-			joist.global_transform = Transform3D(Basis(Vector3.UP, 0.05), UL(Vector3(-2.7, 0.0, 30.78)))
+		if Game.has_flag("ch13_choice_made") and not _busy.get("lift", false):      # lifted off, beside the place
+			joist.global_transform = Transform3D(Basis(Vector3.UP, 1.2), UL(PINNED + Vector3(1.3, 0.0, 1.5)))
 
 
 func _refresh_prompts() -> void:
@@ -757,9 +778,9 @@ func _refresh_prompts() -> void:
 		_set_prompt("npc_Eddie", "[E] Talk" if talk else "")
 	var d := Game.has_flag("ch13_district_reached")
 	_set_prompt("note", "[E] Read the Note" if d and not Game.has_item("checkpoint_note") else "")
-	_set_prompt("crank", "[E] Open the Crank Locker" if d and not Game.has_flag("ch13_crank_found") else "")
-	_set_prompt("release", ("[E] Fit the Crank and Turn It" if Game.has_flag("ch13_crank_found") else "[E] Look at the Gate Winch") if d and not Game.has_flag("ch13_gate_open") else "")
-	_set_prompt("passage", "[E] Go Down the Stairs" if Game.has_flag("ch13_gate_open") and not Game.has_flag("ch13_in_passage") else "")
+	_set_prompt("crank", ("[E] Take the Gate Crank" if st().get("crank_open", false) else "[E] Open the Crank Locker") if d and not Game.has_flag("ch13_crank_found") else "")
+	_set_prompt("release", ("[E] Turn the Crank" if st().get("fitted", false) else "[E] Fit the Crank and Turn It" if Game.has_flag("ch13_crank_found") else "[E] Look at the Gate Winch") if d and not Game.has_flag("ch13_gate_open") else "")
+	_set_prompt("passage", "[E] Go Down the Stairs" if Game.has_flag("ch13_crab_seen") and not _busy.get("crab", false) and not Game.has_flag("ch13_in_passage") else "")
 	var u := Game.has_flag("ch13_in_passage")
 	var seen: Dictionary = st().get("clues", {})
 	for k in ["plaque", "markings", "fragments"]:
@@ -769,8 +790,8 @@ func _refresh_prompts() -> void:
 	_things_state()
 	var deciding: bool = Game.has_flag("ch13_collapsed") and not Game.has_flag("ch13_choice_made")
 	_set_prompt("evidence", "[E] Secure the Evidence" if deciding else "")
-	_set_prompt("help", "[E] Help %s Through" % companion() if deciding else "")
-	_set_prompt("crawl", "[E] Crawl Out Through the Damaged Passage" if Game.has_flag("ch13_choice_made") and not Game.has_flag("ch13_out_of_passage") else "")
+	_set_prompt("help", "[E] Lift the Timber off %s" % companion() if deciding else "")
+	_set_prompt("crawl", "[E] Climb the Ladder" if Game.has_flag("ch13_choice_made") and not Game.has_flag("ch13_out_of_passage") else "")
 
 
 func _guide() -> void:
@@ -794,7 +815,7 @@ func _guide() -> void:
 			t = D(RELEASE_AT + Vector3(0, -0.2, -0.45))
 			label = "GATE WINCH"
 		elif in_office:
-			t = D(CRANK_AT + Vector3(0.45, 1.4, 0))
+			t = D(CRANK_AT + Vector3(0.45, 1.3, 0))
 			label = "CRANK LOCKER"
 		else:
 			t = D(OFFICE[0] + Vector3(-3.0, 1.2, 0.0))
@@ -816,8 +837,8 @@ func _guide() -> void:
 			t = UL(DOORWAY)
 			label = "SEALED DOORWAY"
 	elif Game.has_flag("ch13_choice_made") and not Game.has_flag("ch13_out_of_passage"):
-		t = UL(CRAWL + Vector3(-1.5, 1.0, 0))
-		label = "BROKEN WALL - WAY OUT"
+		t = UL(LADDER + Vector3(0.3, 1.6, 0))
+		label = "RED LADDER - WAY OUT"
 	elif Game.has_flag("ch13_out_of_passage") and not Game.has_flag("ch13_returned"):
 		t = c10.hl(c10.PORCH) + Vector3(0, 1.4, 0)
 		label = "MILL HOUSE"
@@ -831,6 +852,7 @@ func _opening() -> void:
 	_hold(true)
 	await hud.fade_to(1.0, 0.8)
 	c10._place_inside()
+	c10.shut_doors()
 	_node("Marcus").visible = alive()
 	c12._place_map()
 	var mp: Vector3 = c12.map_prop.global_position
@@ -838,16 +860,13 @@ func _opening() -> void:
 	player.velocity = Vector3.ZERO
 	var v: Vector3 = mp - player.camera.global_position
 	player.set_yaw_pitch(atan2(-v.x, -v.z), asin(clampf(v.normalized().y, -1.0, 1.0)))
-	hud.location_caption("THE MILL HOUSE  -  THE NEXT DAY", 2.2)
-	await get_tree().create_timer(1.0).timeout
-	await hud.fade_to(0.0, 1.0)
+	await hud.chapter_present(CHAPTER, "THE MILL HOUSE  -  THE NEXT DAY")
 	_hold(false)
 	_busy["opening"] = false
 	_apply()
 	world.save_checkpoint("chapter14_start")
-	await hud.chapter_start(CHAPTER)
 	if not Game.has_flag("ch13_talk_done"):
-		_hint("The group is waiting by the map.")
+		_talk(null)                                      # (nobody wanders off first: note #150)
 
 
 func _talk(_b: Node) -> void:
@@ -862,7 +881,9 @@ func _talk(_b: Node) -> void:
 		await c9._talk_group("c13_road_marcus_noah" if Game.has_flag("ch12_noah_home") else "c13_road_marcus", [_node("Marcus")])
 	Game.set_flag("ch13_talk_done")
 	_busy["talk"] = false
-	_prepare()
+	_hold(true)
+	await _prepare()
+	_hold(false)
 
 
 func _prepare() -> void:
@@ -886,6 +907,7 @@ func _prepare() -> void:
 	var i: int = await p4.choice.ask(text, labels, player)
 	_busy["prep"] = false
 	if i < 0 or i >= opts.size():
+		_hint("Talk to Eddie when you are ready to go.")
 		if hud.has_method("toggle_inventory") and not hud.inv_panel.visible:
 			hud.toggle_inventory()
 		return
@@ -966,10 +988,9 @@ func _spawn_patroller(emerge := false) -> void:
 ## The street Skitter walks its round; it notices the player close in front of it (farther in thick mist / when
 ## exposed), lunges, and goes back to its round. A hit hurts (never lethal on its own: it backs off).
 func _skitter_tick(delta: float) -> void:
+	skitters = skitters.filter(func(q): return is_instance_valid(q["node"]) and not (q["node"] as Node).is_queued_for_deletion())
 	for s in skitters:
 		var sk: Node3D = s["node"]
-		if not is_instance_valid(sk):
-			continue
 		s["cd"] = maxf(float(s["cd"]) - delta, 0.0)
 		var sp := sk.global_position
 		var pp := player.global_position
@@ -980,6 +1001,15 @@ func _skitter_tick(delta: float) -> void:
 		if crouch:
 			sense *= 0.55
 		var held: bool = world.player_held()
+		if String(s["mode"]) == "leave":
+			# called off, away down the street; gone once nobody can see it (it used to walk its round for ever and ignore them: note #153)
+			var way := (D(Vector3(0.0, 0.0, -14.0)) - sp) * Vector3(1, 0, 1)
+			var nx := sp + way.normalized() * 6.5 * delta
+			sk.global_position = Vector3(nx.x, sp.y, nx.z)
+			sk.rotation.y = lerp_angle(sk.rotation.y, atan2(way.x, way.z), minf(1.0, delta * 8.0))
+			if way.length() < 1.5 or sp.distance_to(pp) > 12.0 and not _in_view(sp + Vector3(0, 0.6, 0)):
+				sk.queue_free()
+			continue
 		if held and String(s["mode"]) == "chase":
 			s["mode"] = "patrol"                             # never on someone in a talk or a scene
 			s["cd"] = 2.0
@@ -1026,42 +1056,83 @@ func _read_note(_b: Node) -> void:
 
 
 func _take_crank(_b: Node) -> void:
-	if Game.has_flag("ch13_crank_found"):
+	if Game.has_flag("ch13_crank_found") or _busy.get("crank", false):
+		return
+	if not st().get("crank_open", false):                # first the door, then what hangs in it (note #151)
+		_busy["crank"] = true
+		VeilPlaces.swing(yard, "CrankDoor", -110.0, 0.6)
+		Sfx.play("door_open", D(CRANK_AT + Vector3(0.4, 1.0, 0)), -4.0, 1.5)
+		await get_tree().create_timer(0.55).timeout
+		st()["crank_open"] = true
+		_busy["crank"] = false
+		_refresh_prompts()
 		return
 	Game.add_item("gate_crank")                    # (QA-002) the crank first, so a save on the flag always holds it
 	_busy["crank"] = true
 	Game.set_flag("ch13_crank_found")
-	VeilPlaces.swing(yard, "CrankDoor", -110.0, 0.6)
-	Sfx.play("door_open", D(CRANK_AT + Vector3(0.4, 1.0, 0)), -4.0, 1.5)
-	get_tree().create_timer(0.7).timeout.connect(func():
-		_busy["crank"] = false
-		_things_state())
-	Sfx.play("pickup", player.global_position, -6.0)
+	for s in skitters:                                       # the one in the street has gone after something else by the time they come out
+		s["mode"] = "leave"
+	if not skitters.is_empty():
+		_play("skitter", D(Vector3(0, 1, 20)), 2.0)
+	Sfx.play("pickup", player.global_position, -4.0)
+	var item := VeilPlaces.part(yard, "CrankItem")
+	if item:
+		var home := item.global_position
+		var tw := item.create_tween()
+		tw.tween_method(func(q: float): item.global_position = home.lerp(player.camera.global_position + Vector3(0, -0.35, 0), q * 0.85), 0.0, 1.0, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tw.finished
+		item.visible = false
+		item.global_position = home
+	_busy["crank"] = false
 	Dialogue.say("c13_crank", false, true)
 	_refresh_prompts()
 	_guide()
 
 
+## The gate is opened by the player's own hand (note #152): the crank goes on, and is turned round and round; the leaves go with it. Let go, and it stays where it is, give or take.
 func _use_release(_b: Node) -> void:
 	if Game.has_flag("ch13_gate_open") or _busy.get("gate", false):
 		return
-	if not Game.has_item("gate_crank"):
-		Dialogue.say("c13_release_jammed", false, true)
-		return
+	if not st().get("fitted", false):
+		if not Game.has_item("gate_crank"):
+			Dialogue.say("c13_release_jammed", false, true)
+			return
+		st()["fitted"] = true
+		Game.remove_item("gate_crank")
+		VeilPlaces.show_part(gate_winch, "Crank", true)
+		Sfx.play("pickup", D(RELEASE_AT), 0.0, 0.6)
 	_busy["gate"] = true
-	Game.remove_item("gate_crank")
-	VeilPlaces.show_part(gate_winch, "Crank", true)
-	Sfx.play("pickup", D(RELEASE_AT), 0.0, 0.6)
-	_turn(VeilPlaces.part(gate_winch, "Crank"), "z", 4.0, 3.4)
-	_turn(VeilPlaces.part(gate_winch, "Drum"), "x", 2.0, 3.4)
+	_refresh_prompts()
+	var done: bool = await VeilTurnTask.run(world, {"look": D(Vector3(RELEASE_AT.x, 1.15, 43.2)), "turns": 6.0, "title": "WIND THE GATE OPEN", "from": float(st().get("gate_share", 0.0)), "back": 0.03, "pitch": 0.9,
+		"on_turn": func(k: float):
+			st()["gate_share"] = k
+			_gate_at(k)})
+	_busy["gate"] = false
+	if not done:
+		_refresh_prompts()
+		return
 	Sfx.play("door_open", D(Vector3(0, 1.5, WALL_Z)), 2.0, 0.45)
-	await _open_gate(false)
+	_open_gate(true)
 	Game.set_flag("ch13_gate_open")
 	_spawn_crab(false)
 	world.save_checkpoint("chapter14_courtyard")
-	_busy["gate"] = false
 	_refresh_prompts()
 	_guide()
+
+
+func _gate_at(k: float) -> void:
+	var c := VeilPlaces.part(gate_winch, "Crank")
+	var d := VeilPlaces.part(gate_winch, "Drum")
+	if c:
+		c.rotation.z = TAU * 6.0 * k
+	if d:
+		d.rotation.x = TAU * 2.0 * k
+	var l := gate_model.find_child("GateL", true, false) as Node3D if gate_model else null
+	var rr := gate_model.find_child("GateR", true, false) as Node3D if gate_model else null
+	if l:
+		l.rotation.y = deg_to_rad(100.0 * k)
+	if rr:
+		rr.rotation.y = deg_to_rad(-100.0 * k)
 
 
 ## Turns a crank, a wheel or a drum about its own axis.
@@ -1070,25 +1141,9 @@ func _turn(n: Node3D, axis: String, turns: float, secs: float) -> void:
 		n.create_tween().tween_property(n, "rotation:" + axis, n.rotation[axis] + TAU * turns, secs).set_trans(Tween.TRANS_SINE)
 
 
-func _open_gate(instant: bool) -> void:
-	var to: Vector3 = D(Vector3(5.2, 1.6, WALL_Z + 0.4))
-	var l := gate_model.find_child("GateL", true, false) as Node3D if gate_model else null
-	var r := gate_model.find_child("GateR", true, false) as Node3D if gate_model else null
-	if instant:
-		gate.global_position = to
-		if l:
-			l.rotation.y = deg_to_rad(100.0)
-		if r:
-			r.rotation.y = deg_to_rad(-100.0)
-		return
-	var tw := create_tween().set_parallel(true)
-	# the leaves swing away from the street on their hinges; the opening box slides clear once they are well open
-	if l:
-		tw.tween_property(l, "rotation:y", deg_to_rad(100.0), 3.4).set_trans(Tween.TRANS_SINE)
-	if r:
-		tw.tween_property(r, "rotation:y", deg_to_rad(-100.0), 3.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(gate, "global_position", to, 0.2).set_delay(1.0)
-	await tw.finished
+func _open_gate(_instant: bool) -> void:
+	gate.global_position = D(Vector3(5.2, 1.6, WALL_Z + 0.4))
+	_gate_at(1.0)
 
 
 # ------------------------------------------------------------------ scene 5: the Shellcrawler
@@ -1108,8 +1163,7 @@ func _spawn_crab(restoring: bool) -> void:
 	_crab_play("Idle")
 	_crab_prev = crab.global_position
 	if Game.has_flag("ch13_crab_seen"):
-		crab.global_position = D(Vector3(4.0, 0.0, 70.0))     # a load mid-escape: it is between the shed and the passage
-		crab.set_meta("hunting", true)
+		crab.global_position = D(CRAB_LANE[0].lerp(CRAB_LANE[1], 0.5))
 
 
 func _crab_play(n: String) -> void:
@@ -1123,16 +1177,20 @@ func _crab_reveal() -> void:
 	_busy["crab"] = true
 	report["crab_runs"] += 1
 	_hold(true)
-	# a claw scraping concrete, then it moves sideways out from behind the shed; the companion backs away
+	# a claw scraping concrete, close, to the right: there it stands, against the inside of the wall, and it comes out sideways into the yard; the companion backs away
+	var eye := c12._light(D(CRAB_OUT + Vector3(-2.0, 3.2, -1.5)), 1.4, 9.0, Color(0.82, 0.88, 1.0)) as OmniLight3D
 	_play("scrape", D(CRAB_HIDE + Vector3(0, 0.5, 0)), 4.0)
-	await c8._turn_to(D(CRAB_HIDE + Vector3(-2.0, 0.6, 0)), 1.2)
+	await c8._turn_to(D(CRAB_HIDE + Vector3(-1.0, 0.9, 0)), 0.9)
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
 	var tz := create_tween()
 	tz.tween_property(cam, "fov", fov0 * 0.8, 1.0)
 	_crab_play("Crawl_Sideways")
 	var tw := create_tween()
-	tw.tween_property(crab, "global_position", D(CRAB_HIDE + Vector3(-4.5, 0, -1.0)), 2.6)
+	tw.tween_property(crab, "global_position", D(CRAB_OUT), 3.0)
+	tw.parallel().tween_method(func(_q: float):
+		var v := (crab.global_position + Vector3(0, 0.8, 0) - cam.global_position).normalized()
+		player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), 0.12), player.head.rotation.x), 0.0, 1.0, 3.0)
 	var k := companion()
 	var an = world.animators.get(k)
 	if an:
@@ -1154,66 +1212,52 @@ func _crab_reveal() -> void:
 	cam.fov = fov0
 	Game.set_flag("ch13_crab_seen")
 	crab.set_meta("hidden", false)
-	crab.set_meta("hunting", true)
-	_crab_prev = crab.global_position
-	c9._start_follow(k)
-	(c9.follows[k] as VeilCompanionFollow).run_speed = 5.0
-	_hold(false)
+	create_tween().tween_property(eye, "light_energy", 0.0, 2.0)
 	_busy["crab"] = false
-	_guide()
+	_cover_run()
 
 
-## Heavy, deliberate steps toward the player; every few seconds a sudden sideways burst. It slides along walls
-## (its own collision), cannot fit the passage, and a hit hurts (never lethal on its own: it backs off).
-func _crab_tick(delta: float) -> void:
-	if crab == null or not is_instance_valid(crab) or not crab.get_meta("hunting", false) or Game.has_flag("ch13_in_passage") or world.player_held():
+## Through the yard under its nose, from wreck to wreck (note #154); at the end of it the door, and in: no walking about with it at one's heels.
+var auto_cover := ""                                     ## (tests)
+
+
+func _cover_run() -> void:
+	if _busy.get("cover", false) or Game.has_flag("ch13_in_passage"):
 		return
-	var pp := player.global_position
-	var cp := crab.global_position
-	var to_p := (pp - cp) * Vector3(1, 0, 1)
-	_crab_cd = maxf(_crab_cd - delta, 0.0)
-	_crab_next_burst -= delta
-	var vel := Vector3.ZERO
-	if _crab_burst > 0.0:
-		_crab_burst -= delta
-		vel = _crab_burst_dir * 5.2
-		_crab_play("Crawl_Sideways")
-	elif _crab_cd > 1.2:
-		vel = -to_p.normalized() * 0.8                # backs off after a hit
-		_crab_play("Defend")
-	else:
-		vel = to_p.normalized() * 2.5
-		_crab_play("Crawl_Forward")
-		if _crab_next_burst <= 0.0 and to_p.length() < 14.0:
-			_crab_next_burst = randf_range(2.6, 4.2)
-			_crab_burst = 0.55
-			_crab_burst_dir = to_p.normalized().cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
-	# the passage mouth is too narrow: it stops short of it
-	var dl := Basis(Vector3.UP, D_YAW).inverse() * (cp - D_ORIGIN)
-	if dl.z > 72.5 and vel.dot(Basis(Vector3.UP, D_YAW) * Vector3(0, 0, 1)) > 0.0:
-		vel = Vector3.ZERO
-	crab.velocity = Vector3(vel.x, crab.velocity.y - 9.8 * delta, vel.z)
-	crab.move_and_slide()
-	if crab.is_on_floor():
-		crab.velocity.y = 0.0
-	if to_p.length() > 0.1:
-		crab.rotation.y = lerp_angle(crab.rotation.y, atan2(to_p.x, to_p.z), 3.0 * delta)
-	report["crab_max_step"] = maxf(float(report["crab_max_step"]), crab.global_position.distance_to(_crab_prev) / maxf(delta * 60.0, 1.0))
-	_crab_prev = crab.global_position
-	if to_p.length() < 2.4 and _crab_cd <= 0.0:
-		_crab_cd = 2.4
-		report["crab_hits"] += 1
-		_crab_play("Attack_Grasp")
-		_play("claw", cp, 2.0)
-		player.damage(16.0, cp)
+	_busy["cover"] = true
+	_hold(true)
+	var k := companion()
+	(c9.follows[k] as VeilCompanionFollow).stop()
+	var an: NpcAnimator = world.animators[k]
+	if player.global_position.distance_to(D(COVERS[0])) > 14.0 or _comp().global_position.distance_to(player.global_position) > 12.0:       # (a load, or an old save from the far end of the yard)
+		await hud.fade_to(1.0, 0.3)
+		player.global_position = D(COVERS[0] + Vector3(0, 0.1, 0))
+		world.place_survivor(_comp(), D(COVERS[0] + Vector3(-0.3, 0.0, -1.2)))
+		await hud.fade_to(0.0, 0.6)
+	Dialogue.say("c13_cover_" + ("Eddie" if k == "Eddie" else "other"), false, true)
+	_hint("Stay low, behind the wrecks. Go when it turns away.")
+	Sfx.play_music("res://game/audio/library/music_crab_chase_LOOP.wav", true, -9.0, 1.0)
+	var cr := preload("res://game/encounters/cover_run.gd").new()
+	cr.name = "CoverRun"
+	add_child(cr)
+	var on_ground := func(p: Vector3) -> Vector3: return Vector3(D(p).x, player.global_position.y, D(p).z)
+	var r: Dictionary = await cr.run(world, {"beast": crab, "covers": COVERS.map(on_ground), "via": COVER_VIA.map(on_ground), "last": on_ground.call(COVER_END), "lane": [D(CRAB_LANE[0]), D(CRAB_LANE[1])], "shift": Basis(Vector3.UP, D_YAW) * Vector3(-0.25, 0.0, -1.15),
+		"companion": an, "play": _crab_play})
+	report["cover"] = r
+	report["crab_hits"] = int(r["caught"])
+	report["crab_max_step"] = float(r["max_step"])
+	cr.queue_free()
+	player.set_physics_process(true)
+	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 3.0)
+	_busy["cover"] = false
+	if player.health <= 0.0:
+		return
+	_enter_passage(null)
 
 
 # ------------------------------------------------------------------ scene 6: the passage of echoes
 func _enter_passage(_b: Node) -> void:
 	if Game.has_flag("ch13_in_passage") or _busy.get("passage", false) or not Game.has_flag("ch13_gate_open"):
-		return
-	if _comp().global_position.distance_to(player.global_position) > 12.0:
-		_hint("Wait for %s." % companion())
 		return
 	_busy["passage"] = true
 	if hut_door:                                         # the heavy door is pushed wide as they go in
@@ -1240,16 +1284,16 @@ func _enter_passage(_b: Node) -> void:
 	_guide()
 
 
-## A voice from the dead end, like someone the protagonist knows (someone alive, back at the house: so it cannot
-## be them). The companion says not to follow it.
+## Overhead it is at the door they came through: it does not fit, and it does not give up either. There is one way on, and the companion says so (a voice from a dead end used to call here: there was nothing
+## to follow and nowhere to go, note #155).
 func _voice() -> void:
 	if Game.has_flag("ch13_voice_heard"):
 		return
 	Game.set_flag("ch13_voice_heard")
-	_play("voice", UL(U_VOICE), 4.0)
-	Dialogue.say("c13_voice_alt" if companion() == "Ruth" else "c13_voice", false, true)
-	while Dialogue.is_busy():
-		await get_tree().process_frame
+	for i in 3:
+		_play("claw", UL(U_ENTRY + Vector3(0, 3.2, 0)), 6.0)
+		c12._shake(0.3, 0.02)
+		await get_tree().create_timer(0.55).timeout
 	await c9._talk_group(_cid("c13_voice_react"), [_comp()])
 
 
@@ -1274,17 +1318,30 @@ func _examine(_b: Node, k: String) -> void:
 
 
 func _use_winch(_b: Node) -> void:
-	if Game.has_flag("ch13_winch_turned"):
+	if Game.has_flag("ch13_winch_turned") or _busy.get("winch", false):
+		return
+	_busy["winch"] = true
+	var w := VeilPlaces.part(slab_hoist, "Wheel")
+	var d := VeilPlaces.part(slab_hoist, "Drum")
+	var done: bool = await VeilTurnTask.run(world, {"look": UL(WINCH + Vector3(0.1, 1.15, 0)), "turns": 5.0, "title": "TURN THE HOIST WHEEL", "from": float(st().get("winch_share", 0.0)), "back": 0.05, "pitch": 0.7,
+		"on_turn": func(k: float):
+			st()["winch_share"] = k
+			if w:
+				w.rotation.z = -TAU * 5.0 * k
+			if d:
+				d.rotation.x = TAU * 2.0 * k})
+	_busy["winch"] = false
+	if not done:
 		return
 	Game.set_flag("ch13_winch_turned")
 	Sfx.play("door_open", UL(WINCH), 0.0, 0.5)
-	_turn(VeilPlaces.part(slab_hoist, "Wheel"), "z", -2.0, 2.6)
-	_turn(VeilPlaces.part(slab_hoist, "Drum"), "x", 1.0, 2.6)
+	c12._shake(0.3, 0.02)
 	Dialogue.say("c13_winch", false, true)
 	_refresh_prompts()
 	_check_entrance()
 
 
+## The girder is as heavy as it looks (note #157): both of them at it, and the player's own effort moves it, click by click.
 func _move_beam(_b: Node) -> void:
 	if Game.has_flag("ch13_beam_moved") or _busy.get("beam", false):
 		return
@@ -1292,15 +1349,65 @@ func _move_beam(_b: Node) -> void:
 		_hint("Too heavy alone. Wait for %s." % companion())
 		return
 	_busy["beam"] = true
-	var tw := create_tween()
-	tw.tween_property(beam, "rotation", Vector3.ZERO, 1.0)
-	tw.parallel().tween_property(beam, "position", UL(BEAM + Vector3(-2.0, 0.2, -2.0)), 1.0)
-	_play("scrape", UL(BEAM), 0.0)
-	await tw.finished
-	Game.set_flag("ch13_beam_moved")
+	_hold(true)
+	var k := companion()
+	(c9.follows[k] as VeilCompanionFollow).stop()
+	world.npc_walk(k, UL(BEAM + Vector3(0.9, 0.0, 0.2)), 1.8)
+	world.animators[k].face_towards(UL(BEAM))
+	await VeilSceneWalk.lead(world, [UL(BEAM + Vector3(1.15, 0.0, -1.5))], UL(BEAM + Vector3(0, 0.8, 0)), 1.6)
+	_hold(true)
+	var a := beam.transform
+	var b := Transform3D(Basis(), under.to_local(UL(BEAM + Vector3(-2.0, 0.2, -2.0))))
+	var groan := [0.0]
+	var won: bool = await _heave("HEAVE!  GET IT OFF THE DOOR", 14.0, 0.06, func(q: float, s: float):
+		beam.transform = a.interpolate_with(b, smoothstep(0.0, 1.0, q)).translated(Vector3(sin(s * 23.0) * 0.012, 0, 0))
+		world.animators[k].crouch = 0.45 + 0.3 * sin(s * 5.0)
+		if s - float(groan[0]) > 0.8:
+			groan[0] = s
+			_play("scrape", UL(BEAM), 2.0))
+	world.animators[k].crouch = 0.0
+	if won:
+		beam.transform = b
+		_play("clank", UL(BEAM), 8.0)
+		c12._shake(0.5, 0.05)
+		Game.set_flag("ch13_beam_moved")
+	else:
+		var tw := create_tween()
+		tw.tween_property(beam, "transform", a, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_play("clank", UL(BEAM), 4.0)
+		_hint("It slipped back. Again, together.")
+	c9._start_follow(k)
+	_hold(false)
 	_busy["beam"] = false
 	_refresh_prompts()
 	_check_entrance()
+
+
+## The click struggle with something heavy: `each(progress, seconds)` moves it, every frame, with how far they have got.
+static var auto_heave := ""                              ## (tests)
+
+
+func _heave(title: String, secs: float, per_click: float, each: Callable) -> bool:
+	var sg = world.get_node_or_null("Struggle")
+	if sg == null:
+		sg = load("res://game/encounters/struggle.gd").new()
+		sg.name = "Struggle"
+		world.add_child(sg)
+		sg.setup(world)
+	var res := {"over": false, "won": false}
+	var go := func():
+		res["won"] = await sg.rescue(title, "LEFT CLICK, AGAIN AND AGAIN", secs, "hs_hold", per_click)
+		res["over"] = true
+	go.call()
+	var s := 0.0
+	while not res["over"]:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		s += dt
+		if auto_heave == "good":
+			sg._prog = minf(sg._prog + dt * 0.6, 1.0)
+		each.call(sg.rescue_progress(), s)
+	return res["won"]
 
 
 func _check_entrance() -> void:
@@ -1325,6 +1432,7 @@ func _mist_reacts() -> void:
 	if tw.is_running():                       # (one that is over already never says so: the wait would not end)
 		await tw.finished
 	Game.set_flag("ch13_entrance_open")
+	_door_light(3.2)
 	_veil_tentacles()
 	var flow: CPUParticles3D = _mist_flow(UL(Vector3(12.0, 1.0, 34.0)), Vector3(0, 0, 1))
 	var cam: Camera3D = player.camera
@@ -1359,6 +1467,74 @@ func _mist_reacts() -> void:
 	_hold(false)
 	_busy["mist"] = false
 	_collapse()
+
+
+## Everything at the doorway is black on black: from the moment it opens a cold light stands in it, and another over the floor before it (note #158: nothing could be seen).
+var _dl: Array = []
+
+
+func _door_light(e: float) -> void:
+	if _dl.is_empty():
+		for p in [Vector3(12.0, 3.3, 38.6), Vector3(12.0, 0.7, 40.2), Vector3(9.0, 3.4, 31.5)]:
+			var l := c12._light(UL(p), 0.0, 10.0, Color(0.62, 0.8, 0.95)) as OmniLight3D
+			_dl.append(l)
+	for i in _dl.size():
+		create_tween().tween_property(_dl[i], "light_energy", e * [1.0, 0.8, 0.5][i], 1.2)
+
+
+## The limb that stays (tentacle_limb.gd): out of the doorway, over the floor of the chamber, feeling its way to whoever is still there. It is why they have to run: whoever is in its reach is struck.
+var limb: Node3D
+var _limb_t := 0.0
+var _limb_cd := 0.0
+
+
+func _limb_out() -> void:
+	if limb != null and is_instance_valid(limb):
+		return
+	limb = preload("res://game/enemies/tentacle_limb.gd").new()
+	limb.name = "C13_Limb"
+	limb.size = 1.7
+	limb.inward = Vector3(0, 0, -1)
+	limb.point = Vector3(0, 0, -1)
+	limb.gate = UL(Vector3(12.0, 1.1, 40.4))
+	limb.floor_y = U.y
+	limb.gap_top = U.y + 3.6
+	limb.head = UL(Vector3(12.0, 1.4, 39.0))
+	limb.feed = 1.5
+	world.add_child(limb)
+	_limb_t = 0.0
+	_play("deep", UL(DOORWAY), 8.0)
+
+
+func _limb_tick(dt: float) -> void:
+	if limb == null or not is_instance_valid(limb):
+		return
+	if Game.has_flag("ch13_out_of_passage"):
+		limb.queue_free()
+		limb = null
+		return
+	var l := player.global_position - U
+	var held: bool = _busy.get("fall", false) or _busy.get("decide", false) and not _busy.get("lift", false) or world.in_talk() and not _busy.get("lift", false)
+	if not held:
+		_limb_t += dt
+	var reach := clampf(2.5 + _limb_t * 0.42, 2.5, 13.0)
+	var mark: Vector3 = l if l.x > 4.3 else Vector3(5.2, 0, 30.0)                      # (into the broken wall it does not fit)
+	var from: Vector3 = limb.gate - U
+	var d := (mark - from) * Vector3(1, 0, 1)
+	var h := from + d.normalized() * minf(d.length(), reach) + Vector3(sin(_limb_t * 1.3) * 0.7, 0.45 + 0.5 * absf(sin(_limb_t * 0.9)) - 0.6, 0)
+	_limb_cd -= dt
+	var near: bool = not held and l.x > 4.3 and (l * Vector3(1, 0, 1)).distance_to(h * Vector3(1, 0, 1)) < 1.5
+	if near and _limb_cd <= 0.0:
+		_limb_cd = 2.8
+		Sfx.bank_at("te_strike", UL(h), 5.0, 8.0)
+		Sfx.play("hurt", player.global_position, 2.0)
+		c12._shake(0.4, 0.05)
+		report["limb_hits"] = int(report.get("limb_hits", 0)) + 1
+		player.damage(14.0, UL(h))
+		_limb_t = maxf(_limb_t - 5.0, 0.0)                         # it draws back for the next one
+	limb.head = limb.head.lerp(UL(Vector3(h.x, maxf(h.y, 0.3), h.z)), 1.0 - exp(-3.0 * dt))
+	limb.feed = lerpf(limb.feed, limb.gate.distance_to(limb.head) * 1.08 + 0.6, 1.0 - exp(-3.0 * dt))
+	limb.writhe = 1.5
 
 
 ## Beyond the doorway: the passage into the Veil. An enclosed, lightless space (nothing of the world above can show
@@ -1484,24 +1660,81 @@ func _flashlight_flicker(seconds: float) -> void:
 func _collapse() -> void:
 	if Game.has_flag("ch13_collapsed"):
 		return
+	_busy["fall"] = true
 	_hold(true)
-	_play("deep", UL(COLLAPSE), 6.0)
-	c12._shake(1.4, 0.06)
-	await _drop_collapse(false)
-	Game.set_flag("ch13_collapsed")
-	world.save_checkpoint("chapter14_decision")
-	# the companion is caught on the far side of the damaged crawlway; the evidence is by the doorway
 	var k := companion()
 	(c9.follows[k] as VeilCompanionFollow).stop()
-	if _in_view(UL(Vector3(-2.6, 1.0, 30.0))) or _in_view(_comp().global_position + Vector3(0, 1.0, 0)):
-		world.npc_walk(k, UL(Vector3(-2.6, 0.05, 30.0)), 3.5)
-	else:
-		world.place_survivor(_comp(), UL(Vector3(-2.6, 0.05, 30.0)))
-	await c9._talk_group(_cid("c13_trapped"), [_comp()])
+	var an: NpcAnimator = world.animators[k]
+	an.set_mood("scared")
+	# 1: the way they came in: the view is on it when it goes
+	_play("deep", UL(COLLAPSE), 6.0)
+	c12._shake(1.4, 0.04)
+	Dialogue.say(_cid("c13_run"), false, true)
+	world.npc_walk(k, UL(PINNED), 3.6)                         # the companion runs for the hole in the west wall
+	await c8._turn_to(UL(COLLAPSE + Vector3(0, -0.4, 0)), 0.8)
+	await _drop_collapse(false)
+	c12._shake(0.7, 0.08)
+	_play("clank", UL(COLLAPSE), 8.0)
+	await get_tree().create_timer(0.7).timeout
+	# 2: the companion, nearly there; the ceiling gives over their head
+	var t := 0.0
+	while t < 6.0 and an.is_walking() and _comp().global_position.distance_to(UL(PINNED)) > 0.5:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		_look(_comp().global_position + Vector3(0, 1.0, 0), dt)
+	an.walk_to([])
+	if _comp().global_position.distance_to(UL(PINNED)) > 1.6:      # (held up on the way: where they are is where it falls, unless that is out of reach)
+		world.place_survivor(_comp(), UL(PINNED))
+	var under_it := _comp().global_position
+	joist.visible = true
+	_busy["lift"] = true
+	var down := Transform3D(Basis(Vector3.UP, 0.25), under_it + Vector3(0.0, 0.12, 0.45))
+	joist.global_transform = Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.BACK, 0.7), under_it + Vector3(0.3, 4.6, 0.3))
+	_play("deep", under_it + Vector3(0, 4, 0), 4.0)
+	await c8._turn_to(under_it + Vector3(0, 1.2, 0), 0.3)
+	var tj := create_tween()
+	tj.tween_property(joist, "global_transform", down, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(0.3).timeout
+	an.set_downed("back")
+	await get_tree().create_timer(0.14).timeout
+	_play("clank", under_it, 9.0)
+	Sfx.jumpscare("generic")
+	c12._shake(0.8, 0.09)
+	c12._dust()
+	_pinned_light(under_it)
+	_busy["lift"] = false
+	Game.set_flag("ch13_collapsed")
+	world.save_checkpoint("chapter14_decision")
+	await c8._turn_to(under_it + Vector3(0, 0.4, 0), 0.4)
+	await _say_now(_cid("c13_trapped"))
+	# 3: and in the doorway something has started to feel its way in
+	_limb_out()
+	await c8._turn_to(UL(Vector3(12.0, 1.0, 38.0)), 0.7)
+	Sfx.bank_at("te_strike", UL(DOORWAY), 5.0, 10.0)
+	await get_tree().create_timer(1.3).timeout
+	_busy["fall"] = false
 	_hold(false)
 	_refresh_prompts()
-	_hint("The way back is buried. Free %s in the broken wall on the west side, or save the rubbing by the doorway first." % k)
 	_decide()
+
+
+func _say_now(id: String) -> void:
+	Dialogue.say(id, false, true)
+	await get_tree().process_frame
+	while Dialogue.is_busy():
+		await get_tree().process_frame
+
+
+func _look(at: Vector3, dt: float) -> void:
+	var v: Vector3 = (at - player.camera.global_position).normalized()
+	var q := 1.0 - exp(-6.0 * dt)
+	player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), q), lerpf(player.head.rotation.x, clampf(asin(v.y), -0.7, 0.5), q))
+
+
+func _pinned_light(at: Vector3) -> void:
+	var l := c12._light(at + Vector3(0.4, 2.2, -0.6), 1.3, 6.0, Color(1.0, 0.86, 0.66)) as OmniLight3D
+	l.name = "C13_PinnedLight"
 
 
 func _in_view(p: Vector3) -> bool:
@@ -1530,7 +1763,7 @@ func _decide() -> void:
 	var k := companion()
 	var i: int = -1
 	while i < 0 and is_inside_tree():
-		i = await p4.choice.ask("The passage is coming down.", ["Help %s through the damaged passage" % k, "Secure the evidence first"], player)
+		i = await p4.choice.ask("The passage is coming down.", ["Get the timber off %s" % k, "Save the evidence first"], player)
 	if i == 0:
 		await _help_companion(null)
 	else:
@@ -1539,13 +1772,13 @@ func _decide() -> void:
 
 
 func _help_companion(_b: Variant) -> void:
-	if Game.has_flag("ch13_choice_made"):
+	if Game.has_flag("ch13_choice_made") or _busy.get("lift", false):
 		return
-	Game.set_flag("ch13_choice_made")
+	_busy["lift"] = true
+	_hold(true)
+	await _free_companion("LIFT IT OFF %s!" % companion().to_upper())
 	Game.set_flag("ch13_choice_help")
 	st()["choice"] = "help"
-	_hold(true)
-	await hud.fade_to(0.85, 0.5)
 	# it takes time in the mist: exposure rises; something in the packs is lost in the rubble
 	st()["exposure"] = minf(exposure() + 30.0, 95.0)
 	for item in ["water_bottle", "canned_food", "energy_snack", "chocolate_bar", "cola_bottle"]:
@@ -1556,40 +1789,89 @@ func _help_companion(_b: Variant) -> void:
 	if world.survivors:
 		world.survivors.award("ch13_helped", {companion(): 5})
 		world.survivors.remember(companion(), "helped_in_collapse")
-	world.place_survivor(_comp(), UL(Vector3(1.0, 0.05, 30.0)))
-	await get_tree().create_timer(1.2).timeout
-	await hud.fade_to(0.0, 0.5)
-	_hold(false)
-	await c9._talk_group(_cid("c13_helped"), [_comp()])
+	Game.set_flag("ch13_choice_made")
+	_busy["lift"] = false
 	c9._start_follow(companion())
+	_hold(false)
+	Dialogue.say(_cid("c13_helped"), false, true)
 	_refresh_prompts()
 	_guide()
+
+
+## The player goes to them, gets both hands under it, and lifts: it comes up with the clicks, the one beneath pulls the leg out and gets up. It slips and has to be begun again; and the thing in the doorway
+## does not wait (note #158: it used to go dark and be over).
+func _free_companion(title: String) -> void:
+	var k := companion()
+	var an: NpcAnimator = world.animators[k]
+	var at := _comp().global_position
+	var side := at + Vector3(1.5, 0, 0.5)
+	await VeilSceneWalk.lead(world, VeilSceneWalk.way(world, side), at + Vector3(0, 0.3, 0), 3.4)
+	_hold(true)
+	var low := Transform3D(Basis(Vector3.UP, 0.25), at + Vector3(0.0, 0.12, 0.45))
+	var high := Transform3D(Basis(Vector3.UP, 0.25) * Basis(Vector3.BACK, 0.42), at + Vector3(0.1, 0.75, 0.45))
+	var won := false
+	var tries := 0
+	while not won and player.health > 0.0:
+		tries += 1
+		var creak := [0.0]
+		won = await _heave(title, 11.0, 0.065, func(q: float, s: float):
+			joist.global_transform = low.interpolate_with(high, q).translated(Vector3(sin(s * 27.0) * 0.008, 0, 0))
+			player.camera.v_offset = lerpf(player.camera.v_offset, -0.55 + 0.35 * q, 0.1)
+			_look(at + Vector3(0, 0.35 + 0.3 * q, 0.2), get_process_delta_time())
+			if s - float(creak[0]) > 0.9:
+				creak[0] = s
+				_play("scrape", at, -2.0))
+		if not won:
+			joist.global_transform = low
+			_play("clank", at, 5.0)
+			Sfx.play("hurt", at, -4.0)
+	report["lift_tries"] = tries
+	# up, and out from under it
+	an.set_downed("")
+	var tw := create_tween()
+	tw.tween_interval(0.7)
+	tw.tween_property(joist, "global_transform", Transform3D(Basis(Vector3.UP, 1.2), at + Vector3(1.3, 0.0, 1.5)), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(player.camera, "v_offset", 0.0, 0.3)
+	await tw.finished
+	_play("clank", at, 5.0)
 
 
 func _take_evidence(_b: Variant) -> void:
 	if Game.has_flag("ch13_choice_made"):
 		return
-	Game.set_flag("ch13_choice_made")
+	if _busy.get("lift", false):
+		return
 	Game.set_flag("ch13_choice_evidence")
 	st()["choice"] = "evidence"
 	_hold(true)
-	await c8._turn_to(UL(EVIDENCE), 0.8)
+	await VeilSceneWalk.lead(world, VeilSceneWalk.way(world, UL(EVIDENCE + Vector3(-0.2, 0, -1.0))), UL(EVIDENCE), 3.4)
+	_hold(true)
+	await c8._turn_to(UL(EVIDENCE), 0.4)
 	if not Game.has_item("ancient_rubbing"):
 		Game.add_item("ancient_rubbing")
 	Sfx.play("pickup", player.global_position, -4.0)
 	var ev := world.get_node_or_null("C13_Evidence")
 	if ev:
 		ev.visible = false
-	_play("deep", UL(Vector3(-2.0, 2.0, 30.0)), 4.0)
-	await get_tree().create_timer(1.0).timeout
-	_hold(false)
-	# meanwhile the crawlway gave way on the companion: hurt (not killed), and they saw who came first
+	# meanwhile more of it has come down on the companion: hurt (not killed), and they saw who came first; and it still has to be lifted
+	var at := _comp().global_position
+	_play("deep", at + Vector3(0, 2.0, 0), 6.0)
+	_play("clank", at, 6.0)
+	c12._shake(0.6, 0.05)
+	c12._dust()
+	Sfx.play("hurt", at, 2.0)
+	await c8._turn_to(at + Vector3(0, 0.4, 0), 0.5)
+	_busy["lift"] = true
+	await _free_companion("LIFT IT OFF %s!" % companion().to_upper())
+	Game.set_flag("ch13_choice_made")
+	_busy["lift"] = false
 	if world.survivors:
 		world.survivors.set_health(companion(), "injured")
 		world.survivors.award("ch13_evidence_first", {companion(): -10})
 		world.survivors.remember(companion(), "left_in_collapse")
-	await c9._talk_group(_cid("c13_hurt"), [_comp()])
 	c9._start_follow(companion())
+	_hold(false)
+	Dialogue.say(_cid("c13_hurt"), false, true)
 	_slow_companion()
 	_refresh_prompts()
 	_guide()
@@ -1609,9 +1891,28 @@ func _use_crawl(_b: Node) -> void:
 	if not Game.has_flag("ch13_choice_made") or Game.has_flag("ch13_out_of_passage") or _busy.get("crawl", false):
 		return
 	_busy["crawl"] = true
+	_hold(true)
+	# up the red rungs, hand over hand, toward the light; dark; and out of the manhole in the yard
+	await VeilSceneWalk.lead(world, [UL(LADDER + Vector3(0.42, 0, 0))], UL(LADDER + Vector3(-0.1, 2.4, 0)), 1.8)
+	_hold(true)
+	player.set_physics_process(false)
+	var y0: float = player.global_position.y
+	var t := 0.0
+	while t < 2.6:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		if int(t / 0.55) != int((t + dt) / 0.55):
+			_play("clank", player.global_position + Vector3(0, 1, 0), -14.0)
+			Sfx.play("step", player.global_position, -4.0, 1.3)
+		t += dt
+		player.global_position.y = y0 + 2.6 * (t / 2.6) + sin(t * TAU / 1.1) * 0.05
+		_look(player.camera.global_position + Vector3(-0.5, 0.75, 0), dt)
 	Game.set_flag("ch13_out_of_passage")
-	var out := D(DRAIN + Vector3(0.0, 0.15, -1.6))
-	await c12._move_through(out, D_YAW + PI, out + Basis(Vector3.UP, D_YAW) * Vector3(1.0, 0.0, 1.0))
+	var out := D(DRAIN + Vector3(0.0, 0.15, -1.9))
+	await hud.fade_to(1.0, 0.4)
+	player.set_physics_process(true)
+	await c12._move_through(out, D_YAW + PI, out + Basis(Vector3.UP, D_YAW) * Vector3(1.3, 0.0, 0.4))
+	Sfx.play("door_close", D(DRAIN), 3.0, 0.5)
 	_set_fog(true, 1.0)
 	hud.location_caption("THE MIST IS SPREADING", 2.4)
 	_busy["crawl"] = false
@@ -1688,13 +1989,22 @@ func _night() -> void:
 	await hud.fade_to(1.0, 1.2)
 	st()["exposure"] = 0.0
 	_apply_exposure(0.0)
-	player.global_position = c10.hl(c10.WINDOW + Vector3(0.4, -0.8, 1.3))
+	# (note #162) the player alone at the window; the one who was down there with them comes to stand beside; the others are asleep, away from it, and nobody is in the picture who is not in the scene
+	c10._place_inside()
+	c10.shut_doors()
+	player.global_position = c10.hl(NIGHT_PLAYER)
 	player.velocity = Vector3.ZERO
 	var k := companion()
-	world.place_survivor(_comp(), c10.hl(c10.WINDOW + Vector3(1.4, -0.89, 2.6)))
+	for o in c10.group():
+		if o != k:
+			world.place_survivor(_node(o), c10.hl(NIGHT_REST[o]))
+	if c12.noah.noah != null and is_instance_valid(c12.noah.noah):
+		c12.noah.noah.global_position = c10._hfloor(NIGHT_REST["Noah"])       # (behind black)
+	world.place_survivor(_comp(), c10.hl(NIGHT_BESIDE))
+	world.animators[k].face_towards(c10.hl(c10.WINDOW))
 	night_light = c12._light(NIGHT_LIGHT, 0.0, 40.0, Color(1.0, 0.85, 0.6))
 	var wv: Vector3 = c10.hl(c10.WINDOW) - player.camera.global_position
-	player.set_yaw_pitch(atan2(-wv.x, -wv.z) + 0.6, 0.0)
+	player.set_yaw_pitch(atan2(-wv.x, -wv.z), 0.0)
 	hud.location_caption("LATE THAT NIGHT", 2.2)
 	Sfx.stop_ambience()
 	await get_tree().create_timer(1.2).timeout
@@ -1713,10 +2023,13 @@ func _night() -> void:
 	tz.tween_property(cam, "fov", fov0 * 0.75, 3.0).set_trans(Tween.TRANS_SINE)
 	_play("deep", NIGHT_LIGHT + Vector3(20, 0, -10), 2.0)
 	await tz.finished
-	_hold(false)
-	await c9._talk_group(_cid("c13_night"), [_comp()])
-	_hold(true)
-	await c8._turn_to(c12.map_prop.global_position if c12.map_prop else c10.hl(Vector3(0.3, 0.6, 6.0)), 1.6)
+	# one steady look at the one beside, for the few words there are; then the window again, and dark
+	var tn := create_tween()
+	tn.tween_property(cam, "fov", fov0 * 0.92, 0.8)
+	world.animators[k].face_towards(player.global_position)
+	await c8._turn_to(_comp().global_position + Vector3(0, 1.45, 0), 1.0)
+	await _say_now(_cid("c13_night"))
+	await c8._turn_to(c10.hl(c10.WINDOW) + (c10.hl(c10.WINDOW) - player.camera.global_position).normalized() * 30.0, 1.2)
 	Dialogue.say("c13_ready", false, true)
 	while Dialogue.is_busy():
 		await get_tree().process_frame
@@ -1730,10 +2043,7 @@ func _night() -> void:
 	st()["completed"] = {"roster": group(), "companion": k, "choice": st().get("choice", ""), "evidence": Game.has_item("ancient_rubbing")}
 	world.save_checkpoint("chapter14_end")
 	await hud.chapter_complete(CHAPTER)
-	await hud.title_card("NEXT:  CHAPTER 15  -  THE LAST SHELTER", 2.2)
 	Sfx.start_ambience()
-	await hud.fade_to(0.0, 1.2)
-	_hold(false)
 	_busy["night"] = false
 	_guide()
 	_start_chapter14(false)                          # displayed Chapter 15 starts in the same house, at dawn
@@ -1773,7 +2083,7 @@ func _play(id: String, at: Vector3, db := 0.0) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_crab_tick(delta)
+	_limb_tick(delta)
 
 
 func _process(delta: float) -> void:

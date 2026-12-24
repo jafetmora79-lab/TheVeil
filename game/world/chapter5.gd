@@ -769,8 +769,8 @@ func _on_rest(_id: String) -> void:
 	_start_chapter6(false)
 	if p4.flashlight:
 		p4.flashlight.set_on(false)
-	await get_tree().create_timer(1.0).timeout
-	await hud.fade_to(0.0, 2.0)
+	await get_tree().create_timer(0.6).timeout
+	await hud.chapter_present(7, "THE SUPERMARKET  -  THE NEXT MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(report)
 	p4.rest.interactable.prompt_text = "[E] Sleep"

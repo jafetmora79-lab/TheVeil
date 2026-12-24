@@ -315,8 +315,15 @@ func UL(p: Vector3) -> Vector3:
 	return c13.UL(p)
 
 
+var seen := {}
+
+
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
+	load("res://game/minigames/turn_task.gd").auto = true
+	load("res://game/minigames/timing_ring.gd").auto = "good"
+	load("res://game/minigames/breaker_puzzle.gd").auto = true
+	load("res://game/world/chapter13.gd").auto_heave = "good"
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
@@ -333,11 +340,11 @@ func _run() -> void:
 	ok("c13_entry", c13 != null and game.has_flag("ch13_started") and game.chapter_number() == 14, str(game.chapter_number()))
 	ok("c13_previous_kept", game.has_flag("chapter_12_complete") and game.inventory.count("underground_records") == 1 and game.has_flag("ch12_left_now"))
 	ok("c13_title_card", await wait_until(func(): return world.hud.chapter_l.text == "CHAPTER 14  —  INTO THE VEIL", 60 * 8), world.hud.chapter_l.text)
+	ok("c13_opening_over", await wait_until(func(): return not c13._busy.get("opening", false), 60 * 20))
 	ok("c13_start_checkpoint", FileAccess.file_exists(game.checkpoint_path("chapter14_start")))
 	ok("c13_group_home", c13.group().all(func(k): return c13.c10.inside_room(c13._node(k))) and c13._node("Marcus").visible and c12.map_prop != null)
 
 	# ---- scene 1: the map; preparation and the companion
-	c13.its["npc_Eddie"].interact(world.player)
 	ok("c13_talk", await wait_talk(func(): return game.has_flag("ch13_talk_done") and p4.choice.is_open(), 90.0)
 		and said.has("Great. The creepy road to the creepy place. Love that.") and said.has("If Noah saw that symbol, he might have followed it. Find out where it goes."))
 	var labels: Array = []
@@ -383,9 +390,12 @@ func _run() -> void:
 	c13._use_release(null)
 	ok("c13_release_needs_crank", not game.has_flag("ch13_gate_open"))
 	await wait_talk(func(): return not dlg.is_busy(), 10.0)
-	ok("c13_crank", await use(c13.its["crank"], [Vector3(-1, 0, 0)], 1.1) and game.has_flag("ch13_crank_found"))
+	ok("c13_crank_door", await use(c13.its["crank"], [Vector3(-1, 0, 0)], 1.1) and not game.has_flag("ch13_crank_found"))
+	await frames(60)
+	ok("c13_crank", await use(c13.its["crank"], [Vector3(-1, 0, 0)], 1.1) and await wait_until(func(): return game.has_flag("ch13_crank_found") and not c13._busy.get("crank", false), 90))
+	ok("c13_patrol_leaves", await wait_until(func(): return c13.skitters.is_empty(), 60 * 12))
 	ok("c13_walk_release", await walk_world([D(Vector3(7.5, 0.2, 40.0)), D(Vector3(4.2, 0.2, 40.0)), D(Vector3(3.2, 0.2, 42.4))]))
-	ok("c13_release", await use(c13.its["release"], [Vector3(0, 0, -1)], 1.0) and await wait_until(func(): return game.has_flag("ch13_gate_open"), 60 * 6)
+	ok("c13_release", await use(c13.its["release"], [Vector3(0, 0, -1)], 1.0) and await wait_until(func(): return game.has_flag("ch13_gate_open"), 60 * 15)
 		and c13.crab != null and FileAccess.file_exists(game.checkpoint_path("chapter14_courtyard")))
 	if c13.crab == null:
 		print("RESULT FAIL (gate not opened)")
@@ -394,30 +404,60 @@ func _run() -> void:
 	ok("c13_crab_hidden", c13.crab.get_meta("hidden", false))
 
 	# ---- the Shellcrawler
+	var watch := func():
+		if c13 == null or not c13._busy.get("crab", false):
+			return
+		var c: Vector3 = c13.crab.global_position + Vector3(0, 0.9, 0)
+		var h: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(world.player.camera.global_position, c, 1))
+		var clear: bool = h.is_empty() or c13.crab.is_ancestor_of(h["collider"]) or h["collider"] == c13.crab
+		seen["all"] = seen.get("all", 0) + 1
+		if world.player.camera.is_position_in_frustum(c) and clear:
+			seen["crab"] = seen.get("crab", 0) + 1
+		elif not clear:
+			seen["by"] = "%s %s" % [h["collider"], h["position"] - c13.D_ORIGIN]
+	physics_frame.connect(watch)
 	ok("c13_walk_gate", await walk_world([D(Vector3(0.0, 0.2, 42.0)), D(Vector3(0.0, 0.2, 48.5))]), str(world.player.global_position - c13.D_ORIGIN))
-	ok("c13_crab_reveal", await wait_talk(func(): return game.has_flag("ch13_crab_seen") and world.player.controls_enabled, 40.0) and said.has("Back up. Slowly."))
+	load("res://game/minigames/timing_ring.gd").auto = "bad"
 	var crab_hp: float = world.player.health
-	var esc: bool = await run_route([D(Vector3(-9.0, 0.2, 52.0)), D(Vector3(-15.0, 0.2, 60.0)), D(Vector3(-14.0, 0.2, 72.0)), D(Vector3(-2.0, 0.2, 73.6))])
-	ok("c13_crab_escape", esc, str(world.player.global_position - c13.D_ORIGIN))
-	ok("c13_crab_moved", c13.crab != null and c13.crab.global_position.distance_to(D(c13.CRAB_HIDE)) > 4.0 and float(c13.report["crab_max_step"]) < 0.3,
-		"step %.2f hits %d" % [c13.report["crab_max_step"], c13.report["crab_hits"]])
-	ok("c13_player_alive", world.player.health > 0.0, "%.0f -> %.0f" % [crab_hp, world.player.health])
-	await wait_until(func(): return c13._comp().global_position.distance_to(world.player.global_position) < 5.0, 60 * 10)
-	ok("c13_passage", await use(c13.its["passage"], [Vector3(0, 0, -1), Vector3(0.6, 0, -1), Vector3(-0.6, 0, -1)], 1.5) and await wait_until(func(): return (game.has_flag("ch13_in_passage")
-		and world.player.global_position.y < -40.0 and c13.crab == null), 300), "comp %.1f m, focus %s, prompt '%s', pos %s" % [c13._comp().global_position.distance_to(world.player.global_position),
-		world.player._focus, c13.its["passage"].prompt_text, str(world.player.global_position - c13.D_ORIGIN)])
+	ok("c13_crab_reveal", await wait_until(func(): return game.has_flag("ch13_crab_seen") and c13._busy.get("cover", false), 60 * 40) and said.has("Back up. Slowly."))
+	physics_frame.disconnect(watch)
+	ok("c13_crab_in_plain_view", float(seen.get("crab", 0)) > 0.6 * float(seen.get("all", 1)), str(seen))
+	ok("c13_caught_once", await wait_until(func(): return world.player.health < crab_hp, 60 * 60))
+	load("res://game/minigames/timing_ring.gd").auto = "good"
+	ok("c13_passage", await wait_until(func(): return (game.has_flag("ch13_in_passage") and world.player.global_position.y < -40.0 and c13.crab == null), 60 * 90), str(world.player.global_position - c13.D_ORIGIN))
+	ok("c13_cover_run", int(c13.report["crab_hits"]) == 1 and float(c13.report["crab_max_step"]) < 0.3 and int(c13.report["cover"]["legs"]) == c13.COVERS.size() and world.player.health > 0.0, str(c13.report["cover"]))
+	var inside := []                                               # nobody goes through a wreck
+	var from := Vector3(-1.0, 0, 49.0)
+	for i in c13.COVER_VIA.size():
+		var to: Vector3 = c13.COVERS[i] if i < c13.COVERS.size() else c13.COVER_END
+		for leg in [[from, c13.COVER_VIA[i]], [c13.COVER_VIA[i], to], [c13.COVER_VIA[i], to + Vector3(-0.25, 0, -1.15)]]:
+			for k in 21:
+				var pq := PhysicsShapeQueryParameters3D.new()
+				var cap := CapsuleShape3D.new()
+				cap.radius = 0.25
+				cap.height = 0.95
+				pq.shape = cap
+				pq.collision_mask = 1
+				pq.transform = Transform3D(Basis(), D((leg[0] as Vector3).lerp(leg[1], k / 20.0) + Vector3(0, 0.75, 0)))
+				for h in world.get_world_3d().direct_space_state.intersect_shape(pq, 3):
+					if not (h["collider"] is VeilSurvivorBody) and h["collider"] != world.player:
+						inside.append("leg %d %s" % [i, h["collider"].get_parent().name])
+		from = to
+	ok("c13_cover_way_is_free", inside.is_empty(), str(inside.slice(0, 5)))
+	ok("c13_sees_it_over_the_cover", float(c13.report["cover"].get("seen", 0)) > 0.5 * float(c13.report["cover"].get("peeks", 1)), str(c13.report["cover"]))
+	ok("c13_stands_again", absf(world.player.camera.v_offset) < 0.1 and world.player.is_physics_processing(), "%.2f" % world.player.camera.v_offset)
 	await frames(30)
 	ok("c13_comp_in_passage", c13._comp().global_position.distance_to(world.player.global_position) < 4.0)
 
 	# ---- the passage of echoes
-	ok("c13_voice", await wait_talk(func(): return said.has("Don't follow it."), 30.0) and said.has("That sounded like Ruth. But Ruth is back at the house."))
+	ok("c13_voice", await wait_talk(func(): return said.has("Then we don't come back this way. Follow the lamps."), 30.0))
 	ok("c13_walk_passage", await walk_world([UL(Vector3(0, 0.2, 12.0)), UL(Vector3(12.0, 0.2, 12.0)), UL(Vector3(12.0, 0.2, 26.0))]),
 		str(world.player.global_position - c13.U))
 	ok("c13_chamber", await wait_talk(func(): return game.has_flag("ch13_chamber_reached") and said.has("Whatever this place is, it wasn't built by the town."), 20.0))
 	c13._examine(null, "plaque")
 	await wait_talk(func(): return not dlg.is_busy(), 10.0)
 	ok("c13_walk_winch", await walk_world([UL(Vector3(17.5, 0.2, 33.0))]))
-	ok("c13_winch", await use(c13.its["winch"], [Vector3(-1, 0, 0)], 1.0) and game.has_flag("ch13_winch_turned"))
+	ok("c13_winch", await use(c13.its["winch"], [Vector3(-1, 0, 0)], 1.0) and await wait_until(func(): return game.has_flag("ch13_winch_turned"), 60 * 15) and game.has_flag("ch13_winch_turned"))
 	await wait_talk(func(): return not dlg.is_busy(), 10.0)
 	ok("c13_walk_beam", await walk_world([UL(Vector3(12.0, 0.2, 35.5))]))
 	await wait_until(func(): return c13._comp().global_position.distance_to(world.player.global_position) < 6.0, 60 * 6)
@@ -429,16 +469,16 @@ func _run() -> void:
 	ok("c13_mist_fov", c13.report.get("mist_fov_restored", false))
 	var trust0: int = world.survivors.trust("Eddie")
 	p4.choice.pick(1)
-	ok("c13_evidence", await wait_talk(func(): return game.has_flag("ch13_choice_made") and world.player.controls_enabled and not dlg.is_busy(), 30.0)
+	ok("c13_evidence", await wait_talk(func(): return game.has_flag("ch13_choice_made") and world.player.controls_enabled and not dlg.is_busy(), 60.0)
 		and game.has_flag("ch13_choice_evidence") and game.inventory.count("ancient_rubbing") == 1)
 	await frames(20)
 	ok("c13_evidence_cost", world.survivors.health("Eddie") == "injured" and world.survivors.trust("Eddie") == trust0 - 10 and c13.c9.follows["Eddie"].walk_speed < 1.6,
 		"%s %d -> %d" % [world.survivors.health("Eddie"), trust0, world.survivors.trust("Eddie")])
 
 	# ---- out through the damaged passage, the district in the mist, home
-	ok("c13_walk_crawl", await walk_world([UL(Vector3(12.0, 0.2, 31.0)), UL(Vector3(5.0, 0.2, 30.0)), UL(Vector3(3.6, 0.2, 30.0))]), str(world.player.global_position - c13.U))
-	ok("c13_crawl", await use(c13.its["crawl"], [Vector3(1, 0, 0)], 1.0) and await wait_until(func(): return (game.has_flag("ch13_out_of_passage")
-		and world.player.global_position.y > -5.0), 300))
+	ok("c13_walk_crawl", await walk_world([UL(Vector3(12.0, 0.2, 31.0)), UL(Vector3(5.0, 0.2, 30.0)), UL(Vector3(-2.6, 0.2, 30.0))]), str(world.player.global_position - c13.U))
+	ok("c13_crawl", await use(c13.its["crawl"], [Vector3(1, 0, 0)], 0.8) and await wait_until(func(): return (game.has_flag("ch13_out_of_passage")
+		and world.player.global_position.y > -5.0), 60 * 12))
 	await frames(60)
 	ok("c13_comp_out", c13._comp().global_position.distance_to(world.player.global_position) < 5.0)
 	var back: Array = c13.ROAD.duplicate()
@@ -452,7 +492,7 @@ func _run() -> void:
 	ok("c13_end_checkpoint", FileAccess.file_exists(game.checkpoint_path("chapter14_end")))
 	# after the card, displayed Chapter 15 begins in the same house (chapter14.gd)
 	ok("c13_next_chapter", await wait_until(func(): return game.has_flag("ch14_started") and c13.chapter14 != null, 60 * 10) and game.chapter_number() == 15)
-	await wait_until(func(): return not c13.chapter14._busy.get("opening", false), 60 * 12)
+	await wait_until(func(): return not c13.chapter14._busy.get("opening", false), 60 * 30)
 	ok("c13_ending_restored", c13.report.get("ending_fov_restored", false) and world.player.controls_enabled and c13._lp_idx < 0
 		and root.get_viewport().get_camera_3d() == world.player.camera)
 
@@ -475,7 +515,7 @@ func _run() -> void:
 	var ex0: float = c13.exposure()
 	var food0: int = game.inventory.size()
 	p4.choice.pick(0)
-	ok("c13_help", await wait_talk(func(): return game.has_flag("ch13_choice_help") and world.player.controls_enabled and not dlg.is_busy(), 30.0)
+	ok("c13_help", await wait_talk(func(): return game.has_flag("ch13_choice_help") and world.player.controls_enabled and not dlg.is_busy(), 60.0)
 		and c13.exposure() > ex0 + 5.0 and world.survivors.health("Eddie") == "healthy" and not game.has_item("ancient_rubbing"), "%.0f -> %.0f" % [ex0, c13.exposure()])
 
 	# ---- without Marcus
@@ -487,7 +527,6 @@ func _run() -> void:
 	await frames(60)
 	_bind()
 	await wait_until(func(): return c13 != null and not c13._busy.get("opening", false), 60 * 6)
-	c13.its["npc_Eddie"].interact(world.player)
 	ok("c13_lost_talk", await wait_talk(func(): return game.has_flag("ch13_talk_done") and p4.choice.is_open(), 90.0)
 		and not said.has("If Noah saw that symbol, he might have followed it. Find out where it goes.") and not c13._node("Marcus").visible
 		and not ("Marcus" in str(c13.companion_options())))

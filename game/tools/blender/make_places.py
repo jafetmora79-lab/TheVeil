@@ -309,16 +309,19 @@ def station():
     for y in (.06, .5, .95, 1.4, 1.89):
         m.box((0, y, 0), (.98, .02, .38), "white")
     m.box((0, .025, 0), (.98, .05, .36), "black")
-    r = m.r
-    for y in (.51, .96, 1.41):
-        x = -.4
-        while x < .36:
-            if r.random() < .5:
-                m.box((x + .08, y + .07, 0), (.16, .14, .18), "white", {"+z": "s_firstaid"}); x += .2
-            else:
-                m.tube([(x + .05, y, 0), (x + .05, y + .16, 0)], .04, r.choice(["red", "white", "brass"]), 8); x += .13
     P.solid((2.6, .95, 26.2), (.42, 1.9, 1.0))
     P.add("Supplies", m)
+    # what is on its shelves is exactly what the player takes (chapter12.gd SUPPLIES): 3 boxes of painkillers, 2 of batteries, 2 bottles, 2 cans
+    m = M(24)
+    for x in (-.3, 0, .28):
+        m.box((x, .468, .02), (.2, .13, .16), "white", {"+z": "s_firstaid"})
+    for x in (-.2, .2):
+        m.box((x, .0, .03), (.2, .1, .13), "red", bevel=.008); m.box((x, .0, .097), (.12, .05, .004), "yellow")
+    for x in (-.3, -.12):
+        m.tube([(x, -.5, .02), (x, -.3, .02)], .042, "galv", 10); m.tube([(x, -.3, .02), (x, -.26, .02)], .02, "white", 8)
+    for x in (.12, .3):
+        m.tube([(x, -.5, .02), (x, -.37, .02)], .05, "red", 12); m.tube([(x, -.37, .02), (x, -.365, .02)], .05, "galv", 12)
+    P.add("SuppliesItems", m, (2.6, .95 + .06, 26.2), 3)
     for s, nm in ((-1, "SuppliesDoorL"), (1, "SuppliesDoorR")):
         m = M(25); m.box((-s * .245, .92, 0), (.48, 1.8, .02), "white"); m.box((-s * .45, .95, .02), (.02, .16, .03), "galv")
         m.box((-s * .45, 1.5, .012), (.045, .3, .004), "red"); m.box((-s * .24, 1.2, .012), (.3, .04, .004), "steel")
@@ -389,7 +392,7 @@ def station():
     m.pipe([(1.4, -3.72, 61.86), (15.4, -3.72, 61.86)], .075, "galv", 3.0, (0, .3, 0))
     for x, p in ((8.0, "lamp_lo"), (13.6, "white")):
         m.on(x, -4.0, 62.04, 2).bulkhead(p)
-    m.on(12.6, -4.25, 59.96, 0).sign("s_sealed", 1.3)
+    m.on(10.7, -4.25, 59.96, 0).sign("s_sealed", 1.3)       # (between two ribs: x 9.2 and 12.2)
     m.on(2.4, -4.4, 62.04, 2).sign("s_surface_r", .8)
     for i in range(3):                                                             # timbers and a barrow of what was dug out
         m.home(); m.lumber((14.2 + i * .17, -5.93, 60.12), (12.0 + i * .2, -5.93, 60.14), .14, .12)

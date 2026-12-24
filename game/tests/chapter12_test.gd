@@ -308,6 +308,10 @@ func npc_jumps(k: String, n: int) -> float:
 
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
+	load("res://game/minigames/turn_task.gd").auto = true
+	load("res://game/minigames/timing_ring.gd").auto = "good"
+	load("res://game/minigames/breaker_puzzle.gd").auto = true
+	load("res://game/world/chapter13.gd").auto_heave = "good"
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
@@ -325,6 +329,7 @@ func _run() -> void:
 	ok("c12_entry", c12 != null and game.has_flag("ch12_started") and game.chapter_number() == 13, str(game.chapter_number()))
 	ok("c12_previous_kept", game.has_flag("chapter_11_complete") and game.has_flag("noah_clue_farmhouse") and game.has_item("noahs_message"))
 	ok("c12_title_card", await wait_until(func(): return world.hud.chapter_l.text == "CHAPTER 13  —  THE TRUTH BENEATH GREYHAVEN", 60 * 8), world.hud.chapter_l.text)
+	ok("c12_opening_over", await wait_until(func(): return not c12._busy.get("opening", false) and world.player.controls_enabled, 60 * 20))
 	ok("c12_start_checkpoint", FileAccess.file_exists(game.checkpoint_path("chapter13_start")))
 	ok("c12_in_house", c12.c10.inside_room(world.player) and c12._node("Marcus").visible and npcs_ok() == "", npcs_ok())
 	ok("c12_step_talk", game.current_step().get("id", "") == "c12_talk", game.current_step().get("id", ""))
@@ -363,7 +368,9 @@ func _run() -> void:
 	await wait_talk(func(): return not dlg.is_busy(), 15.0)
 	ok("c12_walk_storage", await walk_world([c12.L(Vector3(0, 0.2, 7.0)), c12.L(Vector3(0, 0.2, 11.8)), c12.L(Vector3(-4.5, 0.2, 11.8))]),
 		str(world.player.global_position - c12.FAC))
-	ok("c12_fuse", await use(c12.its["locker"], [Vector3(1, 0, 0)], 1.2) and game.has_item("station_fuse"))
+	ok("c12_locker_opens", await use(c12.its["locker"], [Vector3(1, 0, 0)], 1.2) and not game.has_item("station_fuse"))
+	await frames(90)
+	ok("c12_fuse", await use(c12.its["locker"], [Vector3(1, 0, 0)], 1.2) and await wait_until(func(): return game.has_item("station_fuse"), 120))
 	await wait_talk(func(): return not dlg.is_busy(), 15.0)
 	c12._examine(null, "log")
 	ok("c12_clue_log", game.has_item("maintenance_log"))
@@ -379,8 +386,9 @@ func _run() -> void:
 	ok("c12_walk_ramp", await walk_world([c12.L(Vector3(0, 0.2, 27.0)), c12.L(Vector3(0, 0.2, 31.0)), c12.L(Vector3(0, -5.8, 41.0))]),
 		str(world.player.global_position - c12.FAC))
 	ok("c12_descended", await wait_until(func(): return game.has_flag("ch12_descended"), 60))
-	ok("c12_low_locker", await walk_world([c12.L(Vector3(0, -5.8, 47.0))]) and await use(c12.its["low_locker"], [Vector3(1, 0, 0)], 1.2)
-		and game.has_flag("ch12_low_locker"))
+	ok("c12_low_locker_opens", await walk_world([c12.L(Vector3(0, -5.8, 47.0))]) and await use(c12.its["low_locker"], [Vector3(1, 0, 0)], 1.2) and not game.has_flag("ch12_low_locker"))
+	await frames(90)
+	ok("c12_low_locker", await use(c12.its["low_locker"], [Vector3(1, 0, 0)], 1.2) and await wait_until(func(): return game.has_flag("ch12_low_locker"), 120))
 	await wait_talk(func(): return not dlg.is_busy(), 15.0)
 	ok("c12_walk_tunnel", await walk_world([c12.L(Vector3(0, -5.8, 61.0)), c12.L(Vector3(7.5, -5.8, 61.0))]), str(world.player.global_position - c12.FAC))
 	ok("c12_marks", await use(c12.its["clue_marks"], [Vector3(0, 0, 1)], 1.0) and await wait_talk(func(): return said.has("I was hoping you knew."), 30.0))
@@ -436,8 +444,10 @@ func _run() -> void:
 	ok("c12_below", await wait_talk(func(): return said.has("Then what the hell was it?") and p4.choice.is_open(), 40.0) and c12.report["below_runs"] == 1)
 	var pk0: int = game.inventory.count("painkillers")
 	p4.choice.pick(0)
+	ok("c12_cabinet_open", await wait_until(func(): return c12._busy.get("cabinet", false) and world.player.controls_enabled, 300) and game.inventory.count("painkillers") == pk0)
+	ok("c12_cabinet", await use(c12.its["cabinet"], [Vector3(-1, 0, 0)], 1.1))
 	ok("c12_took_supplies", await wait_talk(func(): return game.has_flag("ch12_supply_choice") and world.player.controls_enabled, 20.0)
-		and game.has_flag("ch12_supplies_taken") and game.inventory.count("painkillers") == pk0 + 1, "%d -> %d" % [pk0, game.inventory.count("painkillers")])
+		and game.has_flag("ch12_supplies_taken") and game.inventory.count("painkillers") == pk0 + 3 and not VeilPlaces.part(c12.station, "SuppliesItems").visible, "%d -> %d" % [pk0, game.inventory.count("painkillers")])
 	ok("c12_camera_restored", absf(world.player.camera.h_offset) < 0.001 and root.get_viewport().get_camera_3d() == world.player.camera)
 
 	# ---- out, and back to the mill house
@@ -458,7 +468,7 @@ func _run() -> void:
 	# after the card, displayed Chapter 14 begins at the mill house (chapter13.gd)
 	ok("c12_next_chapter", await wait_until(func(): return game.has_flag("ch13_started") and c12.chapter13 != null, 60 * 10) and game.chapter_number() == 14)
 	await wait_until(func(): return not c12.chapter13._busy.get("opening", false), 60 * 8)
-	ok("c12_fov_restored", c12.report.get("ending_fov_restored", false) and await wait_until(func(): return world.player.controls_enabled, 60 * 8))
+	ok("c12_fov_restored", c12.report.get("ending_fov_restored", false) and await wait_until(func(): return world.player.controls_enabled or world.conversing or p4.choice.is_open(), 60 * 8))
 	ok("c12_eddie_home", c12.c10.inside_room(c12._node("Eddie")))
 
 	# ---- loads: nothing duplicated, nothing replayed

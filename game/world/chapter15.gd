@@ -366,8 +366,7 @@ func _setup_below() -> void:
 	var flow: CPUParticles3D = c13._mist_flow(UL(SEAL + Vector3(0, 2.0, 1.0)), Vector3(0, 0, -1))
 	flow.emission_box_extents = Vector3(3.5, 2.0, 0.5)
 	flow.reparent(below)
-	for k in 3:
-		c13._mist_quad(below, UL(MIST_POCKET[0] + Vector3(0, 0.3 + k * 0.7, 0)), Vector2(7.6, 7.6), 0.55 - k * 0.12)
+	VeilLowMist.fill(below, UL(MIST_POCKET[0]), Vector2(6.8, 6.8), 0.36, Color(0.82, 0.84, 0.86), 1.4)
 	# props: the controls (existing utility props), old tools
 	for c in [["A", CTRL_A, PI * 0.5, "old_lever"], ["B", CTRL_B, -PI * 0.5, "old_lever"], ["C", CTRL_C, PI, "old_wheel"]]:
 		ctrl_models[c[0]] = VeilPlaces.put(below, c[3], Transform3D(Basis(Vector3.UP, c[2]), UL(c[1])), true)
@@ -732,9 +731,7 @@ func _opening() -> void:
 	var v: Vector3 = _node(voice()).global_position - player.global_position
 	player.set_yaw_pitch(atan2(-v.x, -v.z), -0.15)
 	c12._set_power(true, true)
-	hud.location_caption("THE OLD MAINTENANCE STATION  -  A FEW HOURS LATER", 2.6)
-	await get_tree().create_timer(1.6).timeout
-	await hud.fade_to(0.0, 1.6)
+	await hud.chapter_present(CHAPTER, "THE OLD MAINTENANCE STATION  -  A FEW HOURS LATER")
 	_play("clank", F(Vector3(20, 4, -30)), 0.0)
 	_hold(false)
 	await _tg(_pick("c15_open"), [_node(voice()), _node(_second())])
@@ -746,7 +743,6 @@ func _opening() -> void:
 	world.save_checkpoint("chapter16_start")
 	_refresh_prompts()
 	_guide()
-	await hud.chapter_start(CHAPTER)
 
 
 func _supplies(_b: Node) -> void:
@@ -1430,6 +1426,19 @@ func _control(_b: Node, k: String) -> void:
 	_busy["ctrl"] = true
 	if k == "A" and not Game.has_flag("ch15_horror"):
 		await _horror()
+	if k == "C":                                         # the great wheel is turned by the player's own hand (note #156)
+		var w := (ctrl_models["C"] as Node3D).find_child("Wheel", true, false) as Node3D if ctrl_models.get("C") != null else null
+		var groan := [0.0]
+		var done: bool = await VeilTurnTask.run(world, {"look": UL(CTRL_C + Vector3(0, 1.5, 0)), "turns": 5.0, "title": "TURN THE SEAL WHEEL", "back": 0.05, "pitch": 0.5,
+			"on_turn": func(q: float):
+				if w:
+					w.rotation.z = TAU * 5.0 * q
+				if q - float(groan[0]) > 0.25:
+					groan[0] = q
+					c12._shake(0.3, 0.02)})
+		if not done:
+			_busy["ctrl"] = false
+			return
 	c[k] = true
 	st()["controls"] = c
 	await _control_done_look(k)                          # the lever / wheel moves first, then the runes light, and only THEN the chamber reacts (review note #84: it used to react first)
@@ -1449,13 +1458,7 @@ func _control_done_look(k: String) -> void:
 	if m == null:
 		return
 	# 1. the control moves
-	if k == "C":
-		var w0 := m.find_child("Wheel", true, false) as Node3D
-		if w0:
-			var tw0 := create_tween()
-			tw0.tween_property(w0, "rotation:z", TAU * 2.0, 1.8).set_trans(Tween.TRANS_SINE)
-			await tw0.finished
-	else:
+	if k != "C":
 		var lv0 := m.find_child("Lever", true, false) as Node3D
 		if lv0:
 			var tl0 := create_tween()

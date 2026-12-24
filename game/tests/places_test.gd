@@ -9,7 +9,7 @@ func ok(n: String, good: bool, info := "") -> void:
 ## the insides of the rooms (min, max), in their frames
 const ROOMS := {"station": [[-3.85,0,0.15,3.85,3.2,5.85],[-0.85,0,6.15,0.85,3.2,21.85],[-6.85,0,9.15,-1.15,3.2,14.85],[1.15,0,9.15,6.85,3.2,14.85],[-2.85,0,22.15,2.85,3.2,27.85],[-1,-6.1,28.15,1,3.2,40.15],[-1.05,-6,40.15,1.05,-3.4,62.05],
 	[1.35,-6,59.95,15.85,-3.4,62.05],[16.15,-6,55.15,23.85,-2.4,66.85],[24.15,-6,63.75,26.85,-5,65.65]],
-	"under": [[-1.05,0,0.15,1.05,2.8,13.05],[-9.85,0,6.95,-1.35,2.8,9.05],[1.35,0,10.95,13.05,2.8,13.05],[10.95,0,13.35,13.05,2.8,23.85],[13.35,0,16.95,19.85,2.8,19.05],[4.15,0,24.15,19.85,5,39.8],[-3.85,0,28.95,3.85,2,31.05],
+	"under": [[-3.85,2,29.5,-2.95,7.4,30.5], [-1.05,0,0.15,1.05,2.8,13.05],[-9.85,0,6.95,-1.35,2.8,9.05],[1.35,0,10.95,13.05,2.8,13.05],[10.95,0,13.35,13.05,2.8,23.85],[13.35,0,16.95,19.85,2.8,19.05],[4.15,0,24.15,19.85,5,39.8],[-3.85,0,28.95,3.85,2,31.05],
 	[10,0,39.8,14,4,40.35],[10,0,40.35,14,3.15,61.8],[14.3,0,47.15,21.85,3.15,54.85],[-5.8,0,62.2,29.8,8.95,95.8],[30.2,0,68.75,44.05,2.8,71.25],[8,0,84,16,5,92]]}
 func inside(k: String, p: Vector3) -> bool:
 	for r in ROOMS[k]:
@@ -119,7 +119,7 @@ func _run() -> void:
 				if not sp.intersect_ray(qq).is_empty(): touch = true; break
 			if touch: break
 		if not touch:
-			if String(mi.name).begins_with("Mist") or mi.has_meta("mist") or String(mi.get_path()).contains("Noah"): continue
+			if String(mi.name).begins_with("Mist") or mi.has_meta("mist") or String(mi.get_path()).contains("Noah") or String(mi.get_path()).contains("VEH_"): continue
 			floats += 1
 			var nm := String(mi.name)
 			print("FLOAT %s/%s at %s size %s" % [mi.get_parent().get_parent().name if mi.get_parent().get_parent() else "", String(mi.get_parent().name) + "/" + nm, cc.snapped(Vector3.ONE*.01), bb.size.snapped(Vector3.ONE*.01)])

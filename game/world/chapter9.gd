@@ -132,8 +132,8 @@ func begin(w: Node, chapter8: Node, restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().create_timer(2.6).timeout       # after the wake-up fade
-	await hud.chapter_start(CHAPTER)
+	await get_tree().process_frame                   # (after a night the card is part of the waking: this is for a start from the menu)
+	await hud.chapter_cut(CHAPTER, "THE SUPERMARKET")
 
 
 func st() -> Dictionary:

@@ -286,7 +286,7 @@ func _dress_house() -> void:
 ## Where each survivor stands in the house: spread over the living room and the kitchen (clear floor, not on the bed, the supplies, the table or a door),
 ## each near their own post, never closer than ~2 m to one another. Worked out once from the house's real collision.
 const CROWD_ANCHORS := {"Eddie": Vector3(-2.2, 0.61, 4.5), "Sarah": Vector3(2.2, 0.61, 4.7), "Ruth": Vector3(2.3, 0.61, 9.0),
-	"Marcus": Vector3(-1.0, 0.61, 8.4), "Noah": Vector3(-0.4, 0.61, 7.0)}
+	"Marcus": Vector3(-1.0, 0.61, 8.4), "Noah": Vector3(1.9, 0.61, 7.2)}
 var _spots := {}
 
 
@@ -302,7 +302,8 @@ func _in_room(p: Vector3) -> bool:
 
 
 func _compute_spots() -> void:
-	var keep := [[BED, 1.2], [SUPPLIES, 1.0], [TABLE, 1.2], [FRONT_IN, 1.5], [BACK_IN, 2.2], [Vector3(-1.6, 0.61, 9.8), 1.4], [Vector3(-2.0, 0.61, 8.6), 1.2], [Vector3(c10.WINDOW.x, 0.61, c10.WINDOW.z + 0.9), 0.9]]
+	var keep := [[BED, 1.2], [SUPPLIES, 1.0], [TABLE, 1.2], [FRONT_IN, 1.5], [BACK_IN, 2.2], [Vector3(-1.6, 0.61, 9.8), 1.4], [Vector3(-2.0, 0.61, 8.6), 1.2], [Vector3(c10.WINDOW.x, 0.61, c10.WINDOW.z + 0.9), 0.9],
+		[c12.MAP_SPOT, 1.5]]                                             # (nobody stands on the map: note #164)
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	var cap := CapsuleShape3D.new()
@@ -492,8 +493,7 @@ func _opening() -> void:
 	player.velocity = Vector3.ZERO
 	player.set_yaw_pitch(0.0, -0.9)                  # lying down, looking at the ceiling
 	lamp.light_energy = 0.15
-	await get_tree().create_timer(0.8).timeout
-	await hud.fade_to(0.0, 2.0)
+	await hud.chapter_present(CHAPTER, "THE MILL HOUSE  -  BEFORE DAWN")
 	_play("deep", hl(Vector3(0, -8, 0)), 6.0)
 	c12._shake(2.4, 0.03)
 	await get_tree().create_timer(1.6).timeout
@@ -510,7 +510,6 @@ func _opening() -> void:
 	_busy["opening"] = false
 	world.save_checkpoint("chapter15_start")
 	_apply()
-	await hud.chapter_start(CHAPTER)
 	_hint("Go to the window.")
 
 
@@ -521,55 +520,116 @@ func _window_tick() -> void:
 		_window_scene()
 
 
+## What the window shows (note #163: it was a dim shape, and the view jumped between it and four faces): the mist stands at the end of the yard; three of them come out of it, low, in a line, and go by a few
+## metres off in the last light; the last one stops, and looks in. One view, held on the glass from beginning to end: the others speak beside it. Then ONE turn, to the group round the map.
 func _window_scene() -> void:
 	_busy["window"] = true
 	_hold(true)
 	Game.set_flag("ch14_window_seen")
 	_set_fog(true, 0.2)                                              # (thin: there has to be something to SEE through the glass: review note #61)
-	# the window is small (0.8 m): the player is eased square behind it and the shape is put straight out through it,
-	# so the whole pass reads through the glass instead of past the frame
-	var view := hl(c10.WINDOW + Vector3(0.0, 0.0, 1.15))
-	view.y = player.global_position.y
-	if Vector2(view.x - player.global_position.x, view.z - player.global_position.z).length() > 0.2:
-		player.set_physics_process(false)
-		var te := create_tween()
-		te.tween_property(player, "global_position", view, 0.45).set_trans(Tween.TRANS_SINE)
-		await te.finished
-		player.set_physics_process(true)
-	shape.global_position = hl(c10.WINDOW + Vector3(4.0, 7.0, -58.0))
-	var across := -house_basis_x() * 9.0
-	await c8._turn_to(shape.global_position, 0.7)
+	for k in ["Ruth", "Eddie"]:                                      # (they come to stand behind, together, clear of the map)
+		if k in present():
+			world.npc_walk(k, hl(BY_WINDOW[k]), 1.6)
+	await VeilSceneWalk.lead(world, [hl(c10.WINDOW + Vector3(0.0, -0.8, 1.0))], hl(c10.WINDOW + Vector3(0, 0, -6.0)), 1.6)
+	_hold(true)
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
+	var lights: Array = []
+	for q in [Vector3(0.6, 1.2, -6.5), Vector3(-1.6, 0.8, -8.5)]:
+		var l := c12._light(hl(c10.WINDOW + q), 0.0, 9.0, Color(0.72, 0.82, 0.95)) as OmniLight3D
+		create_tween().tween_property(l, "light_energy", 2.2, 1.0)
+		lights.append(l)
+	var mist := VeilLowMist.fill(world, hl(Vector3(c10.WINDOW.x, 0.0, -9.5)), Vector2(16.0, 5.0), 0.3, Color(0.8, 0.84, 0.88), 2.2)
+	var pack: Array = []
+	for n in 3:
+		var sk := _make(SKITTER_PATH, "C14_WindowSkitter%d" % (n + 1), _yard(Vector3(c10.WINDOW.x + 5.5 + n * 1.7, 0, c10.WINDOW.z - 6.6 - n * 0.5)))
+		pack.append(sk)
+		_anim(sk, "crawl")
 	var tz := create_tween()
-	tz.tween_property(cam, "fov", fov0 * 0.7, 1.4)
-	var m := shape.material_override as StandardMaterial3D
-	# pairs of pale eyes low in the fog and a flash of light behind the shape, so the street clearly holds something
-	var eyes := []
-	for i in 5:
-		var e := OmniLight3D.new()
-		e.light_color = Color(0.9, 0.95, 1.0)
-		e.light_energy = 1.4
-		e.omni_range = 5.0
-		world.add_child(e)
-		e.global_position = hl(c10.WINDOW + Vector3(-6.0 + i * 3.0, -0.2 + 0.4 * (i % 2), -9.0 - i * 2.0))
-		eyes.append(e)
-	var ts := create_tween()
-	ts.tween_property(m, "albedo_color:a", 0.85, 0.9)
-	ts.tween_property(shape, "global_position", shape.global_position + across, 2.2)
-	ts.parallel().tween_property(m, "albedo_color:a", 0.0, 2.2)
-	_play("deep", shape.global_position, 8.0)
-	await ts.finished
-	for e in eyes:
-		(e as Node).queue_free()
+	tz.tween_property(cam, "fov", fov0 * 0.72, 2.2).set_trans(Tween.TRANS_SINE)
+	await c8._turn_to(hl(c10.WINDOW + Vector3(0.6, -0.75, -6.5)), 0.9)
+	_play("skitter", (pack[0] as Node3D).global_position, 2.0)
+	for n in 2:
+		_window_pass(pack[n], -8.0, 2.3)
+	_window_pass(pack[2], 0.1, 2.0)
+	report["window_seen"] = 0
+	Dialogue.say(_pick("c14_window"), false, true)                   # (spoken by the glass: the view stays where it is)
+	var t := 0.0
+	while (t < 5.6 or Dialogue.is_busy()) and t < 14.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if cam.is_position_in_frustum((pack[2] as Node3D).global_position + Vector3(0, 0.4, 0)):
+			report["window_seen"] += 1
+	# the last one has stopped; its head comes round
+	var last: Node3D = pack[2]
+	var d: Vector3 = player.global_position - last.global_position
+	var r0 := last.rotation.y
+	var tl := create_tween()
+	tl.tween_method(func(q: float): last.rotation.y = lerp_angle(r0, atan2(d.x, d.z), q), 0.0, 1.0, 0.35)
+	_anim(last, "idle")
+	Sfx.bank_at("sk_chitter", last.global_position + Vector3(0, 0.4, 0), 6.0, 10.0)
+	await get_tree().create_timer(1.5).timeout
+	_play("skitter", last.global_position, 4.0)
+	_anim(last, "crawl")
+	_window_pass(last, -8.0, 5.5)
+	for l in lights:
+		create_tween().tween_property(l, "light_energy", 0.0, 1.4)
+	await get_tree().create_timer(1.2).timeout
 	var tb := create_tween()
-	tb.tween_property(cam, "fov", fov0, 0.4)
+	tb.tween_property(cam, "fov", fov0, 0.5)
 	await tb.finished
 	cam.fov = fov0
-	_hold(false)
-	await c9._talk_group(_pick("c14_window"), [_node("Eddie"), _node("Ruth")])
+	mist.emitting = false
 	_busy["window"] = false
-	_meeting()
+	await _meeting()
+	for n in pack:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	for l in lights:
+		(l as Node).queue_free()
+	mist.queue_free()
+
+
+const BY_WINDOW := {"Eddie": Vector3(-1.85, 0.61, 7.0), "Ruth": Vector3(-0.85, 0.61, 7.35)}
+
+
+## A point of the yard, on its ground.
+func _yard(l: Vector3) -> Vector3:
+	var p := hl(l)
+	var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 2.5, 0), p - Vector3(0, 3.0, 0), 1))
+	return hit["position"] if hit else Vector3(p.x, hl(Vector3.ZERO).y, p.z)
+
+
+func _window_pass(c: Node3D, to_x: float, speed: float) -> void:
+	var l: Vector3 = c10.house.to_local(c.global_position)
+	await _move(c, [_yard(Vector3(c10.WINDOW.x + to_x, 0, l.z))], speed)
+
+
+## The group's talk round the map: the view turns once, to where those who speak stand together, and stays there.
+func _steady(id: String) -> void:
+	if not Dialogue.data.has(id):
+		return
+	_hold(true)
+	var mid := Vector3.ZERO
+	var n := 0
+	for k in ["Ruth", "Eddie"]:
+		if k in present():
+			mid += _node(k).global_position + Vector3(0, 1.4, 0)
+			n += 1
+			world.animators[k].face_towards(player.global_position)
+	if n == 0:
+		mid = hl(Vector3(-0.8, 2.0, 7.0))
+		n = 1
+	mid /= n
+	var v: Vector3 = (mid - player.camera.global_position).normalized()
+	if (-player.camera.global_transform.basis.z).angle_to(v) > 0.12:
+		await c8._turn_to(mid, 1.1)
+	Dialogue.confirm_mode = true
+	Dialogue.say(id, false, true)
+	await get_tree().process_frame
+	while Dialogue.is_busy():
+		await get_tree().process_frame
+	Dialogue.confirm_mode = false
 
 
 func house_basis_x() -> Vector3:
@@ -582,16 +642,16 @@ func _meeting() -> void:
 	if Game.has_flag("ch14_meeting_done") or _busy.get("meeting", false):
 		return
 	_busy["meeting"] = true
-	var npcs: Array = [_node("Ruth"), _node("Eddie")]
-	await c9._talk_group(_pick("c14_meeting"), npcs)
+	await _steady(_pick("c14_meeting"))
 	_play("deep", hl(Vector3(-30, 0, -20)), 8.0)
 	c12._shake(0.8, 0.04)
-	await c9._talk_group("c14_meeting_end", npcs)
+	await _steady("c14_meeting_end")
 	# what the group already knows about itself (earlier choices): one line, if there is one to say
 	var r := _recall_line()
 	if r != "":
-		await c9._talk_group(r, npcs + ([_node(r.get_slice("_", 3))] if r.get_slice_count("_") > 3 else []))
+		await _steady(r)
 	await _noah_meeting()
+	_hold(false)
 	Game.set_flag("ch14_meeting_done")
 	_busy["meeting"] = false
 	_refresh_prompts()
@@ -610,7 +670,7 @@ func _noah_meeting() -> void:
 	var nn := _noah_node()
 	if nn == null:
 		return
-	await c9._talk_group("c14_noah_log", [nn, _node("Eddie")])
+	await _steady("c14_noah_log")
 	var partner := "Ruth"
 	if "Marcus" in present() and _health("Marcus") != "serious":
 		partner = "Marcus"
@@ -618,7 +678,7 @@ func _noah_meeting() -> void:
 		partner = "Sarah"
 	st()["noah_partner"] = partner
 	if Dialogue.data.has("c14_partner_" + partner) and partner in present():
-		await c9._talk_group("c14_partner_" + partner, [_node(partner), nn])
+		await _steady("c14_partner_" + partner)
 
 
 ## A line that remembers what happened before (Chapter 14's choice, injuries, the trip back from the station).
@@ -1566,9 +1626,6 @@ func _ending() -> void:
 		"defenses": st().get("defenses", {}).keys(), "escape": st().get("escape", "")}
 	world.save_checkpoint("chapter15_end")
 	await hud.chapter_complete(CHAPTER)
-	await hud.title_card("NEXT:  CHAPTER 16  -  WHAT REMAINS", 2.2)
-	await hud.fade_to(0.0, 1.2)
-	_hold(false)
 	_busy["ending"] = false
 	_guide()
 	_start_chapter15(false)                          # the finale: displayed Chapter 16

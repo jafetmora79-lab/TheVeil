@@ -35,7 +35,7 @@ def line(n):
     cands = t.get("candidates", [])
     scene = (cands[0].get("scene") if cands and cands[0].get("scene") else t.get("scene", "")) or ""
     return "#%-3d [%-6s] %-5s ch%-2s %s   -> %s %s" % (n["id"], n.get("status", "open"), n.get("type", ""), n.get("chapter", {}).get("number", "?"),
-                                                    n.get("text", "")[:90].replace("\n", " / "), t.get("name", "?"), os.path.basename(scene))
+                                                    n.get("text", "").replace("\n", " / "), t.get("name", "?"), os.path.basename(scene))
 
 
 def main():

@@ -477,6 +477,107 @@ func chapter_start(n: int, hold := 2.6) -> void:
 	await _chapter_card(Game.chapter_label(n), hold)
 
 
+## A chapter opens (owner's note #135): the picture is black, the number and the title come up out of it, then where we are, then the place itself; last, what there is to do.
+## The caller holds the player and has already gone to black (it goes there by itself otherwise). Seen once: after that only the place.
+var _open_card: VBoxContainer
+var presenting := false
+
+
+func chapter_present(n: int, place := "", hold := 2.4) -> void:
+	presenting = true
+	var first := not Game.has_flag("chapter_card_%d" % n)
+	if fade.color.a < 0.99:
+		await fade_to(1.0, 0.7)
+	if first:
+		Game.set_flag("chapter_card_%d" % n)
+		var full := Game.chapter_label(n)
+		chapter_l.text = full                        # (what the chapter is called, for whoever asks: not shown twice)
+		if _open_card == null:
+			_open_card = VBoxContainer.new()
+			_open_card.anchor_left = 0.1
+			_open_card.anchor_right = 0.9
+			_open_card.anchor_top = 0.44
+			_open_card.anchor_bottom = 0.44
+			_open_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+			_open_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_open_card.add_theme_constant_override("separation", 14)
+			root.add_child(_open_card)
+			for i in 4:
+				if i == 2:
+					var line := ColorRect.new()
+					line.color = Color(0.72, 0.2, 0.16)
+					line.custom_minimum_size = Vector2(0, 2)
+					line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+					_open_card.add_child(line)
+				else:
+					var l := VeilUI.label("", [20, 46, 0, 18][i])
+					l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					_open_card.add_child(l)
+			(_open_card.get_child(0) as Label).add_theme_color_override("font_color", VeilUI.MUTED)
+		var cut := full.split("  —  ")
+		var a := _open_card.get_child(0) as Label
+		var b := _open_card.get_child(1) as Label
+		var bar := _open_card.get_child(2) as ColorRect
+		var d := _open_card.get_child(3) as Label
+		a.text = cut[0]
+		b.text = cut[1] if cut.size() > 1 else ""
+		_fit(b, 46)
+		d.text = place
+		_open_card.modulate.a = 1.0
+		_open_card.visible = true
+		bar.custom_minimum_size.x = 0.0
+		for x in [a, b, d]:
+			(x as Label).modulate.a = 0.0
+		await get_tree().create_timer(0.5).timeout
+		Sfx.play("colossus_step", _ear(), -2.0, 0.6)
+		var tw := create_tween()
+		tw.tween_property(a, "modulate:a", 1.0, 0.7)
+		tw.tween_property(b, "modulate:a", 1.0, 1.1)
+		tw.parallel().tween_property(bar, "custom_minimum_size:x", 360.0, 1.4).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(d, "modulate:a", 1.0, 0.7)
+		tw.tween_interval(hold)
+		tw.tween_property(_open_card, "modulate:a", 0.0, 0.9)
+		await tw.finished
+		_open_card.visible = false
+	elif place != "":
+		location_caption(place, 2.2)
+	await fade_to(0.0, 1.8)
+	presenting = false
+	if first:
+		_what_next()
+
+
+## The thing to do now, once, in the middle of the lower screen; it is in the corner after that.
+func _what_next() -> void:
+	await get_tree().create_timer(0.4).timeout
+	var t := String(Game.current_step().get("text", ""))
+	if t != "" and not Dialogue.is_busy():
+		location_caption(t, 3.2)
+
+
+## For a chapter that begins in the middle of free play: hold, black, the card, and everything as it was.
+func chapter_cut(n: int, place := "") -> void:
+	if Game.has_flag("chapter_card_%d" % n):
+		return
+	var w := get_tree().get_first_node_in_group("veil_world")
+	var p: Node = w.player if w != null else null
+	while w != null and (w.conversing or Dialogue.is_busy() or not p.controls_enabled and fade.color.a < 0.5):
+		await get_tree().process_frame               # a talk, a scene: it ends first
+	if Game.has_flag("chapter_card_%d" % n):
+		return
+	if p:
+		p.controls_enabled = false
+		p.velocity = Vector3.ZERO
+	await chapter_present(n, place)
+	if p:
+		p.controls_enabled = true
+
+
+func _ear() -> Vector3:
+	var c := get_viewport().get_camera_3d()
+	return c.global_position if c else Vector3.ZERO
+
+
 func chapter_complete(n: int, hold := 3.2) -> void:
 	await _chapter_card(Game.chapter_label(n, true), hold)
 

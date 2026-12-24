@@ -1,5 +1,11 @@
 {
  "_comment": "Sound banks: id -> the selected files in game/audio/library (THE_VEIL_Audio_Library; see game/autoload/sfx.gd bank()).",
+ "gt_screech": [
+  "res://game/audio/library/grimtalon_screech_01.wav",
+  "res://game/audio/library/grimtalon_screech_02.wav",
+  "res://game/audio/library/grimtalon_screech_03.wav",
+  "res://game/audio/library/grimtalon_screech_04.wav"
+ ],
  "hound_distant": [
   "res://game/audio/library/hound_bark_distant_fog_01.wav",
   "res://game/audio/library/hound_bark_distant_fog_02.wav",

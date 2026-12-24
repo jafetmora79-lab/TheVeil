@@ -232,7 +232,21 @@ def galleries():
     P.add("Chamber", m)
     # ---- the broken wall and the drain behind it
     m = M(67)
-    m.room(-3.85, 3.85, 28.95, 31.05, 0, 2.0, "drain", [("e", 30.0, 2.1, 1.95, 0)], floor="conc_dark", ceil="conc_dark", step=1.6)
+    m.room(-3.85, 3.85, 28.95, 31.05, 0, 2.0, "drain", [("e", 30.0, 2.1, 1.95, 0)], floor="conc_dark", ceil=None, step=1.6)
+    # its ceiling, open over the ladder: a shaft of brick up to the manhole house in the yard, daylight at the top of it
+    sx, sz0, sz1, top = -2.95, 29.52, 30.48, 7.4
+    m.cells((-3.85, 2.0, 28.95), X, Z, [0, sx + 3.85, 2.8, 4.8, 7.7], [0, sz0 - 28.95, sz1 - 28.95, 2.1], -Y, "conc_dark", [(-.01, sx + 3.85, sz0 - 28.95, sz1 - 28.95)])
+    hs = [0, 1.2, 2.4, 3.6, 4.6, top - 2.0]
+    m.sh = lambda p: min(1.25, .55 + .13 * max(0.0, p.y - 2.0))
+    m.cells((-3.85, 2.0, sz0), Z, Y, [0, sz1 - sz0], hs, X, "brick"); m.cells((sx, 2.0, sz0), Z, Y, [0, sz1 - sz0], hs, -X, "brick")
+    m.cells((-3.85, 2.0, sz0), X, Y, [0, sx + 3.85], hs, Z, "brick"); m.cells((-3.85, 2.0, sz1), X, Y, [0, sx + 3.85], hs, -Z, "brick")
+    m.sh = None
+    m.face([(-3.85, top, sz0), (sx, top, sz0), (sx, top, sz1), (-3.85, top, sz1)], "lamp_cold", None, (0, -1, 0))
+    for i in range(5):
+        m.box((-3.85 + (i + .5) * .18, top - .12, 30.0), (.035, .05, .96), "rust")
+    for s in (-1, 1):                                                              # a frame of old iron round the hole
+        m.box((-3.4, 1.98, 30 + s * .5), (.95, .07, .06), "rust")
+    m.box((sx + .03, 1.98, 30.0), (.06, .07, 1.06), "rust")
     m.home()
     for s in (-1, 1):                                                              # the hole's torn edge
         for i in range(9):
@@ -242,9 +256,8 @@ def galleries():
     m.heap((4.95, 0, 28.75), (1.1, .5, .8), 14, "stone", "stone_dark", .32); m.heap((4.9, 0, 31.3), (1.1, .55, .8), 14, "stone", "stone_dark", .32)
     for x in (2.6, .2, -2.2):
         m.lumber((x, 0, 29.05), (x, 1.88, 29.05), .14, .14); m.lumber((x, 0, 30.95), (x, 1.88, 30.95), .14, .14); m.lumber((x, 1.92, 28.97), (x, 1.92, 31.03), .16, .14)
-    ladder(m, (-3.82, 0, 30.0), 1, 2.0); m.box((-3.4, 1.985, 30.0), (.8, .02, 1.0), "lamp_cold")
-    for i in range(6):
-        m.box((-3.75 + i * .14, 1.965, 30.0), (.03, .03, 1.0), "rust")
+    ladder(m, (-3.82, 0, 30.0), 1, 7.2, "red")
+    m.on(-3.0, 1.45, 28.96, 0).sign("s_surface_r", .5)
     m.on(3.0, 1.35, 31.04, 2).sign("s_surface_r", .6)
     P.add("Crawlway", m)
     P.save()
@@ -263,12 +276,12 @@ def gutter(m, a, b):
         m.box((a[0] + (b[0] - a[0]) * t, .012, a[1] + (b[1] - a[1]) * t), (.17, .008, .22) if along_x else (.22, .008, .17), "rust")
 
 
-def ladder(m, at, facing, h):
+def ladder(m, at, facing, h, pan="rust"):
     m.on(at[0], at[1], at[2], facing)
     for s in (-1, 1):
-        m.tube([(s * .22, 0, .1), (s * .22, h, .1)], .018, "rust", 6)
+        m.tube([(s * .22, 0, .1), (s * .22, h, .1)], .02, pan, 6)
     for i in range(int(h / .3)):
-        m.tube([(-.22, .2 + i * .3, .1), (.22, .2 + i * .3, .1)], .013, "rust", 5)
+        m.tube([(-.22, .2 + i * .3, .1), (.22, .2 + i * .3, .1)], .015, pan, 5)
 
 
 def panel(m, at, facing, w, h):
@@ -581,6 +594,35 @@ def parts():
     m.at(.55, 0, -.12, -.5); m.box((0, .13, 0), (.42, .26, .18), "cloth", bevel=.04); m.box((0, .2, .095), (.38, .14, .02), "wood_dark"); m.tube([(-.2, .22, 0), (-.1, .36, -.05), (.12, .35, -.06), (.2, .22, 0)], .014, "wood_dark", 5)
     m.at(-.42, .015, .2, .9); m.tube([(-.05, 0, 0), (.05, 0, 0)], .014, "black", 6)
     P.add("Evidence", m); P.save()
+
+    P = Place("drain_hatch")                                                      # Chapter 14: the manhole house in the yard the red ladder comes up in (origin on the ground, its open side to +z)
+    m = M(117)
+    for s in (-1, 1):
+        m.box((s * .72, .28, 0), (.2, .56, 1.64), "conc", bevel=.03); m.box((0, .28, s * .72), (1.24, .56, .2), "conc", bevel=.03)
+    m.face([(-.62, .03, -.62), (.62, .03, -.62), (.62, .03, .62), (-.62, .03, .62)], "void", None, (0, 1, 0))
+    for s in (-1, 1):
+        m.box((s * .6, .3, 0), (.03, .52, 1.2), "damp"); m.box((0, .3, s * .6), (1.2, .52, .03), "damp")
+        m.box((s * .63, .57, 0), (.07, .03, 1.3), "rust"); m.box((0, .57, s * .63), (1.3, .03, .07), "rust")
+    m.on(0, 0, -.62, 0)                                                           # the top of the red ladder, standing out of it
+    for s in (-1, 1):
+        m.tube([(s * .22, .04, .1), (s * .22, 1.35, .1), (s * .22, 1.48, .0), (s * .22, 1.45, -.24), (s * .22, .56, -.3)], .022, "red", 7)
+    for i in range(3):
+        m.tube([(-.22, .14 + i * .3, .1), (.22, .14 + i * .3, .1)], .016, "red", 6)
+    m.home()
+    m0 = m.m                                                                      # the steel lid, thrown right back on its hinges
+    m.m = __import__("mathutils").Matrix.Translation((-.84, .6, 0)) @ __import__("mathutils").Matrix.Rotation(-.42, 4, "Z")
+    m.box((0, .66, 0), (.05, 1.3, 1.3), "yellow", bevel=.01); m.box((.035, .66, 0), (.02, 1.18, 1.18), "rust")
+    for y in (.3, 1.0):
+        m.box((.05, y, 0), (.04, .07, 1.2), "steel_dark")
+    m.ring((.07, 1.12, 0), .09, .014, "galv", 10, "yz")
+    m.m = m0
+    for s in (-1, 1):
+        m.tube([(-.83, .58, s * .45 - .06), (-.83, .58, s * .45 + .06)], .035, "steel_dark", 8)
+    m.on(0, .32, .825, 0).sign("s_surface_r", .5)
+    m.home(); m.heap((1.0, 0, -.7), (.7, .25, .6), 8, "conc", "brick", .22)
+    P.add("Hatch", m)
+    P.solid((0, .28, 0), (1.64, .56, 1.64))
+    P.save()
 
     P = Place("joist")                                                            # the timber across the companion's leg (centred, along x)
     m = M(116); m.lumber((-1.0, .12, 0), (1.0, .2, .12), .2, .18); m.heap((-.95, 0, 0), (.7, .3, .7), 8, "conc", "stone", .25)

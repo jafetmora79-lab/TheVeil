@@ -1856,10 +1856,17 @@ func skitter_crossing(from: Vector3, to: Vector3, speed := 7.5) -> Node3D:
 	if ps == null:
 		return null
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var h1: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3(0, 20, 0), from - Vector3(0, 10, 0), 1))
+	var cam: Camera3D = world.get_viewport().get_camera_3d()
+	var back := (from - to) * Vector3(1, 0, 1)
+	for i in 8:                                                    # it comes from where nobody could see it stand
+		if cam == null or cam.global_position.distance_to(from) > 48.0 or not cam.is_position_in_frustum(from + Vector3(0, 0.6, 0)) \
+				or not space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, from + Vector3(0, 0.6, 0), 1)).is_empty():
+			break
+		from += back.normalized() * 3.0
+	var h1: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3(0, 1.6, 0), from - Vector3(0, 10, 0), 1))       # (from low down: from the sky it found roofs, and the thing dropped off one, note #161)
 	if h1:
 		from.y = (h1["position"] as Vector3).y
-	var h2: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(to + Vector3(0, 20, 0), to - Vector3(0, 10, 0), 1))
+	var h2: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(to + Vector3(0, 1.6, 0), to - Vector3(0, 10, 0), 1))
 	if h2:
 		to.y = (h2["position"] as Vector3).y
 	var sk := ps.instantiate() as Node3D

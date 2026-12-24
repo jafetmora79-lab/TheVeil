@@ -462,6 +462,24 @@ func _process(delta: float) -> void:
 	if skel == null or not root.is_visible_in_tree():
 		return
 	_t += delta
+	_hang = move_toward(_hang, hang, delta * 5.0)
+	_crouch = move_toward(_crouch, crouch, delta * 3.0)
+	if _crouch > 0.01:
+		if _native and _clip_on and _ap:
+			_ap.stop()
+			_clip_on = false
+			_clip = ""
+		_pose()
+		_pose_crouch()
+		return
+	if _hang > 0.01 and _native:
+		if _clip_on and _ap:
+			_ap.stop()
+			_clip_on = false
+			_clip = ""
+		_pose()
+		_pose_hang()
+		return
 	_talk_left = maxf(_talk_left - delta, 0.0)
 	_scare = move_toward(_scare, 1.0 if mood == "scared" else 0.0, delta * 0.8)
 	if not _uses_physics():
@@ -482,6 +500,77 @@ func _process(delta: float) -> void:
 		if _clip_on:
 			return
 	_pose()
+	if _hang > 0.01:
+		_pose_hang()
+
+
+# ------------------------------------------------------------------ held by the shoulders, off the ground
+var hang := 0.0                     ## 1 = something has them by the shoulders: the arms go up and tear at it, the legs kick, the body twists (Grimtalons)
+var _hang := 0.0
+
+
+## Bent double, moving or still: the knees, the back, a hand near the ground (cover_run.gd).
+var crouch := 0.0
+var _crouch := 0.0
+
+
+func _bend(n: String, q: Quaternion) -> void:
+	var i := bone(n)
+	if i < 0:
+		return
+	var pb: Basis = _prest[i]
+	var add: Quaternion = (_pinv[i] * Basis(q) * pb).get_rotation_quaternion()
+	skel.set_bone_pose_rotation(i, Quaternion.IDENTITY.slerp(add, _crouch) * skel.get_bone_pose_rotation(i))
+
+
+func _pose_crouch() -> void:
+	_bend("Spine", _q(R, -26.0))
+	_bend("Chest", _q(R, -14.0))
+	_bend("Neck", _q(R, 16.0))
+	_bend("Head", _q(R, 16.0))
+	for side in ["Left", "Right"]:
+		_bend(side + "UpperLeg", _q(R, 56.0))
+		_bend(side + "LowerLeg", _q(R, -92.0))
+		_bend(side + "Foot", _q(R, 34.0))
+		_bend(side + "UpperArm", _q(R, 26.0))
+		_bend(side + "LowerArm", _q(R, 38.0))
+	skel.position.y -= 0.27 * _crouch
+
+
+## Between the shoulders, in the world: where talons close.
+func shoulders() -> Vector3:
+	var a := bone("LeftUpperArm")
+	var b := bone("RightUpperArm")
+	if a < 0 or b < 0:
+		return root.global_position + Vector3(0, 1.36, 0)
+	return skel.global_transform * ((skel.get_bone_global_pose(a).origin + skel.get_bone_global_pose(b).origin) * 0.5) + Vector3(0, 0.04, 0)
+
+
+func _hang_bone(n: String, q: Quaternion) -> void:
+	var i := bone(n)
+	if i < 0:
+		return
+	var pb: Basis = _prest[i]
+	var to: Quaternion = (_pinv[i] * Basis(q) * pb * _rest[i]).get_rotation_quaternion()
+	skel.set_bone_pose_rotation(i, skel.get_bone_pose_rotation(i).slerp(to, _hang))
+
+
+func _pose_hang() -> void:
+	var t := _t + _seed
+	_hang_bone("Spine", _q(U, sin(t * 7.3) * 16.0) * _q(R, 6.0 + sin(t * 5.1) * 11.0))
+	_hang_bone("Chest", _q(U, sin(t * 7.3 - 0.5) * 12.0) * _q(F, sin(t * 6.2) * 9.0))
+	_hang_bone("Neck", _q(R, 14.0 + sin(t * 8.0) * 8.0))
+	_hang_bone("Head", _q(R, 16.0) * _q(U, sin(t * 6.6) * 26.0))
+	for side in ["Left", "Right"]:
+		var o := -1.0 if side == "Left" else 1.0
+		var ph := 0.0 if side == "Left" else 2.1
+		var beat := sin(t * 13.0 + ph)                         # fists at the claws: one, then the other
+		_hang_bone(side + "UpperArm", _q(R, 138.0 + beat * 20.0) * _q(F, -o * (16.0 + 10.0 * sin(t * 9.0 + ph))))
+		_hang_bone(side + "LowerArm", _q(R, 62.0 - beat * 34.0))
+		var kick := sin(t * 11.0 + (0.0 if side == "Left" else PI))
+		_hang_bone(side + "UpperLeg", _q(R, 26.0 + kick * 40.0) * _q(F, o * 9.0))
+		_hang_bone(side + "LowerLeg", _q(R, -46.0 + sin(t * 11.0 + (0.0 if side == "Left" else PI) + 1.2) * 38.0))
+		_hang_bone(side + "Foot", _q(R, -24.0))
 
 
 # ------------------------------------------------------------------ a Mixamo-rigged model plays its own clips while it moves
@@ -692,6 +781,47 @@ func _settle_clear() -> void:
 		_path = [frame.to_local(safe)]
 
 
+## Moving is not the same as getting there (owner's note #131): a walker who slides along a wall, or goes to and fro in a corner, is as stuck as one who stands. Not 0.3 m nearer to the next point in 1.8 s
+## (outside of waiting for people): whatever door is in the way is opened and the way is looked for anew, from here, three times at most.
+var _head_t := 0.0
+var _head_best := INF
+var _head_goal := Vector3.INF
+var _head_tries := 0
+var reroutes := 0                               ## tests
+
+
+func _headway(delta: float) -> void:
+	if physical or free_walk or not (root is VeilSurvivorBody) or not root.is_inside_tree() or _people_t > 0.0 or _path.is_empty():
+		_head_t = 0.0
+		return
+	var p: Vector3 = _path[0]
+	var d := Vector2(p.x - root.position.x, p.z - root.position.z).length()
+	if p != _head_goal:
+		_head_goal = p
+		_head_best = d
+		_head_t = 0.0
+		return
+	if d < _head_best - 0.3 or d < 0.3:
+		_head_best = d
+		_head_t = 0.0
+		_head_tries = 0
+		return
+	_head_t += delta
+	if _head_t < 1.8 or _head_tries >= 3:
+		return
+	_head_t = 0.0
+	_head_tries += 1
+	var frame := root.get_parent_node_3d()
+	var w := root.get_tree().get_first_node_in_group("veil_world")
+	if frame == null or w == null:
+		return
+	_open_door_ahead((frame.global_basis * ((p - root.position) * Vector3(1, 0, 1))).normalized())
+	var route: Array = w.npc_route(frame, root.position, _path[-1], root as VeilSurvivorBody)
+	if not route.is_empty():
+		_path = route
+		reroutes += 1
+
+
 func _update_walk(delta: float) -> void:
 	if _path.is_empty():
 		_gap_t += delta
@@ -705,6 +835,7 @@ func _update_walk(delta: float) -> void:
 			_was_moving = false
 		return
 	_ghost_left = maxf(_ghost_left - delta, 0.0)
+	_headway(delta)
 	var target: Vector3 = _path[0]
 	var here := root.position
 	var d := target - here

@@ -42,7 +42,7 @@ const FENCE_POS := Vector3(-117.0, 0.15, -20.0)        # a picket run along the 
 const SHELTER_POS := Vector3(-118.5, 0.15, -40.0)
 const CAMP := Vector3(-113.0, 0.15, -55.0)
 const FIELD_AT := Vector3(-104.0, 0.2, -70.0)          # where something moves in the field
-const FIELD_HOUND := [Vector3(-126.0, 0.0, -82.0), Vector3(-138.0, 0.0, -66.0)]
+const FIELD_HOUND := [Vector3(-127.0, 0.0, -82.0), Vector3(-124.0, 0.0, -66.0)]
 const FARM_WAY := [Vector3(-104.0, 0.2, -72.0), Vector3(-96.0, 0.2, -88.0)]
 const SAFE := Vector3(-104.0, 0.2, -99.0)              # the field west of the farmhouses: HOUSE_19's front in view
 const SAFE_SPOTS := {"Eddie": Vector3(-105.6, 0.2, -98.0), "Ruth": Vector3(-102.4, 0.2, -97.6), "Sarah": Vector3(-103.2, 0.2, -100.6),
@@ -61,8 +61,7 @@ const WAIT_SPOTS := {"Eddie": Vector3(-1.6, 0.61, 7.6), "Ruth": Vector3(2.9, 0.6
 	"Marcus": Vector3(-1.0, 0.61, 6.6)}
 ## the living room's front window (the left-wall window lies behind the stairs, so the view went into them)
 const SIDE_WINDOW := Vector3(0.0, 1.5, 3.4)
-const WINDOW_VIEW := Vector3(0.3, 0.0, 6.9)            # where the player is eased to before the turn (clear sightline)
-const WINDOW_PASS := [Vector3(-6.5, 0.0, 2.0), Vector3(-3.0, 0.0, 0.3), Vector3(6.5, 0.0, 0.3)]
+const DOOR_VIEW := Vector3(3.9, 0.0, 7.3)              # where the player is eased to: through the kitchen arch the back door is in plain view
 const BACK_DOOR := Vector3(1.0, 1.0, 11.3)
 const CHASE_SPAWN := Vector3(7.3, 0.0, 6.0)             # outside, east of the house
 const FAR_LIGHT := Vector3(1.5, 1.75, 4.4)              # inside HOUSE_19, behind its front wall
@@ -120,8 +119,8 @@ func begin(w: Node, chapter10: Node, restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().create_timer(1.0).timeout
-	await hud.chapter_start(CHAPTER)
+	await get_tree().create_timer(0.3).timeout
+	await hud.chapter_cut(CHAPTER, "THE MILL HOUSE  -  MORNING")
 
 
 func st() -> Dictionary:
@@ -586,22 +585,56 @@ func _field() -> void:
 	var tz := create_tween()
 	tz.tween_property(cam, "fov", fov0 * 0.8, 1.0).set_trans(Tween.TRANS_SINE)
 	report["field_min_fov"] = fov0
+	# it is hunting (owner's note #137): nose down along their trail, it stops, the head comes up, it has them; it comes straight at them, flat out, breaks off a few metres short, and is gone
 	c8._hplay(h, "Walk", 0.0)
 	var b: Vector3 = FIELD_HOUND[1]
 	b.y = _floor(b)
 	h.rotation.y = atan2(b.x - h.global_position.x, b.z - h.global_position.z)
+	var follow := func(secs: float):
+		var t := 0.0
+		while t < secs and is_instance_valid(h):
+			var dt := get_process_delta_time()
+			t += dt
+			var v := (h.global_position + Vector3(0, 0.7, 0) - cam.global_position).normalized()
+			player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), 1.0 - exp(-7.0 * dt)), player.head.rotation.x)
+			report["field_min_fov"] = minf(float(report["field_min_fov"]), cam.fov)
+			await get_tree().process_frame
 	var tw := h.create_tween()
-	tw.tween_property(h, "global_position", b, 4.2)
-	# the view follows it a little, then it is gone into the fog
-	var t := 0.0
-	while t < 2.6 and is_instance_valid(h):
-		t += get_process_delta_time()
-		var v := (h.global_position + Vector3(0, 0.7, 0) - cam.global_position).normalized()
-		player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), 0.06), player.head.rotation.x)
-		report["field_min_fov"] = minf(float(report["field_min_fov"]), cam.fov)
-		await get_tree().process_frame
+	tw.tween_property(h, "global_position", b, h.global_position.distance_to(b) / 1.6)
+	Sfx.bank_at("hound_sniff", h.global_position + Vector3(0, 0.5, 0), 4.0, 12.0)
+	await follow.call(2.0)
+	tw.kill()
+	c8._hplay(h, "Idle", 0.0)
+	Sfx.hush(3.0)
+	await follow.call(0.9)
+	var at_us := atan2(player.global_position.x - h.global_position.x, player.global_position.z - h.global_position.z)
+	h.create_tween().tween_property(h, "rotation:y", h.rotation.y + wrapf(at_us - h.rotation.y, -PI, PI), 0.5).set_trans(Tween.TRANS_SINE)
+	Sfx.bank_at("hound_growl", h.global_position + Vector3(0, 0.7, 0), 6.0, 16.0)
+	await follow.call(1.4)
+	c8._bark(h.global_position + Vector3(0, 1.0, 0))
+	c8._hplay(h, "Run", 10.0)
+	var short: Vector3 = player.global_position + (h.global_position - player.global_position).normalized() * 5.5
+	short.y = _floor(short)
+	var dash: float = h.global_position.distance_to(short) / 10.0
+	var tr := h.create_tween()
+	tr.tween_property(h, "global_position", short, dash)
+	var tp := create_tween()
+	tp.tween_property(cam, "fov", fov0 * 1.04, dash)
+	await follow.call(dash)
+	report["field_charge"] = h.global_position.distance_to(player.global_position)
+	Sfx.jumpscare("hound")
+	if world.has_method("_shake"):
+		world._shake(cam, 0.4, 0.03)
+	var off := ((short - player.global_position) * Vector3(1, 0, 1)).normalized()
+	off = (off * 0.55 + off.cross(Vector3.UP) * 0.85).normalized()
+	h.create_tween().tween_property(h, "rotation:y", h.rotation.y + wrapf(atan2(off.x, off.z) - h.rotation.y, -PI, PI), 0.18)
+	var gone: Vector3 = short + off * 26.0
+	gone.y = _floor(gone)
+	h.create_tween().tween_property(h, "global_position", gone, 2.6)
+	await follow.call(1.2)
+	Sfx.bank_at("hound_distant", player.global_position + off.cross(Vector3.UP) * 40.0, 4.0, 30.0)      # and another one answers, from the other side
 	if is_instance_valid(h):
-		_leave_unseen(h, 1.7)                     # (QA-007) never removed in plain view (its walk to b ends first)
+		_leave_unseen(h, 1.5)                     # (QA-007) never removed in plain view (its walk to b ends first)
 	var tb := create_tween()
 	tb.tween_property(cam, "fov", fov0, 0.8).set_trans(Tween.TRANS_SINE)
 	await tb.finished
@@ -629,7 +662,7 @@ func _farm_tick() -> void:
 		if not searched().get(k, false) and in_area(player, k):
 			_searched(k)
 	if Game.has_flag("ch11_search_done") and Game.has_flag("ch11_message_read") and not Game.has_flag("ch11_regrouped") \
-			and in_area(player, "living") and not _busy.get("regroup", false) and not Dialogue.is_busy():
+			and in_area(player, "living") and farm.to_local(player.global_position).y < 0.95 and not _busy.get("regroup", false) and not Dialogue.is_busy():      # (down off the stairs: the talk and the scene after it began half way up them)
 		_regroup()
 
 
@@ -671,55 +704,107 @@ func _attack() -> void:
 	Game.set_flag("ch11_attack_started")
 	world.end_conversation()
 	_hold(true)
-	# a sound outside; the view goes to the side window; a shape goes past it in the fog
+	# (owner's note #134) one unbroken scene that is SEEN: claws go along the outside of the house, from the front window to the back door; the player, held, turns with the sound to where the
+	# kitchen and the back door are in plain view; the door is struck, struck again, and breaks open as far as its chain: the Hound's head and shoulders are in the gap
+	var front: Interactable = its.get("INT_Door_Front")
+	for k in group():
+		var an = world.animators.get(k)
+		if an:
+			an.set_mood("scared")
+	Sfx.hush(6.0)
+	p4._play("scrape", fl(SIDE_WINDOW + Vector3(0, 0, -0.4)), 3.0)
+	await c8._turn_to(fl(SIDE_WINDOW), 0.6)
+	await get_tree().create_timer(0.8).timeout
+	p4._play("scrape", fl(Vector3(6.4, 1.0, 7.0)), 3.0)
+	var bd := farm.find_child("INT_Door_Back", true, false) as Node3D
+	var gap := fl(BACK_DOOR + Vector3(0.25, 0.35, 0))
+	await _ease_to_view()
+	await c8._turn_to(gap, 0.7)
+	for k in group():
+		var an2 = world.animators.get(k)
+		if an2:
+			an2.face_towards(gap)
+	var cam: Camera3D = player.camera
+	var fov0 := cam.fov
+	var lamp := OmniLight3D.new()                       # cold light from the yard falls in with it
+	lamp.name = "C11_DoorLight"
+	lamp.light_color = Color(0.72, 0.82, 1.0)
+	lamp.light_energy = 0.0
+	lamp.omni_range = 5.0
+	world.add_child(lamp)
+	lamp.global_position = fl(Vector3(1.5, 2.3, 10.4))
+	await get_tree().create_timer(0.7).timeout
+	var t0 := bd.transform if bd else Transform3D.IDENTITY
+	var inward := signf(world._toward_deg(bd, 40.0, fl(Vector3(1.0, 1.4, 9.0)))) if bd else 1.0
+	for blow in 2:
+		p4._play("impact", fl(BACK_DOOR), 6.0)
+		c8._bark(fl(BACK_DOOR + Vector3(0, 0, 1.2)))
+		world._shake(cam, 0.25, 0.015)
+		if bd:
+			var tj := create_tween()
+			tj.tween_property(bd, "transform", Transform3D(t0.basis * Basis(Vector3.UP, deg_to_rad(inward * 4.0)), t0.origin), 0.05)
+			tj.tween_property(bd, "transform", t0, 0.15)
+		await get_tree().create_timer(0.75).timeout
+	# through, as far as the chain
 	var ps := load(VeilMeshyNpcs.monster_scene(HOUND_PATH)) as PackedScene
 	var h := ps.instantiate() as Node3D
-	h.name = "C11_WindowShape"
+	h.name = "C11_DoorHound"
 	world.add_child(h)
 	if h is CollisionObject3D:
 		(h as CollisionObject3D).collision_layer = 0
 		(h as CollisionObject3D).collision_mask = 0
 	h.set_physics_process(false)
-	var a := fl(WINDOW_PASS[0])
-	h.global_position = Vector3(a.x, _floor(a), a.z)
-	VeilCreatureLook.apply_skitter(h, h.global_position.y)
-	p4._play("scrape", fl(Vector3(-4.5, 1.0, 9.0)), 0.0)
-	await _ease_to_view()
-	await c8._turn_to(fl(SIDE_WINDOW), 0.8)
-	c8._hplay(h, "Walk", 0.0)
-	for i in range(1, WINDOW_PASS.size()):
-		var to := fl(WINDOW_PASS[i])
-		to.y = _floor(to)
-		h.rotation.y = atan2(to.x - h.global_position.x, to.z - h.global_position.z)
-		var tw := h.create_tween()
-		tw.tween_property(h, "global_position", to, h.global_position.distance_to(to) / 3.0)
-		await tw.finished
-	h.queue_free()
-	await get_tree().create_timer(0.8).timeout
-	# a blow on the back door: it jumps in its frame
-	await c8._turn_to(fl(BACK_DOOR + Vector3(0, 0.5, 0)), 0.5)
-	p4._play("impact", fl(BACK_DOOR), 6.0)
-	c8._bark(fl(BACK_DOOR + Vector3(0, 0, 1.2)))
-	var bd := farm.find_child("INT_Door_Back", true, false) as Node3D
+	var outside := fl(Vector3(1.3, 0.61, 13.0))
+	var inside := fl(Vector3(1.3, 0.61, 11.75))
+	h.global_position = outside
+	VeilCreatureLook.apply_skitter(h, outside.y)
+	var to_us := player.global_position - outside
+	h.rotation.y = atan2(to_us.x, to_us.z)
+	c8._hplay(h, "Run", 5.0)
+	p4._play("impact", fl(BACK_DOOR), 9.0)
+	Sfx.jumpscare("hound")
+	Sfx.bank_at("hound_snarl", gap, 6.0, 10.0)
+	world._shake(cam, 0.6, 0.04)
 	if bd:
-		var t0 := bd.transform
-		var tj := create_tween()
-		tj.tween_property(bd, "transform", Transform3D(t0.basis * Basis(Vector3.UP, deg_to_rad(-2.2)), t0.origin), 0.05)
-		tj.tween_property(bd, "transform", t0, 0.15)
-	var cam := get_viewport().get_camera_3d()
-	if cam and world.has_method("_shake"):
-		world._shake(cam, 0.25, 0.01)
-	for k in group():
-		var an = world.animators.get(k)
-		if an:
-			an.set_mood("scared")
-			an.face_towards(fl(BACK_DOOR))
+		create_tween().tween_property(bd, "transform", Transform3D(t0.basis * Basis(Vector3.UP, deg_to_rad(inward * 52.0)), t0.origin), 0.09)
+	create_tween().tween_property(lamp, "light_energy", 2.6, 0.1)
+	h.create_tween().tween_property(h, "global_position", inside, 0.16)
+	create_tween().tween_property(cam, "fov", fov0 * 0.72, 0.5).set_trans(Tween.TRANS_SINE)
+	report["door_hound"] = {"at": inside, "clear": _sees(inside + Vector3(0, 0.75, 0))}
 	Dialogue.say("c11_attack", false, true)
-	var front: Interactable = its.get("INT_Door_Front")
+	# it tears at the chain, forward and back, while they shout
+	var t := 0.0
+	var snarl := 1.1
+	while t < 3.4 or t < 5.5 and Dialogue.is_busy():
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		snarl -= dt
+		var pull := 0.5 + 0.5 * sin(t * 9.0)
+		h.global_position = inside.lerp(outside, 0.16 * pull)
+		h.rotation.z = sin(t * 13.0) * 0.07
+		if bd:
+			bd.transform = Transform3D(t0.basis * Basis(Vector3.UP, deg_to_rad(inward * (52.0 - 7.0 * pull))), t0.origin)
+		if snarl <= 0.0:
+			snarl = randf_range(0.9, 1.4)
+			Sfx.bank_at("hound_bark" if randf() < 0.5 else "hound_snarl", gap, 4.0, 10.0)
+			p4._play("rattle", gap, 0.0)
+	# it gives the door up and goes round the house: the sound runs along the east wall, to where the chase begins
+	h.rotation.z = 0.0
+	var out := h.create_tween()
+	out.tween_property(h, "global_position", outside + (outside - inside) * 0.8, 0.3)
+	out.tween_callback(h.queue_free)
+	if bd:
+		create_tween().tween_property(bd, "transform", Transform3D(t0.basis * Basis(Vector3.UP, deg_to_rad(inward * 6.0)), t0.origin), 0.5).set_delay(0.2)
+	create_tween().tween_property(lamp, "light_energy", 0.0, 0.5)
+	create_tween().tween_property(cam, "fov", fov0, 0.5)
+	Sfx.bank_at("hound_growl", fl(Vector3(7.5, 0.8, 9.0)), 6.0, 12.0)
 	if front and not front.is_open:
 		front.set_open(true)
-	while Dialogue.is_busy():
-		await get_tree().process_frame
+	Sfx.play_music("res://game/audio/library/music_hound_chase_LOOP.wav", true, -5.0, 0.3)
+	await c8._turn_to(fl(Vector3(-1.3, 1.5, 3.4)), 0.55)      # and there is the way out
+	cam.fov = fov0
+	lamp.queue_free()
 	# the escape: the group follows the player out of the front door; it comes round the house
 	for k in group():
 		c9._start_follow(k)
@@ -727,6 +812,12 @@ func _attack() -> void:
 	_hold(false)
 	_busy["attack"] = false
 	_guide()
+
+
+func _sees(at: Vector3) -> bool:
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.camera.global_position, at, 1, [player.get_rid()]))
+	report["door_block"] = "" if hit.is_empty() else "%s at %s from %s" % [hit["collider"], farm.to_local(hit["position"]), farm.to_local(player.camera.global_position)]
+	return hit.is_empty() or (hit["position"] as Vector3).distance_to(at) < 0.6
 
 
 ## The Hound outside: the Chapter 7 Hound AI (moves with collisions, never a killing bite, gives up past its leash).
@@ -775,6 +866,7 @@ func _escape_tick() -> void:
 	_pursue()
 	if player.global_position.distance_to(SAFE) < 6.0:
 		Game.set_flag("ch11_escaped")
+		Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 4.0)
 		st()["roster"] = group()
 		if hound_ai and is_instance_valid(hound_ai):
 			hound_ai.state = "RETURN"
@@ -852,19 +944,15 @@ func _hint(t: String) -> void:
 	c10._hint(t)
 
 
-## Eases the player (ground floor only) to a spot with a clear line to the front window, so the scripted look
+## Eases the player (ground floor only) to a spot with a clear line to the back door, so the scripted look
 ## never ends inside the stairs or a wall. The player's own physics resume afterwards.
 func _ease_to_view() -> void:
-	var to := fl(WINDOW_VIEW)
+	var to := fl(DOOR_VIEW)
 	var from: Vector3 = player.global_position
 	if absf(from.y - fl(Vector3(0, 0.61, 0)).y) > 1.2 or Vector2(from.x - to.x, from.z - to.z).length() < 0.3:
 		return
-	to.y = from.y
-	player.set_physics_process(false)
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", to, clampf(from.distance_to(to) / 2.5, 0.3, 1.4)).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-	player.set_physics_process(true)
+	await VeilSceneWalk.lead(world, VeilSceneWalk.way(world, to), Vector3.INF, 2.8)          # (round the table, on their own feet)
+	_hold(true)
 
 
 func _hold(on: bool) -> void:

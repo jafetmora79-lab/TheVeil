@@ -137,7 +137,7 @@ const BEFORE := {          # from this chapter on: the flags of what has been se
 	8: ["ch6_voice_choice_made"],
 	9: ["ch7_skitters_seen", "ch7_skitters_gone", "ch7_pack_chase"],
 	12: ["ch10_skitter_seen"],
-	14: ["ch12_rescue_started", "ch12_ribbon_read", "ch12_house19_entered", "ch12_noah_door", "ch12_noah_found", "ch12_noah_home", "ch12_below_explained"],
+	14: ["ch12_rescue_started", "ch12_ribbon_read", "ch12_field_scare", "ch12_house19_entered", "ch12_noah_door", "ch12_noah_found", "ch12_noah_home", "ch12_below_explained"],
 }
 ## Nights slept in the supermarket, and who ate there (the player is counted on top).
 const NIGHTS := [[6, "p4_slept", ["Eddie", "Marcus"]], [7, "c5_rested", ["Eddie", "Marcus"]], [8, "ch6_rested", ["Eddie", "Marcus", "Ruth", "Sarah"]],

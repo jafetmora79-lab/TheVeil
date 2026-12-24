@@ -31,7 +31,7 @@ func trigger(no_escape := false) -> void:
 	var away := -player.global_basis.z
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
-	Sfx.play("colossus_call", p0 + Vector3(0, 30, 0), 2.0, 1.6)                # the screech first
+	Sfx.play("grimtalon", p0 + Vector3(0, 30, 0), 2.0, 0.94)                # the screech first
 	world.hud.set_hint("")
 	if not no_escape:
 		world.hud.title_card("CROUCH!", 0.8)
@@ -110,7 +110,7 @@ func trigger(no_escape := false) -> void:
 			lead.global_position = player.global_position + Vector3(0, 1.8, 0.0), 0.0, 1.0, 3.4)
 	for k in 6:
 		world._shake(cam, 0.4, 0.05)
-		Sfx.play("colossus_call", player.global_position, 1.0, 1.9)
+		Sfx.play("grimtalon", player.global_position, 1.0, 1.03)
 		await get_tree().create_timer(0.55).timeout
 	await world.hud.fade_to(1.0, 0.6)
 	follow = false

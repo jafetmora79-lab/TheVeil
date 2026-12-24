@@ -23,7 +23,7 @@ const LEG_L := ["Bone_009", "Bone_008", "Bone_007"]
 const TAIL := ["Bone_016", "Bone_015", "Bone_014"]
 const NECK := ["Bone_037", "Bone_036"]
 const TOES := ["Bone_017", "Bone_020", "Bone_023", "Bone_026", "Bone_029", "Bone_032"]
-const SCREECH := "colossus_call"
+const SCREECH := "grimtalon"
 
 var model: Node3D
 var skel: Skeleton3D
@@ -145,7 +145,7 @@ func _process(delta: float) -> void:
 		_screech_t -= delta
 		if _screech_t <= 0.0 and cam != null and cam.global_position.distance_to(global_position) < 160.0:
 			_screech_t = randf_range(9.0, 22.0)
-			Sfx.play(SCREECH, global_position, -9.0, randf_range(1.7, 2.1))
+			Sfx.play(SCREECH, global_position, -9.0, randf_range(0.9, 1.1))
 		elif _screech_t <= 0.0:
 			_screech_t = 8.0
 
@@ -251,7 +251,10 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 	carrying = true
 	amp = 0.35
 	flap_rate = 1.6
+	var an: NpcAnimator = victim.get_node_or_null("Animator") as NpcAnimator
 	var shoulder := 1.36
+	if an != null and an.skel != null:
+		shoulder = clampf(an.shoulders().y - victim.global_position.y, 0.9, 1.6)      # this one's own
 	var exit_flat := Vector3(exit_dir.x, 0.0, exit_dir.z).normalized()
 	var target: Vector3 = victim.global_position + Vector3(0, shoulder, 0)
 	var from_dir := Vector3(approach.x, 0.0, approach.z).normalized() if approach.length() > 0.1 else -exit_flat
@@ -291,6 +294,8 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 	# grab: the talons close on his shoulders; from here the person hangs from them
 	if on_state.is_valid():
 		on_state.call("grab")
+	if an != null:
+		an.hang = 1.0                                                    # he fights it: arms at the claws, legs kicking
 	var up_v := 3.0
 	var fw_v := 0.0
 	var s := 0.0

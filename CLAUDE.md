@@ -248,6 +248,17 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   (`-- 12 13` for some): flags, pack, everybody on the floor and apart, the marker.
 - `objectives.json`: `"away": true` = the thing to do is out here, so the HUD never falls back to the SHELTER marker (only on the player's own supply trips). Set it on every new step away from the shelter.
 
+## Things the player does by hand, and scenes that hold (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **Minigames** (`game/minigames/`): `VeilTurnTask` (a crank or wheel turned with the mouse: gate winch, slab hoist, the seal wheel), `VeilTimingRing` (one press as the ring closes), `VeilBreakerPuzzle` (the station's power).
+  Heavy things: `chapter13.gd::_heave` (the click struggle). Tests set their `static var auto`. Use these for any new mechanism; no fade in place of an effort.
+- **Taking from a locker is two steps**: open it, then take what is in it (it comes to the hand). Trigger boxes stand in FRONT of the solid box, about 0.7 x 2 x 0.9.
+- **Walking the player in a scene**: `VeilSceneWalk.lead` (`way()` finds the route); the caller holds before and after. Low mist on a floor: `VeilLowMist.fill`, never a flat quad.
+- **Chapter card**: `hud.chapter_present(n, place)` (black, card, what comes next, fade in) at every chapter's start.
+- **The yard of Chapter 14**: `game/encounters/cover_run.gd` (covers: `chapter13.gd::COVERS`); people bend double with `NpcAnimator.crouch`. The way out of the galleries is the red ladder's shaft and the `drain_hatch` in the yard.
+- **The mill house's front door** stays shut while there is something to be said or chosen: `chapter10.gd::story_lock`.
+- Nobody stands on the map: `chapter14.gd::_compute_spots` keeps clear of `c12.MAP_SPOT`. Talks of a group: one turn of the view, then steady (`_steady`).
+- An NPC who walks and gets nowhere finds another way by itself: `NpcAnimator._headway` (counts in `reroutes`).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

@@ -32,6 +32,7 @@ const IN_ROOM := AABB(Vector3(2.0, 0.0, 3.75), Vector3(4.4, 3.0, 3.6))
 ## the open ground west of the fenced lots, clear 2 m to either side all the way
 const RUN_WAY := [Vector3(-97.5, 0, -90.0), Vector3(-98.5, 0, -78.0), Vector3(-98.5, 0, -58.0), Vector3(-98.3, 0, -38.0), Vector3(-97.5, 0, -18.0), Vector3(-95.0, 0, -3.0), Vector3(-92.6, 0, 4.0)]
 const KNOCK := [0.2, 0.35, 0.35, 0.85]                   # gaps before each knock: three short, one long
+const RUN_MUSIC := "res://game/audio/library/music_run_home_LOOP.wav"
 const SEE_FIRST := 62.0                                  # metres from the porch at which the Hound starts its rounds
 
 var c12: Node
@@ -53,9 +54,7 @@ var report := {"ribbon": false, "hound_resets": 0, "knock_tries": 0, "test_wrong
 var _busy := {}
 var _last_safe := Vector3.ZERO
 var _waymarks: Array = []                # the farmer's chalked posts between the mill house and HOUSE_19: where the group falls back to when the Hound finds them
-var _lamp: OmniLight3D                   # Noah's signal lamp in the mill-house window: three short, one long
 var _tally: Label3D                      # the fog-line tally pencilled on the window frame
-var _lamp_t := 0.0
 
 
 func setup(chapter12: Node) -> void:
@@ -144,6 +143,7 @@ func eddie_talk() -> bool:
 
 func _ribbon() -> void:
 	_busy["ribbon"] = true
+	c12._hold(true)
 	Game.set_flag("ch12_rescue_started")
 	Game.add_item("noahs_ribbon")
 	Game.refresh_objective()
@@ -156,14 +156,15 @@ func _ribbon() -> void:
 	report["ribbon"] = true
 	# who goes: Eddie (default) or alone; Marcus, alive, comes anyway and waits at the fence
 	if not lost:
-		await _say("c12_marcus_insists")                       # he is coming either way: said before the choice, so the choice is a true one
+		await _talk("c12_marcus_insists", [c12._node("Marcus")])
+		c12._hold(true)                       # he is coming either way: said before the choice, so the choice is a true one
 	var i: int = await p4.choice.ask("TO THE FARMHOUSE  -  WHO GOES?", ["Go with Eddie", "Go alone"] if lost else ["Marcus, Eddie and me", "Just Marcus and me"], player)
-	c12._hold(false)
+	c12._hold(true)
 	companion = "Eddie" if i == 0 else ""
 	noah_state()["companion"] = companion
 	if companion == "":
 		report["solo"] = true
-		await _say("c12_solo" if lost else "c12_solo_marcus")
+		await _talk("c12_solo" if lost else "c12_solo_marcus", [c12._node("Eddie"), c12._node("Ruth")] if lost else [c12._node("Eddie"), c12._node("Marcus")])
 	for k in c12.group():
 		if k == companion:
 			c9._start_follow(k)
@@ -171,6 +172,7 @@ func _ribbon() -> void:
 			c9._start_follow(k)
 		else:
 			c12._stay_inside(k)
+	c12._hold(false)
 	_last_safe = player.global_position
 	_build_waymarks()
 	_busy["ribbon"] = false
@@ -195,6 +197,10 @@ func tick(_dt: float) -> void:
 			else:
 				_try_again()
 		_marcus_gate(p)
+		if Game.has_flag("ch12_ribbon_read") and not Game.has_flag("ch12_field_scare") and not _scene_on() and not _busy.get("reset", false) and not _hunted() \
+				and p.distance_to(c10.hl(c10.PORCH)) > 24.0 and p.distance_to(porch) > 44.0:
+			_field_scare()
+			return
 		for wm in _waymarks:
 			if Vector2(p.x - wm.x, p.z - wm.z).length() < 3.5:
 				_last_safe = p                                  # a chalked post: the group falls back here, not to the door
@@ -210,12 +216,83 @@ func tick(_dt: float) -> void:
 				if not report.get("told_hunted", false) and p.distance_to(porch) < 4.0:
 					report["told_hunted"] = true
 					c12._hint("Not with that thing behind you. Get out of its sight first.")
-			knock_it.prompt_text = "[E] Knock  (three short, one long)" if ok else ""
-			knock_it.collision_layer = 8 if ok else 0
+			if ok and Vector2(p.x - porch.x, p.z - porch.z).length() < 2.6:
+				_knock()                                       # at the door the scene takes over: up to it, the knock, the voice (owner's note #138)
+				return
 		if p.distance_to(porch) > 30.0 and not (hound_ai != null and is_instance_valid(hound_ai) and str(hound_ai.get("state")) in ["CHASE", "SEARCH"]):
 			_last_safe = p
 	else:
 		_return_tick(p)
+
+
+## The walk over (owner's note #137): half way across everything goes quiet, the person behind says "don't move", and there it is: a Skitter that was lying flat in the grass at their feet stands up in
+## the player's face, screams, and is gone into the fog. The view is held on it for as long as it lasts; it never touches anybody.
+func _field_scare() -> void:
+	_busy["knock"] = true                                     # (nothing else starts meanwhile)
+	Game.set_flag("ch12_field_scare")
+	Sfx.hush(6.0)
+	c12._hold(true)
+	var fwd: Vector3 = -player.global_basis.z
+	fwd = (fwd * Vector3(1, 0, 1)).normalized()
+	var side := fwd.cross(Vector3.UP)
+	var p := player.global_position
+	await get_tree().create_timer(0.7).timeout
+	if companion == "Eddie" or not Game.has_flag("ch9_marcus_lost"):
+		await _say("c12_dont_move_eddie" if companion == "Eddie" else "c12_dont_move_marcus")
+	# something breathes, very near, to the right: the view goes to it; only grass
+	Sfx.bank_at("sk_chitter", p + side * 3.0 + Vector3(0, 0.4, 0), 2.0, 5.0)
+	await c12.c8._turn_to(p + side * 4.0 + fwd * 1.5 + Vector3(0, 0.6, 0), 1.3)
+	await get_tree().create_timer(1.1).timeout
+	Sfx.bank_at("sk_chitter", p - side * 1.6 + fwd * 1.2 + Vector3(0, 0.4, 0), 6.0, 5.0)
+	var at := _ground(p + fwd * 2.3 - side * 0.7)
+	var n := (load(VeilMeshyNpcs.monster_scene("res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn")) as PackedScene).instantiate() as Node3D
+	n.name = "C12_GrassSkitter"
+	world.add_child(n)
+	if n is CollisionObject3D:
+		(n as CollisionObject3D).collision_layer = 0
+		(n as CollisionObject3D).collision_mask = 0
+	n.set_physics_process(false)
+	n.global_position = at - Vector3(0, 1.3, 0)               # flat in the grass, behind the view: it is up before the head is round
+	VeilCreatureLook.apply_skitter(n, at.y)
+	n.rotation.y = atan2(p.x - at.x, p.z - at.z)
+	VeilCreatureLook.skitter_anim(n, "idle")
+	await get_tree().create_timer(0.45).timeout
+	var rise := n.create_tween()
+	rise.tween_property(n, "global_position", at, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Sfx.jumpscare("skitter")
+	var hiss := AudioStreamPlayer3D.new()
+	hiss.stream = load("res://game/encounters/skitter_hiss.wav")
+	hiss.volume_db = 8.0
+	n.add_child(hiss)
+	hiss.play()
+	var lamp := OmniLight3D.new()                              # (the torch in the hand jumps to it)
+	lamp.light_color = Color(0.86, 0.9, 1.0)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 4.5
+	world.add_child(lamp)
+	lamp.global_position = p + Vector3(0, 1.7, 0) + fwd * 0.5
+	c12._shake(0.7, 0.05)
+	await c12.c8._turn_to(at + Vector3(0, 0.95, 0), 0.16)
+	var lunge := n.create_tween()
+	lunge.tween_property(n, "global_position", at.lerp(_ground(p), 0.42) + Vector3(0, 0.05, 0), 0.22)
+	lunge.tween_property(n, "global_position", at, 0.35)
+	await get_tree().create_timer(1.15).timeout
+	# and off, low and quick, into the fog; it is taken away only when it cannot be seen
+	var away := _ground(at + (fwd * 0.5 - side).normalized() * 46.0)
+	n.rotation.y = atan2(away.x - at.x, away.z - at.z)
+	VeilCreatureLook.skitter_anim(n, "scuttle", 9.0)
+	var run := n.create_tween()
+	run.tween_property(n, "global_position", away, 5.0)
+	run.tween_callback(n.queue_free)
+	var out := lamp.create_tween()
+	out.tween_property(lamp, "light_energy", 0.0, 0.6)
+	out.tween_callback(lamp.queue_free)
+	await get_tree().create_timer(0.9).timeout
+	report["field_scare"] = int(report.get("field_scare", 0)) + 1
+	c12._hold(false)
+	_busy["knock"] = false
+	if companion == "Eddie" or not Game.has_flag("ch9_marcus_lost"):
+		Dialogue.say("c12_after_scare_eddie" if companion == "Eddie" else "c12_after_scare_marcus", false, true)
 
 
 ## Is a scene running here (the knock, the talk, a choice, a held moment)? The Hound's bite counts for nothing then.
@@ -313,8 +390,8 @@ func _walk(n: Node3D, to: Vector3, speed: float) -> void:
 	var goal := to
 	if n is VeilSurvivorBody:
 		var safe: Vector3 = (n as VeilSurvivorBody).nearest_safe(to, 1.2)
-		if safe.is_finite():
-			goal = safe
+		if safe.is_finite() and IN_ROOM.has_point(c11.far_farm.to_local(safe)) == IN_ROOM.has_point(c11.far_farm.to_local(to)):
+			goal = safe                                       # (never a clear spot on the other side of the wall)
 	var way: Array = world.npc_route(frame, n.position, frame.to_local(goal), n)
 	a.walk_to(way if not way.is_empty() else [frame.to_local(goal)], speed)
 
@@ -363,17 +440,21 @@ func _knock() -> void:
 		return
 	_busy["knock"] = true
 	report["knock_tries"] = int(report["knock_tries"]) + 1
+	report["hound_bit"] = 0
 	c12._hold(true)
+	if hound_ai != null and is_instance_valid(hound_ai):
+		hound_ai.process_mode = Node.PROCESS_MODE_INHERIT
 	var d := _door()
 	var at: Vector3 = d.global_position + Vector3(0, 1.3, 0) if d else porch_point()
+	var face := _hin(Vector3(DOOR_MID.x, 2.05, DOOR_MID.z))
+	await VeilSceneWalk.lead(world, [_hin(DOOR_STAND)], face, 1.5)
+	c12._hold(true)
 	var i_k := 0
 	for gap in KNOCK:
 		await get_tree().create_timer(gap).timeout
 		Sfx.play("door_close", at, -4.0, 2.0 if i_k < 3 else 1.1)
 		i_k += 1
-	await get_tree().create_timer(0.9).timeout
-	_hound_leaves()
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.5).timeout
 	await _say("c12_knock_answered")
 	_ensure_noah()
 	await _say("c12_noah_ask")
@@ -396,13 +477,53 @@ func _knock() -> void:
 			tries += 1
 			report["test_wrong"] = int(report["test_wrong"]) + 1
 			await _say("c12_noah_wrong")
+			if tries >= 2:
+				await _heard()
+				return
+			Sfx.bank_at("hound_growl", porch_point() + _outward() * 9.0 + Vector3(0, 1, 0), 3.0, 14.0)      # all this talking carries
 	await _say("c12_noah_open")
 	await _open_door()
+	_hound_leaves()
 	Dialogue.say("c12_noah_in", false, true)
 	Game.set_flag("ch12_noah_door")
 	_let_in()
-	c12._hold(false)
-	c12._hint("Go inside.")
+	# and in: past the door, to where they talk
+	await VeilSceneWalk.lead(world, [_hin(Vector3(DOOR_MID.x, 0.61, 3.0)), _hin(IN_PLAYER)], Vector3.INF, 1.9)
+	c12._hold(true)
+
+
+const DOOR_MID := Vector3(4.0, 0.61, 3.0)
+const DOOR_STAND := Vector3(4.0, 0.61, 1.95)
+const IN_PLAYER := Vector3(4.1, 0.61, 4.55)
+
+
+## Two wrong answers at the door: the Hound has heard them. It is up the steps and on them; they get away from the porch, hurt, and have to come back.
+func _heard() -> void:
+	report["heard"] = int(report.get("heard", 0)) + 1
+	var from := porch_point() + _outward() * 3.0 + Vector3(0, 0.8, 0)
+	Sfx.bank_at("hound_bark", from, 6.0, 14.0)
+	await c12.c8._turn_to(from, 0.45)
+	if hound != null and is_instance_valid(hound):
+		hound_ai.process_mode = Node.PROCESS_MODE_DISABLED
+		var a := _ground(porch_point() + _outward() * 11.0)
+		if not get_viewport().get_camera_3d().is_position_in_frustum(hound.global_position) or hound.global_position.distance_to(a) < 9.0:
+			hound.global_position = a
+		var b := _ground(porch_point() + _outward() * 1.2)
+		hound.rotation.y = atan2(b.x - hound.global_position.x, b.z - hound.global_position.z)
+		c12.c8._hplay(hound, "Run", 11.0)
+		var tw := hound.create_tween()
+		tw.tween_property(hound, "global_position", b, clampf(hound.global_position.distance_to(b) / 11.0, 0.4, 1.3))
+		while tw.is_running():
+			await get_tree().process_frame
+	Sfx.jumpscare("hound")
+	Sfx.bank_at("hound_bite", player.global_position + Vector3(0, 1, 0), 3.0)
+	c12._shake(0.5, 0.06)
+	player.hurt_in_scene(20.0, from)
+	await _try_again()
+	if is_instance_valid(noah) and not Game.has_flag("ch12_noah_door"):
+		noah.queue_free()                                      # (behind the shut door: nobody has seen him yet)
+		noah = null
+	_busy["knock"] = false
 
 
 func _front_door() -> void:
@@ -427,7 +548,7 @@ func _ensure_noah(at := Vector3.INF) -> void:
 		return
 	var spot := at
 	if not spot.is_finite():
-		spot = _ground(c11.far_farm.global_position - _outward() * 2.6)       # just inside the front door
+		spot = _hin(Vector3(4.9, 0.61, 5.0))                  # in the living room, behind the door, on its floor (he used to stand outside the wall and come through it: note #138)
 	noah = world._spawn_npc(load(OLD_PATH), load(OLD_FACE), world, spot, 0.0, "Noah")
 	noah.visible = true
 	var a = world.animators.get("Noah")
@@ -522,7 +643,7 @@ func _inside_talk() -> void:
 		if i == 0:
 			c12.c8._turn_to(roof, 0.7)
 		await get_tree().create_timer(0.8).timeout
-	Sfx.play("colossus_call", roof + Vector3(0, 3, 0), 2.0, 1.8)
+	Sfx.play("grimtalon", roof + Vector3(0, 3, 0), 2.0, 1.00)
 	await _talk("c12_noah_roof", [noah])
 	c12._hold(true)
 	noah_state().merge({"status": "found", "role": "signaller", "companion": companion}, true)      # (before the flag: a flag saves the game)
@@ -566,10 +687,11 @@ func _run_tick(p: Vector3) -> void:
 			return
 		if c11.far_farm.to_local(p).z > 2.6:
 			return                                             # still indoors
-		_flock = VeilGrimtalon.flock(world, 5, p, player, Vector2(13.0, 24.0), Vector2(13.0, 21.0), Vector2(9.0, 13.0))
+		_flock = VeilGrimtalon.flock(world, 5, p, player, Vector2(13.0, 24.0), Vector2(12.0, 19.0), Vector2(15.0, 20.0))
 		_out_t = 0.0
-		Sfx.play("colossus_call", p + Vector3(0, 18, 0), 4.0, 1.7)
+		Sfx.play("grimtalon", p + Vector3(0, 18, 0), 4.0, 0.97)
 		Dialogue.say("c12_run", false, true)
+		Sfx.play_music(RUN_MUSIC, true, -7.0, 0.8)
 		c12._guide()
 		return
 	_out_t += 0.2
@@ -629,7 +751,7 @@ func _claw_run(way: Array) -> void:
 	claws = CLAWS.new()
 	claws.auto = auto_claws
 	add_child(claws)
-	var r: Dictionary = await claws.run(world, way, {"allies": allies, "dives": 7, "speed": 5.1, "music": "res://game/audio/library/music_skitter_chase_LOOP.wav", "events": [{"at": 0.66, "call": _grab_noah}]})
+	var r: Dictionary = await claws.run(world, way, {"allies": allies, "dives": 7, "speed": 6.0, "music": RUN_MUSIC, "events": [{"at": 0.66, "call": _grab_noah}]})
 	report["claws"] = r
 	claws.queue_free()
 	player.set_physics_process(true)
@@ -657,24 +779,26 @@ func _grab_noah() -> void:
 	var floor_at: Vector3 = noah.global_position
 	var back := (player.global_position - noah.global_position) * Vector3(1, 0, 1)
 	back = back.normalized() if back.length() > 0.1 else Vector3.BACK
-	var g := VeilGrimtalon.spawn(world, floor_at - back * 26.0 + Vector3(0, 15.0, 0), atan2(back.x, back.z))
+	var g := VeilGrimtalon.spawn(world, floor_at - back * 30.0 + Vector3(0, 17.0, 0), atan2(back.x, back.z))
 	g.scripted()
 	g.manual_pose = true
 	g.carrying = true
 	g.flap_rate = 2.4
-	Sfx.play("colossus_call", floor_at + Vector3(0, 8, 0), 6.0, 1.9)
+	Sfx.play("grimtalon", floor_at + Vector3(0, 8, 0), 6.0, 1.03)
 	var start: Vector3 = g.global_position
 	var t := 0.0
-	while t < 0.95:
+	while t < 0.62:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt
-		var k := minf(t / 0.95, 1.0)
+		var k := minf(t / 0.62, 1.0)
 		g._look_along(back.lerp(back + Vector3(0, -0.4, 0), 1.0 - k), 0.0)
 		g._pose()
 		var grip: Vector3 = g.global_position - g.grip_point()
-		g.global_position = start.lerp(floor_at + Vector3(0, 1.36, 0) + grip, k * k)
+		g.global_position = start.lerp(a.shoulders() + grip, k * k)
 		_look_at_noah(dt)
+	a.hang = 1.0                                                  # it has him by the shoulders: he fights it with everything he has
+	var high: float = a.shoulders().y - floor_at.y
 	Sfx.jumpscare("bird")
 	Dialogue.say("c12_noah_caught", false, true)
 	var sg = world.get_node_or_null("Struggle")
@@ -686,6 +810,9 @@ func _grab_noah() -> void:
 	var res := {"over": false, "won": false}
 	_hold_on(sg, res)
 	var s := 0.0
+	var cry := 0.7
+	var yaw0: float = noah.global_rotation.y
+	var size0: Vector3 = noah.global_basis.get_scale()
 	while not res["over"]:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
@@ -693,29 +820,39 @@ func _grab_noah() -> void:
 		var prog: float = sg.rescue_progress()
 		if auto_claws == "good":
 			sg._prog = minf(sg._prog + dt * 0.5, 1.0)
-		var lift := lerpf(1.25, 0.35, prog) * minf(s * 2.0, 1.0) + sin(s * 7.0) * 0.07
-		noah.global_position = noah.global_position.lerp(floor_at + Vector3(sin(s * 5.0) * 0.08, lift, 0), minf(dt * 8.0, 1.0))
-		noah.rotation.z = sin(s * 8.0) * 0.16
-		g.flap_rate = 3.6
-		g._look_along(back, 0.0)
+		# the bird pulls, up and away, in beats of its wings; he hangs from its feet and swings under them, and every click brings him down a little
+		var lift := (lerpf(1.7, 0.25, prog) + maxf(sin(s * 6.5), 0.0) * 0.28) * minf(s * 3.5, 1.0)
+		var held := floor_at + Vector3(sin(s * 4.1) * 0.22, high + lift, 0) - back * 0.5 * minf(s, 1.0) * (1.0 - prog)
+		var tilt := Basis(back.cross(Vector3.UP).normalized(), 0.32 + sin(s * 5.3) * 0.26) * Basis(back, sin(s * 6.9) * 0.24)
+		noah.global_basis = noah.global_basis.orthonormalized().slerp(tilt * Basis(Vector3.UP, yaw0), minf(dt * 9.0, 1.0)).scaled(size0)
+		noah.global_position = noah.global_position.lerp(held - noah.global_basis.orthonormalized() * Vector3(0, high, 0), minf(dt * 12.0, 1.0))
+		g.flap_rate = 4.4
+		g.amp = 1.0
+		g._look_along(back + Vector3(0, 0.3, 0), 0.0)
 		g._pose()
-		g.global_position += noah.global_position + Vector3(0, 1.36, 0) - g.grip_point()
+		g.global_position += a.shoulders() - g.grip_point()
+		cry -= dt
+		if cry <= 0.0:
+			cry = randf_range(0.9, 1.5)
+			Sfx.play("grimtalon", g.global_position, 2.0, randf_range(0.95, 1.15))
 		_look_at_noah(dt)
 	# it lets go
 	report["grab_won"] = res["won"]
-	Sfx.play("colossus_call", g.global_position, 4.0, 2.1)
+	Sfx.play("grimtalon", g.global_position, 4.0, 1.09)
 	g.manual_pose = false
 	g.carrying = false
 	g.retire(back, 9.0)
+	a.hang = 0.0
 	var y0: float = noah.global_position.y
+	var b0 := noah.global_basis.orthonormalized()
 	var t2 := 0.0
 	while t2 < 0.3:
 		await get_tree().process_frame
 		t2 += get_process_delta_time()
 		var k2 := minf(t2 / 0.3, 1.0)
 		noah.global_position = Vector3(noah.global_position.x, lerpf(y0, floor_at.y, k2 * k2), noah.global_position.z)
-		noah.rotation.z = lerpf(noah.rotation.z, 0.0, k2)
-	noah.rotation.z = 0.0
+		noah.global_basis = b0.slerp(Basis(Vector3.UP, yaw0), k2).scaled(size0)
+	noah.global_basis = Basis(Vector3.UP, yaw0).scaled(size0)
 	if not res["won"]:
 		Sfx.play("hurt", player.global_position, 3.0)
 		player.damage(25.0, g.global_position)              # its talons are in the player's arm before it lets the boy go
@@ -755,7 +892,7 @@ func _arrive() -> void:
 	_busy["arrive"] = true
 	c12._hold(true)
 	if not _flock.is_empty():
-		Sfx.play("colossus_call", player.global_position + Vector3(0, 12, 0), 4.0, 1.8)
+		Sfx.play("grimtalon", player.global_position + Vector3(0, 12, 0), 4.0, 1.00)
 		_birds_leave()
 	# through the door and in: the picture goes dark, and comes back with everybody in the room
 	await hud.fade_to(1.0, 0.6)
@@ -770,6 +907,7 @@ func _arrive() -> void:
 	player.velocity = Vector3.ZERO
 	var look: Vector3 = (c10.hl(Vector3(-0.4, 0.7, 7.3)) - player.global_position) * Vector3(1, 0, 1)
 	player.set_yaw_pitch(atan2(-look.x, -look.z), 0.0)
+	c10.shut_doors()
 	await get_tree().create_timer(0.5).timeout
 	await hud.fade_to(0.0, 0.8)
 	Game.set_flag("ch12_noah_home")
@@ -870,19 +1008,9 @@ func _build_waymarks() -> void:
 		_waymarks.append(at)
 
 
-func _process(dt: float) -> void:
+func _process(_dt: float) -> void:
 	if not Game.has_flag("ch12_noah_home") or Game.has_flag("chapter_14_complete") or c10 == null:
-		if _lamp != null:
-			_lamp.light_energy = 0.0
 		return
-	if _lamp == null:
-		_lamp = OmniLight3D.new()
-		_lamp.name = "C12_NoahLamp"
-		_lamp.light_color = Color(1.0, 0.72, 0.4)
-		_lamp.omni_range = 9.0
-		_lamp.shadow_enabled = false
-		world.add_child(_lamp)
-		_lamp.global_position = c10.hl(c10.WINDOW + Vector3(0, -0.1, -0.7))
 	if _tally == null:
 		_tally = Label3D.new()
 		_tally.name = "C12_FogTally"
@@ -896,7 +1024,3 @@ func _process(dt: float) -> void:
 	var marks := 3 + (3 if Game.has_flag("chapter_12_complete") else 0) + (3 if Game.has_flag("chapter_13_complete") else 0)
 	_tally.text = "FOG
 " + "||||  ".repeat(marks / 4) + "|".repeat(marks % 4)
-	_lamp_t = fmod(_lamp_t + dt, 8.0)
-	var on := (_lamp_t > 0.0 and _lamp_t < 0.2) or (_lamp_t > 0.55 and _lamp_t < 0.75) or (_lamp_t > 1.1 and _lamp_t < 1.3) or (_lamp_t > 1.9 and _lamp_t < 2.6)   # three short, one long
-	var near_window := player != null and player.global_position.distance_to(_lamp.global_position) < 3.0
-	_lamp.light_energy = 2.4 if on and not near_window else 0.0

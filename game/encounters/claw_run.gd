@@ -123,19 +123,19 @@ func _start_dive(i: int, v: float) -> void:
 	var kinds: Array = KEYS.keys().filter(func(k): return k != _last_kind)
 	_last_kind = kinds.pick_random()
 	# the first is slow, to be understood; the last ones are quick
-	var secs := 2.7 if i == 0 else 2.0
-	var window := 1.9 if i == 0 else maxf(1.25 - 0.06 * i, 0.85)
+	var secs := 2.2 if i == 0 else maxf(1.6 - 0.04 * i, 1.35)
+	var window := 1.7 if i == 0 else maxf(1.15 - 0.05 * i, 0.85)
 	var pd := at(_u + v * secs)
 	var side := Vector3(-pd[1].z, 0, pd[1].x)
 	# the claws come down on the side that must be left; straight on for DOWN
 	var s := {"left": 1.0, "right": -1.0, "down": 0.0}[_last_kind] as float
-	var from: Vector3 = pd[0] + pd[1] * 34.0 + side * s * 11.0 + Vector3(0, 17.0, 0)
+	var from: Vector3 = pd[0] + pd[1] * 42.0 + side * s * 14.0 + Vector3(0, 20.0, 0)
 	var g := VeilGrimtalon.spawn(world, from, atan2(-pd[1].x, -pd[1].z))
 	g.scripted()
-	g.flap_rate = 2.6
+	g.flap_rate = 3.4
 	_dive = {"kind": _last_kind, "bird": g, "from": from, "t": 0.0, "secs": secs, "window": window, "side": s, "done": false, "wrong": false}
 	report["dives"] += 1
-	Sfx.play("colossus_call", from, 6.0, 1.75)
+	Sfx.play("grimtalon", from, 6.0, 0.98)
 	_key.text = KEYS[_last_kind][1]
 	_word.text = KEYS[_last_kind][2]
 

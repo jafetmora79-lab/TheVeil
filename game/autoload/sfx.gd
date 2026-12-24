@@ -101,6 +101,7 @@ func _ready() -> void:
 	_streams["ambience_veil"] = _make(3.0, func(t, i): return _noise(i) * 0.05 * (0.6 + 0.4 * sin(TAU * t / 3.0)), true)
 	# Phase 3: the Veil (synthesised placeholders)
 	_streams["veil_rumble"] = _make(3.5, func(t, i): return (sin(TAU * 32.0 * t) * 0.5 + sin(TAU * 47.0 * t + sin(t * 3.0)) * 0.35 + _noise(i) * 0.12) * minf(t * 1.5, 1.0) * exp(-maxf(t - 2.2, 0.0) * 2.5))
+	_streams["grimtalon"] = _make(0.2, func(_t, _i): return 0.0)       # (its takes are the bank gt_screech: ID_BANK)
 	_streams["colossus_call"] = _make(4.0, func(t, i): return (sin(TAU * (58.0 - 14.0 * t) * t) * 0.55 + sin(TAU * (87.0 - 20.0 * t) * t) * 0.3 + _noise(i) * 0.08 * sin(t * 30.0)) * minf(t * 2.0, 1.0) * exp(-maxf(t - 2.8, 0.0) * 3.0))
 	# a street lamp shorting out: crackling arcs over a 120 Hz buzz, a pop, then nothing
 	_streams["spark"] = _make(0.9, func(t, i): return ((_noise(i) * (0.9 if fmod(t * 23.0, 1.0) < 0.35 else 0.15)) * 0.55 \
@@ -340,7 +341,7 @@ func stop_ambience() -> void:
 # ------------------------------------------------------------------ the sound library (game/audio/library)
 const BANKS := "res://game/data/audio_banks.json"
 ## Existing Sfx ids now voiced by the library: id -> [bank, unit size].
-const ID_BANK := {"colossus_step": ["co_step", 30.0], "colossus_call": ["co_call", 30.0], "tentacle_hiss": ["te_strike", 6.0]}
+const ID_BANK := {"colossus_step": ["co_step", 30.0], "colossus_call": ["co_call", 30.0], "grimtalon": ["gt_screech", 16.0], "tentacle_hiss": ["te_strike", 6.0]}
 var _bank_files := {}
 var _bank_cache := {}
 var _amb_bank := "amb_street"

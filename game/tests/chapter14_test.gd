@@ -334,6 +334,10 @@ func walk_out_back() -> bool:
 
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
+	load("res://game/minigames/turn_task.gd").auto = true
+	load("res://game/minigames/timing_ring.gd").auto = "good"
+	load("res://game/minigames/breaker_puzzle.gd").auto = true
+	load("res://game/world/chapter13.gd").auto_heave = "good"
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
@@ -350,6 +354,7 @@ func _run() -> void:
 	ok("c14_entry", c14 != null and game.has_flag("ch14_started") and game.chapter_number() == 15, str(game.chapter_number()))
 	ok("c14_previous_kept", game.has_flag("chapter_13_complete") and game.has_item("ancient_rubbing") and game.has_item("underground_records"))
 	ok("c14_title_card", await wait_until(func(): return world.hud.chapter_l.text == "CHAPTER 15  —  THE LAST SHELTER", 60 * 20), world.hud.chapter_l.text)
+	ok("c14_opening_over", await wait_until(func(): return not c14._busy.get("opening", false), 60 * 40))
 	ok("c14_start_checkpoint", FileAccess.file_exists(game.checkpoint_path("chapter15_start")))
 	ok("c14_shelter", c14.house == c14.c10.house and c14.present() == ["Eddie", "Ruth", "Sarah", "Marcus"]
 		and c14.present().all(func(k): return c14.c10.inside_room(c14._node(k))) and c14._node("Marcus").visible, str(c14.present().map(func(k): return "%s %s %s" % [k, c14.c10.inside_room(c14._node(k)), c14._node(k).global_position])))
@@ -359,6 +364,7 @@ func _run() -> void:
 
 	# ---- the window, the meeting
 	ok("c14_walk_window", await walk_world([hl(Vector3(0.0, 0.7, 5.6)), hl(Vector3(-1.2, 0.7, 4.4))]))
+	ok("c14_window_seen", await wait_until(func(): return int(c14.report.get("window_seen", 0)) > 40, 60 * 30), str(c14.report.get("window_seen")))
 	ok("c14_window", await wait_talk(func(): return game.has_flag("ch14_meeting_done"), 60.0) and said.has("It's coming this way.")
 		and said.has("Whatever comes through that fog.") and said.has("Prepare for what?") and said.has("And this time, we all come back. Together. Right?"))
 

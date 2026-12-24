@@ -520,7 +520,7 @@ func _p6_taken() -> void:
 	_spawned.append(key)
 	key.global_position = spot + Vector3(0, 5.0, 0)
 	var run := func():
-		Sfx.play("colossus_call", spot + Vector3(0, 40, 0), 2.0, 1.9)
+		Sfx.play("grimtalon", spot + Vector3(0, 40, 0), 2.0, 1.03)
 		await get_tree().create_timer(0.5).timeout
 		_people_flee(spot, 3.8, 120.0)
 		a.talk(1.2)

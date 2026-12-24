@@ -543,7 +543,9 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** Then he's still ahead of us.  
 > **MARCUS:** We're close.  
 
-**DANGER:** a Hound breaks in on you; you lead everyone out of the front and across the field. Its bites hurt; at zero you retry.
+*Claws on the glass at the front. Everybody backs away from the window. Then the back door behind you blows open on its chain, and a Hound has its head and a shoulder in the gap. It pulls out, and you hear it run round the house.*
+
+**DANGER:** you get to the front door before it; you lead everyone out of the front and across the field. Its bites hurt; at zero you retry.
 
 *Far off, a lamp in a window. A shape passes behind it.*
 
@@ -573,11 +575,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 **CHOICE - who goes:** Marcus, Eddie and you, or just Marcus and you. *Without Marcus: Eddie and you, or alone.*
 
-*You cross the field at first light, post to chalked post. A Hound circles the house.*
+*You cross the field at first light, post to chalked post. Something moves in the grass beside you, stops when you stop, and comes up in your face. Nothing you can shoot; it is gone again. A Hound circles the house.*
 
 **DANGER:** if it gets you, everyone falls back together to the last post and waits for the gap.
 
-*At the last post Marcus stays down and waits. You go on. You cannot knock with the Hound on you. Three short, one long. Far off, something answers, and the Hound runs to it and does not come back.*
+*At the last post Marcus stays down and waits. You go on, up the steps, and stand close at the door. Three short, one long.*
 
 > **YOU:** Something answered. Far off.  
 > **YOU:** It's leaving...  
@@ -588,18 +590,18 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 > **NOAH:** Say what's wrong with the bag.  
 
-**CHOICE:** a wrong answer gets a "Nope" and another try. The right one is the keychain.
+**CHOICE:** a wrong answer gets a "Nope" and one more try. **Wrong twice, and the Hound has heard you:** it is up the steps and on you; hurt, you get away from the porch and have to come back. The right one: the color, or the keychain.
 
 > **YOU:** The little bus. One eye missing.  
 > **NOAH:** ...The eye. He picked the eye off. Nobody knows that.  
 
 > **NOAH:** ...Okay. Okay. Give me a second.  
 
-*The door opens. He steps back into the room.*
+*The door opens. Far off something answers, and the Hound runs to it and does not come back. You go in.*
 
 > **NOAH:** Inside. Quick, before it comes back.  
 
-*You walk in by yourself. Marcus comes running from the post, up the steps and in. Noah shuts the door; you talk in his living room.*
+*Marcus comes running from the post, up the steps and in. Noah shuts the door; you talk in his living room.*
 
 > **MARCUS:** ...Noah.  
 > **NOAH:** Dad. You came after dark. I said light.  
@@ -639,6 +641,8 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 *Too many wounds and you begin again in Noah's house. Noah himself is never taken.*
 
+*The front door is shut behind you all, and stays shut until you set out again.*
+
 > **EDDIE:** Everybody - this is Noah. Noah, this is everybody. Please don't be weird.  
 > **RUTH:** Eat first. Questions later.  
 
@@ -663,7 +667,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 > **YOU:** Maintenance log. Dates go back decades. The same entry, over and over: 'Lower level sealed. Do not reopen.'  
 
-*You fit the main fuse. The lights come on, and something below moves. Down the ramp: tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
+*The fuse hangs in a locker in the stores. You fit it, and set the three breakers until every line is fed. The lights come on, and something below moves. Down the ramp: tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
 
 > **YOU:** This was here before the town.  
 > **EDDIE:** How much before?  
@@ -690,7 +694,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 
 ## Chapter 14. Into the Veil
-**The next day. The abandoned district.**
+**The next day. The mill house, round the map; then the abandoned district.**
 
 > **EDDIE:** You know what's weird? I've lived around here for years. I've never heard of this place.  
 > **YOU:** Maybe that's why they took it off the maps.  
@@ -708,19 +712,20 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 **DANGER:** a Skitter patrols the street. Crouch past it, or it hits you.
 
-*A checkpoint. You find the crank in the guard office and open the gate. In the yard the Shellcrawler comes out from behind the shed.*
+*A checkpoint. You take the crank from the locker in the guard office, and the Skitter in the street goes off after something else. You wind the gate open by hand. Inside, against the wall to the right, stands the Shellcrawler.*
 
 > **EDDIE:** Oh, you've got to be kidding me.  
 > **YOU:** Back up. Slowly.  
 
-**DANGER:** heavy hits; run round the wreck to the passage it cannot fit into.
+**DANGER:** it hunts by sound. You go bent double from wreck to wreck, each time it turns away. The first sound you make, it comes and listens, and goes. The second, it has you, and you begin again at the first car. At the end, the stairs, where it cannot follow.
 
-*In the dark a voice you know.*
+*Its claws hammer on the hatch overhead.*
 
-> **UNKNOWN VOICE:** Hello...? Is someone down here? This way...  
-> **YOU:** That sounded like Ruth. But Ruth is back at the house.  
+> **EDDIE:** It can't get through that door.  
+> **YOU:** It isn't leaving, either.  
+> **EDDIE:** Then we don't come back this way. Follow the lamps.  
 
-*A sealed stone doorway. You raise the slab, move the beam. It opens. The mist moves toward it, then out. Something vast shifts in the dark, and the roof comes down.*
+*A sealed stone doorway. You turn the hoist wheel until the chain has the weight, and the two of you heave the girder off it. It opens. The mist moves toward it, then out. Something vast shifts in the dark, and the roof comes down: on the way you came by, and on the one with you, almost at the hole in the wall. A long limb feels its way in through the doorway.*
 
 > **EDDIE:** Tell me that's just a shadow.  
 > **YOU:** I don't know what that is.  
@@ -729,14 +734,16 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 
 **CHOICE:**
-- **Free them.** *You lose some supplies. They remember it.*
-- **Save the rubbing first.** *They are hurt, and trust you less. The rubbing explains more in the finale.*
+- **Lift the timber off them.** *You lose some supplies. They remember it.*
+- **Save the rubbing first.** *More comes down on them before you lift it. They are hurt, and trust you less. The rubbing explains more in the finale.*
+
+*Through the broken wall, up the red ladder, out of a manhole in the yard.*
 
 > **RUTH:** You look terrible.  
 > **YOU:** We found the entrance.  
 > **EDDIE:** And something down there knows we're looking.  
 
-*Late that night, at the window, the mist is closer.*
+*Late that night the others sleep. The two of you stand at the window. The mist is closer.*
 
 > **EDDIE:** It's getting closer, isn't it?  
 > **YOU:** Yeah.  
@@ -751,6 +758,8 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 **The mill house. A deep vibration wakes you.**
 
 > **NOAH:** You need to see this. Look at my line.  
+
+*Three Skitters come out of the mist at the end of the yard and go by, a few metres off. The last one stops and looks in.*
 
 > **EDDIE:** It wasn't this close yesterday.  
 > **RUTH:** Something's changed.  

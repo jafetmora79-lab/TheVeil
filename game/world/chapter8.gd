@@ -150,8 +150,8 @@ func _start_chapter9(restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().create_timer(2.6).timeout       # after the wake-up fade
-	await hud.chapter_start(9)
+	await get_tree().process_frame                   # (after a night the card is part of the waking: this is for a start from the menu)
+	await hud.chapter_cut(9, "THE SUPERMARKET")
 
 
 func st() -> Dictionary:
@@ -1532,8 +1532,8 @@ func _on_rest(_id: String) -> void:
 	_start_chapter9(false)
 	if p4.flashlight:
 		p4.flashlight.set_on(false)
-	await get_tree().create_timer(1.0).timeout
-	await hud.fade_to(0.0, 2.0)
+	await get_tree().create_timer(0.6).timeout
+	await hud.chapter_present(10, "THE SUPERMARKET  -  THE LAST MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(r)
 	p4.rest.interactable.prompt_text = "[E] Sleep"

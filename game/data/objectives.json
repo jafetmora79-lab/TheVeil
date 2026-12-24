@@ -774,7 +774,7 @@
    "away": true,
    "flag": "ch13_in_passage",
    "goal": "act5_veil",
-   "text": "Get to the stairs behind the yard"
+   "text": "Get past it, from wreck to wreck, to the stairs"
   },
   {
    "id": "c13_chamber",
@@ -802,7 +802,7 @@
    "away": true,
    "flag": "ch13_out_of_passage",
    "goal": "act5_veil",
-   "text": "Get out through the broken wall"
+   "text": "Climb the red ladder behind the broken wall"
   },
   {
    "id": "c13_escape",

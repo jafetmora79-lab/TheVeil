@@ -4513,6 +4513,76 @@
    }
   ]
  },
+ "c12_dont_move_eddie": {
+  "source": "Chapter 13: the walk to Noah",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Stop. Don't move. The grass just moved.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c12_dont_move_marcus": {
+  "source": "Chapter 13: the walk to Noah",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Stop. Don't move. The grass just moved.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c12_after_scare_eddie": {
+  "source": "Chapter 13: the walk to Noah",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It was right there. It was right there the whole time.",
+    "time": 3.0
+   }
+  ]
+ },
+ "c12_after_scare_marcus": {
+  "source": "Chapter 13: the walk to Noah",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "It let us go. Why did it let us go?",
+    "time": 2.8
+   }
+  ]
+ },
+ "c13_cover_Eddie": {
+  "source": "Chapter 14: the yard",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Down! Behind the cars. It hunts by sound.",
+    "time": 2.8
+   }
+  ]
+ },
+ "c13_cover_other": {
+  "source": "Chapter 14: the yard",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Down. Behind the cars. It hunts by sound.",
+    "time": 2.8
+   }
+  ]
+ },
+ "mill_who_first": {
+  "source": "Chapters 13 and 14: the mill-house door while the story is in the house",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Not yet. We settle who goes first. Eddie has the map.",
+    "time": 3.2
+   }
+  ]
+ },
  "c12_took": {
   "source": "Chapter 13: supporting lines (implementation)",
   "lines": [
@@ -4908,17 +4978,17 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "Did you hear that?",
+    "text": "It can't get through that door.",
     "time": 1.9
    },
    {
     "speaker": "",
-    "text": "Yeah.",
+    "text": "It isn't leaving, either.",
     "time": 1.6
    },
    {
     "speaker": "Eddie",
-    "text": "Don't follow it.",
+    "text": "Then we don't come back this way. Follow the lamps.",
     "time": 1.8
    }
   ]
@@ -4928,17 +4998,17 @@
   "lines": [
    {
     "speaker": "Sarah",
-    "text": "Did you hear that?",
+    "text": "It can't get through that door.",
     "time": 1.9
    },
    {
     "speaker": "",
-    "text": "Yeah.",
+    "text": "It isn't leaving, either.",
     "time": 1.6
    },
    {
     "speaker": "Sarah",
-    "text": "Don't follow it.",
+    "text": "Then we don't come back this way. Follow the lamps.",
     "time": 1.8
    }
   ]
@@ -4948,17 +5018,17 @@
   "lines": [
    {
     "speaker": "Ruth",
-    "text": "Did you hear that?",
+    "text": "It can't get through that door.",
     "time": 1.9
    },
    {
     "speaker": "",
-    "text": "Yeah.",
+    "text": "It isn't leaving, either.",
     "time": 1.6
    },
    {
     "speaker": "Ruth",
-    "text": "Don't follow it.",
+    "text": "Then we don't come back this way. Follow the lamps.",
     "time": 1.8
    }
   ]
@@ -4968,17 +5038,17 @@
   "lines": [
    {
     "speaker": "Marcus",
-    "text": "Did you hear that?",
+    "text": "It can't get through that door.",
     "time": 1.9
    },
    {
     "speaker": "",
-    "text": "Yeah.",
+    "text": "It isn't leaving, either.",
     "time": 1.6
    },
    {
     "speaker": "Marcus",
-    "text": "Don't follow it.",
+    "text": "Then we don't come back this way. Follow the lamps.",
     "time": 1.8
    }
   ]
@@ -5310,36 +5380,6 @@
     "speaker": "",
     "text": "We get ready.",
     "time": 1.6
-   }
-  ]
- },
- "c13_voice": {
-  "source": "Chapter 14: supporting lines (implementation)",
-  "lines": [
-   {
-    "speaker": "Distant voice",
-    "text": "Hello...? Is someone down here? This way...",
-    "time": 3.3
-   },
-   {
-    "speaker": "",
-    "text": "That sounded like Ruth. But Ruth is back at the house.",
-    "time": 3.9
-   }
-  ]
- },
- "c13_voice_alt": {
-  "source": "Chapter 14: supporting lines (implementation)",
-  "lines": [
-   {
-    "speaker": "Distant voice",
-    "text": "Hey...? Anybody? Over here...",
-    "time": 2.5
-   },
-   {
-    "speaker": "",
-    "text": "That sounded like Eddie. But Eddie is back at the house.",
-    "time": 4.0
    }
   ]
  },

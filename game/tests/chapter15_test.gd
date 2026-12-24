@@ -393,6 +393,7 @@ func seal_steps() -> bool:
 
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
+	load("res://game/minigames/turn_task.gd").auto = true
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")

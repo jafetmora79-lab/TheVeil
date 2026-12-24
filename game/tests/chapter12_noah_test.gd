@@ -110,6 +110,7 @@ func through_rescue(lost: bool) -> void:
 	p4.choice.pick(0)                                              # go with Eddie
 	ok("n_followers_" + tag, await wait_talk(func(): return c9.follows["Eddie"].active and not c9.follows["Ruth"].active and (lost or c9.follows["Marcus"].active), 40.0))
 	await wait_talk(func(): return world.player.controls_enabled, 20.0)
+	game.flags["ch12_field_scare"] = true                          # (the thing in the grass has its own check below)
 	# the field: the Hound starts its rounds in front of HOUSE_19 when the player is near
 	var porch: Vector3 = n.porch_point()
 	var out: Vector3 = n._outward()
@@ -131,39 +132,30 @@ func through_rescue(lost: bool) -> void:
 		await wait_talk(func(): return not world.animators["Marcus"].is_walking(), 15.0)
 		var post: Vector3 = porch + out * 22.0
 		c12._node("Marcus").global_position = n._ground(post)      # (the test jumps the field; in play he has walked here)
-	await place(porch + Vector3(0, 0.3, 0))
-	ok("n_entered_" + tag, await wait_until(func(): return game.has_flag("ch12_house19_entered") and n.knock_it != null, 120))
-	ok("n_knock_prompt_" + tag, await wait_talk(func(): return n.knock_it.prompt_text.begins_with("[E] Knock"), 30.0), n.knock_it.prompt_text)
-	# from the knock on nothing may cut the scene: the Hound is awake, at the player's back and in full chase as he knocks
 	beast.global_position = n._ground(porch + out * 7.0)
 	beast.process_mode = Node.PROCESS_MODE_INHERIT
-	var hp0: float = world.player.health
-	var here: Vector3 = world.player.global_position
-	watch = {"Noah": 0.0, "Marcus": 0.0, "player": 0.0}
-	n.knock_it.interact(world.player)
 	n.hound_ai._start_chase()
+	var hp0: float = world.player.health
+	await place(porch + Vector3(0, 0.3, 0))                        # up on the porch: from here on it is one scene (note #138)
+	ok("n_entered_" + tag, await wait_until(func(): return game.has_flag("ch12_house19_entered") and n.knock_it != null, 120))
+	ok("n_scene_starts_" + tag, await wait_until(func(): return n._busy.get("knock", false) and not world.player.controls_enabled, 1200))
+	watch = {"Noah": 0.0, "Marcus": 0.0, "player": 0.0}
 	ok("n_test_asked_" + tag, await wait_talk(func(): return p4.choice.is_open(), 60.0) and said.has("Say what's wrong with the bag."))
 	p4.choice.pick(1)                                              # "The zipper."  (wrong: Noah says no, and the keychain is offered)
 	n.report["hound_bit"] = 3
 	await frames(30)
 	ok("n_no_reset_in_the_talk_" + tag, int(n.report["hound_resets"]) == 1 and not n._busy.get("reset", false))
-	ok("n_hound_called_away_" + tag, n.report["hound_left"] and (not is_instance_valid(beast) or beast.get_node("AI").leaving))
 	ok("n_wrong_" + tag, await wait_talk(func(): return n.report["test_wrong"] == 1 and p4.choice.is_open(), 30.0) and said.has("Nope."))
 	p4.choice.pick(3)                                              # the keychain
 	# he lets them in: the player is free, stands where they stood, and walks in by themselves
-	ok("n_door_opens_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_door") and world.player.controls_enabled, 30.0) and game.current_step().get("id", "") == "c12n_inside")
-	ok("n_not_moved_" + tag, world.player.global_position.distance_to(here) < 1.0, "%.2f" % world.player.global_position.distance_to(here))
+	ok("n_door_opens_" + tag, await wait_until(func(): return game.has_flag("ch12_noah_door"), 60 * 30))
+	ok("n_hound_called_away_" + tag, n.report["hound_left"] and (not is_instance_valid(beast) or beast.get_node("AI").leaving))
 	ok("n_unhurt_" + tag, world.player.health >= hp0)
-	await frames(90)
-	ok("n_no_talk_outside_" + tag, not world.conversing and not said.has("He never told me his name."))
-	ok("n_walks_in_" + tag, await go([n._hin(Vector3(4.0, 0.6, 1.9)), n._hin(Vector3(4.0, 0.6, 4.6))]), str(c11.far_farm.to_local(world.player.global_position)))
-	var stood: Vector3 = world.player.global_position
 	ok("n_talk_inside_" + tag, await wait_talk(func(): return n._busy.get("inside", false), 40.0) and n._in_house(n.noah) and n._in_house(c12._node("Eddie")), str(c11.far_farm.to_local(n.noah.global_position)))
 	if lost:
 		ok("n_bereave_" + tag, await wait_talk(func(): return said.has("Where's my dad?") and p4.choice.is_open(), 60.0))
 		p4.choice.pick(2)                                          # hand him the backpack
 	ok("n_found_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_found") and world.player.controls_enabled, 120.0))
-	ok("n_talk_does_not_move_him_" + tag, world.player.global_position.distance_to(stood) < 0.6, "%.2f" % world.player.global_position.distance_to(stood))
 	ok("n_hound_is_gone_" + tag, not is_instance_valid(beast) or beast.global_position.distance_to(world.player.global_position) > 30.0, "gone" if not is_instance_valid(beast) else str(beast.global_position.distance_to(world.player.global_position)))
 	ok("n_nobody_blinks_" + tag, float(watch["Noah"]) < 0.6 and (lost or float(watch["Marcus"]) < 0.6), str(watch))
 	if not lost:
@@ -233,6 +225,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	load("res://game/minigames/turn_task.gd").auto = true
+	load("res://game/minigames/timing_ring.gd").auto = "good"
+	load("res://game/minigames/breaker_puzzle.gd").auto = true
+	load("res://game/world/chapter13.gd").auto_heave = "good"
 	game = root.get_node("Game")
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")

@@ -368,6 +368,10 @@ func _build_facility() -> void:
 	var ang := atan2(6.0, ramp_run)
 	VeilPlaces.undraw(_box(fac, "Ramp", L(Vector3(0, -3.0 - 0.15 / cos(ang), (28.4 + 40.0) * 0.5)), Vector3(2.2, 0.3, sqrt(36.0 + ramp_run * ramp_run)), "concrete", true, Basis(Vector3.RIGHT, ang)))
 	_slab(-1.3, 1.3, 28.2, 40.2, 3.35)
+	# the ceiling that is seen comes down with the ramp (make_places.py: 3.2 at z 28.15 to -3.4 at z 39.85): solid there too, or a jump puts the eyes through it (note #142)
+	var cl := Vector2(39.85 - 28.15, 6.6)
+	var ca := atan2(cl.y, cl.x)
+	VeilPlaces.undraw(_box(fac, "RampCeiling", L(Vector3(0, -0.1 + 0.15 / cos(ca), 34.0)), Vector3(2.2, 0.3, cl.length()), "concrete", true, Basis(Vector3.RIGHT, ca)))
 	_wz(40.0, -1.2, 1.2, -3.4, 6.6)
 	# --- the tunnels (y -6..-3.4) and the sealed chamber (y -6..-2.4)
 	_slab(-2.0, 28.0, 39.0, 69.0, -6.15, "damp")
@@ -398,22 +402,9 @@ func _build_facility() -> void:
 		_decal(L(Vector3(17.2 + i * 1.6, -3.4 - (i % 2) * 0.9, 55.215)), Vector3(0, 0, 1), 0.5, Color(0.08, 0.07, 0.06, 1))
 	_decal(L(Vector3(20.0, -4.4, 66.53)), Vector3(0, 0, -1), 1.3, Color(0.06, 0.05, 0.05, 1))
 	_decal(L(Vector3(23.785, -3.6, 59.0)), Vector3(-1, 0, 0), 0.7, Color(0.08, 0.07, 0.06, 1))
-	# low mist on the tunnel floors (cheap transparent quads)
-	var mist := StandardMaterial3D.new()
-	mist.albedo_texture = load(A + "01_Textures/Horror/T_Hor_GroundMistCorrupted.png")
-	mist.albedo_color = Color(0.8, 0.82, 0.85, 0.35)
-	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mist.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for m in [[Vector3(0, -5.7, 51.0), Vector2(2.3, 22.0)], [Vector3(8.6, -5.7, 61.0), Vector2(14.6, 2.3)], [Vector3(20.0, -5.6, 61.0), Vector2(7.8, 11.8)]]:
-		var mi := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = m[1]
-		mi.mesh = pm
-		mi.material_override = mist
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fac.add_child(mi)
-		mi.global_position = L(m[0])
+	# low mist on the tunnel floors
+	for m in [[Vector3(0, -6.0, 51.0), Vector2(1.6, 21.0)], [Vector3(8.6, -6.0, 61.0), Vector2(14.0, 1.6)], [Vector3(20.0, -6.0, 61.0), Vector2(6.8, 10.8)]]:
+		VeilLowMist.fill(fac, L(m[0]), m[1], 0.13)
 	# doors and moving parts
 	# metal sliding doors: a frame that fills the opening up to the ceiling (nothing open above it), two leaves that slide apart
 	access_door = _door_model("FAC_SlidingDoor.glb", "AccessDoor", L(Vector3(0.0, 0.0, 28.0)), PI, 1.0, 3.2)
@@ -449,11 +440,12 @@ func _build_facility() -> void:
 		low_lights.append(_light(L(p), 0.0, 9.0, Color(0.85, 0.9, 1.0)))
 	# interactions
 	its["exit"] = _spot("C12_Exit", L(EXIT_DOOR + Vector3(0, 0, 0.3)), Vector3(1.4, 2.2, 0.5), _leave)
-	its["locker"] = _spot("C12_LockerUse", L(LOCKER + Vector3(0.3, 0.6, 0)), Vector3(0.9, 1.2, 1.4), _search_locker)
+	its["locker"] = _spot("C12_LockerUse", L(LOCKER + Vector3(0.2, 1.0, 0)), Vector3(0.7, 2.0, 0.9), _search_locker)
 	its["panel"] = _spot("C12_PanelUse", L(PANEL + Vector3(-0.3, 1.1, 0)), Vector3(0.6, 1.6, 1.2), _use_panel)
 	its["access"] = _spot("C12_AccessUse", L(Vector3(0.0, 1.3, 27.6)), Vector3(2.0, 2.4, 0.6), _use_access)
 	its["access_btn"] = _spot("C12_AccessButton", L(DOOR_BUTTON), Vector3(0.5, 0.7, 0.4), _use_access)
-	its["low_locker"] = _spot("C12_LowLockerUse", L(LOW_LOCKER + Vector3(0.3, 0.6, 0)), Vector3(0.9, 1.2, 1.4), _search_low_locker)
+	its["low_locker"] = _spot("C12_LowLockerUse", L(LOW_LOCKER + Vector3(0.35, 0.95, 0)), Vector3(0.7, 1.9, 1.0), _search_low_locker)
+	its["cabinet"] = _spot("C12_CabinetUse", L(CABINET + Vector3(-0.25, 1.0, 0)), Vector3(0.8, 2.0, 1.2), _take_supplies)
 	its["seal"] = _spot("C12_SealUse", L(SEAL + Vector3(-0.3, 0, 0)), Vector3(0.6, 2.4, 2.4), _force_seal)
 	its["records"] = _spot("C12_RecordsUse", L(RECORDS + Vector3(0, 0.6, 0)), Vector3(1.2, 1.2, 1.2), _take_records)
 	for k in CLUES:
@@ -504,6 +496,9 @@ func _door_model(file: String, n: String, at: Vector3, yaw: float, half: float, 
 	for lf in ["LeafL", "LeafR"]:
 		var l := d.find_child(lf, true, false) as Node3D
 		if l:
+			var mb: AABB = (l as MeshInstance3D).mesh.get_aabb() if l is MeshInstance3D else AABB()
+			if mb.size.x > 0.0:                          # the leaves meet in the middle; they lay 6 cm over each other in one plane, and flickered (note #147)
+				l.position.x = (-mb.end.x - 0.002) if lf == "LeafL" else (-mb.position.x + 0.002)
 			l.set_meta("x0", l.position.x)
 	return d
 
@@ -529,10 +524,10 @@ func _panel_state(on: bool) -> void:
 	for i in 3:
 		var nd := panel_node.find_child("Needle%d" % (i + 1), true, false) as Node3D
 		if nd:
-			nd.rotation.z = deg_to_rad((-60.0 + 30.0 * i) if on else 70.0)
+			nd.rotation.z = 0.0 if on else deg_to_rad(70.0)
 		var sw := panel_node.find_child("Switch%d" % (i + 1), true, false) as Node3D
 		if sw:
-			sw.rotation.x = deg_to_rad(35.0 if on else -35.0)
+			sw.rotation.x = deg_to_rad([35.0, 0.0, 0.0][i] if on else -35.0)
 	var lever := panel_node.find_child("MainLever", true, false) as Node3D
 	if lever:
 		lever.rotation.x = deg_to_rad(35.0 if on else -40.0)
@@ -688,14 +683,34 @@ func _apply() -> void:
 ## The things that were worked or searched, as the flags say (a load).
 func _things_state() -> void:
 	var fuse := Game.has_flag("ch12_fuse_found")
-	VeilPlaces.swing(station, "FuseLockerDoor", -108.0 if fuse else 0.0)
+	VeilPlaces.swing(station, "FuseLockerDoor", -108.0 if fuse or _opened("fuse") else 0.0)
 	VeilPlaces.show_part(station, "FuseItem", not fuse)
 	VeilPlaces.show_part(station, "MainFuse", Game.has_flag("ch12_power_on"))
 	var low := Game.has_flag("ch12_low_locker")
-	VeilPlaces.swing(station, "LowLockerDoor", -100.0 if low else 0.0)
+	VeilPlaces.swing(station, "LowLockerDoor", -100.0 if low or _opened("low") else 0.0)
 	VeilPlaces.show_part(station, "LowLockerItems", not low)
 	VeilPlaces.show_part(station, "LogBook", not Game.has_item("maintenance_log"))
 	_supplies_door(Game.has_flag("ch12_supplies_taken"), 0.0)
+	VeilPlaces.show_part(station, "SuppliesItems", not Game.has_flag("ch12_supplies_taken"))
+
+
+## A locker is opened first, and what is in it is taken with a second [E] (owner's notes #141, #144).
+func _opened(k: String) -> bool:
+	return st().get("opened", {}).get(k, false)
+
+
+func _open_locker(k: String, door: String, deg: float, at: Vector3) -> void:
+	if _busy.get("locker_" + k, false):
+		return
+	_busy["locker_" + k] = true
+	VeilPlaces.swing(station, door, deg, 0.6)
+	Sfx.play("door_open", at, -6.0, 1.5)
+	await get_tree().create_timer(0.55).timeout
+	var o: Dictionary = st().get("opened", {})
+	o[k] = true
+	st()["opened"] = o
+	_busy["locker_" + k] = false
+	_refresh_prompts()
 
 
 func _supplies_door(open: bool, secs: float) -> void:
@@ -703,10 +718,17 @@ func _supplies_door(open: bool, secs: float) -> void:
 	VeilPlaces.swing(station, "SuppliesDoorR", 105.0 if open else 0.0, secs)
 
 
-## Something taken out of an open locker: gone a moment after its door has swung back.
-func _lift_out(part: String, secs := 0.55) -> void:
-	await get_tree().create_timer(secs).timeout
-	VeilPlaces.show_part(station, part, false)
+## What is taken comes off its shelf to the player and is gone in their hand; its own place is kept for a new game or a load.
+func _to_hand(part: String) -> void:
+	var n := VeilPlaces.part(station, part)
+	if n == null or not n.visible:
+		return
+	var home := n.global_position
+	var tw := n.create_tween()
+	tw.tween_method(func(k: float): n.global_position = home.lerp(player.camera.global_position + Vector3(0, -0.35, 0), k * 0.85), 0.0, 1.0, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	n.visible = false
+	n.global_position = home
 
 
 ## The button on the post by the access door: it goes in, its lamp answers (red: no power).
@@ -769,7 +791,7 @@ func _refresh_prompts() -> void:
 	_set_prompt("locker", "[E] Search the Locker" if Game.has_flag("ch12_station_reached") and not Game.has_flag("ch12_fuse_found") else "")
 	_set_prompt("panel", "[E] Check the Power Panel" if Game.has_flag("ch12_station_reached") and not Game.has_flag("ch12_power_on") else "")
 	if not Game.has_flag("ch12_fuse_found"):
-		_set_prompt("locker", "[E] Open the Fuse Locker" if Game.has_flag("ch12_station_reached") else "")
+		_set_prompt("locker", ("[E] Take the Main Fuse" if _opened("fuse") else "[E] Open the Fuse Locker") if Game.has_flag("ch12_station_reached") else "")
 	if its.has("panel") and its["panel"].prompt_text != "":
 		_set_prompt("panel", "[E] Put the Main Fuse In" if Game.has_item("station_fuse") else "[E] Check the Power Cabinet")
 	var acc := ""
@@ -779,7 +801,8 @@ func _refresh_prompts() -> void:
 		acc = "[E] HIT THE BUTTON - SHUT THE DOOR"
 	_set_prompt("access", acc if not Game.has_flag("ch12_access_open") else "")
 	_set_prompt("access_btn", acc)
-	_set_prompt("low_locker", "[E] Search the Locker" if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_low_locker") else "")
+	_set_prompt("low_locker", ("[E] Take the Batteries and Painkillers" if _opened("low") else "[E] Open the Locker") if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_low_locker") else "")
+	_set_prompt("cabinet", "[E] Take Everything" if _busy.get("cabinet", false) else "")
 	_set_prompt("seal", "[E] Pull the Rusted Doors Apart" if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_chamber_open") else "")
 	_set_prompt("records", "[E] Take the Records Off the Table" if Game.has_flag("ch12_chamber_open") and not Game.has_flag("ch12_records_taken") else "")
 	var seen: Dictionary = st().get("clues", {})
@@ -852,14 +875,11 @@ func _opening() -> void:
 	player.velocity = Vector3.ZERO
 	var v: Vector3 = _node("Eddie").global_position - player.global_position
 	player.set_yaw_pitch(atan2(-v.x, -v.z), 0.0)
-	hud.location_caption("THE MILL HOUSE  -  FIRST LIGHT" if noah.rescue_open() else "THE MILL HOUSE  -  BEFORE DAWN", 2.2)
-	await get_tree().create_timer(1.2).timeout
-	await hud.fade_to(0.0, 1.2)
+	await hud.chapter_present(CHAPTER, "THE MILL HOUSE  -  FIRST LIGHT" if noah.rescue_open() else "THE MILL HOUSE  -  BEFORE DAWN")
 	_hold(false)
 	_busy["opening"] = false
 	_apply()
 	world.save_checkpoint("chapter13_start")            # its own file, never the player's save slot
-	await hud.chapter_start(CHAPTER)
 	if not Game.has_flag("ch12_talk_done"):
 		_hint("Eddie has something to show you.")
 
@@ -990,12 +1010,13 @@ func _examine(_b: Node, k: String) -> void:
 func _search_locker(_b: Node) -> void:
 	if Game.has_flag("ch12_fuse_found"):
 		return
+	if not _opened("fuse"):
+		_open_locker("fuse", "FuseLockerDoor", -108.0, L(LOCKER + Vector3(0, 1.0, 0)))
+		return
 	Game.add_item("station_fuse")
-	Sfx.play("pickup", player.global_position, -6.0)
+	Sfx.play("pickup", player.global_position, -4.0)
 	Game.set_flag("ch12_fuse_found")
-	VeilPlaces.swing(station, "FuseLockerDoor", -108.0, 0.6)
-	Sfx.play("door_open", L(LOCKER + Vector3(0, 1.0, 0)), -6.0, 1.5)
-	_lift_out("FuseItem")
+	await _to_hand("FuseItem")
 	Dialogue.say("c12_fuse", false, true)
 	_refresh_prompts()
 	_guide()
@@ -1083,24 +1104,26 @@ func _panel_sequence() -> void:
 	var tw2 := create_tween()
 	tw2.tween_method(func(k: float): cam.global_transform = at_box.interpolate_with(at_panel, k), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
 	await tw2.finished
-	# the three breakers
-	for i in 3:
-		var sw := panel_node.find_child("Switch%d" % (i + 1), true, false) as Node3D
-		var nd := panel_node.find_child("Needle%d" % (i + 1), true, false) as Node3D
-		await get_tree().create_timer(0.35).timeout
-		var t2 := create_tween().set_parallel(true)
-		if sw:
-			t2.tween_property(sw, "rotation:x", deg_to_rad(35.0), 0.25).set_trans(Tween.TRANS_BACK)
-		if nd:
-			t2.tween_property(nd, "rotation:z", deg_to_rad(-10.0 + 25.0 * i), 0.9).set_trans(Tween.TRANS_ELASTIC)
-		Sfx.play("door_close", L(PANEL) + Vector3(-0.2, 0.8, -0.5 + 0.5 * i), -4.0, 1.7)
-		await get_tree().create_timer(0.3).timeout
-		_lamp(2 + i, Color(1.0, 0.7, 0.1))
-		if t2.is_running():                       # (one that is over already never says so: the wait would not end)
-			await t2.finished
-	await get_tree().create_timer(0.6).timeout
-	# the main lever
+	# the load on the three lines has to be right before the main lever holds: the player's own work (breaker_puzzle.gd)
 	var lever := panel_node.find_child("MainLever", true, false) as Node3D
+	var pz := VeilBreakerPuzzle.new()
+	add_child(pz)
+	pz.moved.connect(func(i: int, at: int, ln: Array):
+		_breaker(i, at, ln)
+		Sfx.play("door_close", L(PANEL) + Vector3(-0.2, 0.8, -0.5 + 0.5 * i), -4.0, 1.5 + 0.15 * at))
+	pz.tripped.connect(func():
+		_spark(L(PANEL) + Vector3(-0.2, 0.3, 0.0))
+		Sfx.play("door_close", L(PANEL), 6.0, 0.8)
+		if lever:
+			var tl := create_tween()
+			tl.tween_property(lever, "rotation:x", deg_to_rad(20.0), 0.18)
+			tl.tween_property(lever, "rotation:x", deg_to_rad(-40.0), 0.35).set_trans(Tween.TRANS_BOUNCE)
+		for i in 3:
+			_breaker(i, 0, [0, 0, 0])
+		report["trips"] = int(report.get("trips", 0)) + 1)
+	await pz.run()
+	pz.queue_free()
+	# the main lever holds
 	if lever:
 		var t3 := create_tween()
 		t3.tween_property(lever, "rotation:x", deg_to_rad(35.0), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1112,10 +1135,21 @@ func _panel_sequence() -> void:
 	for i in 3:
 		var nd := panel_node.find_child("Needle%d" % (i + 1), true, false) as Node3D
 		if nd:
-			create_tween().tween_property(nd, "rotation:z", deg_to_rad(-60.0 + 30.0 * i), 0.6).set_trans(Tween.TRANS_ELASTIC)
+			create_tween().tween_property(nd, "rotation:z", 0.0, 0.4)
 	await get_tree().create_timer(0.8).timeout
 	player.camera.current = true
 	cam.queue_free()
+
+
+func _breaker(i: int, at: int, ln: Array) -> void:
+	var sw := panel_node.find_child("Switch%d" % (i + 1), true, false) as Node3D
+	if sw:
+		create_tween().tween_property(sw, "rotation:x", deg_to_rad(-35.0 + 35.0 * at), 0.16).set_trans(Tween.TRANS_BACK)
+	for k in 3:
+		var nd := panel_node.find_child("Needle%d" % (k + 1), true, false) as Node3D
+		if nd:
+			create_tween().tween_property(nd, "rotation:z", deg_to_rad(70.0 - 140.0 * float(ln[k]) / 6.0), 0.4).set_trans(Tween.TRANS_BACK)
+		_lamp(2 + k, Color(0.2, 1.0, 0.35) if int(ln[k]) == VeilBreakerPuzzle.GOAL else (Color(1.0, 0.2, 0.1) if int(ln[k]) > VeilBreakerPuzzle.GOAL else Color(0.25, 0.03, 0.02)))
 
 
 func _spark(at: Vector3) -> void:
@@ -1195,13 +1229,14 @@ func _use_access(_b: Node) -> void:
 func _search_low_locker(_b: Node) -> void:
 	if Game.has_flag("ch12_low_locker"):
 		return
-	Game.set_flag("ch12_low_locker")
-	VeilPlaces.swing(station, "LowLockerDoor", -100.0, 0.6)
-	Sfx.play("door_open", L(LOW_LOCKER + Vector3(0, 1.0, 0)), -6.0, 1.5)
-	_lift_out("LowLockerItems")
+	if not _opened("low"):
+		_open_locker("low", "LowLockerDoor", -100.0, L(LOW_LOCKER + Vector3(0, 1.0, 0)))
+		return
 	Game.add_item("batteries")
 	Game.add_item("painkillers")
-	Sfx.play("pickup", player.global_position, -6.0)
+	Game.set_flag("ch12_low_locker")
+	Sfx.play("pickup", player.global_position, -4.0)
+	await _to_hand("LowLockerItems")
 	Dialogue.say("c12_low_locker", false, true)
 	_refresh_prompts()
 
@@ -1435,6 +1470,7 @@ func _start_chase(restoring: bool) -> void:
 	else:
 		pack.start(0.55)
 		_companion_runs(k)
+	Sfx.play_music(CHASE_MUSIC, true, -3.0, 0.3)
 	_refresh_prompts()
 
 
@@ -1514,6 +1550,7 @@ func _pack_through() -> void:
 		l.global_position = from.lerp(to, k * k) + Vector3(0, sin(k * PI) * 0.35, 0)
 		var d := eye - l.global_position
 		l.rotation = Vector3(0, atan2(d.x, d.z), 0)
+	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 1.0)
 	player.damage(9999.0, l.global_position)          # YOU DIED; RETRY starts the chase again (_restart_chase)
 
 
@@ -1544,6 +1581,7 @@ func _secure_door() -> void:
 	await _slide(access_door, false, 0.5)
 	Sfx.play("door_close", L(ACCESS), 6.0, 0.6)
 	Game.set_flag("ch12_door_secured")
+	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 4.0)
 	skitter = null
 	pack = null
 	_refresh_prompts()
@@ -1633,17 +1671,15 @@ func _supply_choice() -> void:
 	await c8._turn_to(L(CABINET + Vector3(0, 1.0, 0)), 0.8)
 	var i: int = await p4.choice.ask("An equipment cabinet, still shut. Dust is still falling.", ["Take the supplies (it will take a minute)", "Leave now"], player)
 	if i == 0:
-		_hold(true)
 		_supplies_door(true, 0.7)
 		Sfx.play("door_open", L(CABINET + Vector3(0, 1.0, 0)), -4.0, 1.3)
-		await get_tree().create_timer(0.9).timeout
-		await hud.fade_to(0.85, 0.5)
-		for item in ["batteries", "painkillers", "water_bottle"]:
-			Game.add_item(item)
-		Sfx.play("pickup", player.global_position, -4.0)
-		await get_tree().create_timer(1.6).timeout
-		await hud.fade_to(0.0, 0.5)
-		_hold(false)
+		await get_tree().create_timer(0.7).timeout
+		_busy["cabinet"] = true                              # it stands open: the player empties it with their own hand
+		_refresh_prompts()
+		_hint("Empty the cabinet.")
+		while _busy.get("cabinet", false) and is_inside_tree():
+			await get_tree().process_frame
+		await _to_hand("SuppliesItems")
 		Game.set_flag("ch12_supplies_taken")
 		st()["supplies"] = "taken"
 		Dialogue.say("c12_took", false, true)
@@ -1657,6 +1693,23 @@ func _supply_choice() -> void:
 	_busy["choice"] = false
 	_refresh_prompts()
 	_guide()
+
+
+## Everything that is on its shelves goes into the bag: what is seen is what is had (owner's note #148).
+const CHASE_MUSIC := "res://game/audio/library/music_spider_run_LOOP.wav"
+const SUPPLIES := ["batteries", "batteries", "painkillers", "painkillers", "painkillers", "water_bottle", "water_bottle", "canned_food", "canned_food"]
+
+
+func _take_supplies(_b: Node) -> void:
+	if not _busy.get("cabinet", false):
+		return
+	for item in SUPPLIES:
+		Game.add_item(item)
+	Sfx.play("pickup", player.global_position, -3.0)
+	Sfx.play("pickup", player.global_position, -5.0, 0.8)
+	_hint("2 batteries, 3 painkillers, 2 water, 2 cans of food.")
+	_busy["cabinet"] = false
+	_refresh_prompts()
 
 
 ## Taking the supplies cost time: something is out by the road on the way back (it can be avoided).
@@ -1744,9 +1797,6 @@ func _ending() -> void:
 	st()["completed"] = {"roster": group(), "records": Game.has_item("underground_records"), "supplies": st().get("supplies", "")}
 	world.save_checkpoint("chapter13_end")
 	await hud.chapter_complete(CHAPTER)
-	await hud.title_card("NEXT:  CHAPTER 14  -  INTO THE VEIL", 2.2)
-	await hud.fade_to(0.0, 1.2)
-	_hold(false)
 	_busy["ending"] = false
 	_guide()
 	_start_chapter13(false)                          # displayed Chapter 14 starts at the mill house

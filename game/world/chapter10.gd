@@ -152,8 +152,8 @@ func begin(w: Node, chapter9: Node, restoring: bool) -> void:
 
 
 func _title() -> void:
-	await get_tree().create_timer(1.0).timeout
-	await hud.chapter_start(CHAPTER)
+	await get_tree().create_timer(0.3).timeout
+	await hud.chapter_cut(CHAPTER, "THE RENDEZVOUS HOUSE")
 
 
 func st() -> Dictionary:
@@ -280,8 +280,35 @@ func _setup_house() -> void:
 			"state_key": "ch10/%s/INT_Door_Front" % HOUSE})
 		dit.used.connect(func(_b): _door_used())
 		its["door"] = dit
+		dit.lock_check = story_lock
 	_room = world._area("C10_MainRoom", hl(ROOM[0]), ROOM[1], 2, func(_b): pass, house.global_transform.basis)
 	its["rest"] = _spot("C10_Rest", hl(REST_SPOT[0]), REST_SPOT[1], _rest, house.global_transform.basis)
+
+
+## The house keeps its people in while the story is in it (owner's notes #139, #150): from Noah's return until who goes along is settled (Chapter 13), and the same in Chapter 14. Only from the inside:
+## whoever is out there can always come in. The id is what the player says to themselves.
+func story_lock() -> String:
+	if hl_in(player.global_position).z < 3.0:
+		return ""
+	if Game.has_flag("ch14_started"):
+		return ""
+	if Game.has_flag("ch13_started"):
+		return "" if Game.has_flag("ch13_set_out") else "mill_who_first"
+	if Game.has_flag("ch12_started") and not Game.has_flag("ch12_set_out") and not Game.has_flag("chapter_12_complete"):
+		if Game.has_flag("ch12_noah_home") or not Game.has_flag("ch12_rescue_started"):
+			return "mill_who_first"
+	return ""
+
+
+func hl_in(p: Vector3) -> Vector3:
+	return house.to_local(p)
+
+
+func shut_doors() -> void:
+	for d in get_tree().get_nodes_in_group("veil_door"):
+		var it := d as Interactable
+		if it != null and it.is_open and house.is_ancestor_of(it):
+			it.set_open(false)
 
 
 # ------------------------------------------------------------------ state from flags (fresh start and loads)
