@@ -1,0 +1,464 @@
+# THE VEIL - the whole story, as it plays
+
+Written from the game's code and dialogue on 2026-12-24, not from the plans. Every spoken line below is pulled from the game (`docs/story/tools/make_script.py`; edit `script_source.md`, never this file).
+
+- *Italics* are what happens. **CHOICE** is a decision, with what it changes. **DANGER** is an attack, with what it costs.
+- Part 2, at the end, lists what did not make sense: what is fixed, and what is still your call.
+
+**Who:** YOU (the player). EDDIE, clerk of the game shop. MARCUS, looking for his son. NOAH, 13. RUTH and SARAH, hiding in a bungalow. DAVID, clerk of the supermarket. THE OLD FARMER, never seen.
+
+**What hunts you:** the COLOSSUS (tall, an eye of light), HOUNDS, SKITTERS (many legs, fast), TENTACLES (up through the ground), GRIMTALONS (flying), the SHELLCRAWLER (a great crab).
+
+**The rule in every scene:** while you are in a talk, a choice or a held moment, nothing can bite, grab or reset you.
+
+---
+
+# ACT ONE - FRIDAY
+
+## Chapter 1. An Ordinary Evening
+**Your house. Friday, 6:42 PM. You are alone.**
+
+{{wake}}
+*The fridge is empty but for a dented can and some water. The calendar says Friday. The console has nothing new on it.*
+
+{{fridge_empty}}
+*You take the keys and drive. On a straight stretch through the woods a deer runs into the road. You brake hard. It stops in front of the bumper, looks at you, and runs.*
+
+{{deer_stop}}
+{{deer_after}}
+
+**It ends when** you reach Main Street.
+
+## Chapter 2. One Last Stop
+**The supermarket and the game shop. Evening, people about.**
+
+{{town}}
+*A police officer, Joan at the pumps and a few neighbours pass the time of day. Soup, water and snacks go in the basket; the cashier rings them up. Across the road Eddie sells you a horror game. Walk out without paying and you are called back.*
+
+{{market_checkout}}
+{{eddie_buy}}
+
+**It ends when** both errands are done.
+
+## Chapter 3. The Veil Arrives
+**Whichever shop you finished in. The lights stutter.**
+
+{{p3_fog}}
+*You step outside. The fog is a wall. The Colossus walks through it. A police officer waves people inside and a Grimtalon takes him off the street. Then the Colossus's eye opens and finds you.*
+
+*The supermarket doors have died. Eddie shouts from the game shop.*
+
+{{p3_doors_dead}}
+{{p3_eddie_over_here}}
+
+**DANGER:** tentacles break up through the road on the way. A hit costs health; at zero you die and retry.
+
+*Marcus is already in the shop. Eddie runs ahead and holds the stock-room door; you go in, Marcus comes last and shuts it. You sit in the dark on boxes.*
+
+{{p3_seated_a}}
+{{p3_seated_b}}
+
+*Black. "2 HOURS LATER."*
+
+## Chapter 4. The Last Open Door
+**The game shop, then the street. Night.**
+
+{{p3_lights}}
+*The three of you cross together. A great tentacle comes up in the street and the walk becomes a run.*
+
+**DANGER:** tentacles again, same cost. Eddie and Marcus run with you and cannot be lost.
+
+*Inside, Eddie turns to the doors.*
+
+{{p3_secure_ask}}
+{{p3_doors}}
+
+## Chapter 5. Lock-In
+**The supermarket. The first night. You, Eddie, Marcus.**
+
+{{p4_start}}
+*You find the flashlight at customer service, throw the breaker in the back room, pull down the loading door and wedge the back exit with a pallet. Then the argument.*
+
+{{p4_talk}}
+
+**CHOICE 1 - "We can't just leave Noah out there."** *Marcus trusts you more: it matters in Chapter 10.*
+
+{{p4_choice_noah}}
+*You and Marcus step out of the front doors to look. A Skitter comes down off the roof and charges. You run back in; the doors shut; it hits the glass and scuttles off.*
+
+{{p4_skitter_seen}}
+{{p4_skitter_after}}
+
+**CHOICE 2 - "We should wait until morning."** *Nobody goes out. All night something bangs on the back door.*
+
+{{p4_choice_wait}}
+
+*You make beds out of cardboard and blankets. "SATURDAY."*
+
+---
+
+# ACT TWO - THE SUPERMARKET
+
+*From here to Chapter 10 you can also go out scavenging with a companion, repair the car, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
+
+## Chapter 6. The First Search
+**Morning. The supermarket, then the cottage behind it.**
+
+{{c5_eddie_morning}}
+{{c5_marcus_morning}}
+*Marcus gives you the town map. You and Eddie search the cottage: kitchen, nightstand, bathroom. A radio speaks.*
+
+{{c5_radio_broadcast}}
+{{c5_radio_eddie}}
+
+*Next door, optional, a man in a green store apron:*
+
+{{c5_survivor}}
+
+**CHOICE:**
+- **Bring him.** *He walks back with you.*
+- **Tell him where.** *He comes on his own, two nights later.*
+- **Leave him** (or never knock). *He still finds his way to his own store. Eddie tells you how it looked.*
+
+{{c5_report}}
+
+## Chapter 7. Voices in the Mist
+**The next day. The bungalow two lots further on.**
+
+{{c6_marcus}}
+{{c6_ruth_sarah}}
+
+**CHOICE:** invite Ruth and Sarah (they walk with you now), give them directions, or leave them. *In the last two cases they arrive by themselves before Chapter 9.*
+
+*A voice, deeper in the houses.*
+
+{{c6_voice}}
+{{c6_voice_eddie}}
+
+**CHOICE - check it, or go home.** *There is nobody there. Either way a Hound is: in the back alley if you check, on the way home if you do not.*
+
+{{c6_hound_seen}}
+**DANGER:** it must see or hear you. Run and it chases; the others scatter and meet you at the doors. One bad bite kills you and you retry.
+
+{{c6_report_b}}
+
+## Chapter 8. A Trace of Noah
+**The day after. You and Marcus. The old service road.**
+
+{{c7_marcus}}
+{{c7_eddie}}
+*A sedan stands where the asphalt ends. Skitters are all over it.*
+
+{{c7_skitters_intro}}
+*You throw a bottle through the window of another car. Its alarm draws them off.*
+
+**DANGER:** go close before that and one lunges: it hurts, it cannot kill.
+
+{{c7_backpack}}
+*Inside, a little bus on a keychain with one eye missing (you will need to remember it), and a note: "A man said he knew somewhere safer, outside town. He said there's a house near the farms. I'm going with him."*
+
+{{c7_note}}
+{{c7_road}}
+
+**CHOICE:** promise him you will find Noah (he trusts you more, which counts in Chapter 10), or tell him you need supplies first.
+
+*On the way home the Skitters come back for you. Marcus shouts, Eddie holds the doors.*
+
+**DANGER:** they catch anyone who stops. Lose the last struggle at the door and you die and retry.
+
+{{c7_report}}
+
+---
+
+# ACT THREE - THE SHELTER BREAKS
+
+## Chapter 9. Something at the Doors
+**The supermarket. Everyone is here: Eddie, Marcus, Ruth, Sarah, David.**
+
+{{c8_eddie}}
+*Then Eddie says who came in during the night: Ruth and Sarah if you did not invite them, David if you did not bring him. Four versions, by what you did. If you walked away from the bungalow:*
+
+{{c8_arrived_rs_left}}
+*You nail the back door shut with Marcus. The power fails. You fix the panel. On the way back something hits the door three times, and it gives.*
+
+{{c8_impact}}
+**DANGER, no health at stake:** *a Hound has David by the leg and drags him out.*
+
+{{c8_cashier_dragged}}
+- **You reach him and win the struggle:** he lives, with a ruined leg.
+- **You reach him and lose:** he dies. They know you tried.
+- **You stand there:** he dies, and Ruth says so.
+
+*It comes back in and takes Sarah by the arm. You pull her free, you and Eddie shove the shelves across the door.*
+
+*Sarah is hurt whatever you do. Medicine now makes her steady; without it she is badly hurt for the rest of the story.*
+
+{{c8_aftermath}}
+
+## Chapter 10. The Fall of the Supermarket
+**The next day.**
+
+{{c9_decision}}
+*You pack: medicine, food, water. Then:*
+
+{{c9_warning}}
+{{c9_front_assault}}
+*You and Marcus haul the shelves off the back door. Eddie, Ruth and Sarah go through. The glass bursts.*
+
+*If David is alive, he freezes. The Hounds take him.*
+
+{{c9_clerk_taken}}
+*You turn back to the shelves with Marcus. A Hound gets him by the leg.*
+
+{{c9_marcus_grabbed}}
+
+**CHOICE - "MARCUS IS DOWN":**
+- **Go back.** *A struggle. Win: he lives, and limps from now on. Lose: he is dragged away.*
+- **Keep running.** *He is gone. The others know it was you:*
+
+{{c9_outside_left}}
+*From here the story has two versions, with Marcus and without. The supermarket, and the car if you fixed it, are lost.*
+
+{{c9_road_alive}}
+
+## Chapter 11. No Safe Road
+**The same day. Out of town, on foot.**
+
+{{c10_plan_alive}}
+*A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows in the fog and does not attack.*
+
+{{c10_followed}}
+*Sarah cannot go on.*
+
+**CHOICE:** stop for an hour (it costs a water or food; she walks better) or keep moving (she stays exhausted). *She does not die either way.*
+
+*The old mill-worker's house. Empty. It will be your shelter for four chapters.*
+
+{{c10_refuge_alive}}
+
+---
+
+# ACT FOUR - NOAH, AND WHAT IS UNDERNEATH
+
+## Chapter 12. The Farm Road
+**Morning. The fields west of town.**
+
+{{c11_wake_alive}}
+*A cold camp: a child's jacket, two sets of footprints, one small and one large, and a note from a stranger: "An old man and a kid came through yesterday."*
+
+{{c11_campsite_alive}}
+*An empty farmhouse. On the bed upstairs: "Dad, if you find this, I'm okay. I'm going to the farmhouse farther down the road. Please don't come after dark."*
+
+{{c11_message_alive}}
+**DANGER:** a Hound breaks in on you; you lead everyone out of the front and across the field. Its bites hurt; at zero you retry.
+
+*Far off, a lamp in a window. A shape passes behind it.*
+
+{{c11_light_alive}}
+
+## Chapter 13. The Truth Beneath Greyhaven
+
+### Part one: Noah
+**The mill house, before dawn.**
+
+{{c12_ribbon_alive}}
+**CHOICE - who goes:** Marcus, Eddie and you, or just Marcus and you. *Without Marcus: Eddie and you, or alone.*
+
+*You cross the field at first light, post to chalked post. A Hound circles the house.*
+
+**DANGER:** if it gets you, everyone falls back together to the last post and waits for the gap.
+
+*At the last post Marcus stays down and waits. You go on. You cannot knock with the Hound on you. Three short, one long. Far off, something answers, and the Hound runs to it and does not come back.*
+
+{{c12_knock_answered}}
+{{c12_noah_ask}}
+{{c12_noah_ask_alive}}
+{{c12_noah_test}}
+**CHOICE:** a wrong answer gets a "Nope" and another try. The right one is the keychain.
+
+{{c12_noah_keychain}}
+{{c12_noah_open}}
+*The door opens. Marcus comes running from the post. Noah walks to the threshold.*
+
+{{c12_noah_account}}
+{{c12_reunion_alive}}
+*Without Marcus, Noah asks where his father is, and you choose what to tell him:*
+
+{{c12_bereave}}
+*He gives you the farmer's journal: the fog has come before, the old men had a mark, "they never went down, they went across". The farmer left for fuel and never came back.*
+
+{{c12_arrive_alive}}
+{{c12_below_why}}
+
+### Part two: the station
+{{c12_symbol}}
+*You and Eddie (or another) cross the road to the maintenance station. A dead radio, an inspection report, a log.*
+
+{{c12_clue_log}}
+*You fit the main fuse. The lights come on, and something below moves. Down the ramp: tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
+
+{{c12_chamber}}
+*You take the records. Skitters pour out of the vent.*
+
+**DANGER:** a Skitter chases you up to the access door. Each hit costs health; at zero you retry.
+
+*The door shuts on it. Then a sound from far below that is not a Skitter.*
+
+{{c12_below}}
+**CHOICE:** take the supplies from the cabinet, or leave now.
+
+{{c12_map}}
+
+## Chapter 14. Into the Veil
+**The next day. The abandoned district.**
+
+{{c13_road}}
+**CHOICE - who comes with you:** Eddie, Ruth, Sarah or Marcus, if fit. *They speak all the lines below.*
+
+*Thick mist: stay in it and it gets into your head, with muffled sound and false noises. It never takes health. The same broken street sign, twice.*
+
+{{c13_sign}}
+**DANGER:** a Skitter patrols the street. Crouch past it, or it hits you.
+
+*A checkpoint. You find the crank in the guard office and open the gate. In the yard the Shellcrawler comes out from behind the shed.*
+
+{{c13_crab}}
+**DANGER:** heavy hits; run round the wreck to the passage it cannot fit into.
+
+*In the dark a voice you know.*
+
+{{c13_voice}}
+*A sealed stone doorway. You raise the slab, move the beam. It opens. The mist moves toward it, then out. Something vast shifts in the dark, and the roof comes down.*
+
+{{c13_shadow}}
+{{c13_trapped}}
+
+**CHOICE:**
+- **Free them.** *You lose some supplies. They remember it.*
+- **Save the rubbing first.** *They are hurt, and trust you less. The rubbing explains more in the finale.*
+
+{{c13_return}}
+*Late that night, at the window, the mist is closer.*
+
+{{c13_night}}
+
+---
+
+# ACT FIVE - THE LAST SHELTER
+
+## Chapter 15. The Last Shelter
+**The mill house. A deep vibration wakes you.**
+
+{{c14_wake_noah}}
+{{c14_window}}
+{{c14_meeting}}
+{{c14_noah_log}}
+*You prepare: count supplies (short of them, there is one last run outside), board the front door, window and back door, clear the way out at the back. You can talk to everyone. Marcus, if his son is home:*
+
+{{c14_calm_Marcus_noah}}
+*Then you keep watch.*
+
+**DANGER:** Skitters at the window: brace it. Hounds at the weakest door: it breaks and one gets Sarah.
+
+- **You heave the table across in ten seconds:** she is saved.
+- **You do not:** she is badly hurt. Nobody dies here, you included.
+
+*The Shellcrawler blocks the front. Out the back, over the field, in the mist. Marcus (or Ruth) is caught at the fence as things close in.*
+
+{{c14_trapped_Marcus_noah}}
+
+**CHOICE:**
+- **Go back.** *It costs you health, never your life. They come with you.*
+- **Keep moving.** *They are never seen again. And if it was Marcus, his son is beside you:*
+
+{{c14_left_noah}}
+*From the field you watch the house disappear into the mist.*
+
+{{c14_back}}
+
+## Chapter 16. What Remains
+**The old maintenance station. A few hours later. Whoever is left.**
+
+{{c15_open}}
+*If you left Marcus at the fence:*
+
+{{c15_noah_left}}
+*You share what food there is and talk to each of them; what they say depends on trust, wounds, the door and the fence.*
+
+{{c15_why_below}}
+{{c15_plan}}
+*The road west. The Colossus crosses the fields.*
+
+{{c15_colossus}}
+**DANGER:** move while it walks, take cover while it looks. Seen in the open you have three seconds to reach cover; then you are thrown back to the last cover, hurt. Stand still too long anywhere out here and it comes for you: that is death, and a retry.
+
+*The district. A Skitter on the roofs, a Hound far behind. The passage, a gap in the rubble, the open doorway, and beyond it the great chamber.*
+
+{{c15_reveal}}
+*Two levers and a seal wheel. A shadow moves behind the stone and the roof starts to fall.*
+
+{{c15_two_ways}}
+
+**THE LAST CHOICE:**
+
+**A - Leave Greyhaven.** *Everyone runs for the service tunnel and out.*
+
+{{c15_end_a}}
+*With father and son both alive:*
+
+{{c15_end_a_noah_alive}}
+*"Behind them, the mist reached a little farther every night."*
+
+**B - Seal the chamber.** *You work both levers under falling stone, then run.*
+
+{{c15_end_b}}
+{{c15_end_b_next}}
+*"Over Greyhaven the mist thinned. Not gone. Quieter."*
+
+**C - Send the survivors ahead.** *You hold the passage.*
+
+{{c15_stay_Eddie}}
+{{c15_knock}}
+{{c15_end_c}}
+{{c15_end_c_noah}}
+*"Below Greyhaven, something waits behind the stone. Something else waits with it."*
+
+*Then a line for each person: who made it out, how hurt, how they felt about you, who was last seen at the fence. Credits. You can replay the last choice.*
+
+---
+
+# PART 2 - WHAT DID NOT MAKE SENSE
+
+## Fixed: attacks and consequences
+1. **Ch 13:** the Hound could attack and reset you while you spoke to Noah, and Marcus appeared from nowhere. The whole scene was rebuilt.
+2. **Every chapter:** the same could happen elsewhere. The street tentacles, the car Skitters and the pack (Ch 8), the Hound at the breach (Ch 9), the tunnel Skitter (Ch 13), the district Skitter and the Shellcrawler (Ch 14), the Colossus's look, the mist pocket and the falling stone (Ch 16), and the Grimtalon dive did not check whether a scene was holding you. Now they all do.
+3. **Ch 15 and 16:** going back at the fence, losing the struggle for Sarah, or being thrown back by the Colossus could kill you during a black screen. They now hurt but cannot kill.
+4. **Ch 10 and 11:** Marcus had a Hound on his leg, then walked away perfectly well. He limps now.
+
+## Fixed: people who knew the wrong thing
+5. **Ch 14, 15, 16:** with Noah safe in the same room, Marcus still said "Noah's still out there", "I think of Noah out in it" and "Find Noah!". New lines for a father whose son is home.
+6. **Ch 15 and 16:** you could leave Marcus to die in front of Noah and Noah never mentioned it. He does now: at the fence, at the station, and in ending A.
+7. **Ch 10:** if you chose to leave Marcus, everyone behaved as if he had just been unlucky. Eddie now asks you where he is.
+8. **Ch 10:** right after David was dragged off, Marcus said "All of us" made it. David is now named.
+9. **Ch 9:** Ruth, Sarah and David were simply in the store, even after you left them behind. Eddie now says how they got in.
+10. **Ch 9:** David was "she" and "her" in seven lines and two prompts. In Ch 6 you told the store's own clerk that "there's a supermarket nearby". He now says who he is.
+11. **Ch 16:** people left behind at the fence could still speak in the last scenes. Their lines go to someone who is there.
+12. **Ch 15:** Eddie thanked you for saving him in the passage even when it was someone else you saved.
+13. **Ch 14:** Ruth asked what happened in the passage even when she had been there with you.
+
+## Fixed: plot holes
+14. **Ch 5:** after standing face to face with a Skitter, Marcus said it was "too big for a dog".
+15. **Ch 8:** "Someone told me about a car": there was nobody who could have. Marcus went out alone and lost his nerve.
+16. **Ch 12 and 13:** three stories of how Noah met the farmer (a stranger saw him alone, he came to the farmer's fence, he was found at the bus stop). It is the bus stop everywhere.
+17. **Ch 13:** you said "under the station, then under the district" before anyone had found the map or the district.
+18. **Ch 12 to 13:** they looked at the farmhouse light, then were suddenly back at the mill house. They now say they are going back.
+19. **Ch 15:** "It's Friday" was wrong by the game's own days.
+20. **Ending:** Noah carried "his father's backpack". It is his own; his father bought it.
+
+## Your call
+- **A. Sarah and David in Ch 9 and 10.** David always dies in Chapter 10, even if you saved him in Chapter 9. Saving him buys one day. It is sad on purpose or it is unfair; a version where he survives is possible, but he would need lines in six more chapters.
+- **B. "First light. Together."** In Ch 5 they promise Marcus to look for Noah in the morning. In Ch 6 you go for food with Eddie, and Marcus only says "I know". Marcus could come along, or object.
+- **C. The cashier.** She runs into the fog in Chapter 3 and nobody mentions her again.
+- **D. The voice.** It is heard in Ch 7 and copies a friend in Ch 14, and is never explained. I think it should stay that way, but one line linking the two would show it is deliberate.
+- **E. The farmer never comes back.** It is left open. A trace of him in Chapter 14 or 16 would close it.
+- **F. Nobody you leave can turn up again.** Whoever is left at the fence is "not known". That is the one loose end the ending admits to.

@@ -290,6 +290,11 @@ func set_survival(on: bool) -> void:
 
 ## Damage with a short, readable reaction: camera kick, a small push away from the source, a brief stagger.
 ## Control is never taken away.
+## What a SCENE does to them (the cost of a choice, behind black or in a held moment): it hurts, it never kills.
+func hurt_in_scene(amount: float, from_pos: Vector3) -> void:
+	damage(clampf(health - 5.0, 0.0, amount), from_pos)
+
+
 func damage(amount: float, from_pos: Vector3) -> void:
 	if not survival_active or health <= 0.0:
 		return

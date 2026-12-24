@@ -649,6 +649,9 @@ func _apply_sarah_state() -> void:
 	var sa = world.animators.get("Sarah")
 	if sa:
 		sa.limp = limp
+	var ma = world.animators.get("Marcus")
+	if ma and Game.has_flag("ch9_marcus_saved"):
+		ma.limp = 0.35                                   # the Hound had him by the leg in the supermarket
 	var f: VeilCompanionFollow = c9.follows.get("Sarah")
 	if f:
 		f.walk_speed = 1.8 if serious else (1.7 if choice == "push" else 2.2)

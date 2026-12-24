@@ -27,6 +27,7 @@ func _run() -> void:
 	w.add_child(b)
 	b.setup(w)
 	w.player.global_position = Vector3(10, 1, 10)
+	w.player.controls_enabled = true            # (free play: they pass over somebody a scene holds)
 	b.trigger()
 	w.player.force_crouch = true
 	for i in 260: await physics_frame
@@ -35,10 +36,12 @@ func _run() -> void:
 	w.player.crouching = false
 	for i in 200: await physics_frame
 	var h0: float = w.player.health
+	w.player.controls_enabled = true            # (free play: they pass over somebody a scene holds)
 	b.trigger()
 	for i in 260: await physics_frame
 	ok("scratched", b.report["scratched"] == 1 and w.player.health < h0, str(b.report))
 	for i in 200: await physics_frame
+	w.player.controls_enabled = true            # (free play: they pass over somebody a scene holds)
 	b.trigger()
 	for i in 600: await physics_frame
 	ok("snatched", b.report["snatched"] == 1, str(b.report))

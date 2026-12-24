@@ -224,6 +224,16 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - What is worked: fuse locker + main fuse box + power cabinet, door button, gate crank + gate winch, slab hoist + girder, two levers + seal wheel. Markers, prompts and objectives name exactly these.
 - Test: `places_test` (3,000 lines of sight per spot find no gap, nothing floats, everything usable can be seen; `-- v` lists). The reception desk's top is at 1.05 m though its collision box is lower: put things on it at 1.055.
 
+## The script, scenes and attacks, hands (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **`docs/story/SCRIPT_as_played.md`** is the whole story as the CODE plays it (scenes, choices, attacks, what they cost), then what was incoherent: fixed, or the owner's call (A - F). READ IT BEFORE CHANGING THE STORY. Edit
+  `docs/story/script_source.md` (`{{dialogue_id}}` becomes the real lines), then `python3 docs/story/tools/make_script.py`. The B1 - B5 files there are older PLANS.
+- **No attack while a scene holds the player:** `world.player_held()` (talk, choice, held moment) / `world.in_talk()`. `hound_ai.gd` keeps off by itself (`scene_rule = false` when a scene drives it; `leave(to)` sends it away); any other attacker
+  or reset asks `player_held()` first. Harm that is the cost of a choice: `player.hurt_in_scene()` (never kills). Test: `scene_rule_test`.
+- **Who knows what:** lines for "Noah is home" are `<id>_noah`; Chapter 16's `_cast` gives an absent person's line to somebody who is there; who arrived by themselves in Chapter 9: `chapter8.arrivals()`. David (speaker "Survivor") is a man and the
+  supermarket's clerk. After any dialogue change: `python3 game/tools/check_story.py`.
+- **Noah's rescue** (`chapter12_noah.gd`): the knock is refused while hunted, the Hound is called away by it for good, Marcus waits at the last post and runs up. Tests: `chapter12_noah_test`, `noah_late_test`.
+- **Hands** (`game/prototypes/hands/hands.glb`, made by `game/tools/blender/make_hands.py`; shown by `game/world/view_hands.gd`): one pose per thing held (gun, support, torch, bottle, bar, pack, can), fingers fitted to the object itself.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

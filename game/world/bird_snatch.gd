@@ -66,7 +66,7 @@ func trigger(no_escape := false) -> void:
 		if not no_escape and t > WINDOW * 0.5 and int(t * 4.0) % 2 == 0:
 			world.hud.set_hint("CROUCH!")
 	# the moment of contact
-	var safe: bool = (ducked or bool(player.crouching)) and not no_escape
+	var safe: bool = (ducked or bool(player.crouching) or world.player_held()) and not no_escape   # (a talk began under the dive: they pass over)
 	if safe:
 		report["ducked"] += 1
 		Sfx.play("colossus_step", player.global_position + Vector3(0, 3, 0), 3.0, 1.8)

@@ -48,6 +48,7 @@ func _run() -> void:
 	c15._busy.clear()
 	c15._busy["outer_open"] = true
 	player.health = 100.0
+	player.controls_enabled = true                # (the death above took them: nothing falls on somebody a scene holds)
 	player.global_position = c15.UL(Vector3(14.0, 0.2, 70.0))
 	c15._ug_pos = player.global_position
 	c15._ug_idle = 0.0

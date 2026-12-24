@@ -633,11 +633,21 @@ func _talk_eddie(_b: Node) -> void:
 		return
 	_busy["talk"] = true
 	its["npc_Eddie"].prompt_text = ""
-	await c5._talk("c8_eddie", eddie)
+	await c5._talk("c8_eddie", eddie, arrivals())
 	Game.set_flag("ch8_eddie_talked")
 	_busy["talk"] = false
 	_refresh_prompts()
 	_guide()
+
+
+## Who came in during the night, and how: Ruth and Sarah when they were not invited in Chapter 7, David when he was not brought back in Chapter 6 (or was never met).
+func arrivals() -> Array:
+	var out := []
+	if st().get("ruth_sarah_arrived", false):
+		out.append("c8_arrived_rs_left" if Game.has_flag("ch6_ruth_sarah_choice_leave") else "c8_arrived_rs_told")
+	if not Game.has_flag("c5_survivor_helped"):
+		out.append("c8_arrived_david_told" if Game.has_flag("c5_survivor_informed") else ("c8_arrived_david_left" if Game.has_flag("c5_survivor_left") else "c8_arrived_david_new"))
+	return out
 
 
 func _talk_marcus(_b: Node) -> void:
@@ -952,7 +962,7 @@ func _hound_burst() -> void:
 		drag.tween_property(h, "position", Vector3(out_at.x, h.position.y, out_at.z), 7.0)
 	drag.tween_property(temp, "position", Vector3(out_at.x, temp.position.y, out_at.z - 1.0), 7.0)
 	_hold(false)
-	hud.set_hint("SHE IS BEING DRAGGED OUT - RUN TO HER!")
+	hud.set_hint("DAVID IS BEING DRAGGED OUT - RUN TO HIM!")
 	var reached := false
 	var win_t := 0.0
 	while win_t < 6.6 and drag.is_running():
@@ -973,7 +983,7 @@ func _hound_burst() -> void:
 			sg.name = "Struggle"
 			world.add_child(sg)
 			sg.setup(world)
-		saved = await sg.rescue("CLICK RAPIDLY  -  PULL HER FREE!", "LEFT CLICK, AGAIN AND AGAIN", 7.0)
+		saved = await sg.rescue("CLICK RAPIDLY  -  PULL HIM FREE!", "LEFT CLICK, AGAIN AND AGAIN", 7.0)
 		if not saved:
 			drag.play()
 			await get_tree().create_timer(maxf(7.0 - win_t, 1.2)).timeout
@@ -1246,7 +1256,7 @@ func _spawn_hound_guard() -> void:
 func _guard_tick(delta: float) -> void:
 	if hound == null or not is_instance_valid(hound) or _busy.get("secure", false) or _busy.get("attack", false):
 		return
-	if Game.has_flag("ch8_entrance_secured") or not _resolved():
+	if Game.has_flag("ch8_entrance_secured") or not _resolved() or world.player_held():
 		return
 	_bite_t = maxf(_bite_t - delta, 0.0)
 	_lunge_t -= delta

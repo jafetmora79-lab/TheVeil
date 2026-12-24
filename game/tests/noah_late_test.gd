@@ -11,6 +11,8 @@ var world: Node
 var game: Node
 var ps: PackedScene
 var said: Array = []
+var opening: Array = []               ## what was said while the chapter opened
+var who: Array = []                   ## who said it
 var c14: Node
 var c15: Node
 
@@ -64,6 +66,7 @@ func start(prep: Callable, noah: bool) -> void:
 		if c != null:
 			await wait_until(func(): return not c._busy.get("opening", false) and world.player.controls_enabled, 60 * 40)
 	Engine.time_scale = 1.0
+	opening = said.duplicate()
 	said.clear()
 
 
@@ -78,7 +81,9 @@ func _run() -> void:
 	game = root.get_node("Game")
 	var dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
-	dlg.line_started.connect(func(_s, t, _d): said.append(t))
+	dlg.line_started.connect(func(s, t, _d):
+		said.append(t)
+		who.append(s))
 	dlg.auto_confirm = true
 	# ---- the last shelter (displayed 15), rescue done
 	await start(func(): DEV14.prepare(game), true)
@@ -107,5 +112,22 @@ func _run() -> void:
 	ok("n15_none_without_rescue", c15 != null and c15._noah_node() == null)
 	await c15._noah_end("A")
 	ok("n15_no_lines_without_rescue", not said.has("He knocked back.") and not said.has("I know. I counted."))
+	world.free()
+	said.clear()
+	# ---- his father was left at the fence, and Ruth too: Noah says so, and nobody who is not there speaks (story check 2026-12-24)
+	await start(func():
+		DEV15.prepare(game)
+		var s14: Dictionary = game.world_state.get("ch14", {})
+		s14["missing"] = ["Marcus", "Ruth"]
+		game.world_state["ch14"] = s14, true)
+	ok("left_marcus_gone", c15 != null and not ("Marcus" in c15.present()) and not ("Ruth" in c15.present()), str(c15.present()))
+	ok("left_noah_asks", opening.has("Then why isn't he here?"), str(opening))
+	who.clear()
+	await c15._tg("c15_why_below", [c15._noah_node(), c15._node(c15.voice())])
+	await c15._noah_end("A")
+	await c15._noah_end("B")
+	await c15._noah_end("C")
+	ok("left_end_a", said.has("Dad would have counted us.") and not said.has("I know. I counted."))
+	ok("left_only_those_here_speak", not who.is_empty() and not ("Ruth" in who) and not ("Marcus" in who), str(who))
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

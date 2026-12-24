@@ -859,7 +859,7 @@ func _talk(_b: Node) -> void:
 	_busy["talk"] = true
 	await c9._talk_group("c13_road", [_node("Eddie"), _node("Ruth")])
 	if alive():
-		await c9._talk_group("c13_road_marcus", [_node("Marcus")])
+		await c9._talk_group("c13_road_marcus_noah" if Game.has_flag("ch12_noah_home") else "c13_road_marcus", [_node("Marcus")])
 	Game.set_flag("ch13_talk_done")
 	_busy["talk"] = false
 	_prepare()
@@ -979,7 +979,11 @@ func _skitter_tick(delta: float) -> void:
 		var crouch: bool = bool(player.get("crouching")) if player.get("crouching") != null else false
 		if crouch:
 			sense *= 0.55
-		var noticed: bool = to_p.length() < sense and (fwd.dot(to_p.normalized()) > 0.2 or to_p.length() < 2.5) and absf(pp.y - sp.y) < 2.0
+		var held: bool = world.player_held()
+		if held and String(s["mode"]) == "chase":
+			s["mode"] = "patrol"                             # never on someone in a talk or a scene
+			s["cd"] = 2.0
+		var noticed: bool = not held and to_p.length() < sense and (fwd.dot(to_p.normalized()) > 0.2 or to_p.length() < 2.5) and absf(pp.y - sp.y) < 2.0
 		var target: Vector3
 		var speed := 1.6
 		match String(s["mode"]):
@@ -1162,7 +1166,7 @@ func _crab_reveal() -> void:
 ## Heavy, deliberate steps toward the player; every few seconds a sudden sideways burst. It slides along walls
 ## (its own collision), cannot fit the passage, and a hit hurts (never lethal on its own: it backs off).
 func _crab_tick(delta: float) -> void:
-	if crab == null or not is_instance_valid(crab) or not crab.get_meta("hunting", false) or Game.has_flag("ch13_in_passage"):
+	if crab == null or not is_instance_valid(crab) or not crab.get_meta("hunting", false) or Game.has_flag("ch13_in_passage") or world.player_held():
 		return
 	var pp := player.global_position
 	var cp := crab.global_position
@@ -1650,7 +1654,8 @@ func _return_home() -> void:
 		await c9._talk_group("c13_return", [_node("Ruth"), _node("Eddie")])
 	else:
 		await c9._talk_group("c13_return_other", [_node("Eddie"), _comp()])
-	await c9._talk_group("c13_explain_" + String(st().get("choice", "help")), [_node("Ruth")])
+	var ex := "c13_explain_" + String(st().get("choice", "help"))
+	await c9._talk_group(ex + ("_alt" if k == "Ruth" else ""), [_node("Eddie" if k == "Ruth" else "Ruth")])       # (Ruth does not ask about what she saw herself)
 	_settle_group()
 	_busy["return"] = false
 	_night()

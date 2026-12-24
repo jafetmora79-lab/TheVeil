@@ -217,14 +217,24 @@ func _tg(id: String, npcs: Array) -> void:
 func _cast(id: String) -> String:
 	var e: Dictionary = Dialogue.data.get(id, {})
 	var lines: Array = e.get("lines", [])
-	if not lines.any(func(l): return String(l.get("speaker", "")).begins_with("@")):
+	var here := present()
+	var absent := func(sp: String) -> bool: return sp in ["Eddie", "Ruth", "Sarah", "Marcus"] and not (sp in here)
+	if not lines.any(func(l): return String(l.get("speaker", "")).begins_with("@") or absent.call(String(l.get("speaker", "")))):
 		return id
 	var cast := {"@1": voice(), "@2": _second()}
 	var out := e.duplicate(true)
-	for l in out["lines"]:
+	var prev := ""
+	for i in out["lines"].size():
+		var l: Dictionary = out["lines"][i]
 		var sp := String(l.get("speaker", ""))
 		if cast.has(sp):
 			l["speaker"] = cast[sp]
+		elif absent.call(sp):
+			# written for somebody who was left behind: another one who is here says it (not the one who has just spoken, nor the one who answers)
+			var nxt := String(out["lines"][i + 1].get("speaker", "")) if i + 1 < out["lines"].size() else ""
+			var free := here.filter(func(k): return k != prev and k != nxt)
+			l["speaker"] = free[0] if not free.is_empty() else (here[0] if not here.is_empty() else "")
+		prev = String(l["speaker"])
 	Dialogue.data[id + "__cast"] = out
 	return id + "__cast"
 
@@ -545,7 +555,7 @@ func _noah_end(ending: String) -> void:
 	var id := ""
 	match ending:
 		"A":
-			id = "c15_end_a_noah_lost" if Game.has_flag("ch9_marcus_lost") else ("c15_end_a_noah_alive" if "Marcus" in present() else "")
+			id = "c15_end_a_noah_lost" if Game.has_flag("ch9_marcus_lost") else ("c15_end_a_noah_alive" if "Marcus" in present() else "c15_end_a_noah_left")
 		"B":
 			id = "c15_end_b_next"
 		"C":
@@ -729,6 +739,8 @@ func _opening() -> void:
 	_hold(false)
 	await _tg(_pick("c15_open"), [_node(voice()), _node(_second())])
 	await _tg("c15_map_under" if "Eddie" in present() else "c15_map_under_alt", [_node(voice())])
+	if _noah_node() != null and "Marcus" in Game.world_state.get("ch14", {}).get("missing", []):
+		await _tg("c15_noah_left", [_noah_node()])
 	Game.set_flag("ch15_opening_done")
 	_busy["opening"] = false
 	world.save_checkpoint("chapter16_start")
@@ -800,7 +812,7 @@ func _talk_id(k: String) -> String:
 				return "c15_talk_Sarah_saved"
 			return "c15_talk_Sarah_hurt" if _health("Sarah") in ["injured", "serious"] else "c15_talk_Sarah"
 		"Marcus":
-			return "c15_talk_Marcus_back" if String(Game.world_state.get("ch14", {}).get("separation", "")) == "went_back" else "c15_talk_Marcus"
+			return ("c15_talk_Marcus_back" if String(Game.world_state.get("ch14", {}).get("separation", "")) == "went_back" else "c15_talk_Marcus") + ("_noah" if _noah_node() != null else "")
 	return ""
 
 
@@ -1051,7 +1063,7 @@ func _cover_index(p: Vector3) -> int:
 ## It walks (safe to move), then stops and looks over the fields (exposed = seen). Seen: it reacts, the ground
 ## shakes, three seconds to get back into cover - or it is back to the last cover (fade; a little hurt).
 func _crossing_tick(delta: float) -> void:
-	if colossus == null:
+	if colossus == null or world.player_held():
 		return
 	var p := player.global_position
 	var ci := _cover_index(p)
@@ -1177,7 +1189,7 @@ func _retry() -> void:
 	_busy["colossus"] = true
 	_hold(true)
 	await hud.fade_to(1.0, 0.4)
-	player.damage(8.0, colossus.global_position)
+	player.hurt_in_scene(8.0, colossus.global_position)
 	player.global_position = COVERS[_last_cover] + Vector3(0, 0.1, 0)
 	player.velocity = Vector3.ZERO
 	_col_phase = "walk"
@@ -1356,7 +1368,7 @@ func _below_tick(delta: float) -> void:
 			Game.set_flag("ch15_pocket_warned")
 			_hint("The mist here burns your lungs. Get out of it.")
 		_debris_t -= delta
-		if _debris_t <= 0.0:
+		if _debris_t <= 0.0 and not world.player_held():
 			_debris_t = 1.0
 			player.damage(4.0, player.global_position + Vector3(1, 0, 0))
 	if not Game.has_flag("ch15_chamber_reached") and l.z > 63.0:
@@ -1499,6 +1511,8 @@ var _ug_pos := Vector3.ZERO
 
 
 func _debris_tick(delta: float) -> void:
+	if world.player_held():
+		return
 	var running: bool = _busy.get("outer_open", false)                       # the way out is open (endings A and B): the barrier is failing behind them
 	if not Game.has_flag("ch15_horror") or (Game.has_flag("ch15_mechanism_done") and not _busy.get("seal_mode", false) and not running) or Game.has_flag("ch15_ended") 			or player.global_position.y > c13.U.y + 20.0:
 		return
@@ -1836,7 +1850,7 @@ func epilogue_lines(ending: String) -> Array:
 	var marcus_missing: bool = "Marcus" in ch14s.get("missing", [])
 	if Game.has_flag("ch12_noah_found"):
 		if Game.has_flag("ch9_marcus_lost"):
-			out.append("Noah carried his father's backpack. He did not put it down.")
+			out.append("Noah carried the backpack his father bought him. He did not put it down.")
 		elif marcus_missing:
 			out.append("Noah stopped at every turn in the road and looked back. Nobody told him to stop.")
 		else:

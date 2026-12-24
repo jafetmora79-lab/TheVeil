@@ -1,0 +1,917 @@
+# THE VEIL - the whole story, as it plays
+
+Written from the game's code and dialogue on 2026-12-24, not from the plans. Every spoken line below is pulled from the game (`docs/story/tools/make_script.py`; edit `script_source.md`, never this file).
+
+- *Italics* are what happens. **CHOICE** is a decision, with what it changes. **DANGER** is an attack, with what it costs.
+- Part 2, at the end, lists what did not make sense: what is fixed, and what is still your call.
+
+**Who:** YOU (the player). EDDIE, clerk of the game shop. MARCUS, looking for his son. NOAH, 13. RUTH and SARAH, hiding in a bungalow. DAVID, clerk of the supermarket. THE OLD FARMER, never seen.
+
+**What hunts you:** the COLOSSUS (tall, an eye of light), HOUNDS, SKITTERS (many legs, fast), TENTACLES (up through the ground), GRIMTALONS (flying), the SHELLCRAWLER (a great crab).
+
+**The rule in every scene:** while you are in a talk, a choice or a held moment, nothing can bite, grab or reset you.
+
+---
+
+# ACT ONE - FRIDAY
+
+## Chapter 1. An Ordinary Evening
+**Your house. Friday, 6:42 PM. You are alone.**
+
+> **YOU:** Ugh. That was supposed to be a twenty-minute nap.  
+
+*The fridge is empty but for a dented can and some water. The calendar says Friday. The console has nothing new on it.*
+
+> **YOU:** Great. Nothing to eat.  
+> **YOU:** One dented can and a bottle of water. Grocery run it is.  
+
+*You take the keys and drive. On a straight stretch through the woods a deer runs into the road. You brake hard. It stops in front of the bumper, looks at you, and runs.*
+
+> **YOU:** Jesus! Where did that come from...  
+
+> **YOU:** Just a deer. Just a deer. ...Keep driving.  
+
+
+**It ends when** you reach Main Street.
+
+## Chapter 2. One Last Stop
+**The supermarket and the game shop. Evening, people about.**
+
+> **YOU:** Main Street. Supermarket's on the right, across from the game shop.  
+
+*A police officer, Joan at the pumps and a few neighbours pass the time of day. Soup, water and snacks go in the basket; the cashier rings them up. Across the road Eddie sells you a horror game. Walk out without paying and you are called back.*
+
+> **CASHIER:** That's everything? Bag's on the house.  
+> **CASHIER:** Drive safe tonight.  
+
+> **EDDIE:** Oh, good pick. Don't play that one with the lights off.  
+> **EDDIE:** Seriously. Enjoy your Friday.  
+
+
+**It ends when** both errands are done.
+
+## Chapter 3. The Veil Arrives
+**Whichever shop you finished in. The lights stutter.**
+
+> **YOU:** The lights... what's going on out there?  
+> **YOU:** That's not normal fog.  
+
+*You step outside. The fog is a wall. The Colossus walks through it. A police officer waves people inside and a Grimtalon takes him off the street. Then the Colossus's eye opens and finds you.*
+
+*The supermarket doors have died. Eddie shouts from the game shop.*
+
+> **YOU:** The doors - they're dead! They won't open!  
+
+> **EDDIE:** Hey! Over here - the shop, NOW!  
+
+
+**DANGER:** tentacles break up through the road on the way. A hit costs health; at zero you die and retry.
+
+*Marcus is already in the shop. Eddie runs ahead and holds the stock-room door; you go in, Marcus comes last and shuts it. You sit in the dark on boxes.*
+
+> **EDDIE:** Please tell me that thing is leaving.  
+> **YOU:** I think so.  
+> **MARCUS:** Don't move yet.  
+
+> **EDDIE:** Wasn't planning on it.  
+> **YOU:** How did you end up here?  
+> **MARCUS:** I was looking for my son. Noah.  
+> **YOU:** How old is he?  
+> **MARCUS:** Thirteen. He was supposed to be home hours ago.  
+> **EDDIE:** And you came into a video game store?  
+> **MARCUS:** I saw the lights on. Thought maybe he'd come inside.  
+> **MARCUS:** Then that thing appeared.  
+> **YOU:** We'll help you look when it's safe.  
+> **MARCUS:** Thank you.  
+> **EDDIE:** So... anybody else suddenly miss having normal problems?  
+
+
+*Black. "2 HOURS LATER."*
+
+## Chapter 4. The Last Open Door
+**The game shop, then the street. Night.**
+
+> **EDDIE:** Look. Across the street.  
+> **YOU:** The supermarket?  
+> **EDDIE:** Lights are still on.  
+> **MARCUS:** There might be food. Water, too.  
+> **YOU:** And maybe other survivors.  
+> **MARCUS:** Someone there might've seen Noah.  
+> **EDDIE:** So we're actually going back outside?  
+> **YOU:** We can't stay here forever.  
+> **EDDIE:** I was really hoping we could.  
+
+*The three of you cross together. A great tentacle comes up in the street and the walk becomes a run.*
+
+**DANGER:** tentacles again, same cost. Eddie and Marcus run with you and cannot be lost.
+
+*Inside, Eddie turns to the doors.*
+
+> **EDDIE:** The doors - we have to get them shut. Now!  
+
+> **YOU:** Okay. Okay. We're inside.  
+> **EDDIE:** For now.  
+
+
+## Chapter 5. Lock-In
+**The supermarket. The first night. You, Eddie, Marcus.**
+
+> **EDDIE:** Okay. Nobody panic. Well - panic quietly.  
+> **MARCUS:** It's pitch black in here.  
+> **EDDIE:** The breaker's in the back room, by the loading door. Customer service keeps a flashlight under the desk.  
+> **YOU:** Customer service. Right.  
+
+*You find the flashlight at customer service, throw the breaker in the back room, pull down the loading door and wedge the back exit with a pallet. Then the argument.*
+
+> **MARCUS:** Lights are on. Good. Then I'm going back out.  
+> **EDDIE:** Out where? You saw what's out there.  
+> **MARCUS:** My son is out there. Every minute I wait is a minute he's alone.  
+> **EDDIE:** And out there you can't see your own hand. You'd be walking around blind.  
+> **MARCUS:** Then what? We sit here eating chips while he's-  
+> **EDDIE:** Hey. Hey. Ask them. You were out there too.  
+
+
+**CHOICE 1 - "We can't just leave Noah out there."** *Marcus trusts you more: it matters in Chapter 10.*
+
+> **YOU:** We can't just leave Noah out there.  
+> **EDDIE:** Nobody's leaving him. But nobody's walking into that blind, either.  
+> **MARCUS:** Then we go the moment it thins. I mean it.  
+> **EDDIE:** Fine. First light. Together.  
+
+*You and Marcus step out of the front doors to look. A Skitter comes down off the roof and charges. You run back in; the doors shut; it hits the glass and scuttles off.*
+
+> **YOU:** What the hell is that?!  
+> **EDDIE:** WHAT THE HELL IS THAT THING?!  
+
+> **EDDIE:** ...It's gone. I think it's gone.  
+> **YOU:** It ran at the glass like the glass wasn't there.  
+> **MARCUS:** My son is out there with that.  
+> **EDDIE:** Okay. New rule: nobody goes near the glass.  
+
+
+**CHOICE 2 - "We should wait until morning."** *Nobody goes out. All night something bangs on the back door.*
+
+> **YOU:** We should wait until morning. We can't help him if we get lost out there too.  
+> **MARCUS:** ...First light. Not a minute later.  
+> **EDDIE:** First light. I'll go with you.  
+
+
+*You make beds out of cardboard and blankets. "SATURDAY."*
+
+---
+
+# ACT TWO - THE SUPERMARKET
+
+*From here to Chapter 10 you can also go out scavenging with a companion, repair the car, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
+
+## Chapter 6. The First Search
+**Morning. The supermarket, then the cottage behind it.**
+
+> **EDDIE:** Morning. Or whatever we're calling it.  
+> **YOU:** Did you sleep?  
+> **EDDIE:** Not really. Every time the building made a noise, I thought something was coming through the doors.  
+> **YOU:** We need more supplies.  
+> **EDDIE:** Yeah. I checked what we have left. It's not great.  
+> **YOU:** There's a neighborhood close by.  
+> **EDDIE:** You're suggesting we go outside again.  
+> **YOU:** We don't have much choice.  
+> **EDDIE:** Right. Great. Love having choices.  
+
+> **MARCUS:** I've been looking at the streets around here.  
+> **YOU:** Find anything?  
+> **MARCUS:** Not yet. But Noah knew this part of town. He could've gone somewhere familiar.  
+> **YOU:** We're going to look for supplies first.  
+> **MARCUS:** I know.  
+> **MARCUS:** Just... if you see anything. Anything that might belong to him.  
+> **YOU:** I'll keep an eye out.  
+> **MARCUS:** Thank you.  
+
+*Marcus gives you the town map. You and Eddie search the cottage: kitchen, nightstand, bathroom. A radio speaks.*
+
+> **RADIO:** ...temperatures expected to remain mild through the evening...  
+> **RADIO:** ...drivers are advised to use caution in areas of reduced visibility...  
+> **RADIO:** [STATIC]  
+> **RADIO:** ...and now, back to your regularly scheduled programming...  
+> **RADIO:** [STATIC]  
+
+> **EDDIE:** Did you hear that?  
+> **YOU:** Yeah.  
+> **EDDIE:** That sounded normal.  
+> **YOU:** Too normal.  
+> **EDDIE:** Think someone's still broadcasting?  
+> **YOU:** I don't know.  
+> **EDDIE:** Well, that's reassuring.  
+
+
+*Next door, optional, a man in a green store apron:*
+
+> **DAVID:** Who's there?  
+> **YOU:** We're looking for supplies. We're not here to hurt you.  
+> **DAVID:** Are you alone?  
+> **EDDIE:** There's two of us.  
+> **DAVID:** Are those things still outside?  
+> **YOU:** Yes.  
+> **DAVID:** I'm David. I worked the registers at the supermarket. When the lights went, I ran.  
+> **DAVID:** I can't stay here forever.  
+
+
+**CHOICE:**
+- **Bring him.** *He walks back with you.*
+- **Tell him where.** *He comes on his own, two nights later.*
+- **Leave him** (or never knock). *He still finds his way to his own store. Eddie tells you how it looked.*
+
+> **MARCUS:** You're back.  
+> **YOU:** We found some supplies.  
+> **MARCUS:** Anything else?  
+> **YOU:** A radio was still broadcasting.  
+> **MARCUS:** Someone's out there, then.  
+> **EDDIE:** Maybe. It didn't sound like anyone knew what was happening.  
+> **MARCUS:** Did you see anything about Noah?  
+> **YOU:** Not yet.  
+> **MARCUS:** Okay.  
+> **MARCUS:** Then we keep looking.  
+
+
+## Chapter 7. Voices in the Mist
+**The next day. The bungalow two lots further on.**
+
+> **MARCUS:** I heard someone outside earlier.  
+> **YOU:** Someone?  
+> **MARCUS:** A voice. Calling for help.  
+> **YOU:** Where?  
+> **MARCUS:** Toward the houses.  
+> **MARCUS:** I couldn't see anything through the fog.  
+> **YOU:** Could've been someone looking for shelter.  
+> **MARCUS:** That's what I thought.  
+> **MARCUS:** But the voice stopped.  
+> **YOU:** We'll take a look.  
+> **MARCUS:** Be careful.  
+
+> **RUTH:** Who's there?  
+> **YOU:** We're not looking for trouble.  
+> **RUTH:** Then keep your hands where I can see them.  
+> **EDDIE:** Mine are very visible.  
+> **SARAH:** Ruth, they're just people.  
+> **RUTH:** That's what worries me.  
+> **YOU:** We have shelter. A supermarket a few streets over.  
+> **SARAH:** There are others?  
+> **YOU:** A few.  
+> **RUTH:** How safe is it?  
+> **YOU:** Safer than being out here.  
+
+
+**CHOICE:** invite Ruth and Sarah (they walk with you now), give them directions, or leave them. *In the last two cases they arrive by themselves before Chapter 9.*
+
+*A voice, deeper in the houses.*
+
+> **UNKNOWN VOICE:** Hello?  
+> **UNKNOWN VOICE:** Can somebody help me?  
+> **UNKNOWN VOICE:** Please...  
+
+> **EDDIE:** Tell me you heard that.  
+> **YOU:** I heard it.  
+> **EDDIE:** That's the same direction Marcus mentioned.  
+> **YOU:** Could be someone else.  
+> **EDDIE:** Or something we don't want to meet.  
+
+
+**CHOICE - check it, or go home.** *There is nobody there. Either way a Hound is: in the back alley if you check, on the way home if you do not.*
+
+> **EDDIE:** What the hell is that?  
+> **YOU:** Don't move.  
+> **EDDIE:** That is a very difficult instruction right now.  
+
+**DANGER:** it must see or hear you. Run and it chases; the others scatter and meet you at the doors. One bad bite kills you and you retry.
+
+> **MARCUS:** And the voice?  
+> **YOU:** We heard it.  
+> **EDDIE:** We also found something with teeth.  
+> **MARCUS:** What kind of something?  
+> **EDDIE:** The kind I'm not going outside to identify.  
+> **YOU:** We got away.  
+> **MARCUS:** Thank God.  
+
+
+## Chapter 8. A Trace of Noah
+**The day after. You and Marcus. The old service road.**
+
+> **MARCUS:** While you were out yesterday, I went out too.  
+> **YOU:** Alone?  
+> **MARCUS:** Only as far as the old service road. There's a car. There's a kid's backpack on the seat.  
+> **YOU:** That doesn't mean it's Noah's.  
+> **MARCUS:** I know. Something moved, and I ran before I could get to it.  
+> **MARCUS:** I ran. I have to go back.  
+> **YOU:** Where is it?  
+> **MARCUS:** Not far. Past the residential blocks.  
+> **YOU:** Then we'll take a look.  
+> **MARCUS:** Thank you.  
+
+> **EDDIE:** Marcus told me about the car.  
+> **YOU:** He's convinced it's Noah's.  
+> **EDDIE:** He's convinced because he needs it to be.  
+> **YOU:** You think we shouldn't go?  
+> **EDDIE:** No. I think we should.  
+> **EDDIE:** Just don't let him do anything stupid.  
+> **YOU:** I'll try.  
+> **EDDIE:** That's about as reassuring as anything gets around here.  
+
+*A sedan stands where the asphalt ends. Skitters are all over it.*
+
+> **MARCUS:** Wait. Look at the car.  
+> **YOU:** Those things are all over it.  
+> **MARCUS:** We're not getting anywhere near that.  
+> **YOU:** Maybe we can draw them away.  
+> **MARCUS:** How?  
+> **YOU:** Something loud. Away from the car.  
+
+*You throw a bottle through the window of another car. Its alarm draws them off.*
+
+**DANGER:** go close before that and one lunges: it hurts, it cannot kill.
+
+> **MARCUS:** Wait.  
+> **YOU:** What?  
+> **MARCUS:** That bag.  
+> **MARCUS:** That's Noah's.  
+> **YOU:** You're sure?  
+> **MARCUS:** I bought it for him.  
+> **MARCUS:** He complained about the color for a week.  
+
+*Inside, a little bus on a keychain with one eye missing (you will need to remember it), and a note: "A man said he knew somewhere safer, outside town. He said there's a house near the farms. I'm going with him."*
+
+> **MARCUS:** He wrote this.  
+> **YOU:** Looks like he got out of town.  
+> **MARCUS:** Someone helped him.  
+> **YOU:** We don't know where they went.  
+> **MARCUS:** But he was alive.  
+> **MARCUS:** After all of this started, he was alive.  
+
+> **MARCUS:** He could've gone this way.  
+> **YOU:** Maybe.  
+> **MARCUS:** We should keep going.  
+> **YOU:** We don't know what's out there.  
+> **MARCUS:** We know Noah might be.  
+
+
+**CHOICE:** promise him you will find Noah (he trusts you more, which counts in Chapter 10), or tell him you need supplies first.
+
+*On the way home the Skitters come back for you. Marcus shouts, Eddie holds the doors.*
+
+**DANGER:** they catch anyone who stops. Lose the last struggle at the door and you die and retry.
+
+> **EDDIE:** You found something?  
+> **MARCUS:** His backpack.  
+> **EDDIE:** You're sure it's his?  
+> **MARCUS:** Yes.  
+> **MARCUS:** And there was a note.  
+> **YOU:** Someone helped him get toward the farms.  
+> **EDDIE:** That's good, right?  
+> **MARCUS:** It means he made it out of town.  
+> **EDDIE:** Then we've got somewhere to start.  
+> **MARCUS:** We need to find those farms.  
+> **YOU:** We will. But not tonight.  
+> **MARCUS:** I know.  
+> **EDDIE:** One thing at a time.  
+
+
+---
+
+# ACT THREE - THE SHELTER BREAKS
+
+## Chapter 9. Something at the Doors
+**The supermarket. Everyone is here: Eddie, Marcus, Ruth, Sarah, David.**
+
+> **EDDIE:** You hear that last night?  
+> **YOU:** Hear what?  
+> **EDDIE:** Something hitting the back door.  
+> **YOU:** Again?  
+> **EDDIE:** Yeah. Except this time, it didn't stop after a few knocks.  
+> **YOU:** Did anyone check?  
+> **EDDIE:** Marcus did. Said the barricade's coming apart.  
+> **YOU:** Where is he?  
+> **EDDIE:** Back there. Trying not to look worried.  
+
+*Then Eddie says who came in during the night: Ruth and Sarah if you did not invite them, David if you did not bring him. Four versions, by what you did. If you walked away from the bungalow:*
+
+> **EDDIE:** And we've got company. The two you left at the bungalow. They walked here on their own.  
+> **YOU:** Did they say anything?  
+> **EDDIE:** Ruth did. I'm not repeating it.  
+
+*You nail the back door shut with Marcus. The power fails. You fix the panel. On the way back something hits the door three times, and it gives.*
+
+> **SARAH:** What was that?  
+> **MARCUS:** Everybody away from the door.  
+> **EDDIE:** Please tell me that's the wind.  
+> **YOU:** Get back.  
+
+**DANGER, no health at stake:** *a Hound has David by the leg and drags him out.*
+
+> **DAVID:** HELP ME! It's got my leg - please!  
+> **EDDIE:** Somebody grab him!  
+
+- **You reach him and win the struggle:** he lives, with a ruined leg.
+- **You reach him and lose:** he dies. They know you tried.
+- **You stand there:** he dies, and Ruth says so.
+
+*It comes back in and takes Sarah by the arm. You pull her free, you and Eddie shove the shelves across the door.*
+
+*Sarah is hurt whatever you do. Medicine now makes her steady; without it she is badly hurt for the rest of the story.*
+
+> **EDDIE:** We can't keep doing this.  
+> **YOU:** Doing what?  
+> **EDDIE:** Waiting for the next thing to come through the door.  
+> **RUTH:** He's right.  
+> **MARCUS:** We need another place.  
+> **YOU:** Somewhere outside town?  
+> **MARCUS:** Maybe.  
+> **MARCUS:** Noah's note mentioned the farms.  
+> **EDDIE:** We don't even know if the roads are open.  
+> **YOU:** Then that's what we need to figure out.  
+> **RUTH:** And until then?  
+> **YOU:** We make sure these doors hold one more night.  
+
+
+## Chapter 10. The Fall of the Supermarket
+**The next day.**
+
+> **MARCUS:** We need to make a decision.  
+> **YOU:** About leaving?  
+> **MARCUS:** About surviving.  
+> **EDDIE:** Those doors aren't going to hold another night.  
+> **RUTH:** And we're running out of places to hide.  
+> **YOU:** Then we need a way out.  
+> **MARCUS:** The roads toward the farms. That's our best chance.  
+> **EDDIE:** Assuming there's still a road.  
+> **YOU:** We won't know until we try.  
+
+*You pack: medicine, food, water. Then:*
+
+> **SARAH:** There's something outside.  
+> **EDDIE:** Where?  
+> **SARAH:** Everywhere.  
+> **MARCUS:** Get away from the windows.  
+
+> **MARCUS:** Three of them! The glass will not hold! The back door - the shelves are on it!  
+> **MARCUS:** You and me, that end - we PULL!  
+> **EDDIE:** Ruth, Sarah, with me. Stay behind us!  
+
+*You and Marcus haul the shelves off the back door. Eddie, Ruth and Sarah go through. The glass bursts.*
+
+*If David is alive, he freezes. The Hounds take him.*
+
+> **DAVID:** No - NO - not again - HELP ME!  
+> **EDDIE:** DAVID! ...Keep moving! Don't look back!  
+
+*You turn back to the shelves with Marcus. A Hound gets him by the leg.*
+
+> **MARCUS:** AAAH - it's got my leg! Get it OFF!  
+> **EDDIE:** MARCUS!  
+
+
+**CHOICE - "MARCUS IS DOWN":**
+- **Go back.** *A struggle. Win: he lives, and limps from now on. Lose: he is dragged away.*
+- **Keep running.** *He is gone. The others know it was you:*
+
+> **RUTH:** Not Marcus.  
+> **EDDIE:** He was right next to you. Where is he?  
+> **YOU:** ...I couldn't.  
+
+*From here the story has two versions, with Marcus and without. The supermarket, and the car if you fixed it, are lost.*
+
+> **MARCUS:** Noah's out there. Past the farms. We keep going.  
+> **YOU:** Together.  
+
+
+## Chapter 11. No Safe Road
+**The same day. Out of town, on foot.**
+
+> **EDDIE:** So... what's the plan?  
+> **YOU:** We keep moving.  
+> **EDDIE:** That was the plan five minutes ago.  
+> **RUTH:** We need somewhere safe before it gets dark.  
+> **YOU:** The farms are outside town.  
+> **MARCUS:** Noah could be out there. I'm not turning back.  
+> **SARAH:** Then we should go before something finds us.  
+
+*A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows in the fog and does not attack.*
+
+> **SARAH:** Did you see that?  
+> **YOU:** Keep walking.  
+> **EDDIE:** That's not a very comforting answer.  
+> **RUTH:** Nobody stop.  
+
+*Sarah cannot go on.*
+
+**CHOICE:** stop for an hour (it costs a water or food; she walks better) or keep moving (she stays exhausted). *She does not die either way.*
+
+*The old mill-worker's house. Empty. It will be your shelter for four chapters.*
+
+> **RUTH:** We can stay here for a few hours.  
+> **EDDIE:** A few hours sounds amazing.  
+> **YOU:** We'll take turns watching the door.  
+> **MARCUS:** Tomorrow, we keep looking for Noah.  
+> **YOU:** We will.  
+
+
+---
+
+# ACT FOUR - NOAH, AND WHAT IS UNDERNEATH
+
+## Chapter 12. The Farm Road
+**Morning. The fields west of town.**
+
+> **EDDIE:** I was really hoping we'd wake up somewhere else.  
+> **YOU:** We need to keep moving.  
+> **RUTH:** We're low on supplies.  
+> **SARAH:** How much farther?  
+> **YOU:** Hopefully not far.  
+> **MARCUS:** Noah's out here somewhere. I know it.  
+> **YOU:** Then let's find out where.  
+
+*A cold camp: a child's jacket, two sets of footprints, one small and one large, and a note from a stranger: "An old man and a kid came through yesterday."*
+
+> **MARCUS:** A kid?  
+> **YOU:** That's what it says.  
+> **MARCUS:** It has to be him.  
+> **EDDIE:** Marcus, we don't know that.  
+> **MARCUS:** I'm not stopping now.  
+
+*An empty farmhouse. On the bed upstairs: "Dad, if you find this, I'm okay. I'm going to the farmhouse farther down the road. Please don't come after dark."*
+
+> **MARCUS:** That's his handwriting.  
+> **YOU:** You're sure?  
+> **MARCUS:** I'd recognize it anywhere.  
+> **EDDIE:** Then he's still ahead of us.  
+> **MARCUS:** We're close.  
+
+**DANGER:** a Hound breaks in on you; you lead everyone out of the front and across the field. Its bites hurt; at zero you retry.
+
+*Far off, a lamp in a window. A shape passes behind it.*
+
+> **EDDIE:** Please tell me we're not going in there tonight.  
+> **YOU:** Not yet.  
+> **RUTH:** We need to rest.  
+> **MARCUS:** Noah could be in that house.  
+> **YOU:** Then we'll get there.  
+> **MARCUS:** Tomorrow?  
+> **YOU:** At first light.  
+> **YOU:** Back to the mill house for tonight.  
+
+
+## Chapter 13. The Truth Beneath Greyhaven
+
+### Part one: Noah
+**The mill house, before dawn.**
+
+> **EDDIE:** I took it off the fence post last night. I thought it was trash. It had a, uh, picture on it.  
+> **MARCUS:** That's his handwriting. That's - 'knock three plus one.'  
+> **RUTH:** Three plus one what?  
+> **MARCUS:** Three short, one long. It's how he asked to come in when he was little.  
+> **SARAH:** Then it isn't a trick.  
+> **EDDIE:** Or the best trick I've ever seen.  
+> **MARCUS:** A trick doesn't know the knock.  
+> **YOU:** First light. We keep it.  
+
+**CHOICE - who goes:** Marcus, Eddie and you, or just Marcus and you. *Without Marcus: Eddie and you, or alone.*
+
+*You cross the field at first light, post to chalked post. A Hound circles the house.*
+
+**DANGER:** if it gets you, everyone falls back together to the last post and waits for the gap.
+
+*At the last post Marcus stays down and waits. You go on. You cannot knock with the Hound on you. Three short, one long. Far off, something answers, and the Hound runs to it and does not come back.*
+
+> **YOU:** Something answered. Far off.  
+> **YOU:** It's leaving...  
+
+> **NOAH:** Who's there?  
+
+> **YOU:** I'm with your dad. Marcus.  
+
+> **NOAH:** Say what's wrong with the bag.  
+
+**CHOICE:** a wrong answer gets a "Nope" and another try. The right one is the keychain.
+
+> **YOU:** The little bus. One eye missing.  
+> **NOAH:** ...The eye. He picked the eye off. Nobody knows that.  
+
+> **NOAH:** ...Okay. Okay. Give me a second.  
+
+*The door opens. Marcus comes running from the post. Noah walks to the threshold.*
+
+> **NOAH:** He found me at the bus stop on the pump road when the fog came. He said stay low and walk.  
+> **NOAH:** I left the bag and the note in a car on the way, so Dad could find it. He said that's how you leave a sign.  
+> **NOAH:** He never told me his name.  
+
+> **MARCUS:** ...Noah.  
+> **NOAH:** Dad. You came after dark. I said light.  
+> **MARCUS:** It's light. It's light, bud.  
+> **NOAH:** You smell terrible.  
+> **MARCUS:** I know.  
+
+*Without Marcus, Noah asks where his father is, and you choose what to tell him:*
+
+> **NOAH:** Where's my dad?  
+
+*He gives you the farmer's journal: the fog has come before, the old men had a mark, "they never went down, they went across". The farmer left for fuel and never came back.*
+
+> **EDDIE:** Everybody - this is Noah. Noah, this is everybody. Please don't be weird.  
+> **RUTH:** Eat first. Questions later.  
+
+> **NOAH:** It was at the gate post three nights ago. Now it's at the road.  
+> **RUTH:** That's not a fog. That's a tide.  
+> **EDDIE:** I would like to vote for a different metaphor.  
+> **SARAH:** Where does the old man's 'across' go?  
+> **YOU:** I don't know. Under the old pump house, he wrote. And then across.  
+> **EDDIE:** Under. Of course it's under.  
+
+
+### Part two: the station
+> **YOU:** Noah's message. In the corner, in pencil - a symbol. I never noticed it.  
+> **EDDIE:** Tell me I'm not the only one seeing that.  
+> **YOU:** It's the same symbol.  
+> **RUTH:** Where did you find this map?  
+> **EDDIE:** Old town records. Looks like some kind of maintenance station.  
+> **YOU:** And what's underneath it?  
+> **EDDIE:** That's the part I don't like.  
+
+*You and Eddie (or another) cross the road to the maintenance station. A dead radio, an inspection report, a log.*
+
+> **YOU:** Maintenance log. Dates go back decades. The same entry, over and over: 'Lower level sealed. Do not reopen.'  
+
+*You fit the main fuse. The lights come on, and something below moves. Down the ramp: tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
+
+> **YOU:** This was here before the town.  
+> **EDDIE:** How much before?  
+> **YOU:** I don't know.  
+> **EDDIE:** I really hate that answer.  
+
+*You take the records. Skitters pour out of the vent.*
+
+**DANGER:** a Skitter chases you up to the access door. Each hit costs health; at zero you retry.
+
+*The door shuts on it. Then a sound from far below that is not a Skitter.*
+
+> **EDDIE:** That wasn't the thing chasing us.  
+> **YOU:** No.  
+> **EDDIE:** Then what the hell was it?  
+
+**CHOICE:** take the supplies from the cabinet, or leave now.
+
+> **YOU:** This is where the tunnels meet.  
+> **RUTH:** That part of town was abandoned years ago.  
+> **EDDIE:** So we're not going there, right?  
+> **YOU:** ...  
+> **YOU:** We need answers.  
+
+
+## Chapter 14. Into the Veil
+**The next day. The abandoned district.**
+
+> **EDDIE:** You know what's weird? I've lived around here for years. I've never heard of this place.  
+> **YOU:** Maybe that's why they took it off the maps.  
+> **RUTH:** And you want to go there?  
+> **YOU:** Whatever's underneath Greyhaven, this road leads to it.  
+> **EDDIE:** Great. The creepy road to the creepy place. Love that.  
+
+**CHOICE - who comes with you:** Eddie, Ruth, Sarah or Marcus, if fit. *They speak all the lines below.*
+
+*Thick mist: stay in it and it gets into your head, with muffled sound and false noises. It never takes health. The same broken street sign, twice.*
+
+> **EDDIE:** Didn't we already pass that?  
+> **YOU:** I thought so.  
+> **EDDIE:** Okay. That's officially not normal.  
+
+**DANGER:** a Skitter patrols the street. Crouch past it, or it hits you.
+
+*A checkpoint. You find the crank in the guard office and open the gate. In the yard the Shellcrawler comes out from behind the shed.*
+
+> **EDDIE:** Oh, you've got to be kidding me.  
+> **YOU:** Back up. Slowly.  
+
+**DANGER:** heavy hits; run round the wreck to the passage it cannot fit into.
+
+*In the dark a voice you know.*
+
+> **UNKNOWN VOICE:** Hello...? Is someone down here? This way...  
+> **YOU:** That sounded like Ruth. But Ruth is back at the house.  
+
+*A sealed stone doorway. You raise the slab, move the beam. It opens. The mist moves toward it, then out. Something vast shifts in the dark, and the roof comes down.*
+
+> **EDDIE:** Tell me that's just a shadow.  
+> **YOU:** I don't know what that is.  
+
+> **EDDIE:** I'm stuck - the beam's on my leg! Help me!  
+
+
+**CHOICE:**
+- **Free them.** *You lose some supplies. They remember it.*
+- **Save the rubbing first.** *They are hurt, and trust you less. The rubbing explains more in the finale.*
+
+> **RUTH:** You look terrible.  
+> **YOU:** We found the entrance.  
+> **EDDIE:** And something down there knows we're looking.  
+
+*Late that night, at the window, the mist is closer.*
+
+> **EDDIE:** It's getting closer, isn't it?  
+> **YOU:** Yeah.  
+> **EDDIE:** What do we do?  
+
+
+---
+
+# ACT FIVE - THE LAST SHELTER
+
+## Chapter 15. The Last Shelter
+**The mill house. A deep vibration wakes you.**
+
+> **NOAH:** You need to see this. Look at my line.  
+
+> **EDDIE:** It wasn't this close yesterday.  
+> **RUTH:** Something's changed.  
+> **YOU:** It's coming this way.  
+
+> **RUTH:** We need to decide what we're doing.  
+> **EDDIE:** We can't just sit here and wait.  
+> **YOU:** Then we prepare.  
+> **SARAH:** Prepare for what?  
+
+> **NOAH:** Fog line, hour by hour. It doesn't come on Mondays.  
+> **EDDIE:** It's not Monday.  
+> **NOAH:** Then it's coming.  
+
+*You prepare: count supplies (short of them, there is one last run outside), board the front door, window and back door, clear the way out at the back. You can talk to everyone. Marcus, if his son is home:*
+
+> **MARCUS:** He slept four hours last night. I counted.  
+> **YOU:** And you?  
+> **MARCUS:** I'll sleep when he's somewhere with a door that holds.  
+
+*Then you keep watch.*
+
+**DANGER:** Skitters at the window: brace it. Hounds at the weakest door: it breaks and one gets Sarah.
+
+- **You heave the table across in ten seconds:** she is saved.
+- **You do not:** she is badly hurt. Nobody dies here, you included.
+
+*The Shellcrawler blocks the front. Out the back, over the field, in the mist. Marcus (or Ruth) is caught at the fence as things close in.*
+
+> **MARCUS:** My leg's caught! Take Noah! GO!  
+
+
+**CHOICE:**
+- **Go back.** *It costs you health, never your life. They come with you.*
+- **Keep moving.** *They are never seen again. And if it was Marcus, his son is beside you:*
+
+> **NOAH:** Where's Dad? ...Where's Dad?  
+> **EDDIE:** Don't look back. Noah. Give me your hand and don't look back.  
+
+*From the field you watch the house disappear into the mist.*
+
+> **YOU:** Back to where this started.  
+
+
+## Chapter 16. What Remains
+**The old maintenance station. A few hours later. Whoever is left.**
+
+> **EDDIE:** So... that's it? No more supermarket. No more shelter. Nothing?  
+> **YOU:** We're still alive.  
+> **EDDIE:** Yeah. For now.  
+> **RUTH:** We can't stay here.  
+> **YOU:** I know.  
+
+*If you left Marcus at the fence:*
+
+> **NOAH:** You said you were with my dad.  
+> **YOU:** I was.  
+> **NOAH:** Then why isn't he here?  
+> **YOU:** I couldn't get to him.  
+> **NOAH:** You didn't try. I was looking.  
+
+*You share what food there is and talk to each of them; what they say depends on trust, wounds, the door and the fence.*
+
+> **RUTH:** We can't stay here.  
+> **EDDIE:** We can't go back.  
+> **NOAH:** He said across. Not out. Across.  
+> **SARAH:** Across what?  
+> **NOAH:** I don't know. He didn't either.  
+> **YOU:** There's one place that has a door that opens both ways.  
+> **EDDIE:** Ah. The creepy one.  
+
+> **YOU:** The passage leads beyond the old district.  
+> **RUTH:** You think it's a way out?  
+> **YOU:** Maybe.  
+> **EDDIE:** And the other route?  
+> **YOU:** Back toward whatever's underneath this place.  
+> **EDDIE:** Of course it is.  
+
+*The road west. The Colossus crosses the fields.*
+
+> **EDDIE:** No. No, no, no. Not that thing again.  
+> **YOU:** Everybody down!  
+
+**DANGER:** move while it walks, take cover while it looks. Seen in the open you have three seconds to reach cover; then you are thrown back to the last cover, hurt. Stand still too long anywhere out here and it comes for you: that is death, and a retry.
+
+*The district. A Skitter on the roofs, a Hound far behind. The passage, a gap in the rubble, the open doorway, and beyond it the great chamber.*
+
+> **YOU:** They tried to keep it inside.  
+> **EDDIE:** Who did?  
+> **YOU:** I don't know.  
+> **EDDIE:** Did it work?  
+> **YOU:** Not forever.  
+
+*Two levers and a seal wheel. A shadow moves behind the stone and the roof starts to fall.*
+
+> **YOU:** The tunnel out. Or back to the mechanism. It won't hold on its own.  
+
+
+**THE LAST CHOICE:**
+
+**A - Leave Greyhaven.** *Everyone runs for the service tunnel and out.*
+
+> **RUTH:** We made it.  
+> **YOU:** Yeah.  
+> **EDDIE:** So... what now?  
+> **YOU:** We keep going.  
+
+*With father and son both alive:*
+
+> **MARCUS:** I looked back more than anyone.  
+> **NOAH:** I know. I counted.  
+> **MARCUS:** How many?  
+> **NOAH:** Eleven.  
+> **YOU:** It's still behind us.  
+> **EDDIE:** That's not what I meant by what now.  
+
+*"Behind them, the mist reached a little farther every night."*
+
+**B - Seal the chamber.** *You work both levers under falling stone, then run.*
+
+> **EDDIE:** Did we stop it?  
+> **YOU:** I don't know.  
+> **EDDIE:** But it's getting smaller.  
+
+> **RUTH:** The map shows farms on this side.  
+> **SARAH:** People, maybe.  
+> **NOAH:** The old man had a route to the next town. I know the first three turns.  
+> **EDDIE:** I'll take the ones I know I can't mess up.  
+
+*"Over Greyhaven the mist thinned. Not gone. Quieter."*
+
+**C - Send the survivors ahead.** *You hold the passage.*
+
+> **EDDIE:** You're coming with us, right?  
+> **YOU:** Get them out.  
+> **EDDIE:** That's not what I asked.  
+> **YOU:** Go!  
+
+> **YOU:** (Three short, one long, on the stone.)  
+> **YOU:** (Silence.)  
+> **YOU:** (From beyond the stone: three short, one long. Faint.)  
+
+> **EDDIE:** We wait. A little longer. They'd have waited for us.  
+> **RUTH:** ...Then we go. That's what they wanted.  
+
+> **NOAH:** He knocked back.  
+> **RUTH:** Who?  
+> **NOAH:** Nobody.  
+
+*"Below Greyhaven, something waits behind the stone. Something else waits with it."*
+
+*Then a line for each person: who made it out, how hurt, how they felt about you, who was last seen at the fence. Credits. You can replay the last choice.*
+
+---
+
+# PART 2 - WHAT DID NOT MAKE SENSE
+
+## Fixed: attacks and consequences
+1. **Ch 13:** the Hound could attack and reset you while you spoke to Noah, and Marcus appeared from nowhere. The whole scene was rebuilt.
+2. **Every chapter:** the same could happen elsewhere. The street tentacles, the car Skitters and the pack (Ch 8), the Hound at the breach (Ch 9), the tunnel Skitter (Ch 13), the district Skitter and the Shellcrawler (Ch 14), the Colossus's look, the mist pocket and the falling stone (Ch 16), and the Grimtalon dive did not check whether a scene was holding you. Now they all do.
+3. **Ch 15 and 16:** going back at the fence, losing the struggle for Sarah, or being thrown back by the Colossus could kill you during a black screen. They now hurt but cannot kill.
+4. **Ch 10 and 11:** Marcus had a Hound on his leg, then walked away perfectly well. He limps now.
+
+## Fixed: people who knew the wrong thing
+5. **Ch 14, 15, 16:** with Noah safe in the same room, Marcus still said "Noah's still out there", "I think of Noah out in it" and "Find Noah!". New lines for a father whose son is home.
+6. **Ch 15 and 16:** you could leave Marcus to die in front of Noah and Noah never mentioned it. He does now: at the fence, at the station, and in ending A.
+7. **Ch 10:** if you chose to leave Marcus, everyone behaved as if he had just been unlucky. Eddie now asks you where he is.
+8. **Ch 10:** right after David was dragged off, Marcus said "All of us" made it. David is now named.
+9. **Ch 9:** Ruth, Sarah and David were simply in the store, even after you left them behind. Eddie now says how they got in.
+10. **Ch 9:** David was "she" and "her" in seven lines and two prompts. In Ch 6 you told the store's own clerk that "there's a supermarket nearby". He now says who he is.
+11. **Ch 16:** people left behind at the fence could still speak in the last scenes. Their lines go to someone who is there.
+12. **Ch 15:** Eddie thanked you for saving him in the passage even when it was someone else you saved.
+13. **Ch 14:** Ruth asked what happened in the passage even when she had been there with you.
+
+## Fixed: plot holes
+14. **Ch 5:** after standing face to face with a Skitter, Marcus said it was "too big for a dog".
+15. **Ch 8:** "Someone told me about a car": there was nobody who could have. Marcus went out alone and lost his nerve.
+16. **Ch 12 and 13:** three stories of how Noah met the farmer (a stranger saw him alone, he came to the farmer's fence, he was found at the bus stop). It is the bus stop everywhere.
+17. **Ch 13:** you said "under the station, then under the district" before anyone had found the map or the district.
+18. **Ch 12 to 13:** they looked at the farmhouse light, then were suddenly back at the mill house. They now say they are going back.
+19. **Ch 15:** "It's Friday" was wrong by the game's own days.
+20. **Ending:** Noah carried "his father's backpack". It is his own; his father bought it.
+
+## Your call
+- **A. Sarah and David in Ch 9 and 10.** David always dies in Chapter 10, even if you saved him in Chapter 9. Saving him buys one day. It is sad on purpose or it is unfair; a version where he survives is possible, but he would need lines in six more chapters.
+- **B. "First light. Together."** In Ch 5 they promise Marcus to look for Noah in the morning. In Ch 6 you go for food with Eddie, and Marcus only says "I know". Marcus could come along, or object.
+- **C. The cashier.** She runs into the fog in Chapter 3 and nobody mentions her again.
+- **D. The voice.** It is heard in Ch 7 and copies a friend in Ch 14, and is never explained. I think it should stay that way, but one line linking the two would show it is deliberate.
+- **E. The farmer never comes back.** It is left open. A trace of him in Chapter 14 or 16 would close it.
+- **F. Nobody you leave can turn up again.** Whoever is left at the fence is "not known". That is the one loose end the ending admits to.

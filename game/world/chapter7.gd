@@ -742,7 +742,7 @@ func _pack_run(delta: float) -> void:
 		sk.rotation.y = atan2(d.x, d.z)
 		if dist > 1.9:
 			_pack_step(sk, d, 5.2, delta)           # just faster than the sprint (4.3 m/s): they only catch the player who dawdles or stops
-		elif _pack_bite_t <= 0.0:
+		elif _pack_bite_t <= 0.0 and not world.player_held():
 			_pack_bite_t = 2.0
 			VeilCreatureLook.skitter_anim(sk, "attack", 0.0, 0.05)
 			var hp = player.get("health")
@@ -948,7 +948,7 @@ func _alarm_ready() -> bool:
 ## (never a killing bite); the player is pushed back. (QA-006)
 func _skitter_guard() -> void:
 	_lunge_t = maxf(_lunge_t - 0.2, 0.0)
-	if skitters.is_empty() or _skitters_done() or _lunge_t > 0.0 or _busy.get("fleeing", false):
+	if skitters.is_empty() or _skitters_done() or _lunge_t > 0.0 or _busy.get("fleeing", false) or world.player_held():
 		return
 	for sk in skitters:
 		if is_instance_valid(sk) and (sk as Node3D).global_position.distance_to(player.global_position) < 7.5:

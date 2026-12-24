@@ -801,16 +801,21 @@ func _set_doors(open: bool) -> void:
 
 ## A stationary NPC conversation: through the world's talk camera (zoom on the speaker, player held); falls
 ## back to plain timed lines when no talk camera is possible (in the car, an encounter, NPC not in view).
-func _talk(id: String, npc: Node3D) -> void:
+## `more`: what follows in the same breath (one conversation, so a skip skips all of it).
+func _talk(id: String, npc: Node3D, more: Array = []) -> void:
 	var ok := false
 	if npc and world.has_method("converse"):
-		ok = await world.converse([id], [npc])
+		ok = await world.converse([id] + more, [npc])
 	var held := false
 	if not ok:
 		held = world.player.controls_enabled
 		world.player.controls_enabled = false
 		world.player.velocity = Vector3.ZERO
 		Dialogue.say(id, false, true)
+		for m in more:
+			while Dialogue.is_busy():
+				await get_tree().process_frame
+			Dialogue.say(m, false, true)
 	await get_tree().process_frame
 	while Dialogue.is_busy() or (world.get("conversing") == true):
 		await get_tree().process_frame

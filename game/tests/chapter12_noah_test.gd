@@ -157,7 +157,7 @@ func through_rescue(lost: bool) -> void:
 	c12._node("Eddie").global_position = mill + Vector3(-1.5, 0.0, 1.5)
 	ok("n_home_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_home") and game.has_flag("ch12_below_explained") and world.player.controls_enabled, 120.0))
 	ok("n_home_in_the_house_" + tag, c10.inside_room(n.noah) and not n.noah_follow.active)
-	ok("n_below_lines_" + tag, said.has("That's not a fog. That's a tide.") and said.has("The creepy road to the creepy place. Fine. Fine."))
+	ok("n_below_lines_" + tag, said.has("That's not a fog. That's a tide.") and said.has("Under. Of course it's under."))
 	ok("n_step_talk_" + tag, game.current_step().get("id", "") == "c12_talk", game.current_step().get("id", ""))
 
 

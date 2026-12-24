@@ -590,7 +590,7 @@ func _meeting() -> void:
 	# what the group already knows about itself (earlier choices): one line, if there is one to say
 	var r := _recall_line()
 	if r != "":
-		await c9._talk_group(r, npcs)
+		await c9._talk_group(r, npcs + ([_node(r.get_slice("_", 3))] if r.get_slice_count("_") > 3 else []))
 	await _noah_meeting()
 	Game.set_flag("ch14_meeting_done")
 	_busy["meeting"] = false
@@ -627,6 +627,9 @@ func _recall_line() -> String:
 	if String(c13s.get("choice", "")) == "evidence":
 		return "c14_recall_evidence"
 	if String(c13s.get("choice", "")) == "help":
+		var who := String(c13s.get("companion", "Eddie"))      # the one who was pulled out says it
+		if who != "Eddie":
+			return "c14_recall_help_" + who if who in present() and Dialogue.data.has("c14_recall_help_" + who) else ""
 		return "c14_recall_help"
 	return ""
 
@@ -928,7 +931,7 @@ func _end_run() -> void:
 # ------------------------------------------------------------------ the calm: optional talks
 func _talk_id(k: String) -> String:
 	if k == "Marcus":
-		return "c14_calm_Marcus"
+		return "c14_calm_Marcus_noah" if _noah_node() != null else "c14_calm_Marcus"
 	return "c14_calm_" + k
 
 
@@ -1228,7 +1231,7 @@ func _rescue(in_pt: Vector3, out_pt: Vector3) -> void:
 			world.survivors.set_health(target, "serious")      # badly hurt: never killed here
 			world.survivors.award("ch14_hurt_" + target, {}, -8)
 			world.survivors.remember(target, "mauled_at_the_door")
-		player.damage(10.0, in_pt)
+		player.hurt_in_scene(10.0, in_pt)
 	# it is driven back out (the table across the door, or the group together); both run off into the fog
 	_anim(hounds[0], "run")
 	await _move(hounds[0], [out_pt, out_pt + (out_pt - in_pt).normalized() * 25.0], 6.0)
@@ -1469,7 +1472,7 @@ func _separation() -> void:
 		a.walk_to([])
 		a.set_mood("scared")
 	await _surround(k)                                              # review note #66: first SEE why they are left: monsters close in round them behind the fence
-	await c9._talk_group("c14_trapped_" + k, [_node(k)])
+	await c9._talk_group("c14_trapped_" + k + ("_noah" if k == "Marcus" and _noah_node() != null else ""), [_node(k)])
 	var i := -1
 	while i < 0 and is_inside_tree():
 		i = await p4.choice.ask("%s is caught behind the fence. Something is coming." % k, ["Go back for %s" % k, "Keep moving"], player)
@@ -1477,7 +1480,7 @@ func _separation() -> void:
 		st()["separation"] = "went_back"
 		_hold(true)
 		await hud.fade_to(0.85, 0.4)
-		player.damage(15.0, player.global_position + Vector3(0, 0, -2))
+		player.hurt_in_scene(15.0, player.global_position + Vector3(0, 0, -2))
 		await get_tree().create_timer(1.2).timeout
 		await hud.fade_to(0.0, 0.4)
 		_hold(false)
@@ -1500,6 +1503,8 @@ func _separation() -> void:
 			for other in present():
 				world.survivors.remember(other, "left_%s_behind" % k)
 		await c9._talk_group("c14_kept_moving", [_node("Eddie")])
+		if k == "Marcus" and _noah_node() != null:
+			await c9._talk_group("c14_left_noah", [_noah_node(), _node("Eddie")])       # he has just lost his father to your choice
 	Game.set_flag("ch14_separation_made")
 	_busy["decide"] = false
 

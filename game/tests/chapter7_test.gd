@@ -318,7 +318,7 @@ func _run() -> void:
 	ok("c7_talk_camera_locks", world.conversing and not world.player.controls_enabled and vc != null and vc.name == "TalkCam",
 		"conversing=%s controls=%s cam=%s" % [world.conversing, world.player.controls_enabled, vc.name if vc else "-"])
 	ok("c7_briefing", await wait_talk(func(): return game.has_flag("ch7_marcus_briefing_complete")) and game.current_step().get("id", "") == "c7_prepare"
-		and said.has("Someone told me about a car near the old service road."))
+		and said.has("While you were out yesterday, I went out too."))
 	await reload()
 	ok("c7_load_after_briefing", c7.its["npc_Marcus"].prompt_text == "" and c7.its["npc_Eddie"].prompt_text == "[E] Talk")
 	ok("c7_eddie_reach", await aim(c7.its["npc_Eddie"], [Z, -Z, X, -X], world.market, 1.4))

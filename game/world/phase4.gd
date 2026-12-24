@@ -917,7 +917,7 @@ func _run_threat() -> void:
 		Sfx.stop_ambience()
 		await get_tree().create_timer(3.0).timeout
 		Sfx.start_ambience()
-		Dialogue.say("p4_threat_after", false, true)
+		Dialogue.say("p4_skitter_after", false, true)      # (they stood in front of it: nobody takes it for a dog)
 		while Dialogue.is_busy():
 			await get_tree().process_frame
 		Game.set_flag("p4_threat_done")

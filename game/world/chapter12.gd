@@ -1438,7 +1438,7 @@ var _skitter_prev := Vector3.ZERO
 
 
 func _chase_tick(delta: float) -> void:
-	if skitter == null or not is_instance_valid(skitter):
+	if skitter == null or not is_instance_valid(skitter) or world.player_held():
 		return
 	if _emerging > 0.0:
 		_emerging -= delta

@@ -3659,6 +3659,8 @@ func _p3_spawn_tentacles() -> void:
 		t.add_child(ai)
 		ai.target = player
 		ai.struck.connect(func(tn: Node3D, dmg: float):
+			if player_held():
+				return
 			player.damage(dmg, tn.global_position)
 			Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0)
 			Dialogue.say("p3_hit", false, true))
@@ -4305,6 +4307,8 @@ func _street_tentacle_to_chase(shot: Node) -> void:
 	ai.state = "recover"
 	ai.set("_t", -1.6)                                # about 2.7 s before it can wind up again
 	ai.struck.connect(func(tn: Node3D, dmg: float):
+		if player_held():
+			return
 		player.damage(dmg, tn.global_position)
 		Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0)
 		Dialogue.say("p3_hit", false, true))

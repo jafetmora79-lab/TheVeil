@@ -1647,6 +1647,8 @@ func _tentacle_rise(at: Vector3) -> void:
 	ai.detect_range = 6.5
 	ai.lose_range = 99.0                                  # (it never goes on its own: it sinks when its time is up)
 	ai.struck.connect(func(tn: Node3D, dmg: float) -> void:
+		if world.player_held():
+			return
 		var hp := float(_player().get("health"))
 		_player().damage(minf(dmg, maxf(hp - 5.0, 0.0)), tn.global_position)
 		Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0))
