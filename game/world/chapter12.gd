@@ -107,7 +107,7 @@ func begin(w: Node, chapter11: Node, restoring: bool) -> void:
 	if not Game.world_state.has(STATE):
 		Game.world_state[STATE] = {"roster": group(), "companion": "Eddie", "expedition": "story", "clues": {}}
 	_streams["clank"] = Sfx._make(1.1, func(t, i): return (sin(TAU * 410.0 * t) * 0.4 + sin(TAU * 655.0 * t) * 0.3 + Sfx._noise(i) * 0.2) * exp(-t * 5.0))
-	_streams["scratch"] = Sfx._make(1.4, func(t, i): return Sfx._noise(i) * 0.5 * (0.5 + 0.5 * sin(TAU * 11.0 * t)) * minf(t * 6.0, 1.0) * minf((1.4 - t) * 5.0, 1.0))
+	_streams["scratch"] = Sfx.bank("sk_prepare")
 	_streams["below"] = Sfx._make(5.0, func(t, i): return (sin(TAU * 22.0 * t) * 0.7 + sin(TAU * 33.0 * t + sin(t * 2.0)) * 0.45 + Sfx._noise(i) * 0.1) * minf(t * 0.8, 1.0) * exp(-maxf(t - 3.4, 0.0) * 2.0))
 	_streams["hum"] = Sfx._make(2.0, func(t, i): return sin(TAU * 60.0 * t) * 0.12 + sin(TAU * 120.0 * t) * 0.05, true)
 	_build_exterior()

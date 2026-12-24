@@ -33,29 +33,30 @@ func _run() -> void:
 			who[s] = true
 			var p: Array = V.plan_of(V.voice_of(s), String(l["text"]))
 			if p.is_empty():
-				if String(l["text"]).strip_edges() == "...":
+				if String(l["text"]).strip_edges().replace(".", "") == "":
 					continue                                  # (says nothing: is silent)
 				empty.append(l["text"])
 			else:
-				worst = maxf(worst, float(p[-1][0]))
+				worst = maxf(worst, float(p[-1][0]) + float(V._book[V.voice_of(s)][p[-1][1]][1]))
 	var unknown := who.keys().filter(func(k): return not V.WHO.has(k))
 	ok("everybody_has_a_voice", unknown.is_empty() and V.voice_of("") == "", "%d speakers, without: %s" % [who.size(), unknown])
 	ok("every_line_is_spoken", empty.is_empty(), str(empty.slice(0, 5)))
-	ok("never_too_long", worst < V.LONGEST + 1.6, "%.1f s" % worst)
+	ok("never_too_long", worst < V.LONGEST + 2.4, "%.1f s" % worst)
 	var sheets := []
 	for s in V.WHO.values() + [V.VOICE_OTHER]:
-		var st: AudioStream = load(V.DIR + s + ".wav")
-		if st == null or absf(st.get_length() - V._slot * V._len[s].size()) > 0.1 or V._len[s].max() > V._slot - 0.03:
+		var st: AudioStream = load(V.DIR + s + ".ogg")
+		var rows: Array = V._book[s]
+		if st == null or rows.size() < 30 or absf(st.get_length() - float(rows[-1][0]) - float(rows[-1][1])) > 0.2 or not rows.any(func(r): return r[3] == "?") or not rows.any(func(r): return r[3] == "!"):
 			sheets.append(s)
 	ok("sheets", sheets.is_empty(), str(sheets))
 	var a: Array = V.plan_of("eddie", "Noah was here").map(func(e): return e[1])
 	var b: Array = V.plan_of("eddie", "Noah was here").map(func(e): return e[1])
-	ok("same_word_same_sound", a == b and a.size() >= 3, str(a))
+	ok("same_line_same_sound", a == b and a.size() >= 1, str(a))
 	# a line: spoken, then cut off with it
 	var n0: int = v.said
 	dlg.line_started.emit("Eddie", "Did you hear that? It came from the roof, right over there.", 3.0)
 	await frames(60)
-	ok("speaks", v.said > n0 + 2, "%d syllables in a second" % (v.said - n0))
+	ok("speaks", v.said > n0, "%d clauses in a second" % (v.said - n0))
 	dlg.line_finished.emit()
 	n0 = v.said
 	await frames(20)
@@ -65,13 +66,13 @@ func _run() -> void:
 	ok("thoughts_are_silent", v.said == n0)
 	# paused: they wait
 	dlg.line_started.emit("Marcus", "Stay close to me, and do not make a sound.", 3.0)
-	await frames(15)
+	await frames(2)
 	paused = true
 	n0 = v.said
 	await frames(30)
 	ok("waits_behind_the_menu", v.said == n0)
 	paused = false
-	await frames(30)
+	await frames(120)
 	ok("goes_on_after", v.said > n0)
 	v.queue_free()
 	# in the world: from the person's own mouth

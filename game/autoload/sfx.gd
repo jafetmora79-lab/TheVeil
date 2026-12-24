@@ -343,7 +343,7 @@ func stop_ambience() -> void:
 # ------------------------------------------------------------------ the sound library (game/audio/library)
 const BANKS := "res://game/data/audio_banks.json"
 ## Existing Sfx ids now voiced by the library: id -> [bank, unit size].
-const ID_BANK := {"colossus_step": ["co_step", 30.0], "colossus_call": ["co_call", 30.0], "grimtalon": ["gt_screech", 16.0], "tentacle_hiss": ["te_strike", 6.0]}
+const ID_BANK := {"colossus_step": ["co_step", 30.0], "colossus_call": ["co_call", 30.0], "grimtalon": ["gt_screech", 16.0], "tentacle_hiss": ["te_strike", 6.0], "impact": ["ve_impact", 6.0], "hurt": ["ve_hurt", 5.0]}
 var _bank_files := {}
 var _bank_cache := {}
 var _amb_bank := "amb_street"

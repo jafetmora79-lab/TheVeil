@@ -128,7 +128,7 @@ func begin(w: Node, chapter9: Node, restoring: bool) -> void:
 	if not Game.world_state.has(STATE):
 		Game.world_state[STATE] = {"roster": c9.roster(), "sarah": "", "choice": ""}
 	add_to_group("veil_chapter11")
-	_streams["call"] = Sfx._make(4.0, _call_wave)
+	_streams["call"] = Sfx.bank("co_distant")
 	mover = load("res://game/world/scene_mover.gd").new()
 	mover.name = "Mover"
 	add_child(mover)
@@ -1129,6 +1129,7 @@ func _check_room() -> void:
 	if not _acquire(Scene.ENTER, false):
 		return
 	_busy["room"] = true
+	_stay_in()
 	Game.set_flag("ch10_entrance_checked")
 	await get_tree().create_timer(1.2, false).timeout
 	await c5._say_wait("c10_house_clear")
@@ -1147,6 +1148,10 @@ func _check_room() -> void:
 	_release_soft(Scene.ENTER)
 
 
+func _stay_in() -> void:
+	world.stay.room("c10_room", house, Rect2(ROOM[0].x - ROOM[1].x * 0.5, ROOM[0].z - ROOM[1].z * 0.5, ROOM[1].x, ROOM[1].z))
+
+
 func _release_soft(sc: int) -> void:
 	if _owner == sc:
 		_owner = Scene.NONE
@@ -1159,6 +1164,7 @@ func _gather() -> void:
 	if not _acquire(Scene.ENTER, false):
 		return
 	_busy["gather"] = true
+	_stay_in()                                                                 # (they are coming in: nobody goes out past them)
 	var door: Interactable = its.get("door")
 	if door and not door.is_open:
 		door.set_open(true)                                                    # the door stands open for them
@@ -1199,6 +1205,7 @@ func _gather() -> void:
 			if not crossed.get(k, false):
 				push_warning("[chapter10] %s never crossed the front door" % k)
 		_busy["gather"] = false
+		world.stay.done("c10_room")
 		_release_soft(Scene.ENTER)
 		return
 	for k in acts:
@@ -1214,6 +1221,7 @@ func _gather() -> void:
 		npcs.append(marcus)
 	await c9._talk_group("c10_refuge_alive" if alive() else "c10_refuge_lost", npcs)
 	Game.set_flag("ch10_refuge_talk_done")
+	world.stay.done("c10_room")
 	_busy["gather"] = false
 	_release_soft(Scene.ENTER)
 	_refresh_prompts()
@@ -1297,12 +1305,6 @@ func _play_call() -> void:
 	p.global_position = hl(Vector3(-1.4, 3.0, -60.0))
 	p.finished.connect(p.queue_free)
 	p.play()
-
-
-func _call_wave(t: float, i: int) -> float:
-	var env := sin(PI * clampf(t / 4.0, 0.0, 1.0))
-	var f := 70.0 - 18.0 * t / 4.0 + 6.0 * sin(t * 1.3)
-	return (sin(TAU * f * t) * 0.55 + sin(TAU * f * 1.51 * t) * 0.18 + Sfx._noise(i) * 0.05) * env * env
 
 
 # ------------------------------------------------------------------ helpers, per tick

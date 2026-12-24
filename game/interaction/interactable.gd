@@ -207,7 +207,10 @@ func interact(by: Node) -> void:
 	if lock_check.is_valid() and not is_open:
 		var why: String = lock_check.call()
 		if why != "":
-			Dialogue.say(why, false, true)
+			if Dialogue.is_busy():                                # (somebody is talking: the door only rattles; its words used to wipe theirs out)
+				Sfx.play("door_close", global_position, -14.0, 1.2)
+			else:
+				Dialogue.say(why, false, true)
 			return
 	match kind:
 		"hinge", "slide":

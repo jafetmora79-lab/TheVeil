@@ -187,6 +187,7 @@ func _ready() -> void:
 	street_life.name = "StreetLife"
 	add_child(street_life)
 	street_life.setup.call_deferred(self)
+	stay = load("res://game/world/scene_stay.gd").make(self)
 	fear = load("res://game/world/fear_director.gd").new()                                            # the quiet stretches are not safe (scare plan, step 1)
 	fear.name = "FearDirector"
 	add_child(fear)
@@ -2991,8 +2992,8 @@ func _eye_scare(tc: VeilTripodColossus, cam: Camera3D, curtains := []) -> void:
 	enc_report["eye_fill"] = await tc.eye.scare_shot(cam, func():
 		Sfx.trim_music(0.0)
 		Sfx.jumpscare("eye")                                        # (the boom and the muffled ear; no white flash over the eye)
-		_enc_sounds.append(Sfx.play("colossus_call", cam.global_position, 14.0, 1.35))       # in his ears, not out there
-		_enc_sounds.append(Sfx.play("colossus_call", tc.eye.eye_world_pos(), 10.0, 0.7))
+		_enc_sounds.append(Sfx.play("colossus_call", cam.global_position, 6.0, 1.0))       # in his ears, not out there
+		_enc_sounds.append(Sfx.play("colossus_call", tc.eye.eye_world_pos(), 6.0, 0.75))
 		enc_report["eye_opened"] = true)
 	enc_report["eye_faces"] = tc.eye.report.get("faces_view", -1.0)
 
@@ -5471,6 +5472,7 @@ func _web_autotest() -> void:
 
 
 var _world_live := false
+var stay: VeilSceneStay                              ## game/world/scene_stay.gd
 var fear: Node                                       ## game/world/fear_director.gd
 var _save_pending := false
 

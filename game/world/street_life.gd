@@ -140,7 +140,7 @@ func _edge_check() -> void:
 		if not _warned:
 			_warned = true
 			world.hud.set_hint("The forest thickens. Something out there is watching - turn back.")
-			Sfx.play("colossus_call", p + Vector3(0, 30, 0), -4.0, 1.4)
+			Sfx.play("colossus_call", p + Vector3(0, 30, 0), -4.0, 1.0)
 	elif d >= WARN:
 		_warned = false
 	if d <= KILL:

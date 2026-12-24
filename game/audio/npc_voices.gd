@@ -1,7 +1,7 @@
 class_name VeilNpcVoices
 extends Node
-## The voices of the people: speech that is no language, one voice per person, said in syllables that follow the words of the line (the same word always sounds the same).
-## Sounds: game/audio/voices/, made by game/tools/make_voices.py. The player's own lines (speaker "") are thoughts and stay silent.
+## The voices of the people: a language that is none, one voice per person, whole clauses at a time, as long as the ones that are written and with their . ? or ! (the same line always sounds the same).
+## Sounds: game/audio/voices/<voice>.ogg + voices.json, made by game/tools/make_voices.py. The player's own lines (speaker "") are thoughts and stay silent.
 ## A new speaker: give them a voice in WHO (anybody not named there gets VOICE_OTHER). Volume: settings "voice_volume".
 
 const WHO := {"Eddie": "eddie", "Marcus": "marcus", "Ruth": "ruth", "Sarah": "sarah", "Noah": "noah", "Survivor": "david", "Officer": "officer", "Frank": "officer",
@@ -9,16 +9,15 @@ const WHO := {"Eddie": "eddie", "Marcus": "marcus", "Ruth": "ruth", "Sarah": "sa
 const VOICE_OTHER := "man"
 const DIR := "res://game/audio/voices/"
 const FLAT := ["radio", "far"]             ## heard from everywhere / from a loudspeaker, not from a person standing there
-const DB := -7.0
-const LONGEST := 3.4                       ## s: after this a long line goes on in writing only
-const LETTERS := 3.2                       ## letters to a syllable
-const SLIP := 0.045                        ## once the Veil is here: how often a syllable comes out far too low (twice as often late in the story)
+const DB := -10.0
+const LONGEST := 3.6                       ## s: no new clause begins after this: a long line goes on in writing only
+const PAUSE := 0.11                        ## s between two clauses
+const SLIP := 0.07                         ## once the Veil is here: how often a clause comes out far too low (twice as often late in the story)
 
-var said := 0                              ## tests: syllables spoken
+var said := 0                              ## tests: clauses spoken
 var voice := ""                            ## who is speaking right now
-var plan: Array = []                       ## [[time, syllable, pitch, db], ...]
-static var _slot := 0.0
-static var _len := {}
+var plan: Array = []                       ## [[time, clause, pitch, db], ...]
+static var _book := {}                     ## voice -> [[from, length, syllables, "." "?" "!"], ...]
 static var _sheets := {}
 var _t := 0.0
 var _at := 0
@@ -61,10 +60,8 @@ func _ready() -> void:
 	name = "NpcVoices"
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	apply_volume()
-	if _len.is_empty():
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "voices.json"))
-		_slot = float(d["slot"])
-		_len = d["length"]
+	if _book.is_empty():
+		_book = JSON.parse_string(FileAccess.get_file_as_string(DIR + "voices.json"))
 	for i in 2:
 		var a := AudioStreamPlayer.new()
 		a.bus = "Voices"
@@ -90,55 +87,68 @@ func speak(speaker: String, text: String, _time := 0.0) -> void:
 		return
 	_speaker = speaker
 	if not _sheets.has(voice):
-		_sheets[voice] = load(DIR + voice + ".wav")
+		_sheets[voice] = load(DIR + voice + ".ogg")
 	plan = plan_of(voice, text)
 	_t = 0.0
 	_at = 0
 	_ends = [0.03, 0.03]                        # (whoever was speaking is cut off)
 
 
-## When each syllable is said, which one, how high and how loud.
+static func syllables(t: String) -> int:
+	var n := 0
+	var was := false
+	for c in t.to_lower():
+		var v := c in "aeiouy0123456789"
+		n += int(v and not was)
+		was = v
+	return maxi(n, 1)
+
+
+## What is said and when: every clause of the line becomes one of the voice's, of about the same length and tone.
 static func plan_of(v: String, text: String) -> Array:
 	var out: Array = []
-	var lens: Array = _len[v]
-	var words := text.replace("<br>", " ").replace("\n", " ").replace("-", " ").split(" ", false)
-	var loud := text.strip_edges().ends_with("!")
-	var low := text.begins_with("...") or text.strip_edges().ends_with("...")
+	var rows: Array = _book[v]
+	var t := text.replace("<br>", " ").replace("\n", " ").replace(" - ", ", ").replace("...", "~")
 	var slip := 0.0
 	if Game.has_flag("p3_mist"):
 		slip = SLIP * (2.0 if Game.chapter_number() >= 10 else 1.0)
-	var at := 0.05
-	for wi in words.size():
-		var w: String = words[wi]
-		var bare := ""
-		var h := 5381
-		for c in w.to_lower():
-			if (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
-				bare += c
-				h = (h * 33 + c.unicode_at(0)) & 0xffffffff
-		if bare == "":
-			at += 0.15
+	var at := 0.04
+	var part := ""
+	var last := -1
+	for i in t.length() + 1:
+		var c := t[i] if i < t.length() else "."
+		if not c in [".", ",", "?", "!", ";", ":", "~"]:
+			part += c
 			continue
-		var down := 1.07 - 0.15 * float(wi) / maxf(1.0, words.size() - 1.0)        # a sentence goes down ...
-		for k in clampi(roundi(bare.length() / LETTERS), 1, 4):
-			var s: int = (h >> (k * 5)) % lens.size()
-			var p := down + randf_range(-0.03, 0.03)
-			if w.ends_with("?"):
-				p *= 1.12                                                           # ... a question up
-			if loud:
-				p *= 1.09
-			if low:
-				p *= 0.95
+		var heard := part.to_lower().strip_edges()
+		part = ""
+		if not RegEx.create_from_string("[a-z0-9]").search(heard):
+			at += 0.2 if c == "~" and i > 0 else 0.0                             # (a silence that is written is a silence)
+			continue
+		var want := c if c in ["?", "!"] else "."
+		var left := syllables(heard)
+		while left > 0 and at < LONGEST:
+			var n := mini(left, 10)
+			left -= n
+			var best := 99
+			var fits: Array = []
+			for k in rows.size():
+				if rows[k][3] != (want if left <= 0 else ".") or k == last:
+					continue
+				var off := absi(int(rows[k][2]) - n)
+				if off < best:
+					best = off
+					fits = []
+				if off == best:
+					fits.append(k)
+			last = fits[absi((heard + str(left)).hash()) % fits.size()]
+			var low := c == "~"
+			var p := randf_range(0.985, 1.02) * (0.96 if low else 1.0)
 			if randf() < slip:
-				p *= 0.6
-			out.append([at, s, p, (2.5 if loud else (-4.0 if low else 0.0)) + randf_range(-1.0, 1.0) - (0.0 if k == 0 else 1.5)])
-			at += float(lens[s]) / p * (0.95 if low else 0.82)
-		at += 0.05
-		if w.right(1) in [",", ".", "?", "!", ":", ";"]:
-			at += 0.24
-			if at > LONGEST:
-				break
-		if at > LONGEST + 1.0:
+				p *= 0.74
+			out.append([at, last, p, -4.0 if low else (1.5 if want == "!" else 0.0)])
+			at += float(rows[last][1]) / p + PAUSE + (0.16 if low else 0.0)
+		if at >= LONGEST:
 			break
 	return out
 
@@ -153,7 +163,7 @@ func hush() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	for i in 2:
-		if _t >= _ends[i]:                          # the sheet holds the next syllable behind a gap of silence: stop in that gap
+		if _t >= _ends[i]:                          # the sheet holds the next clause behind a gap of silence: stop in that gap
 			if _flat[i].playing:
 				_flat[i].stop()
 			if _near[i].playing:
@@ -166,9 +176,9 @@ func _process(delta: float) -> void:
 func _say(e: Array) -> void:
 	_turn = 1 - _turn
 	said += 1
-	var length := float(_len[voice][e[1]]) / float(e[2])
-	_ends[_turn] = _t + length + 0.02 / float(e[2])
-	var from: float = float(e[1]) * _slot
+	var row: Array = _book[voice][e[1]]
+	_ends[_turn] = _t + (float(row[1]) + 0.02) / float(e[2])
+	var from: float = row[0]
 	var head := _head()
 	if head.is_finite():
 		var b := _near[_turn]

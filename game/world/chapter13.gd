@@ -132,7 +132,7 @@ func begin(w: Node, chapter12: Node, restoring: bool) -> void:
 		Game.world_state[STATE] = {"roster": group(), "companion": "", "expedition": "story", "exposure": 0.0, "choice": "", "clues": {}}
 	_streams["heart"] = Sfx._make(1.0, func(t, i): return (sin(TAU * 48.0 * t) * exp(-t * 18.0) + sin(TAU * 44.0 * maxf(t - 0.28, 0.0)) * exp(-maxf(t - 0.28, 0.0) * 18.0) * 0.8 * (1.0 if t > 0.28 else 0.0)) * 0.9, true)
 	_streams["voice"] = Sfx._make(2.2, func(t, i): return sin(TAU * (190.0 + 30.0 * sin(t * 5.0)) * t) * 0.18 * sin(PI * t / 2.2) * (0.6 + 0.4 * sin(TAU * 7.0 * t)) + Sfx._noise(i) * 0.04)
-	_streams["claw"] = Sfx._make(0.6, func(t, i): return (Sfx._noise(i) * 0.6 + sin(TAU * 140.0 * t) * 0.4) * exp(-t * 7.0))
+	_streams["claw"] = Sfx.bank("ve_impact")
 	_streams["scrape"] = Sfx._make(1.6, func(t, i): return Sfx._noise(i) * 0.4 * (0.6 + 0.4 * sin(TAU * 23.0 * t)) * minf(t * 4.0, 1.0) * minf((1.6 - t) * 3.0, 1.0))
 	_streams["deep"] = c12._streams["below"]
 	_streams["clank"] = c12._streams["clank"]
@@ -1356,7 +1356,7 @@ func _enter_passage(_b: Node) -> void:
 	# its claws strike the mouth of the passage as they squeeze in; then it gives up
 	if crab and is_instance_valid(crab) and crab.global_position.distance_to(player.global_position) < 14.0:
 		_crab_play("Attack_Grasp")
-		_play("claw", D(PASSAGE), 6.0)
+		_play("claw", D(PASSAGE), 1.0)
 		c12._shake(0.5, 0.04)
 	await hud.fade_to(1.0, 0.5)
 	preload("res://game/encounters/cover_run.gd").stand(player, world.animators[companion()])       # (bent double until it is black)
@@ -1384,7 +1384,7 @@ func _voice() -> void:
 		return
 	Game.set_flag("ch13_voice_heard")
 	for i in 3:
-		_play("claw", UL(U_ENTRY + Vector3(0, 3.2, 0)), 6.0)
+		_play("claw", UL(U_ENTRY + Vector3(0, 3.2, 0)), 1.0)
 		c12._shake(0.3, 0.02)
 		await get_tree().create_timer(0.55, false).timeout
 	await c9._talk_group(_cid("c13_voice_react"), [_comp()])
@@ -2121,7 +2121,7 @@ func _home_chase(restoring: bool) -> void:
 	_hint("RUN!  Through the gate, down the street. Don't stop.")
 	Sfx.play_music("res://game/audio/library/music_crab_chase_LOOP.wav", true, -5.0, 0.4)
 	create_tween().tween_property(eye, "light_energy", 0.0, 3.0)
-	var r: Dictionary = await chase.run(world, crab, way, {"play": _crab_play, "hit": func(): _play("claw", crab.global_position, 5.0), "ally": world.animators[k], "events": [
+	var r: Dictionary = await chase.run(world, crab, way, {"play": _crab_play, "hit": func(): _play("claw", crab.global_position, 0.0), "ally": world.animators[k], "events": [
 		{"at": chase.project(D(Vector3(0, 0, 36.0))), "call": _gate_smashed},
 		{"at": chase.project(D(Vector3(0, 0, 25.5))), "call": _car_thrown},
 		{"at": chase.project(D(Vector3(0, 0, 12.0))), "call": func(): Dialogue.say(_cid("c13_home_on"), false, true)}]})
@@ -2151,7 +2151,7 @@ func _home_chase(restoring: bool) -> void:
 func _gate_smashed() -> void:
 	await get_tree().create_timer(0.8, false).timeout
 	Sfx.play("impact", D(Vector3(0, 1.5, WALL_Z)), 8.0, 0.6)
-	_play("claw", D(Vector3(0, 1.0, WALL_Z)), 6.0)
+	_play("claw", D(Vector3(0, 1.0, WALL_Z)), 1.0)
 	world._shake(player.camera, 0.5, 0.05)
 
 

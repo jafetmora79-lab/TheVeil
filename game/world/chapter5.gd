@@ -32,6 +32,7 @@ const OUTSIDE_Z := -2.0                               # local z below this = out
 const INSIDE_Z := 3.3                                 # local z above this = in the sales hall
 # HOUSE_04-local (Pack 03 cottage: furnishing placement from build_residential.furnish_instances)
 const RADIO_POS := Vector3(-2.6, 1.35, 9.2)                              # on the round kitchen table
+const KITCHEN := Rect2(-5.2, 7.0, 4.4, 4.4)
 const HOUSE_RECT := [Vector2(-5.2, 2.4), Vector2(5.2, 11.4)]
 # HOUSE_05-local
 const SURVIVOR_POS := Vector3(-0.3, 0.6, 4.7)                                # foyer, behind the front door
@@ -595,16 +596,20 @@ func _use_radio(_b: Node) -> void:
 	radio_runs += 1
 	Game.set_flag("c5_radio_used")
 	its["radio"].prompt_text = ""
+	# nobody walks out on this: the kitchen until it is over, both doors of the house shut (what comes is at the kitchen window)
+	world.stay.room("c5_radio", house, KITCHEN, [its.get("c5/%s/INT_Door_Front" % HOUSE), its.get("c5/%s/INT_Door_Back" % HOUSE)])
 	await (radio as VeilRadio).play_broadcast("c5_radio_broadcast")
 	await get_tree().create_timer(1.2, false).timeout      # the transmission stops: silence
 	await _talk("c5_radio_eddie", eddie)
 	# it was loud, and something has heard it (moments.gd)
 	var mo := VeilMoments.of(world)
+	await world.stay.back("c5_radio")
 	mo.hold(true)
 	await mo.window(hl(Vector3(-3.0, 2.12, 11.4)), house.global_basis.z.normalized(), [hl(Vector3(-3.0, 3.3, 10.6)), hl(Vector3(-2.6, 3.4, 8.8)), hl(Vector3(-2.2, 3.4, 7.0)), hl(Vector3(-1.8, 3.4, 5.2)), hl(Vector3(-1.6, 3.2, 3.6))])
 	mo.hold(false)
 	Sfx.play_music("res://game/audio/library/music_creature_searching_LOOP.wav", true, -10.0, 2.0)      # until they are back
 	await _say_wait("c5_window_after")
+	world.stay.done("c5_radio")
 	Game.set_flag("c5_radio_done")
 	_refresh_prompts()
 
@@ -1017,10 +1022,12 @@ func _talk_start(id: String, npc: Node3D) -> void:
 
 
 func _say_wait(id: String) -> void:
+	world.stay.here("say", 5.0)                       # (the story waits for these words: whoever is spoken to stays in earshot)
 	Dialogue.say(id, false, true)
 	await Game.clock.frame
 	while Dialogue.is_busy():
 		await Game.clock.frame
+	world.stay.done("say")
 
 
 func _wait_for(cond: Callable, seconds: float) -> void:

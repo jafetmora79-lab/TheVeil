@@ -145,7 +145,7 @@ func run(w: Node, b: Node3D, pts: Array, o := {}) -> Dictionary:
 		if step_t <= 0.0 and rest <= 0.0:
 			step_t = 2.1
 			var near := clampf(1.0 - absf(gap) / 18.0, 0.0, 1.0)
-			Sfx.play("colossus_step", beast.global_position, lerpf(-10.0, 0.0, near), 1.7)
+			Sfx.play("colossus_step", beast.global_position, lerpf(-12.0, -3.0, near), 1.25)
 			world._shake(player.camera, 0.16, 0.012 + 0.03 * near)
 		if ally:
 			ally_v = _ally(ally, up, dt, ally_v)

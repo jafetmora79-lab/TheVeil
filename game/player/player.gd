@@ -50,6 +50,7 @@ var ray: RayCast3D
 var shape: CollisionShape3D
 var capsule: CapsuleShape3D
 var controls_enabled := true
+var leash := Callable()                  ## (place, velocity) -> velocity: how far a scene lets the player walk off (game/world/scene_stay.gd)
 var look_enabled := true
 var crouching := false
 var force_crouch := false              ## a scene holds the player crouched (a low gap in a wall: review note #75)
@@ -203,6 +204,8 @@ func _physics_process(delta: float) -> void:
 	var target := dir * speed
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	hv = hv.move_toward(target, (ACCEL if target.length() > 0.01 else DECEL) * delta * speed)
+	if leash.is_valid() and controls_enabled:
+		hv = leash.call(global_position, hv)
 	velocity.x = hv.x
 	velocity.z = hv.z
 	# Space: a jump (on foot, with control, from the ground, standing up; a little stamina when survival is on)

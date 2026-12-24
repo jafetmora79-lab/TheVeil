@@ -748,6 +748,7 @@ func _power_fail() -> void:
 	if Game.has_flag("ch8_power_failed") or _busy.get("power", false):
 		return
 	_busy["power"] = true
+	world.stay.here("c8_power", 3.5)                 # (the dark comes while they stand at the barricade)
 	_play("hum", ml(Vector3(8.0, 3.0, 12.0)), 0.0)
 	await p4._flicker_burst(1.4)
 	for n in ["Light_SALES_30", "Light_BACK_30", "Light_SALES_00", "Light_BACK_10", "Light_SALES_20"]:
@@ -762,6 +763,7 @@ func _power_fail() -> void:
 	# in the dark, everyone moves up to the back aisle, where the next scene finds them
 	_place_npcs(true)
 	Dialogue.say("c8_power_fail", false, true)
+	world.stay.done("c8_power")
 	_busy["power"] = false
 	_refresh_prompts()
 	_guide()

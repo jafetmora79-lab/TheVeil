@@ -595,9 +595,11 @@ func _on_choices(id: String, choices: Array) -> void:
 	var c: Dictionary = choices[clampi(i, 0, choices.size() - 1)]
 	Game.set_flag(c.get("flag", "p4_choice_" + str(i)))           # recorded for later chapters; no branching yet
 	Game.set_flag("p4_choice_made")
+	world.stay.here("p4_talk", 5.0)
 	Dialogue.say(c["next"], false, true)
 	while Dialogue.is_busy():
 		await Game.clock.frame
+	world.stay.done("p4_talk")
 	Game.set_flag("p4_talk_done")
 	if not Game.has_flag("p4_choice_noah"):           # "we can't leave Noah": the outside scene starts at once
 		await get_tree().create_timer(float(cfg.get("threat", {}).get("delay_after_talk", 5.0)), false).timeout
@@ -1641,12 +1643,12 @@ func _make_sounds() -> void:
 	_streams["scrape"] = Sfx._make(2.6, _scrape_wave)
 	_streams["drag"] = Sfx._make(0.65, _drag_wave)
 	_streams["thud"] = Sfx._make(0.45, _thud_wave)
-	_streams["impact"] = Sfx._make(1.2, _impact_wave)
+	_streams["impact"] = Sfx.bank("ve_impact")
 	_streams["rattle"] = Sfx._make(1.4, _rattle_wave)
-	_streams["scuttle"] = Sfx._make(1.2, _scuttle_wave, true)
+	_streams["scuttle"] = Sfx.bank("sk_move_loop")             # (never clicks in a quick row again: that was a crab in a cartoon)
 	_streams["sting"] = load("res://game/audio/the_veil_jumpscare_sting.wav")    # the lower horror sting (was a synthesized high one)
 	_streams["chase"] = Sfx._make(3.0, _chase_wave, true)
-	_streams["slither"] = Sfx._make(3.0, _slither_wave)
+	_streams["slither"] = Sfx.bank("te_search")
 
 
 ## a sharp dissonant stab: a low hit and a cluster of detuned tones, fast decay
@@ -1666,12 +1668,6 @@ func _chase_wave(t: float, i: int) -> float:
 	var hit := Sfx._noise(i) * exp(-off * 22.0) * 0.28
 	var pulse := (sin(TAU * 110.0 * t) + sin(TAU * 116.5 * t)) * 0.07 * (0.5 + 0.5 * sin(TAU * t / beat * 0.25))
 	return kick + hit + pulse
-
-
-## wet dragging: noisy, slow swells, low and moist
-func _slither_wave(t: float, i: int) -> float:
-	var env := sin(PI * clampf(t / 3.0, 0.0, 1.0))
-	return Sfx._noise(i) * 0.4 * env * (0.45 + 0.55 * absf(sin(t * 5.3 + sin(t * 1.7) * 2.0))) + sin(TAU * 62.0 * t) * 0.08 * env
 
 
 ## A wooden pallet stack dragged over concrete: low, grainy friction (coarse noise, no tone) that catches and slips,
@@ -1706,17 +1702,6 @@ func _thud_wave(t: float, i: int) -> float:
 
 func _scrape_wave(t: float, i: int) -> float:
 	return _heavy_drag(t, i, 2.6)
-
-
-func _impact_wave(t: float, i: int) -> float:
-	return (sin(TAU * 48.0 * t) * 0.9 + Sfx._noise(i) * 0.6) * exp(-t * 6.0) + Sfx._noise(i) * 0.15 * exp(-t * 2.0)
-
-
-## many hard little feet on asphalt: dense irregular clicks (loops while it runs)
-func _scuttle_wave(t: float, i: int) -> float:
-	var ph := fposmod(t * 23.0 + sin(t * 7.0) * 0.6, 1.0)
-	var ph2 := fposmod(t * 31.0 + 0.37, 1.0)
-	return Sfx._noise(i) * (exp(-ph * 40.0) * 0.6 + exp(-ph2 * 55.0) * 0.4) + sin(TAU * 900.0 * t) * exp(-ph * 60.0) * 0.15
 
 
 func _rattle_wave(t: float, i: int) -> float:

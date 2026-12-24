@@ -353,5 +353,7 @@
  ],
  "mu_end": [
   "res://game/audio/library/music_danger_ends_outro.wav"
- ]
+ ],
+ "ve_impact": ["res://game/audio/library/veil_impact_01.wav", "res://game/audio/library/veil_impact_02.wav", "res://game/audio/library/veil_impact_03.wav"],
+ "ve_hurt": ["res://game/audio/library/veil_hurt_01.wav", "res://game/audio/library/veil_hurt_02.wav", "res://game/audio/library/veil_hurt_03.wav"]
 }

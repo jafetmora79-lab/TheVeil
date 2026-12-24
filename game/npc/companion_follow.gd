@@ -470,7 +470,7 @@ func recover_behind(dist := 2.4, lost := false, again := false) -> void:
 func _look_again(dist: float) -> void:
 	var at := npc.global_position
 	for i in 4:
-		await get_tree().physics_frame
+		await Game.clock.tick
 	if not is_instance_valid(npc) or not is_instance_valid(leader) or not npc.is_inside_tree() or npc.global_position.distance_to(at) > 0.6:
 		return
 	if not npc.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(leader.global_position + Vector3(0, 0.6, 0), npc.global_position + Vector3(0, 0.6, 0), 1)).is_empty():

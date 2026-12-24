@@ -1,0 +1,3835 @@
+{
+"colossus_call_distant_01": {
+"path": "game/audio/library/colossus_call_distant_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 468636,
+"on": [
+1.13,
+1.32,
+1.72,
+1.83,
+2.31,
+2.5,
+3.6,
+4.35,
+4.58
+],
+"rms": 0.0563,
+"peak": 0.234,
+"cen": 182,
+"peak_at": 1.93,
+"take": 0
+},
+"colossus_call_distant_02": {
+"path": "game/audio/library/colossus_call_distant_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 529425,
+"on": [
+0.87,
+1.17,
+1.32,
+1.48,
+2.15,
+4.92,
+6.57,
+6.86
+],
+"rms": 0.0564,
+"peak": 0.274,
+"cen": 189,
+"peak_at": 2.76,
+"take": 4
+},
+"colossus_footstep_01": {
+"path": "game/audio/library/colossus_footstep_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 316551,
+"on": [
+0.09,
+0.44,
+0.81,
+0.89,
+1.0,
+1.3,
+1.74,
+1.91,
+1.99,
+2.15,
+2.23
+],
+"rms": 0.3202,
+"peak": 0.89,
+"cen": 54,
+"peak_at": 0.28,
+"take": 4
+},
+"colossus_footstep_02": {
+"path": "game/audio/library/colossus_footstep_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 310570,
+"on": [
+0.0,
+0.09,
+0.24,
+0.54,
+0.81,
+1.23,
+1.9
+],
+"rms": 0.3163,
+"peak": 0.89,
+"cen": 54,
+"peak_at": 0.26,
+"take": 3
+},
+"colossus_footstep_03": {
+"path": "game/audio/library/colossus_footstep_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 307276,
+"on": [
+0.09,
+0.31,
+0.39,
+0.55,
+0.68,
+0.8,
+0.9,
+1.0,
+1.23,
+1.61,
+1.9,
+2.23,
+2.47,
+2.55
+],
+"rms": 0.3247,
+"peak": 0.89,
+"cen": 52,
+"peak_at": 0.26,
+"take": 0
+},
+"colossus_footstep_04": {
+"path": "game/audio/library/colossus_footstep_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 312426,
+"on": [
+0.0,
+0.09,
+0.24,
+0.39,
+0.9,
+1.47,
+1.7,
+1.78,
+1.86
+],
+"rms": 0.3568,
+"peak": 0.89,
+"cen": 48,
+"peak_at": 0.5,
+"take": 2
+},
+"colossus_groan_01": {
+"path": "game/audio/library/colossus_groan_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 439167,
+"on": [
+2.3,
+3.08,
+3.6
+],
+"rms": 0.1587,
+"peak": 0.739,
+"cen": 227,
+"peak_at": 2.31,
+"take": 4
+},
+"colossus_groan_02": {
+"path": "game/audio/library/colossus_groan_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 482807,
+"on": [],
+"rms": 0.1597,
+"peak": 0.835,
+"cen": 225,
+"peak_at": 3.02,
+"take": 1
+},
+"colossus_roar_massive_01": {
+"path": "game/audio/library/colossus_roar_massive_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 652873,
+"on": [
+2.22,
+2.89,
+3.45,
+4.3,
+5.32,
+7.2,
+7.9,
+8.05,
+8.25
+],
+"rms": 0.1941,
+"peak": 0.89,
+"cen": 213,
+"peak_at": 2.9,
+"take": 3
+},
+"colossus_roar_massive_02": {
+"path": "game/audio/library/colossus_roar_massive_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 659133,
+"on": [
+1.27,
+1.91,
+3.24,
+3.72,
+4.6,
+4.75,
+5.09,
+5.38,
+6.17,
+6.43,
+6.58
+],
+"rms": 0.1912,
+"peak": 0.89,
+"cen": 215,
+"peak_at": 7.13,
+"take": 5
+},
+"crab_angry_recovery_01": {
+"path": "game/audio/library/crab_angry_recovery_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 86095,
+"on": [
+0.18,
+0.4,
+0.66,
+0.81,
+1.0,
+1.33,
+1.5,
+1.65
+],
+"rms": 0.1546,
+"peak": 0.89,
+"cen": 293,
+"peak_at": 1.01,
+"take": 3
+},
+"crab_angry_recovery_02": {
+"path": "game/audio/library/crab_angry_recovery_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 85989,
+"on": [
+0.11,
+0.19,
+0.31,
+0.62,
+0.93,
+1.1,
+1.24,
+1.41,
+1.5
+],
+"rms": 0.149,
+"peak": 0.89,
+"cen": 302,
+"peak_at": 1.04,
+"take": 3
+},
+"crab_burst_movement_01": {
+"path": "game/audio/library/crab_burst_movement_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 78371,
+"on": [
+0.0,
+0.1,
+0.21,
+0.33,
+0.42,
+0.57,
+0.78,
+1.58
+],
+"rms": 0.1636,
+"peak": 0.574,
+"cen": 87,
+"peak_at": 1.59,
+"take": 0
+},
+"crab_burst_movement_02": {
+"path": "game/audio/library/crab_burst_movement_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 66934,
+"on": [
+0.0,
+0.14,
+0.28,
+0.52,
+0.6,
+0.82,
+0.96,
+1.1,
+1.21
+],
+"rms": 0.1566,
+"peak": 0.636,
+"cen": 114,
+"peak_at": 1.11,
+"take": 5
+},
+"crab_burst_movement_03": {
+"path": "game/audio/library/crab_burst_movement_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 81590,
+"on": [
+0.0,
+0.16,
+0.27,
+0.4,
+0.51,
+0.65,
+0.73,
+1.01,
+1.13,
+1.21,
+1.29,
+1.5,
+1.59
+],
+"rms": 0.164,
+"peak": 0.642,
+"cen": 109,
+"peak_at": 0.53,
+"take": 3
+},
+"crab_claw_snap_shut_01": {
+"path": "game/audio/library/crab_claw_snap_shut_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 16226,
+"on": [
+0.1
+],
+"rms": 0.1321,
+"peak": 0.89,
+"cen": 933,
+"peak_at": 0.11,
+"take": 6
+},
+"crab_claw_snap_shut_02": {
+"path": "game/audio/library/crab_claw_snap_shut_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 15789,
+"on": [
+0.1
+],
+"rms": 0.1255,
+"peak": 0.89,
+"cen": 979,
+"peak_at": 0.11,
+"take": 4
+},
+"crab_claw_snap_shut_03": {
+"path": "game/audio/library/crab_claw_snap_shut_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 15892,
+"on": [
+0.1
+],
+"rms": 0.1228,
+"peak": 0.89,
+"cen": 965,
+"peak_at": 0.11,
+"take": 0
+},
+"crab_claw_snap_shut_04": {
+"path": "game/audio/library/crab_claw_snap_shut_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 15822,
+"on": [
+0.1
+],
+"rms": 0.1209,
+"peak": 0.89,
+"cen": 990,
+"peak_at": 0.11,
+"take": 5
+},
+"crab_exoskeleton_creak_deep_01": {
+"path": "game/audio/library/crab_exoskeleton_creak_deep_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 70963,
+"on": [
+0.06,
+0.27,
+0.37,
+0.47,
+0.55,
+0.67,
+0.75,
+0.88,
+0.96,
+1.05,
+1.15,
+1.23,
+1.32
+],
+"rms": 0.2249,
+"peak": 0.89,
+"cen": 167,
+"peak_at": 0.89,
+"take": 3
+},
+"crab_exoskeleton_creak_deep_02": {
+"path": "game/audio/library/crab_exoskeleton_creak_deep_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 144000,
+"on": [
+0.29,
+0.47,
+0.64,
+0.72,
+0.87,
+0.96,
+1.04,
+1.14,
+1.22,
+1.3,
+1.4,
+1.48,
+1.56,
+1.65,
+1.76,
+1.92,
+2.0,
+2.08,
+2.24,
+2.33,
+2.47,
+2.57,
+2.75,
+2.83
+],
+"rms": 0.1967,
+"peak": 0.89,
+"cen": 190,
+"peak_at": 0.55,
+"take": 1
+},
+"crab_injured_shell_crack_01": {
+"path": "game/audio/library/crab_injured_shell_crack_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 55233,
+"on": [
+0.0,
+0.31,
+0.46,
+0.54,
+0.67,
+0.98
+],
+"rms": 0.1742,
+"peak": 0.89,
+"cen": 227,
+"peak_at": 0.68,
+"take": 4
+},
+"crab_injured_shell_crack_02": {
+"path": "game/audio/library/crab_injured_shell_crack_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 55451,
+"on": [
+0.0,
+0.24,
+0.33,
+0.45,
+0.6,
+0.69,
+0.78,
+0.91
+],
+"rms": 0.1802,
+"peak": 0.89,
+"cen": 230,
+"peak_at": 0.61,
+"take": 6
+},
+"crab_struggle_02_claw_snap_v1": {
+"path": "game/audio/library/crab_struggle_02_claw_snap_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 16359,
+"on": [
+0.11
+],
+"rms": 0.1315,
+"peak": 0.89,
+"cen": 802,
+"peak_at": 0.11,
+"take": 1
+},
+"crab_struggle_02_claw_snap_v2": {
+"path": "game/audio/library/crab_struggle_02_claw_snap_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 15897,
+"on": [
+0.1
+],
+"rms": 0.1206,
+"peak": 0.89,
+"cen": 892,
+"peak_at": 0.11,
+"take": 2
+},
+"crab_struggle_02_claw_snap_v3": {
+"path": "game/audio/library/crab_struggle_02_claw_snap_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 16395,
+"on": [
+0.1
+],
+"rms": 0.1602,
+"peak": 0.89,
+"cen": 811,
+"peak_at": 0.11,
+"take": 0
+},
+"crab_struggle_03_grab_impact_v1": {
+"path": "game/audio/library/crab_struggle_03_grab_impact_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 24000,
+"on": [
+0.0
+],
+"rms": 0.2257,
+"peak": 0.89,
+"cen": 219,
+"peak_at": 0.01,
+"take": 3
+},
+"crab_struggle_03_grab_impact_v2": {
+"path": "game/audio/library/crab_struggle_03_grab_impact_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 24000,
+"on": [
+0.0
+],
+"rms": 0.2162,
+"peak": 0.89,
+"cen": 212,
+"peak_at": 0.01,
+"take": 3
+},
+"crab_struggle_03_grab_impact_v3": {
+"path": "game/audio/library/crab_struggle_03_grab_impact_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 24000,
+"on": [
+0.0
+],
+"rms": 0.2276,
+"peak": 0.89,
+"cen": 214,
+"peak_at": 0.01,
+"take": 4
+},
+"crab_struggle_04-05_crush_pressure_LOOP": {
+"path": "game/audio/library/crab_struggle_04-05_crush_pressure_LOOP.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 288000,
+"on": [
+0.0,
+0.16,
+0.77,
+0.87,
+1.74,
+2.01,
+2.19,
+2.8,
+3.58,
+3.78,
+3.86,
+4.11,
+4.2,
+4.47,
+4.8,
+5.0,
+5.34,
+5.74,
+5.99
+],
+"rms": 0.0958,
+"peak": 0.478,
+"cen": 164,
+"peak_at": 5.35,
+"take": 3
+},
+"crab_struggle_06_claw_forced_open_v1": {
+"path": "game/audio/library/crab_struggle_06_claw_forced_open_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.02
+],
+"rms": 0.1773,
+"peak": 0.815,
+"cen": 261,
+"peak_at": 0.16,
+"take": 3
+},
+"crab_struggle_06_claw_forced_open_v2": {
+"path": "game/audio/library/crab_struggle_06_claw_forced_open_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.04,
+0.26,
+0.61
+],
+"rms": 0.1772,
+"peak": 0.711,
+"cen": 271,
+"peak_at": 0.13,
+"take": 6
+},
+"crab_struggle_06_claw_forced_open_v3": {
+"path": "game/audio/library/crab_struggle_06_claw_forced_open_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.02
+],
+"rms": 0.176,
+"peak": 0.827,
+"cen": 293,
+"peak_at": 0.16,
+"take": 1
+},
+"crab_struggle_07_release_v1": {
+"path": "game/audio/library/crab_struggle_07_release_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21600,
+"on": [
+0.02,
+0.15,
+0.29
+],
+"rms": 0.1081,
+"peak": 0.669,
+"cen": 812,
+"peak_at": 0.16,
+"take": 4
+},
+"crab_struggle_07_release_v2": {
+"path": "game/audio/library/crab_struggle_07_release_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21600,
+"on": [
+0.02,
+0.18,
+0.29
+],
+"rms": 0.1164,
+"peak": 0.523,
+"cen": 762,
+"peak_at": 0.09,
+"take": 7
+},
+"crab_struggle_07_release_v3": {
+"path": "game/audio/library/crab_struggle_07_release_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21600,
+"on": [
+0.04,
+0.36
+],
+"rms": 0.1115,
+"peak": 0.613,
+"cen": 612,
+"peak_at": 0.09,
+"take": 7
+},
+"crab_struggle_08_backward_steps_v1": {
+"path": "game/audio/library/crab_struggle_08_backward_steps_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 66384,
+"on": [
+0.0,
+0.27,
+0.46,
+0.66,
+0.8,
+0.88,
+1.02,
+1.29
+],
+"rms": 0.1657,
+"peak": 0.696,
+"cen": 78,
+"peak_at": 0.28,
+"take": 1
+},
+"crab_struggle_08_backward_steps_v2": {
+"path": "game/audio/library/crab_struggle_08_backward_steps_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 66384,
+"on": [
+0.0,
+0.26,
+0.38,
+0.48,
+0.58,
+0.73,
+0.82,
+1.11,
+1.25
+],
+"rms": 0.1624,
+"peak": 0.63,
+"cen": 79,
+"peak_at": 0.6,
+"take": 3
+},
+"crab_struggle_08_backward_steps_v3": {
+"path": "game/audio/library/crab_struggle_08_backward_steps_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 66384,
+"on": [
+0.0,
+0.13,
+0.21,
+0.31,
+0.52,
+0.64,
+0.92,
+1.09,
+1.3
+],
+"rms": 0.1667,
+"peak": 0.575,
+"cen": 75,
+"peak_at": 0.86,
+"take": 7
+},
+"crab_struggle_09_recover_pursue_v1": {
+"path": "game/audio/library/crab_struggle_09_recover_pursue_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 143745,
+"on": [
+0.25,
+0.55,
+0.71,
+1.07,
+1.38,
+1.53,
+1.83,
+2.18,
+2.33,
+2.65,
+2.8,
+2.89
+],
+"rms": 0.2392,
+"peak": 0.89,
+"cen": 90,
+"peak_at": 1.61,
+"take": 4
+},
+"crab_struggle_09_recover_pursue_v2": {
+"path": "game/audio/library/crab_struggle_09_recover_pursue_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 143980,
+"on": [
+0.5,
+0.72,
+0.82,
+1.01,
+1.19,
+1.3,
+1.46,
+1.67,
+1.81,
+1.94,
+2.08,
+2.33,
+2.49,
+2.68,
+2.95
+],
+"rms": 0.2445,
+"peak": 0.89,
+"cen": 83,
+"peak_at": 2.34,
+"take": 2
+},
+"crab_struggle_09_recover_pursue_v3": {
+"path": "game/audio/library/crab_struggle_09_recover_pursue_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 144000,
+"on": [
+0.09,
+0.56,
+0.92,
+1.02,
+1.15,
+1.25,
+1.49,
+1.65,
+1.75,
+1.91,
+2.09,
+2.27,
+2.42,
+2.6,
+2.8,
+2.89
+],
+"rms": 0.2153,
+"peak": 0.89,
+"cen": 107,
+"peak_at": 1.51,
+"take": 2
+},
+"crab_threat_vocal_01": {
+"path": "game/audio/library/crab_threat_vocal_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 57600,
+"on": [
+0.1,
+0.26,
+0.34,
+0.51,
+0.6,
+0.72,
+0.93,
+1.02
+],
+"rms": 0.1591,
+"peak": 0.656,
+"cen": 241,
+"peak_at": 0.77,
+"take": 4
+},
+"crab_threat_vocal_02": {
+"path": "game/audio/library/crab_threat_vocal_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 95869,
+"on": [
+0.12,
+0.2,
+0.36,
+0.8,
+0.9,
+1.05,
+1.21,
+1.32,
+1.46
+],
+"rms": 0.1605,
+"peak": 0.665,
+"cen": 222,
+"peak_at": 0.8,
+"take": 4
+},
+"crab_threat_vocal_03": {
+"path": "game/audio/library/crab_threat_vocal_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 144000,
+"on": [
+0.11,
+0.27,
+0.55,
+0.71,
+0.8,
+0.89,
+1.04,
+1.2,
+1.29,
+1.5,
+1.76,
+1.92,
+2.16,
+2.31,
+2.43
+],
+"rms": 0.1676,
+"peak": 0.843,
+"cen": 301,
+"peak_at": 1.93,
+"take": 7
+},
+"crab_walk_heavy_loop": {
+"path": "game/audio/library/crab_walk_heavy_loop.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 288000,
+"on": [
+0.0,
+0.16,
+0.29,
+0.49,
+0.58,
+0.76,
+1.14,
+1.31,
+1.49,
+1.59,
+1.72,
+1.93,
+2.1,
+2.31,
+2.39,
+2.56,
+2.69,
+2.84,
+3.13,
+3.29,
+3.95,
+4.03,
+4.16,
+4.4,
+4.53,
+4.8,
+4.9,
+5.03,
+5.23,
+5.31,
+5.52,
+5.6,
+5.89,
+5.99
+],
+"rms": 0.1423,
+"peak": 0.654,
+"cen": 76,
+"peak_at": 5.97,
+"take": 0
+},
+"distant_metal_impact_01": {
+"path": "game/audio/library/distant_metal_impact_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 211513,
+"on": [
+0.04,
+0.23,
+0.32
+],
+"rms": 0.0559,
+"peak": 0.204,
+"cen": 186,
+"peak_at": 0.26,
+"take": 5
+},
+"distant_metal_impact_02": {
+"path": "game/audio/library/distant_metal_impact_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 191081,
+"on": [
+0.04
+],
+"rms": 0.0533,
+"peak": 0.16,
+"cen": 238,
+"peak_at": 0.27,
+"take": 0
+},
+"distant_metal_impact_03": {
+"path": "game/audio/library/distant_metal_impact_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 206720,
+"on": [
+0.04
+],
+"rms": 0.0557,
+"peak": 0.289,
+"cen": 289,
+"peak_at": 0.22,
+"take": 3
+},
+"distant_unidentified_creature_01": {
+"path": "game/audio/library/distant_unidentified_creature_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 385667,
+"on": [
+0.42,
+1.03,
+1.32,
+1.49,
+2.47,
+2.61,
+2.81
+],
+"rms": 0.0579,
+"peak": 0.307,
+"cen": 159,
+"peak_at": 2.12,
+"take": 7
+},
+"distant_unidentified_creature_02": {
+"path": "game/audio/library/distant_unidentified_creature_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 377438,
+"on": [
+0.23,
+1.77
+],
+"rms": 0.0541,
+"peak": 0.318,
+"cen": 370,
+"peak_at": 1.53,
+"take": 2
+},
+"distant_unidentified_creature_03": {
+"path": "game/audio/library/distant_unidentified_creature_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 382535,
+"on": [
+0.2,
+0.77,
+1.28
+],
+"rms": 0.0562,
+"peak": 0.262,
+"cen": 231,
+"peak_at": 1.54,
+"take": 2
+},
+"grimtalon_screech_01": {
+"path": "game/audio/library/grimtalon_screech_01.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 77174,
+"on": [
+0.0
+],
+"rms": 0.2359,
+"peak": 0.85,
+"cen": 3246,
+"peak_at": 0.55,
+"take": 4
+},
+"grimtalon_screech_02": {
+"path": "game/audio/library/grimtalon_screech_02.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 66149,
+"on": [
+0.0
+],
+"rms": 0.2754,
+"peak": 0.85,
+"cen": 3486,
+"peak_at": 0.36,
+"take": 5
+},
+"grimtalon_screech_03": {
+"path": "game/audio/library/grimtalon_screech_03.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 90404,
+"on": [
+0.0
+],
+"rms": 0.254,
+"peak": 0.85,
+"cen": 3107,
+"peak_at": 0.66,
+"take": 7
+},
+"grimtalon_screech_04": {
+"path": "game/audio/library/grimtalon_screech_04.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 58211,
+"on": [
+0.0
+],
+"rms": 0.265,
+"peak": 0.85,
+"cen": 3631,
+"peak_at": 0.26,
+"take": 2
+},
+"hound_attack_bark_01": {
+"path": "game/audio/library/hound_attack_bark_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 42735,
+"on": [
+0.0,
+0.39
+],
+"rms": 0.1783,
+"peak": 0.73,
+"cen": 571,
+"peak_at": 0.03,
+"take": 7
+},
+"hound_attack_bark_02": {
+"path": "game/audio/library/hound_attack_bark_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 44586,
+"on": [
+0.0
+],
+"rms": 0.1842,
+"peak": 0.706,
+"cen": 525,
+"peak_at": 0.02,
+"take": 4
+},
+"hound_attack_bark_03": {
+"path": "game/audio/library/hound_attack_bark_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 40297,
+"on": [
+0.0,
+0.65
+],
+"rms": 0.1843,
+"peak": 0.682,
+"cen": 589,
+"peak_at": 0.02,
+"take": 2
+},
+"hound_attack_bark_04": {
+"path": "game/audio/library/hound_attack_bark_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 44493,
+"on": [
+0.0,
+0.39,
+0.53
+],
+"rms": 0.1842,
+"peak": 0.642,
+"cen": 524,
+"peak_at": 0.01,
+"take": 0
+},
+"hound_bark_distant_fog_01": {
+"path": "game/audio/library/hound_bark_distant_fog_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 216012,
+"on": [
+0.05
+],
+"rms": 0.0533,
+"peak": 0.348,
+"cen": 452,
+"peak_at": 0.87,
+"take": 3
+},
+"hound_bark_distant_fog_02": {
+"path": "game/audio/library/hound_bark_distant_fog_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 227885,
+"on": [
+0.05
+],
+"rms": 0.0528,
+"peak": 0.258,
+"cen": 449,
+"peak_at": 0.78,
+"take": 0
+},
+"hound_bark_distant_fog_03": {
+"path": "game/audio/library/hound_bark_distant_fog_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 262491,
+"on": [
+0.05,
+0.57,
+0.74,
+1.04,
+1.18
+],
+"rms": 0.0516,
+"peak": 0.295,
+"cen": 439,
+"peak_at": 0.65,
+"take": 3
+},
+"hound_bark_distant_fog_04": {
+"path": "game/audio/library/hound_bark_distant_fog_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 216511,
+"on": [
+0.05
+],
+"rms": 0.054,
+"peak": 0.239,
+"cen": 400,
+"peak_at": 0.54,
+"take": 5
+},
+"hound_bite_01": {
+"path": "game/audio/library/hound_bite_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 20922,
+"on": [
+0.0,
+0.08
+],
+"rms": 0.155,
+"peak": 0.89,
+"cen": 297,
+"peak_at": 0.01,
+"take": 7
+},
+"hound_bite_02": {
+"path": "game/audio/library/hound_bite_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21028,
+"on": [
+0.0
+],
+"rms": 0.1509,
+"peak": 0.89,
+"cen": 308,
+"peak_at": 0.01,
+"take": 4
+},
+"hound_bite_03": {
+"path": "game/audio/library/hound_bite_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 20910,
+"on": [
+0.0,
+0.16
+],
+"rms": 0.1478,
+"peak": 0.89,
+"cen": 309,
+"peak_at": 0.02,
+"take": 6
+},
+"hound_bite_04": {
+"path": "game/audio/library/hound_bite_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21022,
+"on": [
+0.0
+],
+"rms": 0.1547,
+"peak": 0.89,
+"cen": 323,
+"peak_at": 0.01,
+"take": 3
+},
+"hound_bite_05": {
+"path": "game/audio/library/hound_bite_05.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 20999,
+"on": [
+0.0
+],
+"rms": 0.1529,
+"peak": 0.89,
+"cen": 312,
+"peak_at": 0.01,
+"take": 5
+},
+"hound_growl_territorial_medium_03": {
+"path": "game/audio/library/hound_growl_territorial_medium_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 153600,
+"on": [
+0.1,
+0.22,
+0.3,
+0.44,
+0.53,
+0.66,
+0.76,
+0.87,
+0.95,
+1.03,
+1.21,
+1.37,
+1.49,
+1.58,
+1.71,
+1.84,
+2.04,
+2.26,
+2.38,
+2.61,
+2.75,
+2.88
+],
+"rms": 0.153,
+"peak": 0.707,
+"cen": 179,
+"peak_at": 0.25,
+"take": 7
+},
+"hound_growl_territorial_medium_04": {
+"path": "game/audio/library/hound_growl_territorial_medium_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 172800,
+"on": [
+0.13,
+0.25,
+0.36,
+0.45,
+0.71,
+0.81,
+0.89,
+1.15,
+1.3,
+1.5,
+1.74,
+1.98,
+2.31,
+2.69,
+3.1
+],
+"rms": 0.151,
+"peak": 0.749,
+"cen": 224,
+"peak_at": 0.65,
+"take": 5
+},
+"hound_growl_territorial_short_01": {
+"path": "game/audio/library/hound_growl_territorial_short_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 76800,
+"on": [
+0.25,
+0.43,
+0.57,
+0.72,
+0.98,
+1.16,
+1.31,
+1.46
+],
+"rms": 0.1555,
+"peak": 0.676,
+"cen": 190,
+"peak_at": 0.6,
+"take": 3
+},
+"hound_growl_territorial_short_02": {
+"path": "game/audio/library/hound_growl_territorial_short_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 67200,
+"on": [
+0.46,
+0.58,
+0.76,
+1.08,
+1.17
+],
+"rms": 0.152,
+"peak": 0.71,
+"cen": 223,
+"peak_at": 0.85,
+"take": 0
+},
+"hound_injured_whimper_01": {
+"path": "game/audio/library/hound_injured_whimper_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 142282,
+"on": [
+0.0,
+2.56,
+2.86
+],
+"rms": 0.0636,
+"peak": 0.33,
+"cen": 1160,
+"peak_at": 0.67,
+"take": 0
+},
+"hound_injured_whimper_02": {
+"path": "game/audio/library/hound_injured_whimper_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 86765,
+"on": [
+0.0,
+1.72
+],
+"rms": 0.0637,
+"peak": 0.258,
+"cen": 956,
+"peak_at": 0.36,
+"take": 5
+},
+"hound_pain_yelp_01": {
+"path": "game/audio/library/hound_pain_yelp_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 12904,
+"on": [
+0.0
+],
+"rms": 0.1314,
+"peak": 0.401,
+"cen": 1553,
+"peak_at": 0.01,
+"take": 7
+},
+"hound_pain_yelp_02": {
+"path": "game/audio/library/hound_pain_yelp_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 8905,
+"on": [
+0.0
+],
+"rms": 0.1208,
+"peak": 0.296,
+"cen": 1264,
+"peak_at": 0.03,
+"take": 2
+},
+"hound_pain_yelp_03": {
+"path": "game/audio/library/hound_pain_yelp_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 11839,
+"on": [
+0.0
+],
+"rms": 0.1355,
+"peak": 0.384,
+"cen": 1485,
+"peak_at": 0.03,
+"take": 3
+},
+"hound_pain_yelp_04": {
+"path": "game/audio/library/hound_pain_yelp_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 11707,
+"on": [
+0.0
+],
+"rms": 0.1351,
+"peak": 0.363,
+"cen": 1397,
+"peak_at": 0.02,
+"take": 3
+},
+"hound_run_asphalt_loop": {
+"path": "game/audio/library/hound_run_asphalt_loop.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 207360,
+"on": [
+0.0,
+0.12,
+0.47,
+0.58,
+0.7,
+0.87,
+1.07,
+1.17,
+2.41,
+2.49,
+2.6,
+2.77,
+2.92,
+3.16,
+3.39,
+3.5,
+3.89,
+4.14,
+4.23
+],
+"rms": 0.1153,
+"peak": 0.445,
+"cen": 84,
+"peak_at": 0.14,
+"take": 4
+},
+"hound_snarl_01": {
+"path": "game/audio/library/hound_snarl_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.06,
+0.14,
+0.41
+],
+"rms": 0.1537,
+"peak": 0.523,
+"cen": 362,
+"peak_at": 0.57,
+"take": 2
+},
+"hound_snarl_02": {
+"path": "game/audio/library/hound_snarl_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 67200,
+"on": [
+0.89,
+1.04,
+1.14
+],
+"rms": 0.1508,
+"peak": 0.527,
+"cen": 430,
+"peak_at": 0.7,
+"take": 0
+},
+"hound_snarl_03": {
+"path": "game/audio/library/hound_snarl_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 105600,
+"on": [
+0.09,
+0.39,
+0.73,
+0.99,
+1.29,
+1.38,
+1.57,
+1.8,
+1.9
+],
+"rms": 0.1486,
+"peak": 0.649,
+"cen": 385,
+"peak_at": 0.37,
+"take": 7
+},
+"hound_snarl_04": {
+"path": "game/audio/library/hound_snarl_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 168000,
+"on": [
+0.22,
+0.51,
+0.77,
+1.02,
+1.49,
+1.63,
+1.83,
+2.05,
+2.21,
+2.39,
+2.63,
+2.79,
+3.28
+],
+"rms": 0.1441,
+"peak": 0.67,
+"cen": 405,
+"peak_at": 1.5,
+"take": 2
+},
+"hound_sniff_01": {
+"path": "game/audio/library/hound_sniff_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 73850,
+"on": [
+0.0,
+0.46,
+0.56,
+0.85,
+0.97,
+1.1,
+1.3
+],
+"rms": 0.085,
+"peak": 0.594,
+"cen": 1931,
+"peak_at": 1.32,
+"take": 1
+},
+"hound_sniff_02": {
+"path": "game/audio/library/hound_sniff_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 52259,
+"on": [
+0.0,
+0.13,
+0.24,
+0.39,
+0.79
+],
+"rms": 0.0768,
+"peak": 0.664,
+"cen": 1666,
+"peak_at": 0.81,
+"take": 7
+},
+"hound_sniff_03": {
+"path": "game/audio/library/hound_sniff_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 60082,
+"on": [
+0.0,
+0.12,
+0.22,
+0.38,
+0.84,
+1.04
+],
+"rms": 0.0777,
+"peak": 0.503,
+"cen": 1830,
+"peak_at": 1.06,
+"take": 6
+},
+"hound_stalk_search_01": {
+"path": "game/audio/library/hound_stalk_search_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 257965,
+"on": [
+0.0,
+0.78,
+1.26,
+1.53,
+1.85,
+2.33,
+2.75,
+3.35,
+4.05,
+4.73,
+5.28
+],
+"rms": 0.1778,
+"peak": 0.89,
+"cen": 297,
+"peak_at": 1.86,
+"take": 3
+},
+"hound_stalk_search_02": {
+"path": "game/audio/library/hound_stalk_search_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 243352,
+"on": [
+0.0,
+0.52,
+1.28,
+1.42,
+1.64,
+1.87,
+2.3,
+3.01,
+3.72,
+4.34,
+4.97
+],
+"rms": 0.1613,
+"peak": 0.728,
+"cen": 284,
+"peak_at": 2.32,
+"take": 4
+},
+"hound_stalk_steps_01": {
+"path": "game/audio/library/hound_stalk_steps_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 159791,
+"on": [
+0.0,
+0.54,
+1.05,
+1.62,
+2.18,
+2.72,
+3.23
+],
+"rms": 0.1055,
+"peak": 0.474,
+"cen": 139,
+"peak_at": 2.19,
+"take": 1
+},
+"hound_stalk_steps_02": {
+"path": "game/audio/library/hound_stalk_steps_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 154784,
+"on": [
+0.0,
+0.48,
+0.86,
+1.22,
+1.79,
+2.27,
+2.64,
+3.13
+],
+"rms": 0.1163,
+"peak": 0.546,
+"cen": 142,
+"peak_at": 1.8,
+"take": 5
+},
+"hound_stalk_steps_03": {
+"path": "game/audio/library/hound_stalk_steps_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 168236,
+"on": [
+0.0,
+0.54,
+1.03,
+1.45,
+2.05,
+2.48,
+3.04,
+3.41
+],
+"rms": 0.107,
+"peak": 0.492,
+"cen": 123,
+"peak_at": 1.04,
+"take": 7
+},
+"hound_struggle_01_bark_lunge_v1": {
+"path": "game/audio/library/hound_struggle_01_bark_lunge_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21574,
+"on": [
+0.0
+],
+"rms": 0.1876,
+"peak": 0.591,
+"cen": 854,
+"peak_at": 0.02,
+"take": 3
+},
+"hound_struggle_01_bark_lunge_v2": {
+"path": "game/audio/library/hound_struggle_01_bark_lunge_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21649,
+"on": [
+0.0
+],
+"rms": 0.1875,
+"peak": 0.675,
+"cen": 816,
+"peak_at": 0.01,
+"take": 3
+},
+"hound_struggle_01_bark_lunge_v3": {
+"path": "game/audio/library/hound_struggle_01_bark_lunge_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21614,
+"on": [
+0.0
+],
+"rms": 0.1902,
+"peak": 0.539,
+"cen": 827,
+"peak_at": 0.01,
+"take": 3
+},
+"hound_struggle_02_impact_snarl_v1": {
+"path": "game/audio/library/hound_struggle_02_impact_snarl_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 16800,
+"on": [
+0.0
+],
+"rms": 0.1716,
+"peak": 0.644,
+"cen": 1483,
+"peak_at": 0.0,
+"take": 5
+},
+"hound_struggle_02_impact_snarl_v2": {
+"path": "game/audio/library/hound_struggle_02_impact_snarl_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 16800,
+"on": [
+0.0
+],
+"rms": 0.1727,
+"peak": 0.634,
+"cen": 1357,
+"peak_at": 0.01,
+"take": 7
+},
+"hound_struggle_02_impact_snarl_v3": {
+"path": "game/audio/library/hound_struggle_02_impact_snarl_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 16800,
+"on": [
+0.0
+],
+"rms": 0.1722,
+"peak": 0.621,
+"cen": 1089,
+"peak_at": 0.01,
+"take": 2
+},
+"hound_struggle_03_teeth_grip_cloth_v1": {
+"path": "game/audio/library/hound_struggle_03_teeth_grip_cloth_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.0
+],
+"rms": 0.1605,
+"peak": 0.89,
+"cen": 2689,
+"peak_at": 0.01,
+"take": 5
+},
+"hound_struggle_03_teeth_grip_cloth_v2": {
+"path": "game/audio/library/hound_struggle_03_teeth_grip_cloth_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.0
+],
+"rms": 0.1605,
+"peak": 0.728,
+"cen": 2639,
+"peak_at": 0.86,
+"take": 7
+},
+"hound_struggle_03_teeth_grip_cloth_v3": {
+"path": "game/audio/library/hound_struggle_03_teeth_grip_cloth_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.0
+],
+"rms": 0.1607,
+"peak": 0.89,
+"cen": 2748,
+"peak_at": 0.01,
+"take": 7
+},
+"hound_struggle_04_hold_growl_LOOP": {
+"path": "game/audio/library/hound_struggle_04_hold_growl_LOOP.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 292800,
+"on": [
+0.0,
+6.09
+],
+"rms": 0.0807,
+"peak": 0.445,
+"cen": 1708,
+"peak_at": 3.05,
+"take": 4
+},
+"hound_struggle_05_pushed_away_v1": {
+"path": "game/audio/library/hound_struggle_05_pushed_away_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 14400,
+"on": [
+0.0
+],
+"rms": 0.1758,
+"peak": 0.747,
+"cen": 2199,
+"peak_at": 0.0,
+"take": 3
+},
+"hound_struggle_05_pushed_away_v2": {
+"path": "game/audio/library/hound_struggle_05_pushed_away_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 14400,
+"on": [
+0.0
+],
+"rms": 0.179,
+"peak": 0.791,
+"cen": 1931,
+"peak_at": 0.0,
+"take": 7
+},
+"hound_struggle_05_pushed_away_v3": {
+"path": "game/audio/library/hound_struggle_05_pushed_away_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 14400,
+"on": [
+0.0
+],
+"rms": 0.1688,
+"peak": 0.829,
+"cen": 2661,
+"peak_at": 0.01,
+"take": 3
+},
+"hound_struggle_06_pain_yelp_v1": {
+"path": "game/audio/library/hound_struggle_06_pain_yelp_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 12480,
+"on": [
+0.0
+],
+"rms": 0.1331,
+"peak": 0.394,
+"cen": 1447,
+"peak_at": 0.03,
+"take": 1
+},
+"hound_struggle_06_pain_yelp_v2": {
+"path": "game/audio/library/hound_struggle_06_pain_yelp_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 12480,
+"on": [
+0.0
+],
+"rms": 0.1332,
+"peak": 0.386,
+"cen": 1461,
+"peak_at": 0.02,
+"take": 6
+},
+"hound_struggle_06_pain_yelp_v3": {
+"path": "game/audio/library/hound_struggle_06_pain_yelp_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 12480,
+"on": [
+0.0
+],
+"rms": 0.1333,
+"peak": 0.372,
+"cen": 1483,
+"peak_at": 0.03,
+"take": 7
+},
+"hound_struggle_07_shake_snarl_back_off_v1": {
+"path": "game/audio/library/hound_struggle_07_shake_snarl_back_off_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 90940,
+"on": [
+0.0,
+0.13,
+0.26,
+0.78,
+0.93,
+1.61,
+1.8
+],
+"rms": 0.1899,
+"peak": 0.89,
+"cen": 335,
+"peak_at": 1.82,
+"take": 5
+},
+"hound_struggle_07_shake_snarl_back_off_v2": {
+"path": "game/audio/library/hound_struggle_07_shake_snarl_back_off_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 90670,
+"on": [
+0.0,
+0.12,
+0.24,
+0.98,
+1.25,
+1.79
+],
+"rms": 0.1668,
+"peak": 0.89,
+"cen": 294,
+"peak_at": 1.82,
+"take": 0
+},
+"hound_struggle_07_shake_snarl_back_off_v3": {
+"path": "game/audio/library/hound_struggle_07_shake_snarl_back_off_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 90969,
+"on": [
+0.0,
+0.13,
+1.23,
+1.8
+],
+"rms": 0.1414,
+"peak": 0.89,
+"cen": 327,
+"peak_at": 1.81,
+"take": 6
+},
+"hound_struggle_08_resume_chase_v1": {
+"path": "game/audio/library/hound_struggle_08_resume_chase_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 76800,
+"on": [
+0.2,
+0.3,
+0.42,
+0.51,
+0.83,
+0.97,
+1.12,
+1.43
+],
+"rms": 0.2092,
+"peak": 0.782,
+"cen": 87,
+"peak_at": 0.84,
+"take": 5
+},
+"hound_struggle_08_resume_chase_v2": {
+"path": "game/audio/library/hound_struggle_08_resume_chase_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 76800,
+"on": [
+0.2,
+0.4,
+0.5,
+0.59,
+0.76,
+1.0,
+1.24,
+1.42
+],
+"rms": 0.2156,
+"peak": 0.82,
+"cen": 88,
+"peak_at": 0.8,
+"take": 7
+},
+"hound_struggle_08_resume_chase_v3": {
+"path": "game/audio/library/hound_struggle_08_resume_chase_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 76800,
+"on": [
+0.2,
+0.42,
+0.51,
+0.67,
+0.9,
+1.17,
+1.25,
+1.44,
+1.53
+],
+"rms": 0.2099,
+"peak": 0.806,
+"cen": 89,
+"peak_at": 0.52,
+"take": 6
+},
+"player_effort_strain_01": {
+"path": "game/audio/library/player_effort_strain_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 29050,
+"on": [
+0.0
+],
+"rms": 0.1057,
+"peak": 0.234,
+"cen": 325,
+"peak_at": 0.1
+},
+"player_effort_strain_02": {
+"path": "game/audio/library/player_effort_strain_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 19344,
+"on": [
+0.0,
+0.25
+],
+"rms": 0.107,
+"peak": 0.356,
+"cen": 631,
+"peak_at": 0.11
+},
+"player_effort_strain_03": {
+"path": "game/audio/library/player_effort_strain_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 32879,
+"on": [
+0.0
+],
+"rms": 0.1003,
+"peak": 0.247,
+"cen": 359,
+"peak_at": 0.09
+},
+"player_effort_strain_04": {
+"path": "game/audio/library/player_effort_strain_04.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 28581,
+"on": [
+0.0,
+0.46
+],
+"rms": 0.1021,
+"peak": 0.327,
+"cen": 633,
+"peak_at": 0.12
+},
+"player_escape_grapple_01": {
+"path": "game/audio/library/player_escape_grapple_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 36351,
+"on": [
+0.0
+],
+"rms": 0.1576,
+"peak": 0.89,
+"cen": 2920,
+"peak_at": 0.26
+},
+"player_escape_grapple_02": {
+"path": "game/audio/library/player_escape_grapple_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 36405,
+"on": [
+0.0
+],
+"rms": 0.1574,
+"peak": 0.8,
+"cen": 2901,
+"peak_at": 0.2
+},
+"player_pain_grunt_01": {
+"path": "game/audio/library/player_pain_grunt_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 14770,
+"on": [
+0.0
+],
+"rms": 0.1075,
+"peak": 0.358,
+"cen": 634,
+"peak_at": 0.17
+},
+"player_pain_grunt_02": {
+"path": "game/audio/library/player_pain_grunt_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 9448,
+"on": [
+0.0
+],
+"rms": 0.0882,
+"peak": 0.368,
+"cen": 762,
+"peak_at": 0.08
+},
+"player_pain_grunt_03": {
+"path": "game/audio/library/player_pain_grunt_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 9572,
+"on": [
+0.0
+],
+"rms": 0.0931,
+"peak": 0.222,
+"cen": 567,
+"peak_at": 0.05
+},
+"player_push_creature_away_01": {
+"path": "game/audio/library/player_push_creature_away_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 24000,
+"on": [
+0.0
+],
+"rms": 0.167,
+"peak": 0.832,
+"cen": 1968,
+"peak_at": 0.03
+},
+"player_push_creature_away_02": {
+"path": "game/audio/library/player_push_creature_away_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 24000,
+"on": [
+0.0
+],
+"rms": 0.1689,
+"peak": 0.844,
+"cen": 1538,
+"peak_at": 0.16
+},
+"player_push_creature_away_03": {
+"path": "game/audio/library/player_push_creature_away_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 24000,
+"on": [
+0.0
+],
+"rms": 0.1652,
+"peak": 0.788,
+"cen": 2219,
+"peak_at": 0.15
+},
+"player_struggle_against_grip_LOOP": {
+"path": "game/audio/library/player_struggle_against_grip_LOOP.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 384000,
+"on": [
+0.0,
+1.25,
+7.58,
+7.99
+],
+"rms": 0.1012,
+"peak": 0.67,
+"cen": 2308,
+"peak_at": 1.88
+},
+"rooftop_unexplained_movement_01": {
+"path": "game/audio/library/rooftop_unexplained_movement_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 36666,
+"on": [
+0.0,
+0.49,
+0.69
+],
+"rms": 0.1537,
+"peak": 0.89,
+"cen": 704,
+"peak_at": 0.7,
+"take": 2
+},
+"rooftop_unexplained_movement_02": {
+"path": "game/audio/library/rooftop_unexplained_movement_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 70265,
+"on": [
+0.0,
+0.31,
+0.51,
+0.64,
+1.03,
+1.4
+],
+"rms": 0.098,
+"peak": 0.5,
+"cen": 703,
+"peak_at": 0.0,
+"take": 1
+},
+"rooftop_unexplained_movement_03": {
+"path": "game/audio/library/rooftop_unexplained_movement_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 83633,
+"on": [
+0.0,
+0.13,
+0.29,
+0.69,
+1.05,
+1.35,
+1.67
+],
+"rms": 0.0661,
+"peak": 0.37,
+"cen": 1852,
+"peak_at": 1.68,
+"take": 5
+},
+"scare_shriek": {
+"path": "game/audio/library/scare_shriek.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 74970,
+"on": [
+0.0
+],
+"rms": 0.2665,
+"peak": 0.97,
+"cen": 2862,
+"peak_at": 0.26,
+"take": 4
+},
+"skitter_chitter_01": {
+"path": "game/audio/library/skitter_chitter_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 38772,
+"on": [
+0.08,
+0.59,
+0.68
+],
+"rms": 0.099,
+"peak": 0.89,
+"cen": 1807,
+"peak_at": 0.65,
+"take": 7
+},
+"skitter_chitter_02": {
+"path": "game/audio/library/skitter_chitter_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 58897,
+"on": [
+0.04,
+0.15,
+0.35,
+0.45,
+0.94,
+1.04,
+1.13
+],
+"rms": 0.0787,
+"peak": 0.89,
+"cen": 2497,
+"peak_at": 0.16,
+"take": 2
+},
+"skitter_hiss_furious_defensive_01": {
+"path": "game/audio/library/skitter_hiss_furious_defensive_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 76800,
+"on": [
+0.0
+],
+"rms": 0.1784,
+"peak": 0.667,
+"cen": 6144,
+"peak_at": 0.39,
+"take": 6
+},
+"skitter_hiss_furious_defensive_02": {
+"path": "game/audio/library/skitter_hiss_furious_defensive_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 76800,
+"on": [
+0.0
+],
+"rms": 0.1784,
+"peak": 0.594,
+"cen": 6085,
+"peak_at": 0.32,
+"take": 3
+},
+"skitter_hiss_furious_defensive_03": {
+"path": "game/audio/library/skitter_hiss_furious_defensive_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 76800,
+"on": [
+0.0
+],
+"rms": 0.179,
+"peak": 0.604,
+"cen": 6505,
+"peak_at": 0.05,
+"take": 5
+},
+"skitter_injured_01": {
+"path": "game/audio/library/skitter_injured_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 81506,
+"on": [
+0.0
+],
+"rms": 0.1438,
+"peak": 0.89,
+"cen": 6523,
+"peak_at": 0.36,
+"take": 4
+},
+"skitter_injured_02": {
+"path": "game/audio/library/skitter_injured_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 86077,
+"on": [
+0.0
+],
+"rms": 0.1418,
+"peak": 0.89,
+"cen": 5897,
+"peak_at": 0.04,
+"take": 0
+},
+"skitter_jump_prepare_01": {
+"path": "game/audio/library/skitter_jump_prepare_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 35585,
+"on": [
+0.0
+],
+"rms": 0.1422,
+"peak": 0.843,
+"cen": 5829,
+"peak_at": 0.45,
+"take": 2
+},
+"skitter_jump_prepare_02": {
+"path": "game/audio/library/skitter_jump_prepare_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 31584,
+"on": [
+0.0
+],
+"rms": 0.1391,
+"peak": 0.812,
+"cen": 5803,
+"peak_at": 0.41,
+"take": 6
+},
+"skitter_move_concrete_loop": {
+"path": "game/audio/library/skitter_move_concrete_loop.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 300000,
+"on": [
+0.03,
+0.15,
+0.28,
+0.45,
+0.58,
+0.76,
+0.84,
+0.95,
+1.06,
+1.23,
+1.34,
+1.42,
+1.51,
+1.59,
+1.72,
+1.82,
+1.98,
+2.15,
+2.27,
+2.4,
+2.5,
+2.64,
+2.76,
+2.97,
+3.05,
+3.16,
+3.33,
+3.48,
+3.62,
+3.75,
+3.91,
+4.02,
+4.14,
+4.22,
+4.36,
+4.47,
+4.61,
+4.73,
+4.81,
+4.92,
+5.0,
+5.12,
+5.2,
+5.28,
+5.36,
+5.49,
+5.6,
+5.75,
+5.87,
+5.97,
+6.05,
+6.14
+],
+"rms": 0.1025,
+"peak": 0.89,
+"cen": 5185,
+"peak_at": 4.93,
+"take": 3
+},
+"skitter_move_rooftop_loop": {
+"path": "game/audio/library/skitter_move_rooftop_loop.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 300000,
+"on": [
+0.0,
+5.23,
+6.24
+],
+"rms": 0.0803,
+"peak": 0.727,
+"cen": 1706,
+"peak_at": 2.23,
+"take": 4
+},
+"skitter_stalk_quiet_01": {
+"path": "game/audio/library/skitter_stalk_quiet_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 148562,
+"on": [
+0.09,
+0.26,
+1.1,
+1.2,
+1.33,
+1.48,
+1.67,
+1.87,
+1.95,
+2.69,
+2.8,
+2.91,
+3.01
+],
+"rms": 0.0759,
+"peak": 0.89,
+"cen": 4547,
+"peak_at": 2.03,
+"take": 4
+},
+"skitter_stalk_quiet_02": {
+"path": "game/audio/library/skitter_stalk_quiet_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 176511,
+"on": [
+0.05,
+0.15,
+0.7,
+0.8,
+0.92,
+1.62,
+1.8,
+1.92,
+2.3,
+2.41,
+2.52,
+2.77,
+2.98,
+3.14,
+3.47,
+3.59
+],
+"rms": 0.0978,
+"peak": 0.89,
+"cen": 4674,
+"peak_at": 1.63,
+"take": 3
+},
+"skitter_struggle_01_leap_rush_v1": {
+"path": "game/audio/library/skitter_struggle_01_leap_rush_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21568,
+"on": [],
+"rms": 0.1013,
+"peak": 0.568,
+"cen": 4561,
+"peak_at": 0.25,
+"take": 3
+},
+"skitter_struggle_01_leap_rush_v2": {
+"path": "game/audio/library/skitter_struggle_01_leap_rush_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21593,
+"on": [],
+"rms": 0.1026,
+"peak": 0.577,
+"cen": 4637,
+"peak_at": 0.22,
+"take": 5
+},
+"skitter_struggle_01_leap_rush_v3": {
+"path": "game/audio/library/skitter_struggle_01_leap_rush_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 21600,
+"on": [
+0.0
+],
+"rms": 0.1039,
+"peak": 0.545,
+"cen": 4643,
+"peak_at": 0.21,
+"take": 4
+},
+"skitter_struggle_02_body_impact_v1": {
+"path": "game/audio/library/skitter_struggle_02_body_impact_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 15485,
+"on": [
+0.0
+],
+"rms": 0.2474,
+"peak": 0.89,
+"cen": 81,
+"peak_at": 0.0,
+"take": 1
+},
+"skitter_struggle_02_body_impact_v2": {
+"path": "game/audio/library/skitter_struggle_02_body_impact_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 15462,
+"on": [
+0.0
+],
+"rms": 0.2416,
+"peak": 0.89,
+"cen": 81,
+"peak_at": 0.0,
+"take": 7
+},
+"skitter_struggle_02_body_impact_v3": {
+"path": "game/audio/library/skitter_struggle_02_body_impact_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 15459,
+"on": [
+0.0
+],
+"rms": 0.2431,
+"peak": 0.89,
+"cen": 81,
+"peak_at": 0.0,
+"take": 6
+},
+"skitter_struggle_03_scratch_frantic_LOOP": {
+"path": "game/audio/library/skitter_struggle_03_scratch_frantic_LOOP.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 288000,
+"on": [
+0.0,
+1.14,
+1.46,
+2.06,
+2.41,
+2.51,
+2.64,
+3.66,
+3.81,
+4.08,
+4.58,
+5.09,
+5.18,
+5.27,
+5.9,
+5.99
+],
+"rms": 0.0796,
+"peak": 0.538,
+"cen": 5792,
+"peak_at": 3.97,
+"take": 7
+},
+"skitter_struggle_04_close_hiss_v1": {
+"path": "game/audio/library/skitter_struggle_04_close_hiss_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.0
+],
+"rms": 0.1404,
+"peak": 0.871,
+"cen": 5857,
+"peak_at": 0.03,
+"take": 3
+},
+"skitter_struggle_04_close_hiss_v2": {
+"path": "game/audio/library/skitter_struggle_04_close_hiss_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.0
+],
+"rms": 0.1391,
+"peak": 0.89,
+"cen": 6249,
+"peak_at": 0.03,
+"take": 5
+},
+"skitter_struggle_04_close_hiss_v3": {
+"path": "game/audio/library/skitter_struggle_04_close_hiss_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43200,
+"on": [
+0.0
+],
+"rms": 0.1363,
+"peak": 0.89,
+"cen": 6096,
+"peak_at": 0.04,
+"take": 2
+},
+"skitter_struggle_05_thrown_away_v1": {
+"path": "game/audio/library/skitter_struggle_05_thrown_away_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 17304,
+"on": [
+0.03
+],
+"rms": 0.1074,
+"peak": 0.55,
+"cen": 2919,
+"peak_at": 0.19,
+"take": 3
+},
+"skitter_struggle_05_thrown_away_v2": {
+"path": "game/audio/library/skitter_struggle_05_thrown_away_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 16820,
+"on": [
+0.03
+],
+"rms": 0.1074,
+"peak": 0.534,
+"cen": 2899,
+"peak_at": 0.16,
+"take": 7
+},
+"skitter_struggle_05_thrown_away_v3": {
+"path": "game/audio/library/skitter_struggle_05_thrown_away_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 17279,
+"on": [
+0.03
+],
+"rms": 0.1055,
+"peak": 0.543,
+"cen": 2927,
+"peak_at": 0.16,
+"take": 3
+},
+"skitter_struggle_06_hits_ground_v1": {
+"path": "game/audio/library/skitter_struggle_06_hits_ground_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 11926,
+"on": [
+0.0
+],
+"rms": 0.1816,
+"peak": 0.679,
+"cen": 111,
+"peak_at": 0.0,
+"take": 2
+},
+"skitter_struggle_06_hits_ground_v2": {
+"path": "game/audio/library/skitter_struggle_06_hits_ground_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 12018,
+"on": [
+0.0
+],
+"rms": 0.1821,
+"peak": 0.651,
+"cen": 109,
+"peak_at": 0.0,
+"take": 3
+},
+"skitter_struggle_06_hits_ground_v3": {
+"path": "game/audio/library/skitter_struggle_06_hits_ground_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 12013,
+"on": [
+0.0
+],
+"rms": 0.1818,
+"peak": 0.654,
+"cen": 112,
+"peak_at": 0.0,
+"take": 7
+},
+"skitter_struggle_07_threat_hiss_v1": {
+"path": "game/audio/library/skitter_struggle_07_threat_hiss_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 57600,
+"on": [
+0.0
+],
+"rms": 0.177,
+"peak": 0.646,
+"cen": 5985,
+"peak_at": 0.05,
+"take": 0
+},
+"skitter_struggle_07_threat_hiss_v2": {
+"path": "game/audio/library/skitter_struggle_07_threat_hiss_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 57600,
+"on": [
+0.0
+],
+"rms": 0.1778,
+"peak": 0.698,
+"cen": 5799,
+"peak_at": 0.04,
+"take": 5
+},
+"skitter_struggle_07_threat_hiss_v3": {
+"path": "game/audio/library/skitter_struggle_07_threat_hiss_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 57600,
+"on": [
+0.0
+],
+"rms": 0.1778,
+"peak": 0.632,
+"cen": 6562,
+"peak_at": 0.41,
+"take": 0
+},
+"skitter_struggle_08_fast_retreat_v1": {
+"path": "game/audio/library/skitter_struggle_08_fast_retreat_v1.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 75220,
+"on": [
+0.0,
+0.18,
+0.36,
+0.52,
+0.6,
+0.71,
+0.86,
+0.96,
+1.09,
+1.34
+],
+"rms": 0.0915,
+"peak": 0.89,
+"cen": 5134,
+"peak_at": 0.13,
+"take": 2
+},
+"skitter_struggle_08_fast_retreat_v2": {
+"path": "game/audio/library/skitter_struggle_08_fast_retreat_v2.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 72707,
+"on": [
+0.0,
+0.19,
+0.38,
+0.55,
+0.7,
+0.79,
+0.9,
+1.06,
+1.18,
+1.33,
+1.45
+],
+"rms": 0.0974,
+"peak": 0.89,
+"cen": 5570,
+"peak_at": 0.5,
+"take": 4
+},
+"skitter_struggle_08_fast_retreat_v3": {
+"path": "game/audio/library/skitter_struggle_08_fast_retreat_v3.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 70657,
+"on": [
+0.0,
+0.13,
+0.21,
+0.35,
+0.48,
+0.59,
+0.71,
+0.85,
+1.06,
+1.21,
+1.3,
+1.39
+],
+"rms": 0.0855,
+"peak": 0.89,
+"cen": 5265,
+"peak_at": 0.42,
+"take": 1
+},
+"spider_near": {
+"path": "game/audio/library/spider_near.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 74970,
+"on": [
+0.0,
+0.11,
+0.2,
+0.43,
+0.58,
+0.69
+],
+"rms": 0.0662,
+"peak": 0.8,
+"cen": 2590,
+"peak_at": 1.5,
+"take": 0
+},
+"spider_on_you_LOOP": {
+"path": "game/audio/library/spider_on_you_LOOP.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 141120,
+"on": [
+0.0,
+3.19
+],
+"rms": 0.2844,
+"peak": 0.9,
+"cen": 1149,
+"peak_at": 1.76,
+"take": 3
+},
+"spider_scare": {
+"path": "game/audio/library/spider_scare.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 114660,
+"on": [
+0.0
+],
+"rms": 0.2562,
+"peak": 0.97,
+"cen": 2316,
+"peak_at": 0.01,
+"take": 2
+},
+"tentacle_retreat_into_fog_01": {
+"path": "game/audio/library/tentacle_retreat_into_fog_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 393700,
+"on": [],
+"rms": 0.0521,
+"peak": 0.338,
+"cen": 485,
+"peak_at": 1.43,
+"take": 5
+},
+"tentacle_retreat_into_fog_02": {
+"path": "game/audio/library/tentacle_retreat_into_fog_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 393362,
+"on": [],
+"rms": 0.0521,
+"peak": 0.322,
+"cen": 458,
+"peak_at": 1.41,
+"take": 6
+},
+"tentacle_searching_01": {
+"path": "game/audio/library/tentacle_searching_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 384000,
+"on": [],
+"rms": 0.0504,
+"peak": 0.263,
+"cen": 861,
+"peak_at": 1.49,
+"take": 5
+},
+"tentacle_searching_02": {
+"path": "game/audio/library/tentacle_searching_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 384000,
+"on": [],
+"rms": 0.0506,
+"peak": 0.306,
+"cen": 866,
+"peak_at": 4.3,
+"take": 3
+},
+"tentacle_strike_ground_01": {
+"path": "game/audio/library/tentacle_strike_ground_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 28847,
+"on": [
+0.19
+],
+"rms": 0.1999,
+"peak": 0.89,
+"cen": 570,
+"peak_at": 0.22,
+"take": 1
+},
+"tentacle_strike_ground_02": {
+"path": "game/audio/library/tentacle_strike_ground_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 29236,
+"on": [
+0.06,
+0.19
+],
+"rms": 0.2115,
+"peak": 0.89,
+"cen": 551,
+"peak_at": 0.22,
+"take": 5
+},
+"tentacle_strike_ground_03": {
+"path": "game/audio/library/tentacle_strike_ground_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 28133,
+"on": [
+0.07,
+0.18
+],
+"rms": 0.2017,
+"peak": 0.89,
+"cen": 686,
+"peak_at": 0.19,
+"take": 6
+},
+"tentacle_sudden_attack_01": {
+"path": "game/audio/library/tentacle_sudden_attack_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43958,
+"on": [
+0.16,
+0.24
+],
+"rms": 0.1892,
+"peak": 0.89,
+"cen": 391,
+"peak_at": 0.51,
+"take": 3
+},
+"tentacle_sudden_attack_02": {
+"path": "game/audio/library/tentacle_sudden_attack_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43969,
+"on": [
+0.24
+],
+"rms": 0.1938,
+"peak": 0.89,
+"cen": 395,
+"peak_at": 0.54,
+"take": 2
+},
+"tentacle_sudden_attack_03": {
+"path": "game/audio/library/tentacle_sudden_attack_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 43935,
+"on": [
+0.3
+],
+"rms": 0.1887,
+"peak": 0.89,
+"cen": 364,
+"peak_at": 0.52,
+"take": 6
+},
+"tentacle_wet_movement_01": {
+"path": "game/audio/library/tentacle_wet_movement_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 48000,
+"on": [],
+"rms": 0.1081,
+"peak": 0.54,
+"cen": 940,
+"peak_at": 0.59,
+"take": 3
+},
+"tentacle_wet_movement_02": {
+"path": "game/audio/library/tentacle_wet_movement_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 86400,
+"on": [],
+"rms": 0.1004,
+"peak": 0.519,
+"cen": 951,
+"peak_at": 0.49,
+"take": 5
+},
+"tentacle_wet_movement_03": {
+"path": "game/audio/library/tentacle_wet_movement_03.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 143758,
+"on": [],
+"rms": 0.1016,
+"peak": 0.554,
+"cen": 952,
+"peak_at": 1.21,
+"take": 4
+},
+"window_rattle_01": {
+"path": "game/audio/library/window_rattle_01.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 40313,
+"on": [
+0.07,
+0.15,
+0.25,
+0.36,
+0.51,
+0.65,
+0.78
+],
+"rms": 0.0918,
+"peak": 0.56,
+"cen": 859,
+"peak_at": 0.52
+},
+"window_rattle_02": {
+"path": "game/audio/library/window_rattle_02.wav",
+"sr": 48000,
+"ch": 1,
+"frames": 51467,
+"on": [
+0.06,
+0.18,
+0.28,
+0.56,
+0.79,
+0.89
+],
+"rms": 0.1016,
+"peak": 0.849,
+"cen": 642,
+"peak_at": 0.19
+},
+"crab_claw_grab": {
+"path": "game/audio/encounters/crab_claw_grab.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 18742,
+"on": [
+0.0
+],
+"rms": 0.3995,
+"peak": 0.958,
+"cen": 1238,
+"peak_at": 0.51,
+"take": 1
+},
+"crab_grip_loop": {
+"path": "game/audio/encounters/crab_grip_loop.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 44100,
+"on": [
+0.0
+],
+"rms": 0.4234,
+"peak": 0.923,
+"cen": 804,
+"peak_at": 0.55,
+"take": 3
+},
+"crab_heavy_step": {
+"path": "game/audio/encounters/crab_heavy_step.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 15434,
+"on": [
+0.0
+],
+"rms": 0.466,
+"peak": 0.945,
+"cen": 307,
+"peak_at": 0.04,
+"take": 4
+},
+"crab_pursuit": {
+"path": "game/audio/encounters/crab_pursuit.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 30869,
+"on": [
+0.0
+],
+"rms": 0.4653,
+"peak": 0.915,
+"cen": 181,
+"peak_at": 0.05,
+"take": 0
+},
+"crab_release": {
+"path": "game/audio/encounters/crab_release.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 16537,
+"on": [
+0.0
+],
+"rms": 0.3964,
+"peak": 0.967,
+"cen": 1237,
+"peak_at": 0.51,
+"take": 7
+},
+"crab_step_back": {
+"path": "game/audio/encounters/crab_step_back.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 24255,
+"on": [
+0.0
+],
+"rms": 0.3212,
+"peak": 0.965,
+"cen": 2296,
+"peak_at": 0.08,
+"take": 6
+},
+"crab_stinger": {
+"path": "game/audio/encounters/crab_stinger.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 39690,
+"on": [
+0.0
+],
+"rms": 0.1709,
+"peak": 0.775,
+"cen": 1494,
+"peak_at": 0.01,
+"take": 1
+},
+"hound_chase_restart": {
+"path": "game/audio/encounters/hound_chase_restart.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 26460,
+"on": [
+0.0
+],
+"rms": 0.4382,
+"peak": 0.938,
+"cen": 749,
+"peak_at": 0.59,
+"take": 4
+},
+"hound_head_shake": {
+"path": "game/audio/encounters/hound_head_shake.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 22050,
+"on": [
+0.0
+],
+"rms": 0.3269,
+"peak": 0.96,
+"cen": 2508,
+"peak_at": 0.56,
+"take": 2
+},
+"hound_leg_bite": {
+"path": "game/audio/encounters/hound_leg_bite.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 12127,
+"on": [
+0.0
+],
+"rms": 0.2765,
+"peak": 0.974,
+"cen": 2426,
+"peak_at": 0.02,
+"take": 1
+},
+"hound_pushed_off": {
+"path": "game/audio/encounters/hound_pushed_off.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 14332,
+"on": [
+0.0
+],
+"rms": 0.2656,
+"peak": 0.941,
+"cen": 2578,
+"peak_at": 0.03,
+"take": 2
+},
+"hound_stinger": {
+"path": "game/audio/encounters/hound_stinger.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 39690,
+"on": [
+0.0
+],
+"rms": 0.1703,
+"peak": 0.774,
+"cen": 1502,
+"peak_at": 0.0,
+"take": 5
+},
+"hound_struggle_loop": {
+"path": "game/audio/encounters/hound_struggle_loop.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 48510,
+"on": [
+0.0,
+0.27,
+0.74
+],
+"rms": 0.3365,
+"peak": 0.956,
+"cen": 2989,
+"peak_at": 1.72,
+"take": 0
+},
+"hound_warning_growl": {
+"path": "game/audio/encounters/hound_warning_growl.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 33075,
+"on": [
+0.0,
+1.1
+],
+"rms": 0.4455,
+"peak": 0.952,
+"cen": 722,
+"peak_at": 1.0,
+"take": 6
+},
+"skitter_hiss": {
+"path": "game/encounters/skitter_hiss.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 25578,
+"on": [
+0.0
+],
+"rms": 0.1144,
+"peak": 0.88,
+"cen": 6759,
+"peak_at": 0.43,
+"take": 6
+},
+"skitter_leap_screech": {
+"path": "game/audio/encounters/skitter_leap_screech.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 19845,
+"on": [
+0.0
+],
+"rms": 0.3674,
+"peak": 0.915,
+"cen": 3342,
+"peak_at": 0.44,
+"take": 4
+},
+"skitter_on_player": {
+"path": "game/audio/encounters/skitter_on_player.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 39690,
+"on": [
+0.0
+],
+"rms": 0.2933,
+"peak": 0.968,
+"cen": 3215,
+"peak_at": 1.04,
+"take": 2
+},
+"skitter_rooftop_scramble": {
+"path": "game/audio/encounters/skitter_rooftop_scramble.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 35280,
+"on": [
+0.0
+],
+"rms": 0.3691,
+"peak": 0.97,
+"cen": 5066,
+"peak_at": 0.83,
+"take": 0
+},
+"skitter_stinger": {
+"path": "game/audio/encounters/skitter_stinger.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 39690,
+"on": [
+0.0
+],
+"rms": 0.1715,
+"peak": 0.786,
+"cen": 1985,
+"peak_at": 0.03,
+"take": 5
+},
+"skitter_throw_off": {
+"path": "game/audio/encounters/skitter_throw_off.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 15434,
+"on": [
+0.0
+],
+"rms": 0.2941,
+"peak": 0.974,
+"cen": 3280,
+"peak_at": 0.36,
+"take": 6
+},
+"skitter_zigzag_retreat": {
+"path": "game/audio/encounters/skitter_zigzag_retreat.wav",
+"sr": 22050,
+"ch": 1,
+"frames": 33075,
+"on": [
+0.0
+],
+"rms": 0.3711,
+"peak": 0.967,
+"cen": 5024,
+"peak_at": 0.89,
+"take": 4
+},
+"skitter_rattle": {
+"path": "game/encounters/skitter_rattle.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 30869,
+"on": [
+0.01
+],
+"rms": 0.1525,
+"peak": 0.741,
+"cen": 5773,
+"peak_at": 0.4,
+"take": 6
+},
+"the_veil_jumpscare_sting": {
+"path": "game/audio/the_veil_jumpscare_sting.wav",
+"sr": 44100,
+"ch": 2,
+"frames": 141120,
+"on": [
+0.0
+],
+"rms": 0.2316,
+"peak": 0.709,
+"cen": 153,
+"peak_at": 0.04
+},
+"the_veil_run_footsteps": {
+"path": "game/audio/the_veil_run_footsteps.wav",
+"sr": 44100,
+"ch": 2,
+"frames": 352800,
+"on": [
+0.09,
+0.45,
+0.81,
+1.17,
+1.53,
+1.89,
+2.25,
+2.61,
+2.97,
+3.33,
+3.69,
+4.05,
+4.41,
+4.77,
+5.13,
+5.49,
+5.85,
+6.22,
+6.57,
+6.93,
+7.29,
+7.65
+],
+"rms": 0.1835,
+"peak": 0.661,
+"cen": 138,
+"peak_at": 3.34,
+"take": 6
+},
+"the_veil_tentacle_chase_FAST": {
+"path": "game/audio/the_veil_tentacle_chase_FAST.wav",
+"sr": 32000,
+"ch": 1,
+"frames": 640000,
+"on": [
+0.0,
+0.15,
+0.32,
+0.48,
+0.64,
+0.8,
+0.97,
+1.13,
+1.3,
+1.45,
+1.62,
+1.78,
+1.94,
+2.1,
+2.27,
+2.43,
+2.6,
+2.76,
+2.92,
+3.09,
+3.25,
+3.41,
+3.57,
+3.74,
+3.9,
+4.07,
+4.23,
+4.39,
+4.55,
+4.72,
+4.88,
+5.04,
+5.12,
+5.21,
+5.37,
+5.53,
+5.7,
+5.86,
+6.02,
+6.1,
+6.18,
+6.35,
+6.51,
+6.67,
+6.84,
+7.0,
+7.08,
+7.16,
+7.3,
+7.41,
+7.5,
+7.66,
+7.81,
+7.98,
+8.14,
+8.3,
+8.47,
+8.63,
+8.79,
+8.95,
+9.12,
+9.28,
+9.44,
+9.61,
+9.77,
+10.02,
+10.1,
+10.26,
+10.43,
+10.58,
+10.75,
+10.91,
+11.07,
+11.24,
+11.4,
+11.56,
+11.73,
+11.89,
+11.98,
+12.06,
+12.2,
+12.38,
+12.7,
+12.87,
+13.03,
+13.18,
+13.36,
+13.52,
+13.68,
+13.84,
+14.01,
+14.17,
+14.34,
+14.49,
+14.66,
+14.99,
+15.15,
+15.31,
+15.48,
+15.56,
+15.64,
+15.97,
+16.21,
+16.3,
+16.44,
+16.54,
+16.62,
+16.79,
+16.95,
+17.27,
+17.43,
+17.6,
+17.76,
+17.92,
+18.08,
+18.25,
+18.57,
+18.9,
+19.06,
+19.23,
+19.39,
+19.55,
+19.71,
+19.89
+],
+"rms": 0.1938,
+"peak": 0.727,
+"cen": 97,
+"peak_at": 16.63
+},
+"the_veil_walk_footsteps": {
+"path": "game/audio/the_veil_walk_footsteps.wav",
+"sr": 44100,
+"ch": 2,
+"frames": 352800,
+"on": [
+0.09,
+0.65,
+1.21,
+1.77,
+2.33,
+2.89,
+3.45,
+4.01,
+4.57,
+5.13,
+5.69,
+6.25,
+6.81,
+7.37
+],
+"rms": 0.2045,
+"peak": 0.669,
+"cen": 111,
+"peak_at": 6.26,
+"take": 4
+},
+"veil_impact_01": {
+"path": "game/audio/library/veil_impact_01.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 39690,
+"on": [
+0
+],
+"rms": 0.2,
+"peak": 0.9,
+"cen": 300,
+"peak_at": 0,
+"take": 0
+},
+"veil_impact_02": {
+"path": "game/audio/library/veil_impact_02.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 39690,
+"on": [
+0
+],
+"rms": 0.2,
+"peak": 0.9,
+"cen": 300,
+"peak_at": 0,
+"take": 7
+},
+"veil_impact_03": {
+"path": "game/audio/library/veil_impact_03.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 39690,
+"on": [
+0
+],
+"rms": 0.2,
+"peak": 0.9,
+"cen": 300,
+"peak_at": 0,
+"take": 4
+},
+"veil_hurt_01": {
+"path": "game/audio/library/veil_hurt_01.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 17640,
+"on": [
+0
+],
+"rms": 0.2,
+"peak": 0.9,
+"cen": 300,
+"peak_at": 0,
+"take": 7
+},
+"veil_hurt_02": {
+"path": "game/audio/library/veil_hurt_02.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 17640,
+"on": [
+0
+],
+"rms": 0.2,
+"peak": 0.9,
+"cen": 300,
+"peak_at": 0,
+"take": 0
+},
+"veil_hurt_03": {
+"path": "game/audio/library/veil_hurt_03.wav",
+"sr": 44100,
+"ch": 1,
+"frames": 17640,
+"on": [
+0
+],
+"rms": 0.2,
+"peak": 0.9,
+"cen": 300,
+"peak_at": 0,
+"take": 1
+}
+}

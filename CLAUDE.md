@@ -348,10 +348,24 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **While a save loads, walls and shelves are not solid yet** (rays and shape checks find nothing): whatever is placed then is looked at again a few frames later (`companion_follow.gd::_look_again`).
 - **David** cannot be missed: a marker and Eddie point to him until he is spoken to; test `david_test`.
 
-## Voices (2026-12-24, build 24) - on branch `claude/confident-archimedes-l9gzf1`
-- **The people speak gibberish** (`game/audio/npc_voices.gd`, added by the HUD): one voice per speaker (`WHO`; **a new speaker goes in there**), syllables that follow the words, from the person's own mouth, cut off with the line; after the mist a
-  syllable now and then comes out far too low (`SLIP`). The player's lines (speaker "") stay silent: they are thoughts. Sounds: `python3 game/tools/make_voices.py [sample.wav]` (`VOICES`: pitch, mouth, breath, creak, shake, speed). Settings > Voices.
-  Test: `npc_voices_test`.
+## Voices (2026-12-24, build 25) - on branch `claude/confident-archimedes-l9gzf1`
+- **The people speak gibberish** (`game/audio/npc_voices.gd`, added by the HUD): one voice per speaker (`WHO`; **a new speaker goes in there**). A line is cut at its commas and stops, and each part becomes a whole clause of about the same length and
+  tone (. ? !) out of that voice's sheet (`game/audio/voices/<voice>.ogg`, `voices.json`); the same line always sounds the same; from the person's own mouth, cut off with the line; after the mist a clause now and then comes out far too low (`SLIP`).
+  Volume: `DB`. The player's lines (speaker "") stay silent: they are thoughts. Settings > Voices. Test: `npc_voices_test`.
+- Made by `python3 game/tools/make_voices.py <folder with kokoro-v1.0.onnx and voices-v1.0.bin> [voice ...]` (Kokoro 82M, Apache 2.0, pip `kokoro-onnx`; made-up words, nobody's real voice). Pace, mix and breath: `VOICES`. One voice at a time.
+
+## Monster sounds (2026-12-24, build 25) - on branch `claude/confident-archimedes-l9gzf1`
+- **The owner's rule: nothing bouncy, silly, shrill or loud, and NEVER hard little clicks in a quick row for legs (they are Mr. Krabs walking).** Feet of spiders and crabs are a dragged rustle or a heavy slab with gravel. No sine that slides, no `Sfx._make`
+  wave for a creature: `Sfx.bank(...)`.
+- All of them (`game/audio/library`, `game/audio/encounters`, the footsteps of people, `ve_impact`, `ve_hurt`) are made by `python3 game/tools/make_monster_audio.py [name ...]` out of recordings of real animals (`game/tools/monster_sources`, CC0; origins in
+  `SOURCES.txt`): recipes in `make`, brightness `BRIGHT`, loudness `LOUD`. It keeps each file's length and the times of its hits (`slots.json`), so scenes stay in step. `--judge <folder of the sherpa-onnx audio tagger>` makes several takes and keeps the one
+  that is heard most as an animal and least as knocks, music or an engine (`LIKE`, `NEVER`, `WORST`). It replaces what `make_scare_audio.py` made of `scare_shriek` and `spider_*`: do not run that one for them again.
+
+## Nobody walks out of a scene (2026-12-24, build 25) - on branch `claude/confident-archimedes-l9gzf1`
+- **`world.stay`** (`game/world/scene_stay.gd`): while a scene is talked through, or something is about to come, and the player is free to move: `stay.room(id, node, rect, doors)` (a room; its doors are shut and stay shut), `stay.here(id, r)` (a circle),
+  `await stay.back(id)` right before the moment the scene is made for, `stay.done(id)`. The step slows down to nothing at the edge; "Stay close and listen". **Every new scene that waits for words with the player free uses it.** `chapter5.gd::_say_wait` does by itself.
+- Used by: the radio (Ch 6: the kitchen), every `_say_wait` (Ch 6, 7, 8, 11), the night talk (Ch 5), the lights (Ch 9), the lines outside the shelter (Ch 10), the refuge while they come in (Ch 11). Test: `stay_test` (runs for the doors all through the radio).
+- A locked door tried while somebody is talking only rattles: its line used to wipe the talk out (`interactable.gd`).
 
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.

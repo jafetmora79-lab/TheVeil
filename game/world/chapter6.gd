@@ -897,26 +897,10 @@ func _on_rest(_id: String) -> void:
 
 # ------------------------------------------------------------------ sounds (synthesised, no voices)
 func _make_sounds() -> void:
-	_streams["growl"] = Sfx._make(3.0, _growl_wave, true)
-	_streams["bark"] = Sfx._make(0.7, _bark_wave)
+	_streams["growl"] = Sfx.bank("hs_hold")
+	_streams["bark"] = Sfx.bank("hound_bark")
 	_streams["breath"] = Sfx._make(5.0, _breath_wave)
-	_streams["impact"] = Sfx._make(0.5, _impact_wave)
-
-
-func _growl_wave(t: float, i: int) -> float:
-	var env := 0.5 + 0.5 * sin(t * TAU / 3.0)
-	return (sin(TAU * 58.0 * t + sin(t * 31.0) * 1.5) * 0.35 + Sfx._noise(i) * 0.12) * env * 0.6
-
-
-func _bark_wave(t: float, i: int) -> float:
-	var env := exp(-t * 7.0) * clampf(t * 60.0, 0.0, 1.0)
-	return (sin(TAU * (220.0 - t * 160.0) * t) * 0.6 + Sfx._noise(i) * 0.35) * env
-
-
-## the Hound landing after the fence leap: a low, dull thump with a scrape of claws
-func _impact_wave(t: float, i: int) -> float:
-	var env := exp(-t * 11.0) * clampf(t * 200.0, 0.0, 1.0)
-	return (sin(TAU * (70.0 - t * 40.0) * t) * 0.8 + Sfx._noise(i) * 0.25 * exp(-t * 4.0)) * env
+	_streams["impact"] = Sfx.bank("ve_impact")
 
 
 ## restrained environmental audio under the voice subtitles: a faint, wind-like exhale far off (not a voice)

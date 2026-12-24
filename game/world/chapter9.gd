@@ -892,11 +892,13 @@ func _lookback() -> void:
 	await get_tree().create_timer(0.8, false).timeout
 	_hold(false)
 	Game.set_flag("ch9_lookback_done")
+	world.stay.here("c9_outside", 6.0)
 	Dialogue.say("c9_outside_a", false, true)
 	await _wait_lines()
 	var left: bool = String(st().get("marcus_choice", "")) == "leave"        # (not "too slow": left there, and they know)
 	Dialogue.say((("c9_outside_left" if left else "c9_outside_lost") if Game.has_flag("ch9_marcus_lost") else "c9_outside_alive") + ("_david" if Game.has_flag("ch9_clerk_dead") else ""), false, true)
 	await _wait_lines()
+	world.stay.done("c9_outside")
 	Dialogue.say("c9_outside_b", false, true)
 	_guide()
 

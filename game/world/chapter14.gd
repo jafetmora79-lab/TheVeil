@@ -1086,7 +1086,7 @@ func _skitters() -> void:
 	await c8._turn_to(hl(c10.WINDOW + Vector3(0, -0.4, -1.0)), 1.0)
 	await _move(s1, [hl(WINDOW_OUT)], 3.0)
 	_anim(s1, "lunge")
-	_play("claw", hl(c10.WINDOW), 6.0)
+	_play("claw", hl(c10.WINDOW), 1.0)
 	c12._shake(0.4, 0.03)
 	if props.has("def_window") and props["def_window"]:
 		var b: Node3D = props["def_window"]
@@ -1219,7 +1219,7 @@ func _hounds() -> void:
 	var hold_s := 9.0 if st().get("defenses", {}).has(door) else 4.0
 	var t := 0.0
 	while t < hold_s:
-		_play("claw", out_pt + Vector3(0, 1, 0), 4.0)
+		_play("claw", out_pt + Vector3(0, 1, 0), -1.0)
 		c12._shake(0.25, 0.02)
 		await get_tree().create_timer(1.1, false).timeout
 		t += 1.1
@@ -1270,7 +1270,7 @@ func _rescue(in_pt: Vector3, out_pt: Vector3) -> void:
 			var pushed := create_tween()
 			pushed.tween_property(hounds[0], "global_position", hounds[0].global_position + (out_pt - in_pt).normalized() * 1.5, 0.3)
 	else:
-		_play("claw", in_pt, 8.0)                             # too slow: the Hound drags them down before it is driven off (hurt, never killed)
+		_play("claw", in_pt, 3.0)                             # too slow: the Hound drags them down before it is driven off (hurt, never killed)
 		Sfx.play("hurt", tn.global_position + Vector3(0, 1, 0), 2.0)
 		var fall := create_tween()
 		fall.tween_property(tn, "rotation:x", -1.35, 0.35)
@@ -1335,7 +1335,7 @@ func _crab() -> void:
 	await _move(crab, [hl(FRONT_OUT + Vector3(-1.5, 0, -2.6))], 2.2)
 	if ap and ap.has_animation("Attack_Grasp"):
 		ap.play("Attack_Grasp")
-	_play("claw", hl(FRONT_OUT), 8.0)
+	_play("claw", hl(FRONT_OUT), 3.0)
 	c12._shake(0.6, 0.06)
 	await c9._talk_group("c14_crab", [_node("Eddie")])
 	Game.set_flag("ch14_crab_seen")
@@ -1464,7 +1464,7 @@ func _surround(k: String) -> void:
 		_anim(h, "run" if i < 2 else "scuttle")
 		var ring: Vector3 = c + Vector3(cos(TAU * i / 3.0 + 0.6), 0, sin(TAU * i / 3.0 + 0.6)) * 1.5
 		_move(h, [ring], 6.5)
-	_play("claw", c, 4.0)
+	_play("claw", c, -1.0)
 	await get_tree().create_timer(1.6, false).timeout
 	for h in _chasers:
 		_anim(h, "attack")
@@ -1473,7 +1473,7 @@ func _surround(k: String) -> void:
 	if a:
 		a.set_mood("scared")
 	c12._shake(0.8, 0.03)
-	_play("claw", c, 6.0)
+	_play("claw", c, 1.0)
 	await get_tree().create_timer(1.2, false).timeout
 	_hold(false)
 
@@ -1492,7 +1492,7 @@ func _tragedy(k: String) -> void:
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", run_to, 2.4).set_trans(Tween.TRANS_SINE)
 	for i in 4:
-		_play("claw", c, 6.0 - i)
+		_play("claw", c, 1.0 - i)
 		Sfx.play("hurt", c + Vector3(0, 1, 0), 3.0 - i, 0.8)
 		c12._shake(0.5, 0.03)
 		await get_tree().create_timer(0.6, false).timeout

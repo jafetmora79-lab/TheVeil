@@ -284,13 +284,13 @@ func jumpscare(kind := "generic") -> void:
 	# the hit: a sub boom, the creature's own stinger, a shriek of strings (game/tools/make_scare_audio.py); the spider has one sound of its own for all of it
 	var quiet := kind in ["burst", "eye"]                 # (the scene brings its own scream and its own camera)
 	if kind != "skitter":
-		_play(_streams["boom"], 3.0)
+		_play(_streams["boom"], 0.0)
 		if not quiet:
 			_play(load("res://game/audio/library/scare_shriek.wav") as AudioStream, -3.0 if kind == "bird" else -7.0)
 	var sting: String = {"hound": "res://game/audio/encounters/hound_stinger.wav", "skitter": "res://game/audio/library/spider_scare.wav",
 		"crab": "res://game/audio/encounters/crab_stinger.wav", "bird": "res://game/audio/encounters/skitter_stinger.wav"}.get(kind, "")
 	if sting != "" and ResourceLoader.exists(sting):
-		_play(load(sting) as AudioStream, 2.0)
+		_play(load(sting) as AudioStream, -1.0)
 	# the ear: the world goes muffled and then opens back up
 	if _lp != null:
 		_lp.cutoff_hz = 700.0
