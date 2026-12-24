@@ -333,8 +333,19 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **The breaker box** (`game/world/breaker_box.gd`, model: `game/tools/blender/make_breaker.py`): Chapter 5 and Chapter 9 (there a cable is off, too). **Pallets and anything heavy:** `game/minigames/push_task.gd` ([W] pushes, clicks where it catches).
   `push_task_test` works both.
 - **Noah's name in the dark** (`phase4.gd::_hound_charge`): the shape on the roof stands against a paleness (`_glow`): something black in the dark needs something pale behind it. Jammed doors: `VeilStruggle`. The test aid `choice_hand.gd` clicks.
-- **The gas station:** Joan and the pack (`living_town.gd::_joan`; she leaves the can and a box of rounds, flag `lt_joan_ammo`); the nozzle, hose and can are worked by clicks (`car_quest.gd::_pump_kit`); the spider climbs over the pump (`moments.gd::pump`).
-  Ground under a roof: `_under`, not `_ground` (that finds the canopy).
+- **The gas station:** Joan leaves the can and a box of rounds (flag `lt_joan_ammo`); the nozzle, hose and can are worked by clicks (`car_quest.gd::_pump_kit`). Ground under a roof: `_under`, not `_ground` (that finds the canopy).
+
+## Car insides, the Hound's walk, Joan, houses (2026-12-24, build 23) - on branch `claude/confident-archimedes-l9gzf1`
+- **The Hound came without a walk.** `Walk`, `Alert`, `Detect`, `Snap`, `Tug` are made from its skeleton by `game/prototypes/monsters_meshy/hound_gait.gd` (paws placed, legs bent to them). The clips that came with it for alert / detect stand a
+  quarter turn to the side: never use them. A dog dragging somebody: `Tug` with `HOUND_GAIT.grip` / `pace` (see `living_town.gd::_joan`); the person: `NpcAnimator.set_downed("drag")` (the root is at the ankles), facing: `body_forward()`.
+- **Joan** (`living_town.gd::_joan`): two dogs, one ankle each, off into the trees. **The petrol pump:** no spider unless the noise fills up; then `moments.gd::on_you` (from behind, clicked off, every time).
+- **A Skitter close to the face** is black unless `VeilCreatureLook.close_up(n, eye, k)` lights it: its shader ignores lamps.
+- **Hand tasks:** the pointer is held while something is held, 170 px do for a whole drag (`hand_task.gd::WAY`), any shaking loosens what sticks (`ROCK`); a lamp and mist-free air while working. Every task quiets the HUD (`hud.at_work`).
+  `mini_ui.gd` has one look for all: `foot` (the line at the foot), `ring`, `pane`, `words_label`; font `game/ui/fonts/oswald.ttf`.
+- **Car insides:** `game/tools/blender/make_bay_art.py` > `make_engine_bays.py` > `--import`; put in by `game/world/car_insides.gd` (cuts the bare tub out of the body, adds the bay). Own marks only (MERIDIAN, VOLTMAR), no real brands.
+- **Houses:** the stairs are closed from behind and below, no roof boards in rooms: `python3 game/tools/check_house_inside.py` after any change. The house that heard the radio kills whoever goes back in (`moments.gd::taken`).
+- **The shops by the game shop and the gas mart:** `make_street_art.py` > `make_street_shops.py`, stood by `game/world/store_interiors.gd`; loot lies on something, in sight.
+- **David** cannot be missed: a marker and Eddie point to him until he is spoken to; test `david_test`.
 
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.

@@ -77,7 +77,7 @@ func _run() -> void:
 		var ev: InputEvent
 		if press == null:
 			ev = InputEventMouseMotion.new()
-			ev.relative = Vector2(20, 9)
+			ev.relative = pos - k._mouse if k._held else Vector2(20, 9)       # (held, the pointer is caught: only the way it moves counts)
 		else:
 			ev = InputEventMouseButton.new()
 			ev.button_index = MOUSE_BUTTON_LEFT

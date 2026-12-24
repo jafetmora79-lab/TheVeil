@@ -33,6 +33,8 @@ func work(n: String, call: Callable, part: Node3D, way: float, also: Callable) -
 		if press != null:
 			ev.button_index = MOUSE_BUTTON_LEFT
 			ev.pressed = press
+		elif k._held:
+			ev.relative = pos - k._mouse                       # (held, the pointer is caught: only the way it moves counts)
 		ev.position = pos
 		k._input(ev)
 	var eye := cam.global_transform

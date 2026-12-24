@@ -225,9 +225,9 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** Whoever stripped it left us the hard parts. Battery, fuse, relay, petrol: that's all it needs.  
 > **EDDIE:** If this place ever goes bad, I'd rather not leave on foot.  
 
-*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and half way something climbs up the back of the pump and over the top of it. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and if the old pump gets too loud a Skitter is on you from behind: click it off, and start again where you left off. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
 
-*The first time you come near the station, Joan runs for the pumps with a pack of Hounds behind her. She falls, the can and a box of rounds fly out of her hands, she gets up and runs for the woods.*
+*The first time you come near the station, Joan runs for the pumps with two Hounds behind her. She falls, the can and a box of rounds fly out of her hands, and before she can get up they have her by the ankles. They drag her, clawing at the concrete, off into the trees.*
 
 > **JOAN:** No, no, no! Get away from me!  
 

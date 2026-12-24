@@ -58,7 +58,8 @@ func _run() -> void:
 		top = maxf(top, p.global_position.y)
 	await frames(60)
 	ok("space_jumps", top - y0 > 0.4 and p.is_on_floor(), "%.2f m" % (top - y0))
-	# ---- the fittings
+	# ---- the fittings (worked by real mouse movements in car_hands_test)
+	load("res://game/minigames/hand_task.gd").auto = "good"
 	var walked := {}
 	for id in ["fuel_can", "car_battery", "car_fuse", "starter_relay"]:
 		game.add_item(id)
@@ -78,7 +79,7 @@ func _run() -> void:
 	ok("fuse_box_in_bay", fb != null and fl.z < -1.2 and fb.get_node("Fuse_Good").visible, str(fl))
 	var rb := car.get_node_or_null("CQ_Fitted_relay_box") as Node3D
 	var rl: Vector3 = car.global_transform.affine_inverse() * rb.global_position if rb else Vector3.INF
-	ok("relay_box_on_bumper", rb != null and rl.z < -2.38 and rl.y > 0.15 and rl.y < 0.7 and rb.get_node("Relay").visible, str(rl))
+	ok("relay_box_in_bay", rb != null and rl.z < -1.2 and rl.z > -2.3 and rl.y > 0.4 and rl.y < 0.8 and rb.get_node("Relay").visible, str(rl))
 	ok("no_can_left", car.get_node_or_null("CQ_PouringCan") == null)
 	# ---- a rider faces the windscreen
 	var an = w.animators["Eddie"]

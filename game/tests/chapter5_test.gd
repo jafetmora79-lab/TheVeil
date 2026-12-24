@@ -463,6 +463,10 @@ func _run() -> void:
 	ok("c5_leave_house", await walk_free(h.to_global(Vector3(-1.6, 0.8, 4.4))) and await walk_route([Vector3(-1.6, 0.8, 2.4), Vector3(-1.6, 0.4, 1.0)], h))
 	ok("c5_survivor_cues", c5._surv_sound.playing and c5._surv_lamp.light_energy > 0.0)
 	ok("c5_walk_to_neighbour", await walk_world([Vector3(15.6, 0.2, -62.5), Vector3(22.0, 0.2, -62.0), Vector3(30.9, 0.2, -64.6)]))
+	for i in 60 * 12:                                              # (once what is said about the house has been said)
+		if game.has_flag("c5_david_called"):
+			break
+		await physics_frame
 	ok("c5_david_called", game.has_flag("c5_david_called"))
 	ok("c5_survivor_choice_offered", await wait_talk(func(): return p4.choice.is_open(), 40.0))
 	ok("c5_survivor_visible", c5.survivor.visible)
