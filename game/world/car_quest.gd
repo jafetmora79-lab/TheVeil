@@ -240,6 +240,7 @@ func _on(key: String, on: bool) -> void:
 
 # ---- the gas canister
 func _place_gas_can(c: Dictionary) -> void:
+	_pump_kit()
 	var can := GAS_CAN.instantiate() as Node3D
 	can.name = "CQ_GasCanister"
 	world.add_child(can)
@@ -257,7 +258,7 @@ func _place_gas_can(c: Dictionary) -> void:
 	it.set_meta("veil_car_part", "fuel_can")
 
 
-## There is a can by the pump, and it is empty. The cap off, the nozzle in, and then it is a matter of nerve: the pump is loud, and what is up on the canopy has ears.
+## There is a can by the pump, and it is empty. The cap off, the nozzle in, and then it is a matter of nerve: the pump is loud, and something hears it.
 func _take_gas() -> void:
 	if busy or acquired("fuel_can"):
 		return
@@ -275,16 +276,36 @@ func _take_gas() -> void:
 		_say("Empty. Of course it is. The pump might still give something.", 3.2)
 	var ok := true
 	if not bool(st.get("cap", false)):
-		ok = await h.unscrew({"part": cap, "turns": 2.0, "rise": 0.025, "title": "TAKE THE CAP OFF"})
+		ok = await h.click({"at": cap.global_position, "title": "TAKE THE CAP OFF"})
 		if ok:
 			st["cap"] = true
+			VeilCarSounds.play("ratchet", cap.global_position, -4.0)
 			_gas_cap_off(can, false)
-			await get_tree().create_timer(0.35, false).timeout
+			await get_tree().create_timer(0.45, false).timeout
+	# the nozzle: off its hook, over to the can, into the neck
+	var in_neck := _in_the_neck(can)
+	if ok and not _nozzle_in:
+		await h.view(HOLSTER + Vector3(1.5, 0.12, -0.35), HOLSTER + Vector3(0.12, -0.12, 0.0))
+		ok = await h.click({"at": func() -> Vector3: return _nozzle.global_transform * Vector3(0.11, 0.24, 0), "title": "TAKE THE NOZZLE", "verb": "CLICK ON IT"})
+		if ok:
+			VeilCarSounds.play("metal", HOLSTER, -2.0, 1.3)
+			var up := x.origin + Vector3(0.02, 0.82, -0.12)
+			var tn := create_tween().set_trans(Tween.TRANS_SINE)
+			tn.tween_method(_move_nozzle.bind(_nozzle.global_transform, Transform3D(in_neck.basis, up)), 0.0, 1.0, 0.7)
+			await h.view(x.origin + out * 0.95 + Vector3(0, 1.3, 0.5), x.origin + Vector3(-0.05, 0.5, 0), 0.7)
+			if tn.is_running():
+				await tn.finished
+			ok = await h.place({"part": _nozzle, "held": in_neck.basis, "spots": [x * NECK], "right": 0, "title": "INTO THE NECK OF THE CAN", "at_spot": func(_i): return in_neck})
+			if ok:
+				_nozzle_in = true
+				_nozzle.global_transform = in_neck
+				VeilCarSounds.play("click", x * NECK, 2.0, 0.6)
+			else:
+				_nozzle.global_transform = _nozzle_home
 	if ok:
-		var hose := _gas_hose(can)
-		VeilCarSounds.play("metal", x * NECK, -4.0)
-		await h.view(x.origin + out * 1.0 + Vector3(0, 1.35, 0.55), x.origin + Vector3(-0.25, 0.4, 0))
-		var o := {"from": float(st.get("filled", 0.0)), "secs": 9.0, "at": x * NECK, "pump": PUMP, "title": "FILL IT - QUIETLY",
+		await h.view(x.origin + out * 1.0 + Vector3(0, 1.35, 0.55), x.origin + Vector3(-0.2, 0.45, 0))
+		var o := {"from": float(st.get("filled", 0.0)), "secs": 9.0, "at": x * NECK + Vector3(0, 0.2, 0), "pump": PUMP, "title": "FILL IT - QUIETLY",
+			"pose": func(f: float): _nozzle.global_transform = in_neck.translated(Vector3(0, 0.002, 0) * sin(Time.get_ticks_msec() * 0.06) * f),
 			"loud": func():
 				st["loud"] = int(st.get("loud", 0)) + 1
 				if int(st["loud"]) == 1:
@@ -294,10 +315,17 @@ func _take_gas() -> void:
 					h.quit = true}
 		ok = await h.fill(o)
 		st["filled"] = float(o["from"])
-		hose.queue_free()
-		if ok:
-			_gas_cap_on(can)
-			await get_tree().create_timer(0.4, false).timeout
+		if ok:                                                             # full: the nozzle goes back, the cap goes on
+			VeilCarSounds.play("click", x * NECK, 0.0, 0.8)
+			_nozzle_in = false
+			var tb := create_tween().set_trans(Tween.TRANS_SINE)
+			tb.tween_method(_move_nozzle.bind(in_neck, _nozzle_home), 0.0, 1.0, 0.8)
+			ok = await h.click({"at": cap.global_position + Vector3(0, 0.03, 0), "title": "PUT THE CAP BACK ON"})
+			if tb.is_running():
+				await tb.finished
+			_gas_cap_on(can)                                               # (stopped here: full is full, it goes on all the same)
+			ok = true
+			await get_tree().create_timer(0.45, false).timeout
 	await h.close()
 	if ok:
 		can.visible = false
@@ -317,17 +345,73 @@ const PUMP := Vector3(145.4, 1.2, -15.55)
 const NECK := Vector3(0.135, 0.38, 0.0)                                   ## of the can (its own)
 
 
-## Half way: something up on the canopy has come to the edge to listen, and lets go.
+## Half way: something has come round to the back of the pump to see what is knocking. It climbs it (game/encounters/moments.gd: pump).
 func _canopy() -> void:
 	var m := VeilMoments.of(world)
 	m.hold(true)
 	var p: Vector3 = ex._player().global_position
-	var out := Vector3(1, 0, 0)
-	var at := Vector3(147.6, p.y + 4.2, p.z - 2.3)
-	Sfx.bank_at("ev_roof", at + Vector3(0, 1.8, 0), 0.0, 7.0)
-	await get_tree().create_timer(0.7, false).timeout
-	await m.ceiling(at, [p + out * 1.5 + Vector3(0, 0, 0.6), Vector3(152, p.y, -8), Vector3(153, p.y, 14), Vector3(153, p.y, 30)])
+	await m.pump(Vector3(145.0, 2.21, -14.8), Vector2(0.28, 0.5), p.y, [Vector3(146.0, p.y, -17.3), Vector3(144.0, p.y, -20.4), Vector3(136.0, p.y, -23.5), Vector3(122.0, p.y, -25.0)])
 	m.hold(false)
+
+
+const HOLSTER := Vector3(145.282, 1.14, -15.2)                          ## on the pump's side towards the can
+const BOX := "res://game/prototypes/breaker/"
+var _nozzle: Node3D
+var _nozzle_home: Transform3D
+var _nozzle_in := false                                                 ## it is in the can's neck
+var _hose: MeshInstance3D
+var _hose_from: Vector3
+var _hose_was := Vector3.INF
+
+
+## The pump's holster, nozzle and hose (game/tools/blender/make_breaker.py), in place of the lumps on the pump's narrow side.
+func _pump_kit() -> void:
+	var gs := world.find_child("COM_GasStation_Furnishing_Mesh", true, false) as MeshInstance3D
+	if gs != null and world is Node3D:
+		load("res://game/world/market_fixes.gd")._cut(gs, world, [[144.6, 145.45, 0.42, 1.6, -15.95, -15.305]])
+	var root := Node3D.new()
+	root.name = "CQ_PumpKit"
+	world.add_child(root)
+	var hol := (load(BOX + "pump_holster.glb") as PackedScene).instantiate() as Node3D
+	root.add_child(hol)
+	hol.global_transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), HOLSTER)
+	_hose_from = (hol.find_child("HoseFrom", true, false) as Node3D).global_position
+	_nozzle = (load(BOX + "gas_nozzle.glb") as PackedScene).instantiate() as Node3D
+	root.add_child(_nozzle)
+	_nozzle_home = Transform3D(Basis(), (hol.find_child("Hang", true, false) as Node3D).global_position)
+	_nozzle.global_transform = _nozzle_home
+	_hose = MeshInstance3D.new()
+	_hose.top_level = true
+	root.add_child(_hose)
+	_hose.global_transform = Transform3D()
+	_hose_tick()
+
+
+## Where the nozzle is with its spout in the can.
+func _in_the_neck(can: Node3D) -> Transform3D:
+	var b := Basis(Vector3.UP, PI) * Basis(Vector3.BACK, 0.18)            # (its hose towards the pump)
+	return Transform3D(b, can.global_transform * NECK + b.y * -0.07)
+
+
+func _move_nozzle(k: float, a: Transform3D, b: Transform3D) -> void:
+	var t := a.interpolate_with(b, k)
+	t.origin += Vector3(0.25, 0.12, 0) * sin(k * PI)
+	_nozzle.global_transform = t
+
+
+## The hose hangs from the pump to wherever the nozzle is.
+func _hose_tick() -> void:
+	if _nozzle == null or _nozzle.global_position.is_equal_approx(_hose_was):
+		return
+	_hose_was = _nozzle.global_position
+	var e := (_nozzle.find_child("HoseEnd", true, false) as Node3D).global_position
+	var dir := (_nozzle.global_basis.x * Vector3(1, 0.3, 1)).normalized()
+	var a := _hose_from
+	var low := minf(a.y, e.y) - clampf(0.75 - a.distance_to(e) * 0.3, 0.12, 0.5)
+	var m := _tube([a, a + Vector3(0.1, -0.16, 0), Vector3(lerpf(a.x, e.x, 0.5) + 0.06, maxf(low, 0.36), lerpf(a.z, e.z, 0.5) - 0.05), e + dir * 0.13 + Vector3(0, -0.07, 0), e], 0.014, Color(0.05, 0.05, 0.055))
+	_hose.mesh = m.mesh
+	_hose.material_override = m.material_override
+	m.free()
 
 
 func _gas_cap_off(can: Node3D, instant: bool) -> void:
@@ -335,7 +419,7 @@ func _gas_cap_off(can: Node3D, instant: bool) -> void:
 	var spout := can.get_node_or_null("Spout") as Node3D
 	if spout:
 		spout.visible = false                                              # (it is turned round inside the neck with the cap)
-	var to := Transform3D(Basis(), Vector3(0.12, 0.02, 0.24))
+	var to := Transform3D(Basis(), Vector3(-0.17, 0.02, 0.2))
 	if instant:
 		cap.transform = to
 	else:
@@ -347,35 +431,6 @@ func _gas_cap_on(can: Node3D) -> void:
 	cap.create_tween().set_trans(Tween.TRANS_SINE).tween_property(cap, "transform", sites["fuel_can"]["cap"], 0.3)
 	(can.get_node("Spout") as Node3D).visible = true
 	VeilCarSounds.play("ratchet", cap.global_position, -4.0)
-
-
-## The hose from the pump, its nozzle in the neck of the can.
-func _gas_hose(can: Node3D) -> Node3D:
-	var root := Node3D.new()
-	root.name = "CQ_Hose"
-	world.add_child(root)
-	var neck: Vector3 = can.global_transform * NECK
-	var into := (Vector3(0.45, 0.9, 0.12)).normalized()
-	var noz := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.02
-	cm.bottom_radius = 0.011
-	cm.height = 0.24
-	cm.radial_segments = 8
-	cm.material = _flat(Color(0.5, 0.5, 0.52), 0.5)
-	noz.mesh = cm
-	root.add_child(noz)
-	noz.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, into)), neck + into * 0.07)
-	var grip := MeshInstance3D.new()
-	var gm := BoxMesh.new()
-	gm.size = Vector3(0.05, 0.15, 0.07)
-	gm.material = _flat(Color(0.12, 0.22, 0.13), 0.9)
-	grip.mesh = gm
-	root.add_child(grip)
-	grip.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, into)), neck + into * 0.24)
-	var a := neck + into * 0.3
-	root.add_child(_tube([a, a + into * 0.25, Vector3((a.x + PUMP.x) * 0.5, can.global_position.y + 0.35, (a.z + PUMP.z) * 0.5), PUMP + Vector3(0.25, -0.35, 0), PUMP], 0.017, Color(0.05, 0.05, 0.055)))
-	return root
 
 
 static func _flat(c: Color, rough := 0.9) -> StandardMaterial3D:
@@ -1084,6 +1139,7 @@ var _tick := 0.0
 
 
 func _process(delta: float) -> void:
+	_hose_tick()
 	if _alarm_t > 0.0:
 		_alarm_t -= delta
 		if _alarm_light:
@@ -1377,8 +1433,9 @@ func _fit_fuel(car: Node3D) -> bool:
 	await h.ready_()
 	var lid := car.get_node("CQ_FuelDoor/Cap") as Node3D
 	var lid0 := lid.transform
-	var ok: bool = await h.unscrew({"part": lid, "turns": 1.5, "rise": 0.03, "title": "THE FILLER CAP"})
+	var ok: bool = await h.click({"at": lid.global_position, "title": "THE FILLER CAP"})
 	if ok:
+		VeilCarSounds.play("ratchet", cap, -4.0)
 		lid.visible = false
 		var can := GAS_CAN.instantiate() as Node3D
 		can.name = "CQ_PouringCan"

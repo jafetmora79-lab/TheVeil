@@ -777,46 +777,19 @@ func _use_panel(_b: Node) -> void:
 		return
 	_busy["panel"] = true
 	its["panel"].prompt_text = ""
-	_hold(true)
-	await _turn_to(ml(PANEL), 0.5)
-	if not Game.has_flag("ch8_panel_inspected"):
-		p4._bx_lever.rotation.x = deg_to_rad(-70.0)                              # it has TRIPPED: lever and main switch are back down (chapter 4 left them thrown up)
-		p4._bx_switch.rotation.x = deg_to_rad(-45.0)
-		Sfx.play("door_open", ml(PANEL), -2.0, 1.3)               # review note #108: the panel is opened properly (the Chapter 4 box: door, lever, switch)
-		await p4._bx_tween(p4._bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
+	# the same box as in Chapter 5: some have tripped, one is burnt out, and this time the feed has come off its terminal
+	if p4._bx.up:
+		p4._bx.trip([0, 3, 4, 7, 11], 3, true)
+	_play("spark", ml(PANEL), -4.0)
+	var ok: bool = await p4._bx.run(world, func():
 		_play("hum", ml(PANEL), -10.0)
-		if hud.has_method("set_hint"):
-			hud.set_hint("The main breaker has tripped. A cable has worked loose from its terminal.")
-		await get_tree().create_timer(1.2, false).timeout
-		Game.set_flag("ch8_panel_inspected")
-		_hold(false)
+		if not Game.has_flag("ch8_panel_inspected"):
+			Game.set_flag("ch8_panel_inspected"))
+	if not ok:
 		_busy["panel"] = false
 		_refresh_prompts()
 		return
-	if hud.has_method("set_hint"):
-		hud.set_hint("")
-	var ps := load(SPARKS) as PackedScene
-	if ps:
-		var sp := ps.instantiate() as Node3D
-		market.add_child(sp)
-		sp.position = PANEL + Vector3(0, 0.1, -0.12)
-		get_tree().create_timer(1.2, false).timeout.connect(sp.queue_free)
-	_play("spark", ml(PANEL), -2.0)
-	if absf(p4._bx_door.rotation.y) < 0.1:                         # (a load between the look and the fix: the door is shut again)
-		Sfx.play("door_open", ml(PANEL), -2.0, 1.3)
-		await p4._bx_tween(p4._bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
-	await get_tree().create_timer(0.6, false).timeout                     # the cable pushed back onto its terminal
-	Sfx.play("click", ml(PANEL), -2.0)
-	await get_tree().create_timer(0.4, false).timeout
-	Sfx.play("door_close", ml(PANEL), 3.0, 1.9)                    # the breaker lever thrown up: a hard clunk
-	await p4._bx_tween(p4._bx_lever, "rotation:x", deg_to_rad(10.0), 0.55, Tween.TRANS_BACK)
-	await get_tree().create_timer(0.35, false).timeout
-	await p4._bx_tween(p4._bx_switch, "rotation:x", deg_to_rad(30.0), 0.25)   # the main switch flipped
-	Sfx.play("pickup", ml(PANEL), 0.0, 1.5)
-	await get_tree().create_timer(0.4, false).timeout
-	await p4._bx_tween(p4._bx_door, "rotation:y", 0.0, 0.6)         # and the door shut
-	Sfx.play("door_close", ml(PANEL), 0.0, 1.1)
-	await get_tree().create_timer(0.4, false).timeout
+	_hold(true)
 	Game.set_flag("ch8_power_restored")
 	_lights("partial")
 	p4._flicker_burst(0.8)

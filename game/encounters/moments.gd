@@ -251,3 +251,76 @@ func ceiling(above: Vector3, way: Array) -> void:
 	Sfx.bank_at("sk_fury", gr, 4.0, 6.0)
 	_run_off(n, way, 7.5)
 	await _t(2.7)
+
+
+# ------------------------------------------------------------------ the gas station: the back of the pump
+## top: the middle of the pump's top; half: half its size (x, z); ground: the floor's height; way: where it goes afterwards. It comes up the far side of the pump (one hears it, then sees its legs feel over the edge),
+## its head comes over the top a metre and a half from the player's; then down the near side and off along the ground. It never leaves what it walks on.
+func pump(top: Vector3, half: Vector2, ground: float, way: Array) -> void:
+	report["pump"] = int(report.get("pump", 0)) + 1
+	var toward := ((player.global_position - top) * Vector3(1, 0, 1)).normalized()
+	var out := Vector3(signf(toward.x), 0, 0)                                        # (over the long edge)
+	Sfx.hush(5.0)
+	var back := top - out * (half.x + 0.1)
+	Sfx.bank_at("sk_stalk", Vector3(back.x, ground + 0.4, back.z), -2.0, 5.0)
+	await look(Vector3(top.x, ground + 0.9, top.z), 0.6, 0.35)
+	var up := Basis(Vector3.RIGHT, -out, Vector3.UP)      # climbing: its head up, its back away from the pump
+	up.x = up.y.cross(up.z).normalized()
+	var flat := Basis(Vector3.UP, atan2(out.x, out.z))
+	var down := Basis(Vector3.RIGHT, out, Vector3.DOWN)
+	down.x = down.y.cross(down.z).normalized()
+	var n := _make(Transform3D(up, Vector3(back.x, ground + 0.45, back.z)))
+	var size := n.global_basis.get_scale()
+	VeilCreatureLook.skitter_anim(n, "scuttle", 2.0)
+	# up the back of it: scratching, metal ticking, and then legs over the edge
+	var a := n.global_position
+	var b := Vector3(back.x, top.y - 0.12, back.z)
+	look(top + Vector3(0, 0.05, 0), 0.7, 0.0)
+	var t := 0.0
+	var tick := 0.0
+	while t < 1.25:
+		await Game.clock.frame
+		var dt := get_process_delta_time()
+		t += dt
+		tick -= dt
+		n.global_transform = Transform3D(up.scaled(size), a.lerp(b, smoothstep(0.0, 1.0, t / 1.25)))
+		if tick <= 0.0:
+			tick = randf_range(0.12, 0.24)
+			VeilCarSounds.play("tick", n.global_position, -2.0, randf_range(0.7, 1.4))
+	VeilCreatureLook.skitter_anim(n, "idle")
+	await _t(0.55)                                                                   # nothing
+	# over the top, and there is its face
+	Sfx.jumpscare("skitter")
+	_lamp((player.camera as Camera3D).global_position + Vector3(0, 0.1, 0), 2.0)
+	look(func() -> Vector3: return n.global_position + n.global_basis.z.normalized() * 0.3 if is_instance_valid(n) else Vector3.INF, 0.1, 2.4)
+	VeilCreatureLook.skitter_anim(n, "attack")
+	var over := flat * Basis(Vector3.RIGHT, 0.32)
+	var c := top + out * (half.x * 0.2) - Vector3(0, 0.08, 0)
+	await _crawl_to(n, up, over, b, c, size, 0.22)
+	world._shake(player.camera, 0.5, 0.06)
+	report["pump_deg"] = deg_to(n.global_position)
+	await _t(0.75)
+	Sfx.bank_at("sk_fury", n.global_position, 4.0, 6.0)
+	# head first down the near side, along its corner, and off
+	VeilCreatureLook.skitter_anim(n, "scuttle", 6.0)
+	var side := Vector3(0, 0, signf((way[0] as Vector3).z - top.z) * (half.y - 0.12))
+	var d := Vector3(top.x, top.y - 0.35, top.z) + out * (half.x + 0.1) + side
+	var e := Vector3(d.x, ground + 0.55, d.z)
+	await _crawl_to(n, over, down, c, d, size, 0.2)
+	await _crawl_to(n, down, down, d, e, size, 0.26)
+	var foot := _floor(Vector3(d.x + out.x * 0.35, ground + 0.3, d.z))
+	await _crawl_to(n, down, flat, e, foot, size, 0.14)
+	_run_off(n, way, 7.5)
+	await _t(1.8)
+
+
+## From one hold to the next.
+func _crawl_to(n: Node3D, from: Basis, to: Basis, a: Vector3, b: Vector3, size: Vector3, secs: float) -> void:
+	var qa := from.get_rotation_quaternion()
+	var qb := to.get_rotation_quaternion()
+	var t := 0.0
+	while t < secs and is_instance_valid(n):
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := clampf(t / secs, 0.0, 1.0)
+		n.global_transform = Transform3D(Basis(qa.slerp(qb, k)).scaled(size), a.lerp(b, k))

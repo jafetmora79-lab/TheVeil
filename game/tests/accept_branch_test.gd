@@ -28,6 +28,7 @@ func wait_until(cond: Callable, max_frames: int) -> bool:
 
 
 func _initialize() -> void:
+	root.add_child.call_deferred(load("res://game/tests/choice_hand.gd").new())                  # (clicks the doors shut)
 	_go.call_deferred()
 
 

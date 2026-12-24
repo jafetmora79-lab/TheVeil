@@ -446,7 +446,9 @@ func _spawn_neighbours() -> void:
 
 func _restore_after_veil() -> void:
 	# after a load past the Veil: only what is still to come is put back (out of the way, hidden until needed)
-	if not Game.has_flag("lt_joan_done"):
+	if Game.has_flag("lt_joan_done"):
+		_joans_rounds.call_deferred(true)
+	else:
 		_person("Joan", CASHIER, "T_Face_Cashier.png", Vector3(152.0, 0.2, -27.5), Color(1.0, 0.85, 0.85))
 		people["Joan"]["body"].visible = false
 	if Game.world_state.has("lt_crash"):
@@ -1358,53 +1360,41 @@ func _police() -> void:
 	_end("police")
 
 
-## The cinematic camera for Joan's scene: on the forecourt, looking at the gas station door, then following her (smoothed) while it creeps closer; the player's own view returns afterwards.
-func _joan_camera(door: Vector3, target: Node3D, on: Array) -> Camera3D:
-	var pl = world.player
-	if pl == null or world.in_car or not pl.controls_enabled:
-		return null
-	var cine := Camera3D.new()
-	cine.name = "LT_JoanCam"
-	world.add_child(cine)
-	cine.fov = 58.0
-	cine.global_position = door + Vector3(-9.0, 1.7, 9.0)
-	cine.look_at(door + Vector3(0, 1.4, 0), Vector3.UP)
-	cine.make_current()
-	pl.controls_enabled = false
-	pl.set("look_enabled", false)
-	pl.velocity = Vector3.ZERO
-	var aim := [door + Vector3(0, 1.4, 0)]
-	var run := func() -> void:
-		while on[0] and is_instance_valid(cine):
-			await Game.clock.frame
-			var dt := get_process_delta_time()
-			if is_instance_valid(target) and target.visible:
-				aim[0] = (aim[0] as Vector3).lerp(target.global_position + Vector3(0, 1.2, 0), clampf(dt * 3.5, 0.0, 1.0))
-				var to: Vector3 = target.global_position + Vector3(0, 1.7, 0) + (cine.global_position - target.global_position).normalized() * 9.0
-				cine.global_position = cine.global_position.move_toward(Vector3(to.x, 1.7, to.z), 1.2 * dt)
-			cine.look_at(aim[0], Vector3.UP)
-	run.call()
-	return cine
+# ------------------------------------------------------------------ 4. Joan and the pack
+## Cut like a film, five shots: she bursts out of the gas station with a full petrol can and a box of rounds, somebody who had a plan for getting out of here; the pack comes round the corner of the building; she makes it
+## to the pumps and goes down, and the can and the box go flying; the dogs slow down and spread out round her; she leaves it all and runs, and they go after her into the mist. What she dropped is what the player finds
+## there: the can (car_quest.gd) and the rounds (_joans_rounds).
+const JOAN_FALL := Vector3(147.7, 0.2, -16.6)
+const JOAN_AMMO := Vector3(147.15, 0.2, -14.2)
 
 
-func _joan_camera_end(cine: Camera3D, on: Array) -> void:
-	on[0] = false
-	if cine == null:
-		return
-	var pl = world.player
-	if world.hud:
-		await world.hud.fade_to(1.0, 0.3)
-	if is_instance_valid(cine):
-		cine.queue_free()
-	if pl != null and pl.camera != null:
-		pl.camera.make_current()
-		pl.controls_enabled = true
-		pl.set("look_enabled", true)
-	if world.hud:
-		await world.hud.fade_to(0.0, 0.5)
+## The ground under a roof (_ground looks from 6 m up and finds the top of the canopy).
+func _under(p: Vector3) -> Vector3:
+	var h := _space().intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p - Vector3.UP * 4.0, 1, [world.player.get_rid()]))
+	return (h["position"] as Vector3) if h else p
 
 
-# ------------------------------------------------------------------ 4. Joan and the Hound
+func _shot(cine: Camera3D, at: Vector3, look: Vector3, fov: float) -> void:
+	cine.global_position = at
+	cine.fov = fov
+	cine.look_at(look, Vector3.UP)
+
+
+## The camera's eye stays on `who` for `secs` (or while `go_on` says so); the camera itself drifts by `drift` m/s.
+func _follow(cine: Camera3D, who: Callable, secs: float, drift := Vector3.ZERO, tight := 5.0, go_on := Callable()) -> void:
+	var t := 0.0
+	var aim: Vector3 = who.call()
+	while t < secs and (not go_on.is_valid() or go_on.call()):
+		await Game.clock.frame
+		var dt := get_process_delta_time()
+		t += dt
+		if cine == null:
+			continue
+		aim = aim.lerp(who.call(), clampf(dt * tight, 0.0, 1.0))
+		cine.global_position += drift * dt
+		cine.look_at(aim, Vector3.UP)
+
+
 func _joan() -> void:
 	if _busy != "":
 		return
@@ -1414,66 +1404,223 @@ func _joan() -> void:
 	var p: Dictionary = people["Joan"]
 	var jb: Node3D = p["body"]
 	var ja = p["anim"]
-	var door := _ground(Vector3(152.0, 0.2, -25.7))
-	var cam_on := [true]                                           # review note #101: a proper cinematic - the view is taken from the player and cut to a camera on the forecourt that follows the action
-	var cine := _joan_camera(door, jb, cam_on)
-	Sfx.play("door_close", door + Vector3.UP, 6.0, 0.8)           # a door slams
-	await get_tree().create_timer(0.6, false).timeout
+	var door := _under(Vector3(152.0, 0.2, -25.7))
+	var fall := _under(JOAN_FALL)
+	var pl = world.player
+	var cine: Camera3D = null
+	if pl != null and not world.in_car and pl.controls_enabled:
+		pl.controls_enabled = false
+		pl.set("look_enabled", false)
+		pl.velocity = Vector3.ZERO
+		if world.hud:
+			await world.hud.fade_to(1.0, 0.18)
+			world.hud.film(true)
+		cine = Camera3D.new()
+		cine.name = "LT_JoanCam"
+		world.add_child(cine)
+		cine.make_current()
+		_shot(cine, Vector3(149.4, 0.75, -18.2), door + Vector3(0, 1.0, 0), 44.0)
+	var cq = world.expedition.quest if world.expedition else null
+	var quest_can: Node3D = null
+	if cq != null and cq.sites.has("fuel_can") and not cq.acquired("fuel_can"):
+		quest_can = cq.sites["fuel_can"]["root"]
+		quest_can.visible = false
+	# 1. the door, from low down by the pumps. Barking, nearer and nearer; then she is out
+	_snd("hound_bark", door + Vector3(-9, 1, -14), -2.0)
+	if world.hud and cine:
+		world.hud.fade_to(0.0, 0.25)
+	await _follow(cine, func() -> Vector3: return door + Vector3(0, 1.0, 0), 0.9, Vector3(0, 0, -0.25))
+	Sfx.play("door_close", door + Vector3.UP, 6.0, 0.8)
 	jb.global_position = door
 	jb.visible = true
 	ja.set_process(true)
-	ja.free_walk = true                                           # out of the gas station's door, along her own collision-checked route
+	ja.free_walk = true
 	ja.set_mood("scared")
 	p["state"] = "event"
+	var can := (load("res://game/props/car_parts/GasCanister.tscn") as PackedScene).instantiate() as Node3D
+	can.name = "LT_JoanCan"
+	world.add_child(can)
+	var carried := [true]
+	var carry := func() -> void:                                   # in her right hand, swinging with the run
+		var t := 0.0
+		while carried[0] and is_instance_valid(can) and is_instance_valid(jb):
+			t += get_process_delta_time()
+			var side: Vector3 = (ja.world_forward() as Vector3).cross(Vector3.UP).normalized()
+			can.global_transform = Transform3D(Basis(Vector3.UP, atan2(-side.x, -side.z)) * Basis(Vector3.RIGHT, 0.18 * sin(t * 11.0)), jb.global_position + side * 0.36 + Vector3(0, 0.34 + 0.03 * sin(t * 22.0), 0))
+			await Game.clock.frame
+	carry.call()
 	_say("lt_joan_scream")
-	# out, a look back, then round the building towards the trees behind it (a collision-checked route)
-	var trees := _ground(Vector3(164.0, 0.2, -52.0))
-	var route: Array = world.npc_route(world, door, trees, null, true)
+	ja.walk_to([_under(door + Vector3(-0.6, 0, 2.4)), _under(Vector3(149.6, 0.2, -20.2)), fall], 4.3)
+	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 1.1, 0), 1.0, Vector3(0, 0, 0.3))
+	# 2. the corner of the building: the pack
+	var pack: Array = []
+	var starts := [Vector3(146.6, 0.2, -31.0), Vector3(147.2, 0.2, -33.2), Vector3(146.0, 0.2, -34.8)]
+	for i in 3:
+		var h := (load(VeilMeshyNpcs.monster_scene(HOUND)) as PackedScene).instantiate() as Node3D
+		h.name = "LT_Hound" if i == 0 else "LT_Hound_%d" % (i + 1)
+		world.add_child(h)
+		h.set_physics_process(false)
+		for co in h.find_children("*", "CollisionObject3D", true, false):
+			(co as CollisionObject3D).collision_layer = 0
+		if h is CollisionObject3D:
+			(h as CollisionObject3D).collision_layer = 0
+		h.global_position = _under(starts[i])
+		h.scale *= [1.0, 0.92, 1.08][i]
+		_clip(h, "Run", 1.25 + 0.08 * i)
+		pack.append(h)
+	var st := {"mode": "run", "t": 0.0}
+	var ring := [Vector3(-1.9, 0, -2.6), Vector3(0.6, 0, -3.3), Vector3(2.6, 0, -2.2)]           # where they stand off round her
+	var hunt := func() -> void:
+		while st["mode"] != "over":
+			await Game.clock.frame
+			var dt := get_process_delta_time()
+			for i in 3:
+				var h: Node3D = pack[i] if is_instance_valid(pack[i]) else null
+				if h == null:
+					continue
+				var to: Vector3 = jb.global_position
+				var v := 7.2 - 0.4 * i
+				if st["mode"] != "after":
+					to = fall + ring[i] if h.global_position.z > -27.0 else Vector3(147.0 + 0.5 * i, 0.2, -26.0)
+					if h.global_position.distance_to(fall) < 6.0:
+						v = 1.5
+				else:
+					to -= (jb.global_position - h.global_position).normalized() * (2.4 + 1.5 * i)
+					v = 5.6 - 0.2 * i
+				var d: Vector3 = (to - h.global_position) * Vector3(1, 0, 1)
+				var gait := "Run" if v > 2.0 else "Walk"
+				if d.length() < 0.15:
+					gait = "Alert"
+				if h.get_meta("gait", "") != gait:
+					h.set_meta("gait", gait)
+					_clip(h, gait, 1.25 if gait == "Run" else 1.0)
+				if d.length() >= 0.15:
+					h.global_position = _under(h.global_position + d.limit_length(v * dt))
+				_face(h, (h.global_basis.z.normalized()).lerp((jb.global_position - h.global_position).normalized() if gait != "Run" else d.normalized(), clampf(dt * 8.0, 0.0, 1.0)))
+	hunt.call()
+	var run_snd := _snd("hound_run_loop", pack[0].global_position, 0.0)
+	_snd("hound_bark", pack[0].global_position + Vector3.UP, 5.0)
+	if cine:
+		_shot(cine, Vector3(148.1, 0.55, -23.4), Vector3(146.9, 0.8, -30.0), 52.0)
+	await _follow(cine, func() -> Vector3: return pack[0].global_position + Vector3(0, 0.7, 0), 0.95, Vector3.ZERO, 9.0)
+	# 3. she is at the pumps, she looks back, and her feet go from under her
+	if cine:
+		_shot(cine, Vector3(150.6, 0.8, -13.4), jb.global_position + Vector3(0, 0.9, 0), 46.0)
+	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.9, 0), 6.0, Vector3(-0.2, 0, 0), 8.0, func() -> bool: return ja.is_walking())
+	carried[0] = false
+	ja.walk_to([])
+	ja.set_downed("back")
+	Sfx.play("impact", jb.global_position, -6.0, 1.3)
+	Sfx.play("hurt", jb.global_position + Vector3.UP, 0.0, 1.5)
+	var end_at := quest_can.global_transform if quest_can else Transform3D(Basis(Vector3.UP, 0.35), _under(Vector3(146.35, 0.2, -15.2)))
+	_toss(can, end_at, 0.75)
+	var box := _joans_rounds(false)
+	if box:
+		box.global_position = jb.global_position + Vector3(0, 0.7, 0)
+		_toss(box, Transform3D(Basis(Vector3.UP, 0.7), _under(JOAN_AMMO)), 0.6)
+	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.45, 0), 1.0, Vector3(-0.25, -0.1, 0), 5.0)
+	# 4. down at the ground, the can in front, she behind it, and the dogs coming to a stop round her
+	if cine:
+		_shot(cine, Vector3(145.95, 0.62, -13.55), fall + Vector3(0, 0.6, -0.8), 50.0)
+	if run_snd and is_instance_valid(run_snd):
+		_stop(run_snd)
+	_snd("hound_warning_growl", fall + Vector3(0, 0.6, -2.6), 4.0)
+	await _follow(cine, func() -> Vector3: return fall + Vector3(0, 0.6, -0.8), 1.5, Vector3(0.12, 0, -0.1))
+	ja.set_downed("")
+	var tg := 0.0
+	while tg < 4.0 and ja.getting_up():
+		await _follow(cine, func() -> Vector3: return fall + Vector3(0, 0.75, -0.6), 0.1, Vector3(0.1, 0, -0.1))
+		tg += 0.1
+	report["joan_dogs_m"] = pack.map(func(h): return h.global_position.distance_to(jb.global_position)).min()
+	# 5. from high up: she runs for the road and the trees, all three after her
+	var trees := _under(Vector3(182.0, 0.2, -13.0))
+	var route: Array = world.npc_route(world, jb.global_position, trees, null, true)
 	if route.is_empty():
-		route = [_ground(door + Vector3(8.0, 0, 2.0)), trees]
-	ja.walk_to([_ground(door + Vector3(0, 0, 2.0))], 3.0)
-	while ja.is_walking():
-		await Game.clock.frame
-	ja.face_towards(door + Vector3(-6.0, 0, -4.0))
-	await get_tree().create_timer(0.4, false).timeout
-	ja.walk_to(route, 4.4)
-	# the Hound bursts round the corner and follows her line (always on her path, a few metres back)
-	var h := (load(VeilMeshyNpcs.monster_scene(HOUND)) as PackedScene).instantiate() as Node3D
-	h.name = "LT_Hound"
-	world.add_child(h)
-	for co in h.find_children("*", "CollisionObject3D", true, false):
-		(co as CollisionObject3D).collision_layer = 0
-	if h is CollisionObject3D:
-		(h as CollisionObject3D).collision_layer = 0
-	var trail: Array = [door + Vector3(-6.0, 0, 6.5)]            # out on the forecourt, clear of the building (it used to start inside the wall and cut through it)
-	h.global_position = _ground(trail[0])
-	_clip(h, "Run", 1.3)
-	_snd("hound_bark", h.global_position + Vector3.UP, 4.0)
-	var run_snd := _snd("hound_run_loop", h.global_position, -2.0)
-	var t := 0.0
-	while t < 12.0 and is_instance_valid(h) and is_instance_valid(jb):
-		await Game.clock.frame
-		var dt := get_process_delta_time()
-		t += dt
-		trail.append(jb.global_position)
-		var goal: Vector3 = trail[maxi(trail.size() - 26, 0)]     # about 0.4 s behind her, on her line
-		var d := goal - h.global_position
-		if d.length() > 0.05:
-			_face(h, d)
-			h.global_position = _ground(h.global_position + d.limit_length(6.5 * dt))
-		if not ja.is_walking() and (not _seen(jb.global_position) or jb.global_position.distance_to(world.player.global_position) > 40.0):
-			break
-	# out of sight among the trees: a scream, far off; her fate unknown
-	await get_tree().create_timer(1.0, false).timeout
-	_snd("ev_unknown", trees + Vector3.UP * 1.5, -4.0)
-	Sfx.play("hurt", trees + Vector3.UP * 1.5, -8.0, 1.6)
+		route = [_under(Vector3(156.0, 0.2, -13.0)), trees]
+	report["joan_route"] = route.size()
+	if cine:
+		_shot(cine, Vector3(142.6, 3.3, -11.0), jb.global_position + Vector3(0, 0.8, 0), 50.0)
+	ja.walk_to(route, 4.9)
+	Sfx.play("hurt", jb.global_position + Vector3.UP, 2.0, 1.7)
+	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.8, 0), 0.35)
+	st["mode"] = "after"
+	_snd("hound_bark", pack[1].global_position + Vector3.UP, 6.0)
+	run_snd = _snd("hound_run_loop", pack[0].global_position, 2.0)
+	await _follow(cine, func() -> Vector3: return jb.global_position.lerp(pack[1].global_position, 0.4) + Vector3(0, 0.8, 0), 3.4, Vector3(0.5, 0.12, 0), 4.0)
 	_stop(run_snd)
+	# what is left behind; and out in the mist, a scream that stops
+	if cine:
+		_shot(cine, Vector3(148.7, 0.62, -13.75), Vector3(146.7, 0.3, -14.75), 42.0)
+	await _follow(cine, func() -> Vector3: return Vector3(146.7, 0.3, -14.75), 1.1, Vector3(-0.14, 0, 0))
+	Sfx.play("hurt", trees + Vector3.UP * 1.5, 2.0, 1.6)
+	_snd("ev_unknown", trees + Vector3.UP * 1.5, 0.0)
+	await _follow(cine, func() -> Vector3: return Vector3(146.7, 0.3, -14.75), 1.7, Vector3(-0.14, 0, 0))
+	if cine and world.hud:
+		await world.hud.fade_to(1.0, 0.35)
+	st["mode"] = "over"
 	jb.visible = false
 	p["state"] = "gone"
-	_free_when_unseen(h, 20.0)
-	report["joan_route"] = route.size()
-	await _joan_camera_end(cine, cam_on)
+	for h in pack:
+		if is_instance_valid(h):
+			h.queue_free()
+	can.queue_free()
+	if quest_can and is_instance_valid(quest_can):
+		quest_can.visible = true
+	if cine:
+		cine.queue_free()
+		if pl.camera != null:
+			pl.camera.make_current()
+			var to: Vector3 = Vector3(146.8, 1.0, -15.0) - pl.camera.global_position      # (he is looking at what she left)
+			pl.set_yaw_pitch(atan2(-to.x, -to.z), 0.0)
+		pl.controls_enabled = true
+		pl.set("look_enabled", true)
+		if world.hud:
+			world.hud.film(false)
+			world.hud.fade_to(0.0, 0.6)
 	_end("joan")
+	_joans_rounds(true)
+	_say("lt_joan_after")
+
+
+## A thing let go of: up, over, and down on its place, a bounce and it lies.
+func _toss(n: Node3D, to: Transform3D, secs: float) -> void:
+	var a := n.global_transform
+	var t := 0.0
+	while t < secs and is_instance_valid(n):
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := clampf(t / secs, 0.0, 1.0)
+		var hop := 0.55 * sin(PI * minf(k / 0.62, 1.0)) if k < 0.62 else 0.09 * sin(PI * (k - 0.62) / 0.38)
+		var x := a.interpolate_with(to, minf(k / 0.85, 1.0))
+		n.global_transform = Transform3D(x.basis * Basis(Vector3.RIGHT, (1.0 - smoothstep(0.0, 0.9, k)) * 2.6), Vector3(x.origin.x, lerpf(a.origin.y, to.origin.y, minf(k / 0.62, 1.0)) + hop, x.origin.z))
+	if is_instance_valid(n):
+		n.global_transform = to
+		VeilCarSounds.play("metal", to.origin, 0.0, 0.9)
+
+
+## The box of rounds she had with her, on the ground by the pumps (flag lt_joan_ammo: taken). `live`: it can be taken.
+var _rounds: Node3D
+
+
+func _joans_rounds(live: bool) -> Node3D:
+	if Game.has_flag("lt_joan_ammo"):
+		return null
+	if _rounds == null:
+		_rounds = (load(String(Game.item_info("handgun_ammo")["model"])) as PackedScene).instantiate() as Node3D
+		_rounds.name = "LT_JoanRounds"
+		world.add_child(_rounds)
+		_rounds.global_transform = Transform3D(Basis(Vector3.UP, 0.7), _under(JOAN_AMMO))
+	if live and _rounds.get_node_or_null("Interact") == null:
+		var it := Interactable.attach(_rounds, {"kind": "custom", "label": "Rounds", "prompt_text": "[E] Take the Rounds"})
+		it.used.connect(func(_b):
+			if Game.has_flag("lt_joan_ammo"):
+				return
+			Game.set_flag("lt_joan_ammo")
+			Game.add_item("handgun_ammo")
+			Sfx.play("pickup", _rounds.global_position)
+			_rounds.queue_free()
+			_rounds = null)
+	return _rounds
 
 
 # ------------------------------------------------------------------ 5. the upstairs window

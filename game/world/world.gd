@@ -302,19 +302,13 @@ func _opening() -> void:
 		intro.queue_free()
 		player.set_yaw_pitch(sp.global_rotation.y, 0.0)
 	if intro_report.is_empty():
-		player.play_wake_up(4.6, false)
-		await get_tree().create_timer(1.0, false).timeout
-		hud.chapter_start(1, 2.8)                     # CHAPTER 1 (upper screen) with the time card below it
-		hud.title_card("FRIDAY  —  6:42 PM", 2.4)
-		await hud.fade_to(0.0, 3.0)
+		await hud.chapter_present(1, "HOME  -  FRIDAY, 6:42 PM", 2.4, player.play_wake_up.bind(4.6, false))
 		Dialogue.say("wake", true)
 		await get_tree().create_timer(0.7, false).timeout       # the wake-up look-around ends (4.6 s): straight into the wash
 		await bathroom.wash_face()                       # first: the bathroom, a splash of water, the mirror
 	else:
 		# the new intro already showed the town: no bed, no wash; fade straight in on your feet
-		hud.chapter_start(1, 2.8)
-		hud.title_card("FRIDAY  —  6:42 PM", 2.4)
-		await hud.fade_to(0.0, 2.0)
+		await hud.chapter_present(1, "HOME  -  FRIDAY, 6:42 PM")
 		Dialogue.say("wake", true)
 	player.controls_enabled = true                   # control only now (also if the wash was already done)
 	player.look_enabled = true
@@ -1199,24 +1193,19 @@ func _glow(n: Node, on: bool, col := Color(1.0, 0.78, 0.32)) -> void:
 		(n as GeometryInstance3D).material_overlay = mat
 
 
-## A slowly pulsing warm light marking a destination (store entrance) until the player gets there.
-func _beacon(id: String, pos: Vector3, col := Color(1.0, 0.82, 0.45)) -> void:
+## A place to go to: the same yellow diamond as on everything else (it was a pulsing light in the air: the owner had them taken out, 2026-12-24).
+func _beacon(id: String, pos: Vector3, _col := Color.WHITE) -> void:
 	_clear_beacon(id)
-	var l := OmniLight3D.new()
-	l.name = "Beacon_" + id
-	l.light_color = col
-	l.omni_range = 6.0
-	l.light_energy = 0.0
-	l.shadow_enabled = false
-	add_child(l)
-	l.global_position = pos
-	var tw := l.create_tween().set_loops()
-	tw.tween_property(l, "light_energy", 2.2, 1.1).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(l, "light_energy", 0.5, 1.1).set_trans(Tween.TRANS_SINE)
-	_beacons[id] = l
+	var n := Node3D.new()
+	n.name = "Beacon_" + id
+	add_child(n)
+	n.global_position = pos
+	_beacons[id] = n
+	hud.world_diamond("beacon_" + id, n)
 
 
 func _clear_beacon(id: String) -> void:
+	hud.world_diamond("beacon_" + id, null)
 	if _beacons.has(id) and is_instance_valid(_beacons[id]):
 		_beacons[id].queue_free()
 	_beacons.erase(id)
@@ -1319,7 +1308,10 @@ func _arrival_shot() -> void:
 	Game.set_flag("arrival_shot")
 	sedan.speed_cap = ARRIVAL_SPEED
 	Dialogue.say("town", true)
-	hud.chapter_start(2, 2.6)                     # upper screen: the zoom's target (the sign) stays clear
+	if not Game.has_flag("chapter_card_2"):                                          # the car stands for the length of the card (nobody drives blind)
+		sedan.speed_cap = 0.02
+		await hud.chapter_present(2, "GREYHAVEN  -  MAIN STREET", 2.0)
+		sedan.speed_cap = ARRIVAL_SPEED
 	var sign_at: Vector3 = market.global_transform * Vector3(0.0, 4.2, -0.3)
 	var hidden := _hide_poles_in_view(sign_at)
 	await focus_shot(sign_at, 30.0, 2.0, 1.6, "GREYHAVEN MARKET")
@@ -2084,7 +2076,6 @@ func _p3_start_mist() -> void:
 		return
 	Game.set_flag("phase2_done")
 	Game.set_flag("p3_mist")
-	hud.chapter_start(3)
 	hud.set_hint("")
 	_clear_beacon("market")
 	_clerk_out = cashier != null and market.to_local(player.global_position).z > -0.4 and market.to_local(player.global_position).z < 18.0
@@ -2101,6 +2092,7 @@ func _p3_start_mist() -> void:
 	_build_mist_ceiling()
 	Sfx.play("veil_rumble", player.global_position + Vector3(0, 2, 0), -2.0)
 	_stutter_lights(market if market.to_local(player.global_position).z > -0.4 else game_shop)
+	await hud.chapter_cut(3, "GREYHAVEN  -  THE LIGHTS GO")
 	Dialogue.say("p3_fog", false, true)
 	_p3_place_marcus_in_shop()                   # Marcus is in the game shop with Eddie before anything appears
 	var sd: Interactable = interactables.get("shop/entrance")
@@ -4075,7 +4067,7 @@ func _shop_seated_talk() -> void:
 		animators["Marcus"].set_seated(false)
 		place_survivor(animators["Marcus"].root, SEAT_DOCS + Vector3(0.75, 0, 0.1))      # up from the chair (the screen is black)
 	cam.global_position = X * (SEAT_BOX + Vector3(-0.05, STAND_EYE, 0))
-	await hud.fade_to(0.0, 0.8)
+	await hud.chapter_present(4, "THE GAME SHOP  -  TWO HOURS LATER")
 	await _fp_look(cam, X * (STOCK_IN + Vector3(0, 1.4, -0.8)), 0.6)
 	await _fp_walk(cam, STOCK_IN, 1.6)
 	await _stock_door(true, 0.6)
@@ -5365,7 +5357,7 @@ func _chapter_start_hook() -> void:
 	chapter_start_report = {"chapter": n}
 	match n:
 		2:      # by the car in the supermarket lot, facing the store (its card: the arrival zoom that shows it has passed)
-			hud.chapter_start(2, 2.6)
+			hud.chapter_cut(2, "GREYHAVEN  -  THE SUPERMARKET")
 			var md: Vector3 = (market.get_node("Doorways/Entrance_Outside") as Node3D).global_position
 			for off in [Vector3(-1.7, 0, 0.6), Vector3(1.7, 0, 0.6), Vector3(0, 0, 3.6), Vector3(-1.7, 0, -1.2), Vector3(0, 0, -3.6)]:
 				var at: Vector3 = sedan.global_transform * off
@@ -5394,6 +5386,7 @@ func _chapter_start_hook() -> void:
 					an.set_mood("scared")
 			_p3_shop_talked = true
 			_p3_npcs_moved = false
+			hud.chapter_cut(4, "THE GAME SHOP  -  TWO HOURS LATER")
 			var inward := ((din - dout) * Vector3(1, 0, 1)).normalized()
 			_put_player(din + inward * 0.9, dout)
 			chapter_start_report["player_clear"] = true

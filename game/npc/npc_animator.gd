@@ -653,16 +653,13 @@ func _setup_native() -> void:
 	if not aps.is_empty():
 		_ap = aps[0] as AnimationPlayer
 		var own := AnimationLibrary.new()                  # a library of its own: the imported one is SHARED by every instance of the model, and replacing a clip in it freed
-		for c in ["Walking", "Running", "Jump", "Chair_Sit_Idle_M"]:         # the clip another instance was playing (a native crash on the GPU driver)
+		for c in ["Walking", "Running", "Jump"]:         # the clip another instance was playing (a native crash on the GPU driver)
 			if _ap.has_animation(c):
 				var an := _ap.get_animation(c).duplicate() as Animation
 				an.loop_mode = Animation.LOOP_NONE if c == "Jump" else Animation.LOOP_LINEAR
 				for t in an.get_track_count():               # in place: the character's own travel comes from the game, not from the clip
 					if an.track_get_type(t) == Animation.TYPE_POSITION_3D and String(an.track_get_path(t)).ends_with("mixamorig_Hips"):
 						var x0: Vector3 = an.track_get_key_value(t, 0)
-						if c == "Chair_Sit_Idle_M":              # this clip sits 0.38 m behind the character's own spot and 0.2 m to its side: the pelvis goes over the spot, on the seat it was put on
-							var hr := skel.get_bone_rest(int(_b.get("Hips", 0))).origin
-							x0 = Vector3(hr.x, x0.y, hr.z)
 						for k in an.track_get_key_count(t):
 							var v: Vector3 = an.track_get_key_value(t, k)
 							an.track_set_key_value(t, k, Vector3(x0.x, v.y, x0.z))
@@ -730,16 +727,6 @@ var _nat_y0 := 0.0
 var _nat_k := 1.0
 
 
-## The sit clip's pelvis is at its own chair height: the skeleton is moved so the pelvis sits where this NPC's seat is.
-func _seat_offset() -> float:
-	var an := _ap.get_animation("Chair_Sit_Idle_M")
-	var hips_y := 0.5
-	for t in an.get_track_count():
-		if an.track_get_type(t) == Animation.TYPE_POSITION_3D and String(an.track_get_path(t)).ends_with("mixamorig_Hips"):
-			hips_y = (an.track_get_key_value(t, 0) as Vector3).y
-	return (seat_y + 0.12) - hips_y
-
-
 func _native_step() -> void:
 	if _ap == null:
 		return
@@ -750,9 +737,6 @@ func _native_step() -> void:
 		return
 	if _jump_t >= 0.0 and _ap.has_animation("Jump"):
 		_play_native("Jump", _ap.get_animation("Jump").length / maxf(_jump_dur, 0.3), 0.0)
-		return
-	if _sit > 0.5 and _ap.has_animation("Chair_Sit_Idle_M"):
-		_play_native("Chair_Sit_Idle_M", 1.0, _seat_offset())
 		return
 	if _gw > 0.15 and _sit < 0.3 and _jump_t < 0.0 and _speed > 0.25:
 		want = "Running" if _run > 0.5 else "Walking"
@@ -1014,13 +998,12 @@ func _update_gestures(delta: float) -> void:
 	_pond = move_toward(_pond, 1.0 if (pondering and _walk < 0.05 and not seated and _jump_t < 0.0) else 0.0, delta * 1.2)
 	_gest_timer -= delta
 	if _talk_left > 0.0 and _gest_timer <= 0.0:
-		_gest_timer = randf_range(0.45, 1.1)
-		var hand := randi() % 3                       # 0 right, 1 left, 2 both
-		var lift := randf_range(0.35, 1.0)
-		_gest_to["ra"] = lift * (1.0 if hand != 1 else 0.15)
-		_gest_to["rf"] = lift * randf_range(0.6, 1.0) * (1.0 if hand != 1 else 0.2)
-		_gest_to["la"] = lift * (1.0 if hand != 0 else 0.15)
-		_gest_to["lf"] = lift * randf_range(0.6, 1.0) * (1.0 if hand != 0 else 0.2)
+		_gest_timer = randf_range(0.7, 1.7)
+		var hand := randi() % 5                       # 0, 1 the right hand, 2 the left, 3, 4 neither. One at a time: the other hangs
+		_gest_to["ra"] = 1.0 if hand < 2 else 0.0
+		_gest_to["la"] = 1.0 if hand == 2 else 0.0
+		for k in ["r", "l"]:
+			_stroke[k] = Vector3(randf_range(0.65, 1.25), randf_range(-0.62, -0.44), randf_range(0.5, 0.68))
 		_gest_to["nod"] = randf_range(-1.0, 1.0)
 		_gest_to["tilt"] = randf_range(-1.0, 1.0)
 	elif _talk_left <= 0.0:
@@ -1028,6 +1011,83 @@ func _update_gestures(delta: float) -> void:
 			_gest_to[k] = 0.0
 	for k in _gest:
 		_gest[k] = lerpf(_gest[k], _gest_to[k], minf(delta * 5.0, 1.0))
+	_update_hands(delta)
+
+
+# ------------------------------------------------------------------ where the hands are while standing, talking and sitting
+## Every way of standing says where each HAND is, measured on the body itself, and the arm is bent to reach it (_arm_to), so it looks the same on every model:
+## x = half shoulder widths from the middle of the body towards the hand's own side (1 = under the shoulder), y / z = arm lengths up / forward from the line of the shoulders.
+const HANDS := {
+	"loose": [Vector3(1.24, -0.985, 0.035), Vector3(1.24, -0.985, 0.02)],        # hanging down at the sides, the elbows all but straight: how people stand
+	"sit": [Vector3(1.12, -0.86, 0.46), Vector3(1.12, -0.86, 0.43)],             # the hands on the thighs
+	"sit_down": [Vector3(1.4, -0.86, -0.22), Vector3(1.0, -0.72, 0.5)],          # on the way down: a hand back for the seat
+}
+## The owner's rule: people stand with the hands DOWN. Never the elbows bent and the hands held before the body (it looks like waiting to be handed a box); crossed arms do not work on these models either.
+const FORE_FIX := {"Cashier": -24.0}     ## this model's forearm is drawn bent forward of its own bone
+var _stand := "loose"
+var _stand_t := 0.0
+var _hand := {"r": HANDS["loose"][0], "l": HANDS["loose"][1]}
+var _hand_v := {"r": Vector3.ZERO, "l": Vector3.ZERO}
+var _stroke := {"r": Vector3(1, -0.5, 0.6), "l": Vector3(1, -0.5, 0.6)}
+var _shift := 0.0                       ## the weight on one leg (-1 .. 1) and then on the other
+var _shift_to := 0.6
+var _lean := 0.0                        ## sitting bent forward
+
+
+func _update_hands(delta: float) -> void:
+	_stand_t -= delta
+	if _stand_t <= 0.0:
+		_stand_t = randf_range(7.0, 15.0)
+		_shift_to = randf_range(0.5, 1.0) * (-1.0 if _shift_to > 0.0 else 1.0)
+	_shift = lerpf(_shift, _shift_to, minf(delta * 1.4, 1.0))
+	var low := seated and (mood == "scared" or _seed - floorf(_seed) > 0.5)
+	_lean = lerpf(_lean, 1.0 if low and _talk_left <= 0.0 else 0.0, minf(delta * 2.0, 1.0))
+	var pose: String = _stand if not seated else ("sit_down" if _sit > 0.02 and _sit < 0.8 else "sit")
+	for i in 2:
+		var k: String = ["r", "l"][i]
+		var to: Vector3 = HANDS[pose][i]
+		if float(_gest_to[k + "a"]) > 0.0 and mood != "scared":                                # talking: the hand comes up before them and beats time to the words
+			to = (_stroke[k] as Vector3) + Vector3(0, sin(_t * 9.5 + i) * 0.035, 0)
+		var v: Vector3 = _hand_v[k]
+		v += ((to - (_hand[k] as Vector3)) * 42.0 - v * 12.5) * minf(delta, 0.05)
+		_hand_v[k] = v
+		_hand[k] = (_hand[k] as Vector3) + v * minf(delta, 0.05)
+
+
+## The hand of `side` at the place _hand says, the elbow bent where elbows bend (`w` = how much of it).
+func _arm_to(side: String, at: Vector3, w: float) -> void:
+	var ua := bone(side + "UpperArm")
+	var la := bone(side + "LowerArm")
+	if ua < 0 or la < 0 or w <= 0.001:
+		return
+	var s0 := _gp("LeftUpperArm").origin
+	var s1 := _gp("RightUpperArm").origin
+	var mid := (s0 + s1) * 0.5
+	var out := (_gp(side + "UpperArm").origin - mid)
+	var hw := out.length()
+	out = (out - U * out.dot(U)).normalized()
+	var fwd := (F - out * F.dot(out)).normalized()
+	var sh := _gp(side + "UpperArm").origin
+	var l1 := sh.distance_to(_gp(side + "LowerArm").origin)
+	var l2 := _gp(side + "LowerArm").origin.distance_to(_gp(side + "Hand").origin)
+	var reach := l1 + l2
+	var goal := mid + out * at.x * hw + U * at.y * reach + fwd * at.z * reach
+	var d := goal - sh
+	var len := clampf(d.length(), absf(l1 - l2) + 0.02 * reach, reach * 0.992)
+	var dir := d.normalized()
+	var pole := out * 0.55 - fwd * 0.75 - U * 0.35
+	pole = (pole - dir * pole.dot(dir)).normalized()
+	var a := (l1 * l1 - l2 * l2 + len * len) / (2.0 * len)
+	var elbow := sh + dir * a + pole * sqrt(maxf(l1 * l1 - a * a, 0.0))
+	var q0 := skel.get_bone_pose_rotation(ua)
+	var q1 := skel.get_bone_pose_rotation(la)
+	_apply_global(ua, Quaternion(_dir(side + "UpperArm", side + "LowerArm"), (elbow - sh).normalized()))
+	_apply_global(la, Quaternion(_dir(side + "LowerArm", side + "Hand"), (sh + dir * len - elbow).normalized()))
+	if FORE_FIX.has(String(root.name)):
+		_apply_global(la, _q(R, float(FORE_FIX[String(root.name)])))
+	if w < 0.999:
+		skel.set_bone_pose_rotation(ua, q0.slerp(skel.get_bone_pose_rotation(ua), w))
+		skel.set_bone_pose_rotation(la, q1.slerp(skel.get_bone_pose_rotation(la), w))
 
 
 func _target_pos():
@@ -1128,15 +1188,18 @@ func _pose() -> void:
 		else:
 			cr = cos((ju - 0.8) / 0.2 * PI * 0.5) * 0.85
 	# --- torso: breathing, weight shift, scared hunch, walk counter-rotation, nods on speech
-	_pose_bone("Hips", _q(F, sway * 1.4) * _q(U, sin(ph) * (4.0 + 4.0 * _run) * w) * _q(R, -5.0 * _run * w - 14.0 * cr + 6.0 * air))
+	var still := (1.0 - _gw) * (1.0 - _sit) * (1.0 if _jump_t < 0.0 else 0.0)
+	var tip := _shift * 3.2 * still                                       # the hip over the leg that carries
+	var bow := 30.0 * sin(_sit * PI) + 24.0 * _lean * _sit                # sitting down (and getting up) the head goes forward first
+	_pose_bone("Hips", _q(F, sway * 1.4 + tip) * _q(U, sin(ph) * (4.0 + 4.0 * _run) * w) * _q(R, -5.0 * _run * w - 14.0 * cr + 6.0 * air))
 	var rn := _run
-	_pose_bone("Spine", _q(R, -br * 0.7 - s * 4.0 - 9.0 * rn - 12.0 * cr + 5.0 * air) * _q(U, -sin(ph) * (2.5 + 3.0 * rn) * w))
-	_pose_bone("Chest", _q(R, -br * 1.4 - s * 5.0 - 4.0 * rn) * _q(F, -sway * 0.8))
+	_pose_bone("Spine", _q(F, -tip * 0.6) * _q(R, -bow * 0.6 - br * 0.7 - s * 4.0 - 9.0 * rn - 12.0 * cr + 5.0 * air) * _q(U, -sin(ph) * (2.5 + 3.0 * rn) * w))
+	_pose_bone("Chest", _q(R, -bow * 0.4 - br * 1.4 - s * 5.0 - 4.0 * rn) * _q(F, -sway * 0.8 - tip * 0.6) * _q(U, (_gest["ra"] - _gest["la"]) * 5.0 * (1.0 - w)))
 	_pose_bone("UpperChest", _q(R, -br * 0.8 - s * 3.0) * _q(U, -sin(ph) * 3.0 * w))
 	# --- head / neck: look-at + nods + tilt
 	var nod: float = _gest["nod"] * 4.0 + sin(t * 2.3) * 1.5 * minf(_talk_left, 1.0) - _pond * (9.0 + sin(t * 0.5) * 3.0)
-	_pose_bone("Neck", _q(U, rad_to_deg(_look.x) * 0.4) * _q(R, rad_to_deg(_look.y) * 0.4 + s * 6.0))
-	_pose_bone("Head", _q(U, rad_to_deg(_look.x) * 0.6) * _q(R, rad_to_deg(_look.y) * 0.6 + nod - s * 4.0) * _q(F, _gest["tilt"] * 4.0))
+	_pose_bone("Neck", _q(U, rad_to_deg(_look.x) * 0.4) * _q(R, rad_to_deg(_look.y) * 0.4 + s * 6.0 + bow * 0.45))
+	_pose_bone("Head", _q(U, rad_to_deg(_look.x) * 0.6) * _q(R, rad_to_deg(_look.y) * 0.6 + nod - s * 4.0 + bow * 0.35) * _q(F, _gest["tilt"] * 4.0 - tip * 0.4))
 	# --- shoulders: scared = drawn up
 	for side in ["Left", "Right"]:
 		var out := -1.0 if side == "Left" else 1.0
@@ -1148,22 +1211,25 @@ func _pose() -> void:
 		var opp := -1.0 if side == "Left" else 1.0
 		var swing := sin(ph) * opp * (22.0 + 44.0 * _run) * w
 		var idle := sin(t * 0.9 + out) * 1.5 * (1.0 - w)
-		var g_up: float = _gest[k + "a"] * 28.0
-		var g_fore: float = _gest[k + "f"] * 55.0
+		var mv := 1.0 - still                                            # (standing or sitting still the hands are put where they belong, below)
 		var pu := _pond * (62.0 if side == "Right" else 28.0)          # the chin hand: upper arm forward / up; the other arm folded across
 		var pl := _pond * (128.0 if side == "Right" else 100.0)
-		_pose_bone(side + "UpperArm", _q(R, swing + idle + g_up + s * 14.0 - 40.0 * cr + 125.0 * air + pu) * _q(F, -out * (g_up * 0.25 + s * 4.0 + _pond * (-8.0 if side == "Right" else 14.0))))
-		_pose_bone(side + "LowerArm", _q(R, g_fore + s * 34.0 + maxf(swing, 0.0) * 0.6 + 4.0 * w + 88.0 * _run * w + 25.0 * air - 10.0 * cr + pl))
+		_pose_bone(side + "UpperArm", _q(R, swing + idle + s * 14.0 * mv - 40.0 * cr + 125.0 * air + pu) * _q(F, -out * (s * 4.0 * mv + _pond * (-8.0 if side == "Right" else 14.0))))
+		_pose_bone(side + "LowerArm", _q(R, s * 34.0 * mv + maxf(swing, 0.0) * 0.6 + 4.0 * w + 88.0 * _run * w + 25.0 * air - 10.0 * cr + pl))
 	# --- legs: walk cycle (thigh swing, knee bend on the back swing)
 	for side in ["Left", "Right"]:
 		var sg := 1.0 if side == "Left" else -1.0
 		var c := sin(ph) * sg
 		var sit_out := (-1.0 if side == "Left" else 1.0) * 6.0 * _sit          # knees slightly apart
-		_pose_bone(side + "UpperLeg", _q(R, c * (24.0 + 22.0 * _run) * w + maxf(c, 0.0) * 16.0 * _run * w + 48.0 * cr + (46.0 if side == "Left" else 22.0) * air + s * 2.0 + SIT_THIGH * _sit) * _q(F, sit_out))
-		_pose_bone(side + "LowerLeg", _q(R, -maxf(-cos(ph) * sg, 0.0) * (38.0 + 60.0 * _run) * w - 80.0 * cr - 70.0 * air - maxf(c, 0.0) * 8.0 * w - s * 3.0 - SIT_KNEE * _sit))
-		_pose_bone(side + "Foot", _q(R, -c * 10.0 * w + 12.0 * cr + 18.0 * air))
+		var free := maxf(_shift * sg, 0.0) * still                         # the leg that carries nothing: the knee gives
+		_pose_bone(side + "UpperLeg", _q(R, c * (24.0 + 22.0 * _run) * w + maxf(c, 0.0) * 16.0 * _run * w + 48.0 * cr + (46.0 if side == "Left" else 22.0) * air + s * 2.0 + SIT_THIGH * _sit + free * 9.0) * _q(F, sit_out - tip))
+		_pose_bone(side + "LowerLeg", _q(R, -maxf(-cos(ph) * sg, 0.0) * (38.0 + 60.0 * _run) * w - 80.0 * cr - 70.0 * air - maxf(c, 0.0) * 8.0 * w - s * 3.0 - SIT_KNEE * _sit - free * 17.0))
+		_pose_bone(side + "Foot", _q(R, -c * 10.0 * w + 12.0 * cr + 18.0 * air + free * 8.0))
 	# fingers: relaxed in a loose curl while moving (more at a run), open for the raised hand of a reaction
-	var curl := _gw * (0.25 + 0.30 * _run) * (1.0 - _sit) * (1.0 - _react_w)
+	var hw := (1.0 - _gw) * (1.0 - _pond) * (1.0 - _react_w) * (1.0 if _jump_t < 0.0 else 0.0)
+	_arm_to("Right", _hand["r"], hw)
+	_arm_to("Left", _hand["l"], hw)
+	var curl := maxf(_gw * (0.25 + 0.30 * _run), 0.42) * (1.0 - _react_w)
 	if curl > 0.001:
 		for side in _finger_axis:
 			var ax: Vector3 = _finger_axis[side]

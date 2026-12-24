@@ -70,7 +70,11 @@ func _hand(h: Node, t: float) -> void:
 		if block != "":
 			seen[title]["at"] = block
 	seen[title]["secs"] += t
-	if j.has("dial"):
+	if j.get("click", false):
+		_move(h, at)
+		_btn(h, at, true)
+		_btn(h, at, false)
+	elif j.has("dial"):
 		var hold: bool = j["dial"] < j["lo"] + 0.06 if mis != "flood" else true
 		if mis == "flood" and h.report["floods"] > 0:
 			mis = ""
@@ -112,12 +116,12 @@ func _hand(h: Node, t: float) -> void:
 			_btn(h, h._mouse, false)
 			if mis == "spark":
 				mis = ""
-	elif j.get("round", false):
+	elif j.has("round"):
 		if not h._down:
 			_move(h, at + Vector2(60, 0))
 			_btn(h, h._mouse, true)
 			_a = 0.0
-		_a += TAU * 1.4 * t
+		_a += TAU * 1.4 * t * float(j["round"])                      # (the way the arrows go: loose is to the left)
 		_move(h, at + Vector2.from_angle(_a) * 60.0)
 	elif j.has("way"):
 		if not h._down:

@@ -558,9 +558,9 @@ func sleep_gate() -> String:
 		var m: Node3D = world.market
 		if carried > 0:
 			world._beacon("supplies_hint", m.global_transform * Vector3(7.8, 1.4, 6.05), Color(0.6, 1.0, 0.7))
-			return "Not enough food and water for everyone tonight (food %d / %d, water %d / %d). You are carrying %d - put them in the SHELTER SUPPLIES by the service desk (lit), or go out for more." % [n["food"], n["need"], n["water"], n["need"], carried]
+			return "Not enough food and water for everyone tonight (food %d / %d, water %d / %d). You are carrying %d - put them in the SHELTER SUPPLIES by the service desk (marked), or go out for more." % [n["food"], n["need"], n["water"], n["need"], carried]
 		world._beacon("supplies_hint", m.global_transform * EXIT_SPOT, Color(0.6, 1.0, 0.7))
-		return "Not enough food and water for everyone tonight (food %d / %d, water %d / %d). Plan a supply run at the front doors (lit): food and water lie around the lot and the houses behind the store." % [n["food"], n["need"], n["water"], n["need"]]
+		return "Not enough food and water for everyone tonight (food %d / %d, water %d / %d). Plan a supply run at the front doors (marked): food and water lie around the lot and the houses behind the store." % [n["food"], n["need"], n["water"], n["need"]]
 	world._clear_beacon("supplies_hint")
 	return ""
 

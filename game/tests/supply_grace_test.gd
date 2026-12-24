@@ -31,13 +31,17 @@ func _run() -> void:
 	ok("sleep_allowed_with_stores", w.expedition.sleep_gate() == "")
 	game.world_state["shelter_stock"] = {"food": 0, "water": 0, "medical": 0, "batteries": 0}
 	ok("grace_once", w.expedition.supply_need()["food"] == 0)
-	# a companion at the shut glass doors pulls them open
+	# a companion at the shut glass doors: never opens them in shelter time, pulls them open when the way is free
 	var c5 = w.phase4.chapter5
 	if c5._doors_open:
 		c5._set_doors(false)
 	var o: Vector3 = (w.market.get_node("Doorways/Entrance_Outside") as Node3D).global_position
 	w.companion_at_market_doors(o + Vector3(0.3, 0, 0.3))
-	ok("companion_opens_doors", c5._doors_open or w._auto_open)
+	ok("companion_leaves_shelter_doors_shut", not w.expedition.doors_held() or not c5._doors_open and not w._auto_open)
+	w.player.global_position = o + Vector3(0, 0.2, 0) + (o - (w.market.get_node("Doorways/Entrance_Inside") as Node3D).global_position).normalized() * 6.0      # (out in the street: nothing holds them)
+	await process_frame
+	w.companion_at_market_doors(o + Vector3(0.3, 0, 0.3))
+	ok("doors_open", c5._doors_open or w._auto_open)
 	# rest until tomorrow (between story nights): supplies eaten, a new day, nothing in the story moves
 	game.world_state["shelter_stock"] = {"food": 2 * n, "water": 2 * n, "medical": 0, "batteries": 0}
 	var rest: VeilRestPoint = w.phase4.rest

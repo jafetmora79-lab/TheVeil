@@ -36,33 +36,17 @@ func _run() -> void:
 	p4.chapter5._refresh_prompts()
 	var sd = w.expedition.story_door()
 	ok("exit_blocked_until_talks_done", sd != null and String(sd.own_prompt()).begins_with("NOT YET - TALK") and not w.expedition.scavenge_available(), str(sd.own_prompt() if sd else "-"))
-	# the bedding piles: gone when taken
-	game.flags.erase("p4_bed_card")
-	game.flags.erase("p4_bed_soft")
-	game.flags.erase("p4_slept")
-	game.flags["p4_threat_done"] = true
-	p4._bed_state()
-	var soft: Node3D = p4.its["bed_soft"].get_parent()
-	ok("piles_visible_before", soft.visible)
-	p4._take_bedding()
-	ok("piles_gone_after", not soft.visible)
 	# the breaker box
 	game.flags.erase("p4_breaker")
-	ok("breaker_box_built", p4._bx != null and p4._bx_door != null and p4._bx_lever != null and p4._bx_switch != null)
-	p4._bx_lever.rotation.x = deg_to_rad(-70.0)
-	p4._bx_switch.rotation.x = deg_to_rad(-45.0)
-	var door_max := 0.0
-	var lights_when_door_open := false
+	load("res://game/minigames/hand_task.gd").auto = "good"
+	p4._bx.trip([0, 2, 5], 3, false)
+	ok("breaker_box_built", p4._bx != null and p4._bx.todo().size() >= 3, str(p4._bx.todo()))
 	p4._throw_breaker(null)
-	for i in 60 * 6:
+	for i in 60 * 40:
 		await physics_frame
-		door_max = maxf(door_max, absf(p4._bx_door.rotation.y))
-		if absf(p4._bx_door.rotation.y) > 0.5 and game.has_flag("p4_breaker"):
-			lights_when_door_open = true
-	ok("breaker_door_opened", door_max > deg_to_rad(90.0), "%.0f deg" % rad_to_deg(door_max))
-	ok("breaker_lever_thrown", p4._bx_lever.rotation.x > 0.0 and p4._bx_switch.rotation.x > 0.0)
-	ok("breaker_door_shut_again", absf(p4._bx_door.rotation.y) < 0.05)
-	ok("lights_only_after_closing", game.has_flag("p4_breaker") and not lights_when_door_open)
+		if game.has_flag("p4_breaker") and w.player.controls_enabled:
+			break
+	ok("breakers_thrown", game.has_flag("p4_breaker") and p4._bx.todo().is_empty(), str(p4._bx.todo()))
 	ok("controls_back", w.player.controls_enabled)
 	# Marcus gives the map after the morning talks
 	game.flags.erase("map_acquired")

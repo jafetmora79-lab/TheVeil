@@ -769,18 +769,28 @@
   "lines": [
    {
     "speaker": "",
-    "text": "We should wait until morning. We can't help him if we get lost out there too.",
-    "time": 3.8
+    "text": "We wait until it's light. If we get lost out there, that's two more people he doesn't have.",
+    "time": 6.2
    },
    {
     "speaker": "Marcus",
-    "text": "...First light. Not a minute later.",
-    "time": 2.6
+    "text": "You'd say that if he was yours?",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "I'd want somebody to stop me.",
+    "time": 2.4
+   },
+   {
+    "speaker": "Marcus",
+    "text": "...First light. If you're still asleep, I go alone.",
+    "time": 3.8
    },
    {
     "speaker": "Eddie",
-    "text": "First light. I'll go with you.",
-    "time": 2.4
+    "text": "No, you won't. I'll be up.",
+    "time": 2.2
    }
   ],
   "draft": true
@@ -789,23 +799,28 @@
   "lines": [
    {
     "speaker": "",
-    "text": "We can't just leave Noah out there.",
-    "time": 2.4
-   },
-   {
-    "speaker": "Eddie",
-    "text": "Nobody's leaving him. But nobody's walking into that blind, either.",
-    "time": 3.6
-   },
-   {
-    "speaker": "Marcus",
-    "text": "Then we go the moment it thins. I mean it.",
+    "text": "Then we go now. I'm coming with you.",
     "time": 2.8
    },
    {
     "speaker": "Eddie",
-    "text": "Fine. First light. Together.",
-    "time": 2.4
+    "text": "Now? It's pitch black, you can't see your own-",
+    "time": 3.5
+   },
+   {
+    "speaker": "",
+    "text": "Just the street in front. We call him. If he's near, he'll hear his father.",
+    "time": 5.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "...Thank you.",
+    "time": 1.6
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Two minutes. I'm holding the doors, and I'm counting.",
+    "time": 3.9
    }
   ],
   "draft": true
@@ -856,21 +871,6 @@
     "speaker": "Eddie",
     "text": "Okay. New rule: nobody goes near the glass.",
     "time": 3.0
-   }
-  ],
-  "draft": true
- },
- "p4_rest_hint": {
-  "lines": [
-   {
-    "speaker": "Eddie",
-    "text": "Get some sleep. There's room in the office - I found blankets in aisle six. I'll take first watch.",
-    "time": 4.6
-   },
-   {
-    "speaker": "Marcus",
-    "text": "Wake me in two hours.",
-    "time": 2.0
    }
   ],
   "draft": true
@@ -3781,22 +3781,27 @@
  "p4_skitter_seen": {
   "lines": [
    {
-    "speaker": "",
-    "text": "What the hell is that?!",
-    "time": 1.6
+    "speaker": "Marcus",
+    "text": "There. On the roof. Somebody's up there.",
+    "time": 3.1
    },
    {
-    "speaker": "Eddie",
-    "text": "WHAT THE HELL IS THAT THING?!",
-    "time": 1.6
+    "speaker": "Marcus",
+    "text": "Noah...? Is that you?",
+    "time": 1.9
    }
   ]
  },
  "p4_skitter_run": {
   "lines": [
    {
-    "speaker": "Marcus",
-    "text": "RUN! GET BACK INSIDE!",
+    "speaker": "",
+    "text": "That's not Noah. RUN!",
+    "time": 1.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "INSIDE! GET INSIDE!",
     "time": 1.8
    }
   ]
@@ -6920,23 +6925,23 @@
   "lines": [
    {
     "speaker": "",
-    "text": "Dead battery, blown fuse, empty tank. And the starter clicks - the relay's gone.",
-    "time": 3.8
+    "text": "Eddie was right: it's been stripped. No battery, no fuse, no starter relay. And the tank's dry.",
+    "time": 6.5
    },
    {
     "speaker": "",
     "text": "That delivery van behind the store had its hood up. The battery might still be good.",
-    "time": 3.8
+    "time": 5.8
    },
    {
     "speaker": "",
     "text": "The gas station will have fuel. Maybe a fuse in one of the wrecks on the west road.",
-    "time": 3.8
+    "time": 5.7
    },
    {
     "speaker": "",
     "text": "There's a pickup past the lot with its hood open... but something's been scraping around out there.",
-    "time": 4.2
+    "time": 6.7
    }
   ]
  },
@@ -7306,8 +7311,8 @@
   "lines": [
    {
     "speaker": "Joan",
-    "text": "Get away from me!",
-    "time": 1.8
+    "text": "No, no, no! Get away from me!",
+    "time": 2.4
    }
   ]
  },
@@ -7759,26 +7764,6 @@
     "speaker": "Eddie",
     "text": "Hey! Over here - the shop, NOW!",
     "time": 2.6
-   }
-  ]
- },
- "p4_bed_hint": {
-  "source": "Phase 4: making the night's bed",
-  "lines": [
-   {
-    "speaker": "",
-    "text": "There's a couch in the back office. All I need is a blanket - there's a pile of them by the door.",
-    "time": 3.6
-   }
-  ]
- },
- "p4_bed_gathered": {
-  "source": "Phase 4: making the night's bed",
-  "lines": [
-   {
-    "speaker": "",
-    "text": "That'll do. The couch, then.",
-    "time": 2.4
    }
   ]
  },
@@ -8992,23 +8977,23 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "...It's gone. I think it's gone.",
-    "time": 2.7
-   },
-   {
-    "speaker": "",
-    "text": "It ran at the glass like the glass wasn't there.",
-    "time": 3.5
+    "text": "...It's on the roof. No. It's gone. I think it's gone.",
+    "time": 3.9
    },
    {
     "speaker": "Marcus",
-    "text": "My son is out there with that.",
-    "time": 2.5
+    "text": "It sat there like a boy. It let me call it.",
+    "time": 3.3
    },
    {
-    "speaker": "Eddie",
-    "text": "Okay. New rule: nobody goes near the glass.",
-    "time": 3.3
+    "speaker": "",
+    "text": "It heard us before we saw it. In the dark we don't stand a chance.",
+    "time": 4.7
+   },
+   {
+    "speaker": "Marcus",
+    "text": "...First light, then. And I'm not calling out again.",
+    "time": 3.8
    }
   ]
  },
@@ -9622,18 +9607,18 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "Hey. I've been thinking about your car.",
-    "time": 2.9
+    "text": "Hey. Your car. I keep thinking about it.",
+    "time": 3.1
    },
    {
     "speaker": "Eddie",
-    "text": "Four things wrong with it, tops. And this town's full of dead cars with good parts in them.",
-    "time": 5.6
+    "text": "Whoever stripped it left us the hard parts. Battery, fuse, relay, petrol: that's all it needs.",
+    "time": 6.4
    },
    {
     "speaker": "Eddie",
     "text": "If this place ever goes bad, I'd rather not leave on foot.",
-    "time": 3.9
+    "time": 4.2
    }
   ]
  },
@@ -9922,13 +9907,13 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "Two-seater's mine. My feet can hang off the end.",
-    "time": 3.4
+    "text": "There's a couch in the back office. You take it, you look worse than me. Two-seater's mine.",
+    "time": 6.2
    },
    {
     "speaker": "Marcus",
     "text": "I'll take the chair. Somebody ought to face the door.",
-    "time": 3.7
+    "time": 3.9
    }
   ]
  },
@@ -9949,6 +9934,96 @@
     "speaker": "Marcus",
     "text": "I can see the doors! Don't stop!",
     "time": 2.6
+   }
+  ]
+ },
+ "p4_noah_call": {
+  "source": "Owner's notes on Chapters 5 and 6 (2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "NOAH! It's Dad!",
+    "time": 1.6
+   },
+   {
+    "speaker": "Marcus",
+    "text": "NOAH!",
+    "time": 1.6
+   }
+  ]
+ },
+ "p4_skitter_jam": {
+  "source": "Owner's notes on Chapters 5 and 6 (2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It's in the doors! PUSH!",
+    "time": 2.1
+   }
+  ]
+ },
+ "bx_dead": {
+  "source": "Owner's notes on Chapters 5 and 6 (2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Shit! ...That one's dead. Leave it off.",
+    "time": 3.0
+   }
+  ]
+ },
+ "c5_eddie_car": {
+  "source": "Owner's notes on Chapters 5 and 6 (2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "One more thing. I went out to your car while you slept.",
+    "time": 4.0
+   },
+   {
+    "speaker": "",
+    "text": "You went out there? Alone?",
+    "time": 2.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Ten steps. I thought, if it starts, we just drive out of here.",
+    "time": 4.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Somebody got there first. Battery's gone. Starter relay's gone. Fuse box hanging open, and they siphoned the tank dry.",
+    "time": 7.9
+   },
+   {
+    "speaker": "",
+    "text": "In one night? Who?",
+    "time": 1.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Somebody with a wrench, who wanted to leave more than we did. So it wasn't one of those things.",
+    "time": 6.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "The rest of it's fine. Four parts, and this town is full of dead cars.",
+    "time": 4.9
+   }
+  ]
+ },
+ "lt_joan_after": {
+  "source": "Owner's notes on Chapters 5 and 6 (2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "...She had a can with her. She was going to drive out of here.",
+    "time": 3.8
+   },
+   {
+    "speaker": "",
+    "text": "I can't help her now. But I can use what she dropped.",
+    "time": 3.4
    }
   ]
  }

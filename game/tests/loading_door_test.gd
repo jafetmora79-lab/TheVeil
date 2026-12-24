@@ -100,7 +100,8 @@ func _run() -> void:
 	# the barricade still works
 	await frames(30)
 	var pal: Interactable = p4.its["pallet_loading"]
+	load("res://game/minigames/push_task.gd").auto = true
 	pal.interact(pl)
-	ok("barricade_secured", await wait_until(func(): return game.has_flag("p4_loading_secured"), 10.0))
+	ok("barricade_secured", await wait_until(func(): return game.has_flag("p4_loading_secured"), 25.0))
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

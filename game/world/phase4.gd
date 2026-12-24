@@ -15,8 +15,6 @@ const FLASHLIGHT := preload("res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/I
 const BATTERY_PACK := preload("res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_SpareBatteries.glb")
 const BATTERY := preload("res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_FlashlightBattery.glb")
 const PALLET := preload("res://THE_VEIL_ASSETS_V2/04_Commercial/Shared_Props/COM_PalletStack.glb")
-const BLANKET := preload("res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_Blanket_Folded.glb")
-const PILLOW := preload("res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_Pillow.glb")
 const FLICKER := preload("res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Lighting/veil_flicker.gd")
 const PRESET_PATH := "res://THE_VEIL_ASSETS_V2/09_Horror_Atmosphere/Atmosphere_Presets/LGT_Empty_Supermarket.tres"
 const HOUND_PATH := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Hound.tscn"
@@ -42,13 +40,8 @@ const LOADING_PALLET := [Vector3(17.9, 0.04, 16.8), Vector3(19.52, 0.04, 15.9), 
 const BACK_PALLET := [Vector3(10.4, 0.04, 15.9), Vector3(8.0, 0.04, 16.917), 0.0]
 const BACKDOOR_OUTSIDE_Z := 17.613                                 # rear exit leaf outer face
 const BEDROLL := Vector3(-15.6, 0.04, 17.02)              # the couch in the back office (store_office.gd PIECES): the player's bed for the night
-## The night's bed: a blanket and pillow taken from the pile by the office, laid out on the couch ("[E] Make Up the Couch"), then "[E] Sleep". Eddie takes the two-seater, Marcus the armchair,
-## each with a blanket of his own. Saved: p4_bed_soft, p4_bed_gathered, p4_bed_made (p4_bed_card: from when the bed was made of cardboard on the floor; still set for old saves).
-const BED_PILE_SOFT := Vector3(-17.0, 0.04, 12.6)
-const BED_LEN := 1.5
-const BED_W := 0.58
-## piece of store_office.gd, where its owner stands to lay the blanket out, blanket (length, width), pillow
-const COMPANION_BEDS := {"Eddie": ["TwoSeater", Vector3(-15.75, 0.04, 15.55), Vector2(1.0, 0.56), true], "Marcus": ["Armchair", Vector3(-17.2, 0.04, 16.0), Vector2(0.5, 0.56), false]}
+## Where the other two spend the night: piece of store_office.gd, where they stand before they sit down.
+const COMPANION_SEATS := {"Eddie": ["TwoSeater", Vector3(-15.75, 0.04, 15.6)], "Marcus": ["Armchair", Vector3(-17.2, 0.04, 16.05)]}
 const EDDIE_POS := Vector3(6.2, 0.04, 4.05)
 const MARCUS_POS := Vector3(-2.0, 0.04, 6.9)
 const LOADING_GAP := 0.65                                   # metres the roll-up door is left open
@@ -104,16 +97,22 @@ func begin(w: Node, restoring: bool) -> void:
 			Game.set_flag("p4_flashlight")           # already carried: that step is done, no second flashlight
 	if not Game.has_flag("p4_started"):
 		Game.set_flag("p4_started")
-		hud.chapter_start(5)
 		_apply()
-		Dialogue.say("p4_start", false, true)
+		_begins()
 	else:
 		_apply()
 		if Game.has_flag("p4_talk_done") and not Game.has_flag("p4_threat_done"):
 			_run_threat.call_deferred()            # an interrupted event plays again; completed ones never do
+		elif Game.has_flag("p4_threat_done") and not Game.has_flag("p4_slept"):
+			_settle_in.call_deferred(true)
 	if Game.has_flag("p4_slept"):
 		_start_chapter5(true)
 	hud.set_objective(Game.current_goal(), Game.current_step().get("text", ""))
+
+
+func _begins() -> void:
+	await hud.chapter_cut(5, "THE SUPERMARKET  -  THE FIRST NIGHT")
+	Dialogue.say("p4_start", false, true)
 
 
 func ml(p: Vector3) -> Vector3:
@@ -284,230 +283,67 @@ func _setup_rest() -> void:
 	bed.name = "P4_Bedroll"
 	market.add_child(bed)
 	bed.position = BEDROLL
-	bed.rotation.y = PI * 0.5                          # its length (local z) along the couch, its open side (local +x) to the room
-	var made := _bedding(bed, "Made", _seat("Couch"), Vector2(BED_LEN * 0.72, BED_W), true)
-	made.visible = bed_made()
+	bed.rotation.y = PI * 0.5                          # along the couch, its open side (local +x) to the room
 	rest = REST_SCRIPT.new()
 	rest.name = "RestPoint"
 	rest.shelter_id = "supermarket_office"
 	rest.prompt = "[E] Sleep"
 	bed.add_child(rest)
 	rest.setup(Vector3(1.06, 1.0, 2.0), choice, hud, player)          # (round the whole couch: its own solid shape would stop the view first)
-	rest.can_rest = func() -> bool: return Game.has_flag("p4_threat_done") and bed_made()
+	rest.can_rest = func() -> bool: return Game.has_flag("p4_threat_done")
 	rest.refused.connect(func(_id): Dialogue.say("p4_not_tired", false, true))
 	rest.slept.connect(_on_slept)
-	bed.visible = Game.has_flag("p4_threat_done")
-	# the blankets outside the office, and the couch they go on
-	var soft := Node3D.new()
-	soft.name = "P4_BedPile_Soft"
-	market.add_child(soft)
-	soft.position = BED_PILE_SOFT
-	soft.add_child(BLANKET.instantiate())
-	var pil := PILLOW.instantiate() as Node3D
-	pil.position = Vector3(0.0, 0.12, 0.05)
-	soft.add_child(pil)
-	its["bed_soft"] = Interactable.attach(soft, {"kind": "custom", "label": "Blanket", "prompt_text": "[E] Take Blanket and Pillow"})
-	its["bed_soft"].used.connect(func(_b): _take_bedding())
-	var mk := Node3D.new()
-	mk.name = "P4_MakeBed"
-	bed.add_child(mk)
-	mk.position = Vector3(0, 0.5, 0)
-	its["bed_make"] = Interactable.attach(mk, {"kind": "custom", "label": "Couch", "prompt_text": ""})
-	var cs := its["bed_make"].get_child(0) as CollisionShape3D
-	if cs and cs.shape is BoxShape3D:
-		(cs.shape as BoxShape3D).size = Vector3(1.06, 1.0, 2.0)
-		cs.position = Vector3.ZERO
-	its["bed_make"].used.connect(func(_b): _make_bed())
 	_bed_state()
 
 
-func bed_made() -> bool:
-	return Game.has_flag("p4_bed_made") or Game.has_flag("p4_slept")
-
-
-func _seat(piece: String) -> float:
-	var office = load("res://game/world/store_office.gd")
-	var n: Node3D = office.piece(market, piece)
-	return office.seat_height(n) if n != null else 0.45
-
-
-## A blanket laid over a seat `h` high, hanging down in front of it, and a pillow at one end. Local: z = along the seat, +x = into the room.
-func _bedding(parent: Node3D, nm: String, h: float, size: Vector2, pillow: bool) -> Node3D:
-	var root := Node3D.new()
-	root.name = nm
-	parent.add_child(root)
-	var bl := Node3D.new()
-	bl.name = "Blanket"
-	bl.position = Vector3(0.12, h, 0.16 if pillow else 0.0)
-	root.add_child(bl)
-	var hang := 0.26
-	for part in [[Vector3(size.y, 0.03, size.x), Vector3(0.0, 0.02, 0.0), 0.0], [Vector3(0.025, hang, size.x * 0.97), Vector3(size.y * 0.5 + 0.008, 0.03 - hang * 0.5, 0.0), 0.06],
-			[Vector3(size.y * 0.96, 0.03, 0.13), Vector3(0.0, 0.043, -size.x * 0.5 + 0.09), 0.0]]:                  # the top, the hanging edge, the turned-down end
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = part[0]
-		bm.material = _blanket_mat()
-		m.mesh = bm
-		m.position = part[1]
-		m.rotation.z = part[2]
-		bl.add_child(m)
-	if pillow:
-		var pil := PILLOW.instantiate() as Node3D
-		pil.name = "Pillow"
-		pil.position = Vector3(0.1, h + 0.012, -size.x * 0.5 - 0.09)
-		pil.rotation = Vector3(-0.16, PI * 0.5, 0.0)
-		pil.scale = Vector3(0.86, 0.9, 0.86)
-		root.add_child(pil)
-	return root
-
-
-func _blanket_mat() -> Material:
-	var b := BLANKET.instantiate()
-	var mat: Material = null
-	for mi in b.find_children("*", "MeshInstance3D", true, false):
-		var m: Mesh = (mi as MeshInstance3D).mesh
-		if m and m.get_surface_count() > 0:
-			mat = m.surface_get_material(0)
-			break
-	b.free()
-	return mat
-
-
-func _take_bedding() -> void:
-	var it: Interactable = its["bed_soft"]
-	if not Game.has_flag("p4_threat_done") or Game.has_flag("p4_bed_soft"):
-		return
-	Game.set_flag("p4_bed_soft")
-	Game.set_flag("p4_bed_card")
-	Sfx.play("pickup", (it as Node3D).global_position, -6.0, 0.9)
-	(it.target if it.target != null else it.get_parent() as Node3D).visible = false
-	_bed_state()
-	Game.set_flag("p4_bed_gathered")
-	Dialogue.say("p4_bed_gathered", false, true)
-	_rest_beacon()
-
-
-## [E] Make Up the Couch: the pillow dropped at one end, the blanket shaken out along the seat. Then it is there to sleep on.
-func _make_bed() -> void:
-	if bed_made() or not Game.has_flag("p4_bed_soft") or _bed_busy:
-		return
-	_bed_busy = true
-	its["bed_make"].prompt_text = ""
-	player.set("controls_enabled", false)
-	player.set("look_enabled", false)
-	player.set("velocity", Vector3.ZERO)
-	var bed := rest.get_parent() as Node3D
-	var made := bed.get_node("Made") as Node3D
-	var to: Vector3 = bed.global_position + Vector3(0, 0.45, 0)
-	var eye: Vector3 = player.camera.global_position
-	var v := (to - eye).normalized()
-	player.set_yaw_pitch(atan2(-v.x, -v.z), clampf(asin(clampf(v.y, -1.0, 1.0)), -1.1, 0.2))
-	made.visible = true
-	var parts: Array = [made.get_node("Pillow"), made.get_node("Blanket")]
-	for p in parts:
-		(p as Node3D).visible = false
-	for i in parts.size():
-		var n: Node3D = parts[i]
-		var end := n.position
-		n.position = end + Vector3(0, 0.55, 0.15)
-		n.visible = true
-		if n.name == "Blanket":
-			n.scale = Vector3(1.0, 1.0, 0.25)             # folded, then shaken out
-		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(n, "position", end, 0.6)
-		if n.name == "Blanket":
-			tw.parallel().tween_property(n, "scale", Vector3.ONE, 0.7)
-		Sfx.play("pickup", n.global_position, -10.0, 0.6 + 0.1 * i)
-		await tw.finished
-	Game.set_flag("p4_bed_made")
-	_bed_busy = false
-	player.set("controls_enabled", true)
-	player.set("look_enabled", true)
-	_bed_state()
-	_rest_beacon()
-	_companion_beds(false)
-	Dialogue.say("p4_couch_talk", false, true)
-
-
-var _bed_busy := false
-
-
-## What shows: the piles until taken, the make-bed prompt once both are in hand, then the bed and [E] Sleep.
+## [E] Sleep on the couch, once the evening is over. A diamond stands on it.
 func _bed_state() -> void:
-	var threat := Game.has_flag("p4_threat_done")
-	if Game.has_flag("p4_slept"):
-		for f in ["p4_bed_card", "p4_bed_soft", "p4_bed_gathered", "p4_bed_made"]:
-			Game.flags[f] = true                         # (older saves: they slept, so the bed was made)
-	var it: Interactable = its.get("bed_soft")
-	if it != null:
-		var taken := Game.has_flag("p4_bed_soft")
-		var pile: Node3D = it.target if it.target != null else (it.get_parent() as Node3D)         # the pile itself (the Interactable is only its child): it disappears once taken
-		pile.visible = threat and not taken
-		it.prompt_text = "" if taken or not threat else "[E] Take Blanket and Pillow"
-		it.collision_layer = 8 if threat and not taken else 0
-	var ready := threat and Game.has_flag("p4_bed_soft") and not bed_made()
-	if its.has("bed_make"):
-		its["bed_make"].prompt_text = "[E] Make Up the Couch" if ready else ""
-		its["bed_make"].collision_layer = 8 if ready else 0
-	if rest:
-		var made := (rest.get_parent() as Node3D).get_node_or_null("Made") as Node3D
-		if made:
-			made.visible = bed_made()
-		rest.interactable.prompt_text = "[E] Sleep" if bed_made() and not Game.has_flag("p4_slept") else ""
-		rest.interactable.collision_layer = 8 if bed_made() else 0
-	if bed_made():
-		_companion_beds(true)
-
-
-## Where the night's objective points: the blankets, then the couch.
-func _rest_beacon() -> void:
-	if not Game.has_flag("p4_threat_done") or Game.has_flag("p4_slept"):
+	if rest == null:
 		return
-	if not Game.has_flag("p4_bed_soft"):
-		world._beacon("p4_rest", ml(BED_PILE_SOFT + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
+	var on := Game.has_flag("p4_threat_done") and not Game.has_flag("p4_slept")
+	rest.interactable.prompt_text = "[E] Sleep" if on else ""
+	rest.interactable.collision_layer = 8 if on else 0
+	if on:
+		world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.0, 0)))
 	else:
-		world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.4, 0)), Color(0.8, 0.85, 1.0))
+		world._clear_beacon("p4_rest")
 
 
-## Eddie and Marcus make theirs: each fetches a blanket from the pile and lays it over the seat he sleeps on (instant: after a load it is simply there).
-func _companion_beds(instant: bool) -> void:
+## Eddie takes the two-seater, Marcus the armchair: they walk to the office and sit down there (after a load they are there).
+func _settle_in(instant: bool) -> void:
 	var office = load("res://game/world/store_office.gd")
-	for nm in COMPANION_BEDS:
-		if market.get_node_or_null("P4_Bed_" + nm) != null:
-			continue
-		var spec: Array = COMPANION_BEDS[nm]
-		var piece: Node3D = office.piece(market, spec[0])
-		if piece == null:
-			continue
-		var holder := Node3D.new()
-		holder.name = "P4_Bed_" + nm
-		market.add_child(holder)
-		holder.position = piece.position
-		holder.rotation.y = piece.rotation.y - PI * 0.5               # (the seat looks along its own +z; the bedding's open side is +x)
-		var laid := _bedding(holder, "Made", _seat(spec[0]), spec[2], spec[3])
-		laid.visible = instant
-		if not instant and world.animators.has(nm):
-			_lay_companion_bed(nm, spec[1], laid)
-		else:
-			laid.visible = true
+	for nm in COMPANION_SEATS:
+		var a = world.animators.get(nm)
+		var piece: Node3D = office.piece(market, COMPANION_SEATS[nm][0])
+		if a != null and piece != null:
+			_sit_on(nm, a, piece, COMPANION_SEATS[nm][1], instant)
 
 
-func _lay_companion_bed(nm: String, stand: Vector3, laid: Node3D) -> void:
-	world.npc_walk(nm, BED_PILE_SOFT + Vector3(0.6, 0, -0.6), 1.6)
-	var a = world.animators[nm]
-	var t := 0.0
-	while t < 9.0 and a.is_walking():
-		await Game.clock.frame
-		t += get_process_delta_time()
-	await get_tree().create_timer(0.6, false).timeout              # (picking it up)
-	world.npc_walk(nm, stand, 1.4)
-	t = 0.0
-	while t < 12.0 and a.is_walking():
-		await Game.clock.frame
-		t += get_process_delta_time()
-	if is_instance_valid(laid):
-		laid.visible = true
-		Sfx.play("pickup", laid.global_position, -12.0, 0.7)
+func _sit_on(nm: String, a: NpcAnimator, piece: Node3D, stand: Vector3, instant: bool) -> void:
+	var office = load("res://game/world/store_office.gd")
+	var out: Vector3 = (piece.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var seat: Vector3 = piece.global_position + out * 0.24                  # (the hips over the front half of the cushion, so that the knees are clear of its edge)
+	seat.y = ml(stand).y
+	if instant:
+		world._place_exact(a.root, seat)
+		a.root.rotate_y(a.world_forward().signed_angle_to(out, Vector3.UP))
+	else:
+		world.npc_walk(nm, stand, 1.5)
+		var t := 0.0
+		while t < 40.0 and a.is_walking():
+			await Game.clock.frame
+			t += get_process_delta_time()
+		if Game.has_flag("p4_slept") or not is_instance_valid(a.root) or a.root.global_position.distance_to(ml(stand)) > 1.0:
+			return
+		a.turn_to_face = false
+		a.face_towards(a.root.global_position + out * 3.0)
+		await get_tree().create_timer(0.8, false).timeout
+		if Game.has_flag("p4_slept"):
+			return
+	a.turn_to_face = false
+	a.set_seated(true, office.seat_height(piece, 0.24) + 0.05)                  # (on the cushion, not in it)
+	if not instant:
+		a.root.create_tween().set_trans(Tween.TRANS_SINE).tween_property(a.root, "global_position", seat, 0.55)
 
 
 # ------------------------------------------------------------------ state from flags (fresh start and loads)
@@ -532,9 +368,7 @@ func _apply() -> void:
 	for k in ["npc_Eddie", "npc_Marcus"]:
 		if its.has(k):
 			its[k].prompt_text = "" if Game.has_flag("p4_talk_done") else "[E] Talk"
-	if rest:
-		rest.get_parent().visible = Game.has_flag("p4_threat_done")
-		_bed_state()
+	_bed_state()
 	# the flashlight on the service desk: the game's ordinary pickup diamond until it is taken (no white glow / light)
 	if its.has("flashlight"):
 		var fl_on: bool = not Game.has_flag("p4_flashlight") and not (its["flashlight"] as Interactable).taken
@@ -632,12 +466,8 @@ func _need_light() -> bool:
 
 
 # ------------------------------------------------------------------ the breaker box
-## A real box on the back wall (over the wall's panel): grey metal, a door on the left hinge, inside two columns of breakers, a big lever and a main switch.
-## [E] opens it, the lever is thrown, the main switch flipped, the door shut - and only then do the lights come back.
-var _bx: Node3D
-var _bx_door: Node3D
-var _bx_lever: Node3D
-var _bx_switch: Node3D
+## The box on the back wall (over the wall's panel) and all that is worked in it: game/world/breaker_box.gd. The lights come back only when its main is up.
+var _bx: VeilBreakerBox
 var _bx_busy := false
 
 
@@ -649,67 +479,13 @@ func _metal(c: Color, rough := 0.6) -> StandardMaterial3D:
 	return m
 
 
-func _bx_part(parent: Node3D, size: Vector3, at: Vector3, mat: Material, nm := "") -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	bm.material = mat
-	mi.mesh = bm
-	mi.position = at
-	if nm != "":
-		mi.name = nm
-	parent.add_child(mi)
-	return mi
-
-
 func _build_breaker_box() -> void:
-	_bx = Node3D.new()
+	_bx = VeilBreakerBox.new()
 	_bx.name = "P4_BreakerBox"
 	market.add_child(_bx)
 	_bx.position = Vector3(BREAKER.x, BREAKER.y, BREAKER.z - 0.07)      # its back against the wall; the front faces the room (-z)
-	var grey := _metal(Color(0.34, 0.36, 0.37))
-	var dark := _metal(Color(0.05, 0.05, 0.055), 0.9)
-	# back plate and rim (open front)
-	_bx_part(_bx, Vector3(0.62, 0.74, 0.02), Vector3(0, 0, 0.05), dark)
-	for e in [[Vector3(0.62, 0.03, 0.1), Vector3(0, 0.355, 0)], [Vector3(0.62, 0.03, 0.1), Vector3(0, -0.355, 0)], [Vector3(0.03, 0.74, 0.1), Vector3(0.295, 0, 0)], [Vector3(0.03, 0.74, 0.1), Vector3(-0.295, 0, 0)]]:
-		_bx_part(_bx, e[0], e[1], grey)
-	# the breakers: two columns of six small switches
-	for col in 2:
-		for row in 6:
-			_bx_part(_bx, Vector3(0.07, 0.07, 0.04), Vector3(0.14 - col * 0.2 + 0.0, 0.25 - row * 0.085, 0.015), _metal(Color(0.1, 0.1, 0.11)))
-			var tog := _bx_part(_bx, Vector3(0.02, 0.035, 0.03), Vector3(0.14 - col * 0.2, 0.25 - row * 0.085 + (0.012 if row % 3 else -0.012), -0.012), _metal(Color(0.8, 0.8, 0.78)))
-			tog.name = "Tog_%d_%d" % [col, row]
-	# the main lever (a pivot at its foot; down = off, up = on) and the main switch (red, beside it)
-	_bx_lever = Node3D.new()
-	_bx_lever.name = "Lever"
-	_bx.add_child(_bx_lever)
-	_bx_lever.position = Vector3(-0.03, -0.28, -0.015)
-	_bx_part(_bx_lever, Vector3(0.05, 0.16, 0.03), Vector3(0, 0.08, 0), _metal(Color(0.85, 0.15, 0.1)))
-	_bx_part(_bx_lever, Vector3(0.09, 0.03, 0.04), Vector3(0, 0.17, 0), _metal(Color(0.9, 0.9, 0.9)))
-	_bx_switch = Node3D.new()
-	_bx_switch.name = "MainSwitch"
-	_bx.add_child(_bx_switch)
-	_bx_switch.position = Vector3(0.2, -0.28, -0.015)
-	_bx_part(_bx_switch, Vector3(0.05, 0.1, 0.04), Vector3(0, 0.0, 0), _metal(Color(0.15, 0.15, 0.16)))
-	_bx_part(_bx_switch, Vector3(0.025, 0.07, 0.035), Vector3(0, 0.05, 0), _metal(Color(0.9, 0.75, 0.1)))
-	# the door: hinged at the left edge as you face the wall (+x in market space), swinging out into the room
-	_bx_door = Node3D.new()
-	_bx_door.name = "Door"
-	_bx.add_child(_bx_door)
-	_bx_door.position = Vector3(0.31, 0, -0.065)
-	_bx_part(_bx_door, Vector3(0.62, 0.74, 0.015), Vector3(-0.31, 0, 0), grey)
-	_bx_part(_bx_door, Vector3(0.04, 0.1, 0.03), Vector3(-0.55, 0, -0.012), _metal(Color(0.1, 0.1, 0.1)))      # the handle
-	_bx_lever.rotation.x = deg_to_rad(-70.0)                  # down (off)
-	_bx_switch.rotation.x = deg_to_rad(-45.0)
-	if Game.has_flag("p4_breaker"):
-		_bx_lever.rotation.x = deg_to_rad(10.0)
-		_bx_switch.rotation.x = deg_to_rad(30.0)
-
-
-func _bx_tween(n: Node3D, prop: String, to: float, secs: float, trans := Tween.TRANS_SINE) -> void:
-	var tw := create_tween().set_trans(trans).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(n, prop, to, secs)
-	await tw.finished
+	if not Game.has_flag("p4_breaker"):
+		_bx.trip([1, 2, 5, 8], 8)
 
 
 func _throw_breaker(_b: Node) -> void:
@@ -721,38 +497,13 @@ func _throw_breaker(_b: Node) -> void:
 	if _bx_busy:
 		return
 	_bx_busy = true
-	player.set("controls_enabled", false)
-	player.set("look_enabled", false)
-	player.set("velocity", Vector3.ZERO)
-	var face: Vector3 = _bx.global_position + Vector3(0, 0.05, 0)
-	var v: Vector3 = (face - player.camera.global_position).normalized()
-	player.set_yaw_pitch(atan2(-v.x, -v.z), clampf(asin(clampf(v.y, -1.0, 1.0)), -0.5, 0.5))
 	Dialogue.say("p4_breaker", false, true)
-	await get_tree().create_timer(0.5, false).timeout
-	# 1. the door: the latch, then it swings open
-	Sfx.play("door_open", face, -2.0, 1.3)
-	await _bx_tween(_bx_door, "rotation:y", deg_to_rad(-105.0), 0.7)
-	await get_tree().create_timer(0.35, false).timeout
-	# 2. the breakers: the lever thrown up with both hands' weight - a hard clunk
-	Sfx.play("door_close", face, 3.0, 1.9)
-	await _bx_tween(_bx_lever, "rotation:x", deg_to_rad(10.0), 0.55, Tween.TRANS_BACK)
-	Sfx.play("pickup", face, 0.0, 0.6)
-	await get_tree().create_timer(0.4, false).timeout
-	# 3. the main switch, flipped
-	await _bx_tween(_bx_switch, "rotation:x", deg_to_rad(30.0), 0.25)
-	Sfx.play("pickup", face, 0.0, 1.5)
-	await get_tree().create_timer(0.45, false).timeout
-	# 4. the door shut
-	await _bx_tween(_bx_door, "rotation:y", 0.0, 0.6)
-	Sfx.play("door_close", face, 0.0, 1.1)
-	await get_tree().create_timer(0.5, false).timeout
-	# 5. only now: the hum, and the lights come back
-	Game.set_flag("p4_breaker")
-	_apply()
-	_flicker_burst(1.2)
+	var ok: bool = await _bx.run(world)
+	if ok:
+		Game.set_flag("p4_breaker")
+		_apply()
+		_flicker_burst(1.2)
 	_bx_busy = false
-	player.set("controls_enabled", true)
-	player.set("look_enabled", true)
 
 
 func _pull_loading(_b: Node) -> void:
@@ -799,29 +550,14 @@ func _push_pallet(_b: Node, which: String) -> void:
 	its["pallet_" + which].prompt_text = ""
 	var spec: Array = LOADING_PALLET if which == "loading" else BACK_PALLET
 	var pal: Node3D = _pallets[which]
-	# the protagonist puts his shoulder to it: control is held, the view turns to the stack
-	player.controls_enabled = false
-	var look: Vector3 = pal.global_position + Vector3(0, 0.8, 0) - player.camera.global_position
-	player.set_yaw_pitch(atan2(-look.x, -look.z), clampf(asin(clampf(look.normalized().y, -1.0, 1.0)), -0.5, 0.2))
-	# three heavy shoves (ease in / out each, short pauses), a scrape per shove, a slight twist that settles square
-	var p0: Vector3 = pal.position
-	var p1: Vector3 = spec[1]
-	var yaw0: float = spec[2]
-	var tw := create_tween()
-	for i in 3:
-		var a: Vector3 = p0.lerp(p1, [0.0, 0.42, 0.78][i])
-		var b: Vector3 = p0.lerp(p1, [0.42, 0.78, 1.0][i])
-		var wob: float = deg_to_rad([1.6, -1.1, 0.0][i])
-		tw.tween_callback(_play.bind("drag", ml(a), -2.0 - 1.5 * i))   # wood on concrete, one per shove
-		tw.tween_property(pal, "position", b, float([0.55, 0.5, 0.42][i])).from(a).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.parallel().tween_property(pal, "rotation:y", yaw0 + wob, 0.45).set_trans(Tween.TRANS_SINE)
-		tw.tween_interval(0.22 if i < 2 else 0.0)
-	tw.tween_property(pal, "rotation:y", yaw0, 0.18)
-	await tw.finished
-	_play("thud", ml(p1), 0.0)                        # home against the door: one solid thud
-	pal.position = p1
-	pal.rotation.y = yaw0
-	player.controls_enabled = true
+	# his shoulder to it, and it is walked across the floor (game/minigames/push_task.gd); wood on concrete: "drag", home against the door: "thud"
+	var feet := [Vector3(16.95, 0.04, 16.9), Vector3(18.55, 0.04, 16.2)] if which == "loading" else [Vector3(11.45, 0.04, 15.45), Vector3(9.05, 0.04, 16.5)]
+	var ok: bool = await VeilPushTask.run(world, {"thing": pal, "to": ml(spec[1]), "behind": [ml(feet[0]), ml(feet[1])], "title": "PALLETS ACROSS THE DOOR", "catches": [0.45] if which == "loading" else [0.3, 0.7]})
+	if not ok:
+		return
+	_play("thud", ml(spec[1]), 2.0)
+	pal.position = spec[1]
+	pal.rotation.y = spec[2]
 	Game.set_flag(done_flag)
 	Dialogue.say("p4_pallet", false, true)
 	_check_exits()
@@ -887,9 +623,8 @@ func _run_threat() -> void:
 		Game.set_flag("p4_threat_done")
 		_threat_running = false
 		_apply()
-		Dialogue.say("p4_bed_hint", false, true)
-		_bed_state()
-		_rest_beacon()
+		Dialogue.say("p4_couch_talk", false, true)
+		_settle_in(false)
 		return
 	# 1. scraping along the outside wall, lights stutter
 	_play("scrape", ml(Vector3(-12.0, 1.2, -1.0)), 2.0)
@@ -922,9 +657,8 @@ func _run_threat() -> void:
 	Game.set_flag("p4_threat_done")
 	_threat_running = false
 	_apply()
-	Dialogue.say("p4_bed_hint", false, true)
-	_bed_state()
-	_rest_beacon()
+	Dialogue.say("p4_couch_talk", false, true)
+	_settle_in(false)
 
 
 ## ACCEPT: first person throughout. The protagonist and Marcus step out of the front doors; a moment of quiet; a
@@ -1227,9 +961,13 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 	set_doors.call(true)
 	await get_tree().create_timer(0.8, false).timeout     # the leaves are fully apart before anyone walks through
 	world.npc_walk("Marcus", Vector3(1.1, 0.04, doors_z - 2.0), 1.4)
+	world.npc_walk("Eddie", Vector3(-2.3, 0.04, 2.0), 1.6)      # (he said he would hold the doors)
 	await _fp_to(cam, [Vector3(1.5, 0.04, 4.4), Vector3(1.5, 0.04, 1.8), Vector3(0.3, 0.04, 1.0), Vector3(0.3, 0.04, doors_z - 2.4)], 1.7)
 	await _fp_face(cam, ml(Vector3(-1.5, 1.5, doors_z - 14.0)), 0.8)
-	await get_tree().create_timer(1.6, false).timeout     # the street is quiet
+	Dialogue.say("p4_noah_call", false, true)                 # "NOAH!" - and nothing comes back
+	await get_tree().create_timer(4.6, false).timeout
+	Sfx.hush(5.0)
+	await get_tree().create_timer(1.4, false).timeout
 	# 2. a sound on the roof across the street (the building to the left of the game store): the protagonist looks
 	# up; the Skitter creeps to the roof edge and crouches; a short focus (first-person zoom) on its silhouette
 	var front := 0.9
@@ -1254,16 +992,30 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 			await Game.clock.frame
 			tz += get_process_delta_time()
 			_fp_track(cam, sk.global_position + Vector3(0, 0.35, 0), 6.0)
-		if ap and ap.has_animation("Idle_Twitch"):
-			ap.play("Idle_Twitch", 0.2)
+		# somebody small, crouching up there. It could be a boy. It turns its head too far round
+		if ap:
+			ap.speed_scale = 0.12
+		_no_fog(sk)
+		var glow := _glow(sk.global_position + (sk.global_position - cam.global_position).normalized() * 5.0 + Vector3(0, 0.6, 0), 9.0)      # the clouds are thin just there: it stands out black against them
+		create_tween().tween_property(glow, "transparency", 0.74, 1.4)
 		var fov0 := cam.fov
 		var tf := create_tween()
-		tf.tween_property(cam, "fov", fov0 * 0.6, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tf.tween_property(cam, "fov", fov0 * 0.36, 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		Dialogue.say("p4_skitter_seen", false, true)      # barks (no conversation camera, the action goes on)
 		var hold := 0.0
-		while hold < 1.5:                               # zoom in (0.6 s) + recognise the silhouette (0.9 s)
+		var unfolded := false
+		while hold < 4.9:                               # "Noah? Is that you?" ... and it gets up on all its legs
 			await Game.clock.frame
 			hold += get_process_delta_time()
+			if hold > 3.9 and not unfolded:
+				unfolded = true
+				Sfx.bank_at("ss_hiss", sk.global_position, 6.0, 20.0)
+				if ap and ap.has_animation("Idle_Twitch"):
+					ap.play("Idle_Twitch", 0.08)
+					ap.speed_scale = 2.2
+				tf = create_tween()
+				create_tween().tween_property(glow, "transparency", 0.2, 0.2)
+				tf.tween_property(cam, "fov", fov0 * 0.14, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			_fp_track(cam, sk.global_position + Vector3(0, 0.3, 0), 8.0)
 		var eye := cam.global_position
 		var at := sk.global_position + Vector3(0, 0.3, 0)
@@ -1293,6 +1045,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 			var k := clampf(tj / t_air, 0.0, 1.0)
 			var pos := from.lerp(land, k) + Vector3(0, 4.0 * peak * k * (1.0 - k), 0)
 			sk.global_position = pos
+			cam.fov = lerpf(fov0 * 0.14, fov0 * 0.62, smoothstep(0.0, 0.6, k))
 			max_dip = maxf(max_dip, _floor_y(pos) - pos.y)       # never below the ground under it
 			_fp_track(cam, pos + Vector3(0, 0.3, 0), 7.0)
 		sk.global_position = land
@@ -1302,6 +1055,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		_play("impact", land, -2.0)                              # sharp, on the contact frame
 		world._shake(cam, 0.18, 0.025)
 		charge_report["landed"] = true
+		glow.queue_free()
 		# it charges: zoom back out, frantic music, Marcus shouts, run
 		var tr := create_tween()
 		tr.tween_property(cam, "fov", fov0, 0.4).set_trans(Tween.TRANS_SINE)
@@ -1318,63 +1072,13 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 		await _fp_face(cam, ml(Vector3(0.6, 1.5, 3.0)), 0.35)
 		await _fp_to(cam, [Vector3(0.3, 0.04, 1.2), Vector3(0.6, 0.04, 2.5)], 4.6)
 		await _fp_face(cam, ml(Vector3(0.2, 1.3, doors_z - 3.0)), 0.35)
-		var wm := 0.0                                 # Marcus is through before the doors close
-		while wm < 1.5 and market.to_local(world.marcus.global_position).z < doors_z + 0.9:
-			await Game.clock.frame
-			wm += get_process_delta_time()
-		set_doors.call(false)
-		await get_tree().create_timer(0.75, false).timeout
-		charge_report["doors_closed"] = true
+		charge_report["doors_closed"] = true          # (they stand behind them; the leaves are only coming together)
 	closing.call()
-	# the Skitter covers the rest so that it arrives just after the doors are shut
+	world.npc_walk("Eddie", Vector3(-1.5, 0.04, doors_z + 1.3), 2.4)
 	if sk:
-		var dist := ml(hit_at).distance_to(sk.global_position)
-		await _skitter_run(sk, ap, hit_at, dist / 2.9)
-	while not charge_report.get("doors_closed", false):
-		await Game.clock.frame
-	charge_report["closed_before_hit"] = true
-	charge_report["inside_at_hit"] = market.to_local(player.global_position).z > doors_z + 0.8
-	# 4. the slam: on the shut doors (sound, leaves and view shake, lights)
-	charge_report["slam"] = true
-	if sk:
-		charge_report["hit_gap_m"] = ml(Vector3(0, 0, doors_z)).z - (sk.global_position + sk.global_transform.basis.z.normalized() * front).z
-		if ap and ap.has_animation("Attack_Lunge"):
-			ap.play("Attack_Lunge", 0.05)
-			ap.speed_scale = 1.6
-	_play("impact", ml(Vector3(0, 1.0, doors_z)), 8.0)
-	world._shake(cam, 0.5, 0.07)
-	_flicker_burst(0.8)
-	for d in world._auto_doors:
-		var leaf: Node3D = d[0]
-		var base: Transform3D = d[1]
-		var tl := create_tween()
-		for j in 4:
-			var o := Vector3(0, 0, [0.07, -0.04, 0.02, 0.0][j])
-			tl.tween_property(leaf, "transform", Transform3D(base.basis, base.origin + base.basis * o), [0.05, 0.08, 0.08, 0.1][j])
-	if sk and is_instance_valid(sk):
-		var scut := sk.get_node_or_null("Scuttle") as AudioStreamPlayer3D
-		if scut:
-			scut.stop()
-		# 5. recoils, shakes itself, recovers
-		if ap and ap.has_animation("Hit_React"):
-			ap.play("Hit_React", 0.05)
-			ap.speed_scale = 1.0
-		var back := sk.global_position - sk.global_transform.basis.z.normalized() * 0.9
-		var ts := sk.create_tween()
-		ts.tween_property(sk, "global_position", back, 0.3).set_trans(Tween.TRANS_SINE)
-		ts.tween_property(sk, "rotation:z", 0.16, 0.08)
-		ts.tween_property(sk, "rotation:z", -0.14, 0.09)
-		ts.tween_property(sk, "rotation:z", 0.08, 0.08)
-		ts.tween_property(sk, "rotation:z", 0.0, 0.08)
-		await ts.finished
-		await get_tree().create_timer(0.35, false).timeout
-		# 6. turns left and scuttles off into the fog
-		if scut:
-			scut.play()
-		await _skitter_run(sk, ap, sk.get_meta("exit_local", Vector3(-30.0, 0.0, doors_z - 6.0)), 9.0)
-		charge_report["left_into_fog"] = true
-		if is_instance_valid(sk):
-			sk.queue_free()
+		await _jam_in_doors(cam, sk, ap, doors_z, front, set_doors)
+	else:
+		set_doors.call(false)
 	_music_stop(1.6)
 	charge_report["gone"] = true
 	charge_report["ms"] = Time.get_ticks_msec() - t0
@@ -1386,6 +1090,220 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 	src.current = true
 	player.set("controls_enabled", true)
 	player.set("look_enabled", true)
+
+
+## How far apart the two leaves stand (0 shut .. 1 open).
+func _leaves(k: float, jolt := 0.0) -> void:
+	for d in world._auto_doors:
+		var t: Transform3D = d[1]
+		(d[0] as Node3D).transform = Transform3D(t.basis, t.origin + t.basis * (d[2] * k + Vector3(0, 0, jolt)))
+
+
+## The doors close on it: it is through as far as the shoulders, a hand's breadth from his face, and the leaves have to be forced together by hand (click struggle, Eddie and Marcus at a leaf each). They slam; it hangs
+## outside, comes up the glass on all its legs, and goes over their heads across the roof.
+func _jam_in_doors(cam: Camera3D, sk: Node3D, ap: AnimationPlayer, doors_z: float, front: float, set_doors: Callable) -> void:
+	var scut := sk.get_node_or_null("Scuttle") as AudioStreamPlayer3D
+	var out_at := Vector3(0.05, 0.0, doors_z - 0.02 - front)
+	# (it is as fast as they are: it is at the doors as they turn round)
+	var run_s := clampf(ml(out_at).distance_to(sk.global_position) / 6.0, 1.9, 4.2)
+	await _skitter_run(sk, ap, out_at, run_s)
+	while not charge_report.get("doors_closed", false):
+		await Game.clock.frame
+	charge_report["inside_at_hit"] = market.to_local(player.global_position).z > doors_z + 0.8
+	charge_report["hit_gap_m"] = ml(Vector3(0, 0, doors_z)).z - (sk.global_position + sk.global_transform.basis.z.normalized() * front).z
+	var leaves: Array = world._auto_doors
+	var wide := 0.42
+	# 1. the leaves come together - and it is in between
+	var tc := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tc.tween_method(_leaves.bind(0.0), 1.0, wide, 0.16)
+	Sfx.play("door_close", ml(Vector3(0, 1.2, doors_z)), 0.0, 0.9)
+	if scut:
+		scut.stop()
+	if ap and ap.has_animation("Attack_Lunge"):
+		ap.play("Attack_Lunge", 0.05)
+		ap.speed_scale = 1.8
+	var in_z: float = out_at.z + 0.8
+	var rear := -0.5                                    # up on its hind legs, its head as high as his chest
+	var lamp := OmniLight3D.new()                       # (the shop's light on it)
+	lamp.light_color = Color(1.0, 0.86, 0.7)
+	lamp.omni_range = 3.4
+	lamp.light_energy = 1.0
+	world.add_child(lamp)
+	lamp.global_position = ml(Vector3(0.7, 2.0, doors_z + 1.3))
+	var tl := sk.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tl.tween_property(sk, "global_position", ml(Vector3(out_at.x, 0.05, in_z)), 0.17)
+	tl.parallel().tween_property(sk, "rotation:x", rear, 0.17)
+	await tc.finished
+	Sfx.jumpscare("skitter")
+	_play("impact", ml(Vector3(0, 1.0, doors_z)), 6.0)
+	world._shake(cam, 0.5, 0.08)
+	_flicker_burst(1.2)
+	charge_report["slam"] = true
+	charge_report["jammed"] = true
+	world.npc_walk("Marcus", Vector3(2.2, 0.04, doors_z + 1.0), 3.0)
+	Dialogue.say("p4_skitter_jam", false, true)
+	# 2. force them shut
+	var sg = world.get_node_or_null("Struggle")
+	if sg == null:
+		sg = load("res://game/encounters/struggle.gd").new()
+		sg.name = "Struggle"
+		world.add_child(sg)
+		sg.setup(world)
+	var won := false
+	var t := 0.0
+	var snap := 0.55
+	var ui: CanvasLayer = sg._ui
+	var ui_at := ui.offset
+	ui.offset.y -= 215.0                              # (its face is where the bar would be)
+	while not won and player.get("health") > 0.0:
+		var st := {"over": false, "won": false}
+		var go := func():
+			st["won"] = await sg.rescue("FORCE THE DOORS SHUT!", "LEFT CLICK, AGAIN AND AGAIN", 9.0, "hs_hold", 0.085)
+			st["over"] = true
+		go.call()
+		while not st["over"]:
+			await Game.clock.frame
+			var dt := get_process_delta_time()
+			t += dt
+			snap -= dt
+			var pr: float = sg.rescue_progress()
+			var gap := lerpf(wide, 0.16, pr)
+			var lunge := exp(-pow((0.55 - fmod(maxf(snap, 0.0), 0.75)) * 6.0, 2.0)) * 0.22
+			if snap <= 0.0:
+				snap = randf_range(0.5, 0.8)
+				if ap and ap.has_animation("Attack_Lunge"):
+					ap.stop()
+					ap.play("Attack_Lunge", 0.0)
+					ap.speed_scale = 2.0
+				Sfx.bank_at("ss_hiss", sk.global_position, 0.0, 12.0)
+				_play("rattle", ml(Vector3(0, 1.0, doors_z)), -4.0)
+				world._shake(cam, 0.16, 0.03)
+			_leaves(gap + lunge * 0.25, sin(t * 47.0) * 0.012)
+			sk.global_position = ml(Vector3(out_at.x + sin(t * 9.0) * 0.05, 0.05 + 0.03 * sin(t * 23.0) + 0.25, in_z - 0.25 * pr + lunge))
+			sk.rotation.z = sin(t * 11.0) * 0.09
+			sk.rotation.x = rear - lunge * 0.8
+			_fp_track(cam, sk.global_position + sk.global_basis.z.normalized() * front * 0.8 + Vector3(0, 0.25, 0), 7.0)
+		won = st["won"]
+		if not won:                                     # it gets hold of him for a moment
+			player.call("hurt_in_scene", 14.0, sk.global_position)
+			world._shake(cam, 0.4, 0.09)
+	ui.offset = ui_at
+	# 3. together, with a crash; it is flung back
+	charge_report["closed_before_hit"] = true
+	charge_report["held_s"] = t
+	var ts := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	ts.tween_property(sk, "global_position", ml(Vector3(out_at.x, 0.04, out_at.z - 0.5)), 0.12)
+	ts.tween_property(sk, "rotation:z", 0.0, 0.12)
+	ts.tween_property(sk, "rotation:x", 0.0, 0.12)
+	ts.tween_method(_leaves.bind(0.0), 0.16, 0.0, 0.14).set_delay(0.03)
+	await ts.finished
+	set_doors.call(false)                               # (the shop's own count of them: shut)
+	for d in leaves:
+		(d[0] as Node3D).transform = d[1]
+	_play("impact", ml(Vector3(0, 1.0, doors_z)), 8.0)
+	world._shake(cam, 0.4, 0.06)
+	_music_stop(1.2)
+	if ap and ap.has_animation("Hit_React"):
+		ap.play("Hit_React", 0.05)
+		ap.speed_scale = 1.0
+	await _fp_hold(cam, sk, 0.4, 1.3)
+	# 4. up the glass, belly to them, black against what light there is in the street
+	lamp.queue_free()
+	var behind := _glow(ml(Vector3(0.1, 1.6, doors_z - 3.0)), 6.0)
+	behind.transparency = 0.45
+	if ap and ap.has_animation("Crawl"):
+		ap.play("Crawl", 0.15)
+		ap.speed_scale = 1.6
+	if scut:
+		scut.play()
+	var size := sk.scale.x
+	var up := market.global_basis.orthonormalized() * Basis(Vector3.RIGHT, -PI * 0.5)
+	var q0 := sk.global_basis.orthonormalized().get_rotation_quaternion()
+	var a := sk.global_position
+	var on_glass := ml(Vector3(0.1, 0.75, doors_z - 0.16))
+	var k := 0.0
+	while k < 1.0:
+		await Game.clock.frame
+		k = minf(k + get_process_delta_time() / 0.45, 1.0)
+		var e := smoothstep(0.0, 1.0, k)
+		sk.global_transform = Transform3D(Basis(q0.slerp(up.get_rotation_quaternion(), e)).scaled(Vector3.ONE * size), a.lerp(on_glass, e))
+		_fp_track(cam, sk.global_position, 7.0)
+	var top := on_glass + Vector3(0, 3.4, 0)
+	k = 0.0
+	while k < 1.0:
+		await Game.clock.frame
+		k = minf(k + get_process_delta_time() / 1.7, 1.0)
+		sk.global_position = on_glass.lerp(top, k)
+		_fp_track(cam, ml(Vector3(0.1, minf(0.75 + 3.4 * k, 2.6), doors_z)), 6.0)
+	sk.queue_free()
+	behind.queue_free()
+	# 5. over their heads: the steps cross the roof, away to the back of the shop
+	for n in 7:
+		var at := ml(Vector3(0.3 + 0.5 * n, 4.6, doors_z + 1.0 + 2.0 * n))
+		Sfx.bank_at("ev_roof", at, 5.0 - 0.8 * n, 14.0)
+		_fp_look_to(cam, at, 0.34)
+		await get_tree().create_timer(0.36, false).timeout
+	charge_report["over_the_roof"] = true
+	charge_report["left_into_fog"] = true
+	await _fp_face(cam, ml(Vector3(0.3, 1.5, doors_z + 9.0)), 0.8)
+
+
+## A paleness in the mist, for something black to stand in front of.
+func _glow(at: Vector3, size: float) -> MeshInstance3D:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.5, 0.6, 0.74, 0.85))
+	g.set_color(1, Color(0.5, 0.6, 0.74, 0.0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = t
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.disable_fog = true
+	m.render_priority = -1
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size * 0.7)
+	q.material = m
+	var mi := MeshInstance3D.new()
+	mi.name = "P4_Glow"
+	mi.mesh = q
+	mi.transparency = 1.0
+	world.add_child(mi)
+	mi.global_position = at
+	return mi
+
+
+func _no_fog(n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).get_surface_override_material_count():
+			var m := (mi as MeshInstance3D).get_active_material(i)
+			if m is BaseMaterial3D:
+				var c := m.duplicate() as BaseMaterial3D
+				c.disable_fog = true
+				(mi as MeshInstance3D).set_surface_override_material(i, c)
+		if (mi as MeshInstance3D).material_override is BaseMaterial3D:
+			(mi as MeshInstance3D).material_override = (mi as MeshInstance3D).material_override.duplicate()
+			((mi as MeshInstance3D).material_override as BaseMaterial3D).disable_fog = true
+
+
+func _fp_hold(cam: Camera3D, n: Node3D, up_by: float, secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		_fp_track(cam, n.global_position + Vector3(0, up_by, 0), 8.0)
+
+
+func _fp_look_to(cam: Camera3D, at: Vector3, secs: float) -> void:
+	var t := 0.0
+	while t < secs and is_instance_valid(cam):
+		await Game.clock.frame
+		t += get_process_delta_time()
+		_fp_track(cam, at, 5.0)
 
 
 ## REFUSE: during the night, heavy irregular banging at the back door; nobody goes to see what it was.
@@ -1668,6 +1586,11 @@ func show_night_report(report: Dictionary) -> void:
 
 # ------------------------------------------------------------------ sleep -> Saturday
 func _on_slept(_id: String) -> void:
+	for nm in COMPANION_SEATS:                         # (black: up from their seats; the morning puts them where they are)
+		if world.animators.has(nm):
+			world.animators[nm].set_seated(false)
+			world.animators[nm].turn_to_face = true
+			world.place_survivor(world.animators[nm].root, COMPANION_SEATS[nm][1])
 	world._clear_beacon("p4_rest")
 	Game.world_state["day"] = "saturday"
 	var report := record_night("p4_slept")
@@ -1679,9 +1602,8 @@ func _on_slept(_id: String) -> void:
 		Game.set_flag("p4_night_banging")
 		await _night_banging()                        # in the dark: something at the back door, all night
 		await get_tree().create_timer(1.0, false).timeout
-	await hud.title_card("SATURDAY", 2.8)
 	_start_chapter5(false)                         # still black: the morning positions are set before the fade
-	await hud.fade_to(0.0, 2.0)
+	await hud.chapter_present(6, "THE SUPERMARKET  -  SATURDAY MORNING")
 	player.set("controls_enabled", true)
 	show_night_report(report)
 	Dialogue.say("p4_wake", false, true)

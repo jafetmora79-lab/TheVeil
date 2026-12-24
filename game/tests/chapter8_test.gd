@@ -366,13 +366,10 @@ func _run() -> void:
 	world.player.global_position = world.market.global_transform * Vector3(14.5, 0.2, 15.8)
 	await frames(4)
 	ok("c8_panel_reach", await aim(c8.its["panel"], [-Z, X, -X], 1.0))
+	load("res://game/minigames/hand_task.gd").auto = "good"
 	c8.its["panel"].interact(world.player)
-	ok("c8_panel_inspected", await wait_until(func(): return game.has_flag("ch8_panel_inspected"), 60 * 4)
-		and c8.its["panel"].prompt_text == "[E] Reseat the Loose Cable" and not game.has_flag("ch8_power_restored"))
-	await frames(10)
-	ok("c8_panel_reach_2", await aim(c8.its["panel"], [-Z, X, -X], 1.0))
-	c8.its["panel"].interact(world.player)
-	ok("c8_power_partial", await wait_until(func(): return game.has_flag("ch8_power_restored"), 60 * 20) and c8.st()["power"] == "partial"
+	ok("c8_panel_inspected", await wait_until(func(): return game.has_flag("ch8_panel_inspected"), 60 * 6) and not game.has_flag("ch8_power_restored"))
+	ok("c8_power_partial", await wait_until(func(): return game.has_flag("ch8_power_restored"), 60 * 45) and c8.st()["power"] == "partial"
 		and c8.report["lights_on"] > 2 and c8.report["lights_on"] < p4._lights.size(), str(c8.report.get("lights_on")))
 	ok("c8_power_back_lines", await wait_talk(func(): return said.has("I'm surprised by anything that works anymore."), 30.0))
 	await wait_talk(func(): return not dlg.is_busy(), 20.0)
@@ -381,9 +378,9 @@ func _run() -> void:
 	# ---- scenes 5-6: on the way back, the impacts and the attack (once)
 	ok("c8_walk_to_doorway", await walk_route([Vector3(12.0, 0.2, 15.6), Vector3(8.6, 0.2, 15.4), Vector3(8.4, 0.2, 14.3), Vector3(8.2, 0.2, 13.0)]))
 	ok("c8_no_attack_at_doorway", not game.has_flag("ch8_attack_started"))
-	ok("c8_walk_down_aisle", await walk_route([Vector3(8.0, 0.2, 10.6)]))
 	var hand: Node = root.get_node("ChoiceHand")
 	hand.clicking = false
+	ok("c8_walk_down_aisle", await walk_route([Vector3(8.0, 0.2, 10.6)]) or game.has_flag("ch8_attack_started"))              # (it may begin a step before the mark)
 	var attack_snap := snapshot()
 	ok("c8_attack_starts", await wait_until(func(): return game.has_flag("ch8_attack_started"), 60 * 20) and not world.player.controls_enabled)
 	ok("c8_attack_no_talk_camera", await wait_until(func(): return said.has("Please tell me that's the wind."), 60 * 20)

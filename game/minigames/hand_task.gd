@@ -7,7 +7,7 @@ class_name VeilHandTask
 ##   var done: bool = await h.unscrew({...})              # false: [S], hurt or dead -> close it and stop there
 ##   await h.view(eye2, look2)
 ##   await h.close()                                      # back into the head, control given back
-## Jobs: unscrew (a nut or a cap, led round), slide (anything along a way: a lid, a lever, a battery out of its tray; it can weigh, slip back and jam), place (a thing carried to one of several places, one of
+## Jobs: click (one thing), work (several things clicked until they are right), unscrew (a nut or a cap, led round), slide (anything along a way: a lid, a lever, a battery out of its tray; it can weigh, slip back and jam), place (a thing carried to one of several places, one of
 ## them right), pour (hold to tip, the mouse steers), fill (hold; it makes a noise), crank (hold the key, let go as it fires).
 ## A hunter keeps off meanwhile like in any scene (world.player_held()).      Tests: hand_task_test
 static var auto := ""                     ## tests: "good" does everything properly by itself
@@ -197,9 +197,11 @@ func unscrew(o: Dictionary) -> bool:
 	var tight: bool = o.get("tight", false)
 	var share := 0.0
 	var last := 0.0
-	var way := 0.0
+	var way := 1.0 if tight else -1.0                                   # as everywhere: loose to the left, tight to the right (as the eye sees it)
+	var sees := signf((part.global_basis * axis).dot(cam.global_position - part.global_position))
+	sees = 1.0 if sees == 0.0 else sees
 	var clank := 0.0
-	_begin({"title": o.get("title", "UNSCREW IT"), "verb": "HOLD AND CIRCLE", "share": 0.0, "at": part.global_position, "reach": 120.0, "round": true})
+	_begin({"title": o.get("title", "UNSCREW IT"), "verb": "CIRCLE RIGHT" if tight else "CIRCLE LEFT", "share": 0.0, "at": part.global_position, "reach": 120.0, "round": way})
 	while not quit and is_inside_tree() and share < 1.0:
 		var dt: float = await _tick()
 		var hub := px(part.global_position)
@@ -207,26 +209,21 @@ func unscrew(o: Dictionary) -> bool:
 		var d := 0.0
 		if auto == "good":
 			d = TAU * 2.2 * dt
-			way = 1.0
 		elif _held:
 			var a := (_mouse - hub).angle()
 			if _job.get("had", false):
 				d = angle_difference(last, a)
 			last = a
 			_job["had"] = (_mouse - hub).length() > 9.0
-			if way == 0.0 and absf(d) > 0.02:
-				way = signf(d)
 			d = clampf(d * way, -0.4, 0.5)
 		else:
 			_job["had"] = false
-			way = 0.0 if share <= 0.0 else way
 			if Input.is_action_pressed("interact") and _t > 0.7:
 				d = TAU * 0.5 * dt
-				way = 1.0 if way == 0.0 else way
 		share = clampf(share + d / (TAU * turns), 0.0, 1.0)
 		_job["share"] = share
 		var s := 1.0 - share if tight else share
-		part.transform = Transform3D(base.basis * Basis(axis, way * TAU * turns * share), base.origin + base.basis.orthonormalized() * axis * rise * (s if not tight else s - 1.0))
+		part.transform = Transform3D(base.basis * Basis(axis, -way * sees * TAU * turns * share), base.origin + base.basis.orthonormalized() * axis * rise * (s if not tight else s - 1.0))
 		clank += absf(d)
 		if clank > 0.9:
 			clank = 0.0
@@ -379,6 +376,53 @@ func pick(o: Dictionary) -> bool:
 			report["wrong"] += 1
 			(o.get("wrong", func(_i): pass) as Callable).call(hit)
 	return _finish(ok)
+
+
+## One thing, one click. {at: Vector3 or Callable, title, verb}
+func click(o: Dictionary) -> bool:
+	var ok := false
+	var f = o["at"]
+	_begin({"title": o.get("title", "OPEN IT"), "verb": o.get("verb", "CLICK ON IT"), "at": f.call() if f is Callable else f, "anywhere": false, "click": true})
+	while not quit and is_inside_tree() and not ok:
+		await _tick()
+		_job["at"] = f.call() if f is Callable else f
+		if auto == "good":
+			ok = _t > 0.35
+		elif _clicked:
+			_clicked = false
+			ok = _near()
+		elif Input.is_action_just_pressed("interact") and _t > 0.3:
+			ok = true
+	return _finish(ok)
+
+
+## Several things to be clicked, in any order, until it is right. {points: Callable -> [Vector3], hit: Callable(i), done: Callable -> bool, next: Callable -> int (tests: what a good player clicks), title}
+func work(o: Dictionary) -> bool:
+	_begin({"title": o.get("title", "SET THEM RIGHT"), "verb": o.get("verb", "CLICK ON THEM"), "at": (o["points"] as Callable).call()[0], "anywhere": true, "pick": (o["points"] as Callable).call(), "may_hurt": true})
+	var good := 0.0
+	while not quit and is_inside_tree() and not (o["done"] as Callable).call():
+		var dt: float = await _tick()
+		var pts: Array = (o["points"] as Callable).call()
+		_job["pick"] = pts
+		if o.has("title_now"):
+			_job["title"] = (o["title_now"] as Callable).call()
+		var hit := -1
+		if auto == "good":
+			good += dt
+			if good > 0.3:
+				good = 0.0
+				hit = int((o["next"] as Callable).call())
+		elif _clicked:
+			_clicked = false
+			var best := 46.0
+			for i in pts.size():
+				var d := px(pts[i]).distance_to(_mouse)
+				if d < best:
+					best = d
+					hit = i
+		if hit >= 0:
+			(o["hit"] as Callable).call(hit)
+	return _finish((o["done"] as Callable).call())
 
 
 ## Pour it out: hold to tip, the mouse steers the spout, which will not keep still. {pose: Callable(tilt 0..1, side -1..1), at: Vector3 (the neck), title}. Gives the share that went in (0..1); [S] stops it
@@ -589,10 +633,18 @@ func _draw_it() -> void:
 	if _held:
 		for s in _job.get("spots", []):
 			_ring(px(s), 20.0, px(s).distance_to(_mouse) < 46.0)
-		if _job.get("round", false):                                             # which way: round
-			var a := fmod(_t * 2.4, TAU)
-			_sheet.draw_arc(at, 92.0, a, a + 1.6, 16, Color(U.INK, 0.7), 8.0)
-			_sheet.draw_arc(at, 92.0, a, a + 1.6, 16, U.BRASS, 4.0)
+	if _job.has("round"):                                                        # which way round: an arrow that goes that way
+		var w0: float = _job["round"]
+		for n in 2:
+			var a := _t * 2.4 * w0 + PI * n
+			var tip := a + 1.3 * w0
+			var e := at + Vector2.from_angle(tip) * 92.0
+			var on := Vector2.from_angle(tip + PI * 0.5 * w0)
+			var head := PackedVector2Array([e + on * 20.0, e + on.orthogonal() * 13.0, e - on.orthogonal() * 13.0])
+			_sheet.draw_arc(at, 92.0, a, tip, 16, U.INK, 9.0)
+			_sheet.draw_colored_polygon(PackedVector2Array([e + on * 25.0, e + on.orthogonal() * 18.0 - on * 3.0, e - on.orthogonal() * 18.0 - on * 3.0]), U.INK)
+			_sheet.draw_arc(at, 92.0, a, tip, 16, U.BRASS, 4.0)
+			_sheet.draw_colored_polygon(head, U.BRASS)
 	if _job.has("way") and not _job.has("jam"):                                # where it wants to go
 		var f: Callable = _job["way"]
 		var s: float = _job["share"]

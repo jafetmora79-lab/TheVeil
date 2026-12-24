@@ -538,7 +538,7 @@ var _open_card: VBoxContainer
 var presenting := false
 
 
-func chapter_present(n: int, place := "", hold := 2.4) -> void:
+func chapter_present(n: int, place := "", hold := 2.4, lights := Callable()) -> void:      ## (lights: called as the picture comes up)
 	presenting = true
 	var first := not Game.has_flag("chapter_card_%d" % n)
 	if fade.color.a < 0.99:
@@ -596,6 +596,8 @@ func chapter_present(n: int, place := "", hold := 2.4) -> void:
 		_open_card.visible = false
 	elif place != "":
 		location_caption(place, 2.2)
+	if lights.is_valid():
+		lights.call()
 	await fade_to(0.0, 1.8)
 	presenting = false
 	if first:
@@ -779,6 +781,7 @@ func _marker_blocked() -> bool:
 ## A few extra small diamonds over the things a list objective still needs (the shopping list): key -> Node3D.
 ## Hidden behind walls, far off, in cinematics, dialogue and menus.
 var world_diamonds := {}
+var _mk_at: Variant = null              ## where the big marker points this frame
 var _wd_nodes := {}
 
 
@@ -806,7 +809,8 @@ func _update_world_diamonds() -> void:
 			_wd_nodes[key] = dn
 		var n: Node2D = _wd_nodes[key]
 		var p := marker_point(t)
-		var show := not hide and not cam.is_position_behind(p) and cam.global_position.distance_to(p) < 22.0
+		var twice: bool = String(key).begins_with("beacon_") and marker_visible and _mk_at is Vector3 and ((_mk_at as Vector3) - p).length() < 9.0     # (the big marker is on it already)
+		var show := not hide and not twice and not cam.is_position_behind(p) and cam.global_position.distance_to(p) < 22.0
 		if show:
 			var hit := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, p, 1))
 			show = hit.is_empty() or (hit["position"] as Vector3).distance_to(p) < 0.6
@@ -845,6 +849,7 @@ func _update_marker() -> void:
 		marker_visible = false
 		return
 	var p: Vector3 = pos
+	_mk_at = pos
 	var dist := cam.global_position.distance_to(p)
 	if dist < 1.6:
 		_mk.visible = false                       # you are there: the interaction prompt takes over

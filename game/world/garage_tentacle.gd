@@ -88,6 +88,7 @@ func _reveal() -> void:
 	var face := back + Vector3(0.62, -0.16, 0.0)
 	Sfx.jumpscare("skitter")
 	Sfx.bank_at("te_strike", p4.ml(face), 5.0, 8.0)
+	_limb.position.y = 0.0
 	_go(face, 0.2, _slack(face, 0.45), Vector3(-1, 0.05, 0), Tween.TRANS_QUART, Tween.EASE_OUT)
 	_limb.hook = -0.4
 	var away := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -227,10 +228,12 @@ func _spawn_trio() -> void:
 	_limb.head = Vector3(19.5, 0.25, zc)
 	_limb.feed = 0.05
 	p4.market.add_child(_limb)
+	_limb.position.y = -OUT_OF_SIGHT                             # (under the floor until it strikes: its tip lay in the gap from the first moment, in plain view)
 	trio["A"] = {"node": _limb, "root": Vector3(_limb.gate.x + _limb.length() - _max_feed(), 0.3, zc), "busy": false}
 	report["tentacles"] = trio.size()
 
 
+const OUT_OF_SIGHT := 7.0
 const LIMB := "res://game/enemies/tentacle_limb.gd"
 
 

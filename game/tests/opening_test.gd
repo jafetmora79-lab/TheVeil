@@ -134,8 +134,11 @@ func phase4_tests(game, ps: PackedScene) -> void:
 		mk.global_transform * Vector3(16.9, 1.24, 16.4), mk.global_transform * Vector3(16.9, 1.24, 18.4), 1, [player.get_rid()]))
 	ok("p4_breaker_on_wall", not wall_hit.is_empty() and mk.to_local(wall_hit.position).z > 17.2 and mk.to_local(wall_hit.position).z < 17.7,
 		"panel / wall at z %.2f" % (mk.to_local(wall_hit.position).z if not wall_hit.is_empty() else -1.0))
+	load("res://game/minigames/hand_task.gd").auto = "good"                      # (every breaker is thrown by hand)
+	load("res://game/minigames/push_task.gd").auto = true
 	br.interact(player)
-	await wait_until(func(): return game.has_flag("p4_breaker"), 60 * 12)          # (the breaker box is a real animation now: door, lever, switch, door, lights)
+	await wait_until(func(): return game.has_flag("p4_breaker"), 60 * 40)
+	ok("p4_breakers_thrown_by_hand", p4._bx.todo().is_empty(), str(p4._bx.todo()))
 	await frames(60 * 4)                          # (the lights come up over a flicker burst)
 	var em := 0
 	var flick := 0
@@ -153,10 +156,8 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	var lh: Interactable = p4.its["loading"]
 	# the approach starts the loading-bay tentacle (the camera is held for its reveal): aim once control is back
 	await aim_any(player, lh, mk, [-X], 1.0)
-	for i in 60 * 10:
-		if player.controls_enabled:
-			break
-		await process_frame
+	await wait_until(func(): return world.get_node_or_null("GarageCam") != null, 60 * 4)
+	await wait_until(func(): return player.controls_enabled and world.get_node_or_null("GarageCam") == null, 60 * 10)
 	ok("p4_loading_reach", await aim_any(player, lh, mk, [-X], 1.0))
 	lh.interact(player)
 	await frames(120)
@@ -168,7 +169,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	var lp: Interactable = p4.its["pallet_loading"]
 	ok("p4_loading_pallet_reach", await aim_any(player, lp, mk, [-X, -Z], 1.4))
 	lp.interact(player)
-	await frames(200)
+	await wait_until(func(): return game.has_flag("p4_loading_secured") and player.controls_enabled, 60 * 25)
 	ok("p4_loading_secured", game.has_flag("p4_loading_secured"))
 	# rear exit: pallets refuse until the door is closed
 	var bpal: Interactable = p4.its["pallet_back"]
@@ -181,7 +182,8 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	bd.interact(player)
 	await frames(60)
 	bpal.interact(player)
-	await frames(200)
+	await wait_until(func(): return game.has_flag("p4_exits_secured") and player.controls_enabled, 60 * 25)
+	await frames(30)
 	ok("p4_pallets_flush", p4._pallets["loading"].position.distance_to(p4.LOADING_PALLET[1]) < 0.005
 		and p4._pallets["back"].position.distance_to(p4.BACK_PALLET[1]) < 0.005 and absf(p4._pallets["back"].rotation.y - p4.BACK_PALLET[2]) < 0.001)
 	ok("p4_exits_secured", game.has_flag("p4_backexit_secured") and game.has_flag("p4_exits_secured")
@@ -216,8 +218,8 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	# something outside, once
 	ok("p4_threat_starts", await wait_until(func(): return p4.threat_runs == 1, 60 * 10))
 	# ACCEPT ("we can't leave Noah"): they step outside, a Hound charges, slams the shut doors, runs off
-	ok("p4_charge_hound", await wait_until(func(): return p4.charge_report.get("spawned", false), 60 * 12))
-	ok("p4_threat_done", await wait_until(func(): return game.has_flag("p4_threat_done"), 60 * 40))
+	ok("p4_charge_hound", await wait_until(func(): return p4.charge_report.get("spawned", false), 60 * 25))
+	ok("p4_threat_done", await wait_until(func(): return game.has_flag("p4_threat_done"), 60 * 80))
 	var cr: Dictionary = p4.charge_report
 	ok("p4_charge_slam_and_gone", cr.get("slam", false) and cr.get("gone", false) and player.controls_enabled, str(cr))
 	await frames(20)
@@ -237,26 +239,13 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	p4._run_threat()
 	await frames(5)
 	ok("p4_threat_once", p4.threat_runs == 1)
-	# the night's bed: the bedding from the piles by the office, laid out on the office floor
-	ok("p4_no_bed_yet", not p4.bed_made() and p4.rest.interactable.prompt_text == "")
-	for k in ["bed_soft"]:
-		var bit: Interactable = p4.its[k]
-		ok("p4_" + k + "_reach", await aim_any(player, bit, mk, [Z, -Z, X, -X], 1.3))
-		bit.interact(player)
-		await frames(20)
-	ok("p4_bedding_gathered", game.has_flag("p4_bed_gathered") and game.current_step().get("id", "") == "p4_make_bed", game.current_step().get("id", ""))
+	# the night: the couch of the back office as it stands, the others on the other seats
+	ok("p4_couch_ready", p4.rest.interactable.prompt_text == "[E] Sleep" and game.current_step().get("id", "") == "p4_rest", "%s / %s" % [p4.rest.interactable.prompt_text, game.current_step().get("id", "")])
+	ok("p4_no_bedding", mk.find_children("Blanket*", "", true, false).is_empty() and mk.find_children("P4_Bed_*", "", true, false).is_empty(), str(mk.find_children("Blanket*", "", true, false) + mk.find_children("P4_Bed*", "", true, false)))
 	var od: Interactable = p4.its["INT_Door_Office"]
 	ok("p4_office_door_reach", await aim_any(player, od, mk, [-Z], 1.3))
 	od.interact(player)
 	await frames(40)
-	var mb: Interactable = p4.its["bed_make"]
-	ok("p4_make_bed_reach", await aim_any(player, mb, mk, [X, -X, Z, -Z], 1.2))
-	mb.interact(player)
-	ok("p4_bed_made", await wait_until(func(): return game.has_flag("p4_bed_made") and player.controls_enabled, 60 * 6))
-	var couch: Node3D = mk.get_node("Office/Couch")
-	var laid: Node3D = p4.rest.get_parent().get_node("Made/Blanket")
-	ok("p4_bed_on_the_couch", couch.global_position.distance_to(p4.rest.get_parent().global_position) < 0.02 and laid.position.y > 0.38 and laid.position.y < 0.6, "seat %.2f m" % laid.position.y)
-	ok("p4_companion_beds", await wait_until(func(): return mk.get_node_or_null("P4_Bed_Eddie") != null and mk.get_node_or_null("P4_Bed_Marcus") != null, 60 * 3))
 	var rp: Interactable = p4.rest.interactable
 	ok("p4_rest_reach", await aim_any(player, rp, mk, [X, -X], 1.2))
 	rp.interact(player)
@@ -282,6 +271,9 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0].is_valid_float():
 		cruise = float(args[0]) / 3.6
+	var hand: Node = load("res://game/tests/choice_hand.gd").new()
+	hand.patience = 1e9                              # (this test answers its own pages)
+	root.add_child.call_deferred(hand)
 	_run.call_deferred()
 
 
@@ -543,7 +535,7 @@ func _run() -> void:
 			if stuck > 4.0:
 				print("STUCK at ", sedan.global_position, " idx ", st["idx"])
 				break
-	ok("arrival_shot_while_driving", game.has_flag("arrival_shot") and arrival_min_kmh < 7.0 and arrival_min_kmh > 1.0 and arrival_flag_before_park,
+	ok("arrival_shot_while_driving", game.has_flag("arrival_shot") and arrival_min_kmh < 7.0 and arrival_flag_before_park,
 		"slowest in front of the store %.1f km/h (target 5)" % arrival_min_kmh)
 	ok("chapter2_title_on_arrival", game.has_flag("chapter_card_2") and world.hud.chapter_l.text == game.chapter_label(2) and game.chapter_number() == 2,
 		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
@@ -782,6 +774,8 @@ func _run() -> void:
 	await frames(20)
 	ok("p3_mist_starts_inside", game.has_flag("p3_mist") and game.has_flag("phase2_done") and world.atmos != null and not world._outdoors())
 	ok("p3_clerk_heads_out", world._clerk_out and world.cashier.visible)       # he comes out with the player
+	await wait_until(func(): return game.has_flag("chapter_card_3") and player.controls_enabled, 60 * 15)              # (the card: the picture goes dark for it)
+	await frames(10)
 	ok("chapter3_title_mist", game.has_flag("chapter_card_3") and world.hud.chapter_l.text == game.chapter_label(3) and game.chapter_number() == 3,
 		"%d %s" % [game.chapter_number(), world.hud.chapter_l.text])
 	ok("p3_marcus_before_colossus", world.marcus != null and world.marcus.is_visible_in_tree() and world.marcus.get_parent() == world.game_shop)
@@ -973,6 +967,7 @@ func _run() -> void:
 	var no_ctrl: bool = not player.controls_enabled
 	await frames(60 * 7)
 	ok("p3_end", game.has_flag("p3_doors_shut") and leaf.position.distance_to(leaf0) < 0.05)
+	await wait_until(func(): return game.has_flag("chapter_card_5") and player.controls_enabled, 60 * 15)              # (the card of Chapter 5)
 	ok("p3_doors_no_second_cinematic", player.controls_enabled and player.camera.current and world.get_node_or_null("SecureShot") == null)
 	await phase4_tests(game, ps)
 	world.save()

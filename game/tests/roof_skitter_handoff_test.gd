@@ -12,7 +12,7 @@ func run():
   game.new_game()
   var w=load('res://game/scenes/World.tscn').instantiate()
   root.add_child(w)
-  await frames(400)
+  await frames(1100)                              # (the first card, the waking, the wash: the opening takes the eyes until then)
   w.set_process(false)
   var p=w.player
   p.controls_enabled=true;p.look_enabled=true;p.visible=true;p.health=80

@@ -150,7 +150,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** The breaker's in the back room, by the loading door. Customer service keeps a flashlight under the desk.  
 > **YOU:** Customer service. Right.  
 
-*You find the flashlight at customer service, throw the breaker in the back room, pull down the loading door and wedge the back exit with a pallet. Then the argument.*
+*You find the flashlight at customer service, reset the breaker box in the back room one breaker at a time, pull down the loading door and push stacked pallets against both ways in. Then the argument.*
 
 > **MARCUS:** Lights are on. Good. Then I'm going back out.  
 > **EDDIE:** Out where? You saw what's out there.  
@@ -162,32 +162,51 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 **CHOICE 1 - "We can't just leave Noah out there."** *Marcus trusts you more: it matters in Chapter 10.*
 
-> **YOU:** We can't just leave Noah out there.  
-> **EDDIE:** Nobody's leaving him. But nobody's walking into that blind, either.  
-> **MARCUS:** Then we go the moment it thins. I mean it.  
-> **EDDIE:** Fine. First light. Together.  
+> **YOU:** Then we go now. I'm coming with you.  
+> **EDDIE:** Now? It's pitch black, you can't see your own-  
+> **YOU:** Just the street in front. We call him. If he's near, he'll hear his father.  
+> **MARCUS:** ...Thank you.  
+> **EDDIE:** Two minutes. I'm holding the doors, and I'm counting.  
 
-*You and Marcus step out of the front doors to look. A Skitter comes down off the roof and charges. You run back in; the doors shut; it hits the glass and scuttles off.*
+*You and Marcus step out of the front doors, and he calls.*
 
-> **YOU:** What the hell is that?!  
-> **EDDIE:** WHAT THE HELL IS THAT THING?!  
+> **MARCUS:** NOAH! It's Dad!  
+> **MARCUS:** NOAH!  
 
-> **EDDIE:** ...It's gone. I think it's gone.  
-> **YOU:** It ran at the glass like the glass wasn't there.  
-> **MARCUS:** My son is out there with that.  
-> **EDDIE:** Okay. New rule: nobody goes near the glass.  
+*Somebody small is crouching on the roof across the street, against the pale of the mist.*
+
+> **MARCUS:** There. On the roof. Somebody's up there.  
+> **MARCUS:** Noah...? Is that you?  
+
+*It unfolds. Eight legs. It drops to the street and comes.*
+
+> **YOU:** That's not Noah. RUN!  
+> **EDDIE:** INSIDE! GET INSIDE!  
+
+*You are inside, but it is in the gap of the doors before they meet, reaching for your face. You force them shut on it.*
+
+> **EDDIE:** It's in the doors! PUSH!  
+
+*It climbs the glass, belly to you, and its steps go over the roof above your heads, and away.*
+
+> **EDDIE:** ...It's on the roof. No. It's gone. I think it's gone.  
+> **MARCUS:** It sat there like a boy. It let me call it.  
+> **YOU:** It heard us before we saw it. In the dark we don't stand a chance.  
+> **MARCUS:** ...First light, then. And I'm not calling out again.  
 
 
 **CHOICE 2 - "We should wait until morning."** *Nobody goes out. All night something bangs on the back door.*
 
-> **YOU:** We should wait until morning. We can't help him if we get lost out there too.  
-> **MARCUS:** ...First light. Not a minute later.  
-> **EDDIE:** First light. I'll go with you.  
+> **YOU:** We wait until it's light. If we get lost out there, that's two more people he doesn't have.  
+> **MARCUS:** You'd say that if he was yours?  
+> **YOU:** I'd want somebody to stop me.  
+> **MARCUS:** ...First light. If you're still asleep, I go alone.  
+> **EDDIE:** No, you won't. I'll be up.  
 
 
-*There is a couch in the back office. You take a blanket and a pillow from the pile outside and make it up; Eddie gets the two-seater, Marcus the armchair.*
+*There is a couch in the back office: yours. Eddie gets the two-seater, Marcus the armchair.*
 
-> **EDDIE:** Two-seater's mine. My feet can hang off the end.  
+> **EDDIE:** There's a couch in the back office. You take it, you look worse than me. Two-seater's mine.  
 > **MARCUS:** I'll take the chair. Somebody ought to face the door.  
 
 
@@ -200,13 +219,21 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
 
 ### Your car (optional, Chapters 6 to 10)
-*Eddie brings it up at the doors.*
+*Your car was stripped in the night. Eddie found out while you slept, and brings it up again at the doors.*
 
-> **EDDIE:** Hey. I've been thinking about your car.  
-> **EDDIE:** Four things wrong with it, tops. And this town's full of dead cars with good parts in them.  
+> **EDDIE:** Hey. Your car. I keep thinking about it.  
+> **EDDIE:** Whoever stripped it left us the hard parts. Battery, fuse, relay, petrol: that's all it needs.  
 > **EDDIE:** If this place ever goes bad, I'd rather not leave on foot.  
 
-*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and half way something lets go of the canopy over your head. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and half way something climbs up the back of the pump and over the top of it. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+
+*The first time you come near the station, Joan runs for the pumps with a pack of Hounds behind her. She falls, the can and a box of rounds fly out of her hands, she gets up and runs for the woods.*
+
+> **JOAN:** No, no, no! Get away from me!  
+
+> **YOU:** ...She had a can with her. She was going to drive out of here.  
+> **YOU:** I can't help her now. But I can use what she dropped.  
+
 
 *When the shelter begins to give, he asks once more.*
 
@@ -227,6 +254,14 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** You're suggesting we go outside again.  
 > **YOU:** We don't have much choice.  
 > **EDDIE:** Right. Great. Love having choices.  
+
+> **EDDIE:** One more thing. I went out to your car while you slept.  
+> **YOU:** You went out there? Alone?  
+> **EDDIE:** Ten steps. I thought, if it starts, we just drive out of here.  
+> **EDDIE:** Somebody got there first. Battery's gone. Starter relay's gone. Fuse box hanging open, and they siphoned the tank dry.  
+> **YOU:** In one night? Who?  
+> **EDDIE:** Somebody with a wrench, who wanted to leave more than we did. So it wasn't one of those things.  
+> **EDDIE:** The rest of it's fine. Four parts, and this town is full of dead cars.  
 
 > **MARCUS:** I've been looking at the streets around here.  
 > **YOU:** Find anything?  

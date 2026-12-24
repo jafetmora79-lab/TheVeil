@@ -140,22 +140,10 @@
    "text": "Stay quiet"
   },
   {
-   "id": "p4_bedding",
-   "flag": "p4_bed_gathered",
-   "goal": "act1_night",
-   "text": "Find a blanket for the night"
-  },
-  {
-   "id": "p4_make_bed",
-   "flag": "p4_bed_made",
-   "goal": "act1_night",
-   "text": "Make up the couch in the back office"
-  },
-  {
    "id": "p4_rest",
    "flag": "p4_slept",
    "goal": "act1_night",
-   "text": "Get some rest in the back office"
+   "text": "Get some sleep on the couch in the back office"
   },
   {
    "id": "c5_talk",

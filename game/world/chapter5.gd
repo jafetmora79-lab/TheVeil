@@ -85,7 +85,8 @@ func begin(w: Node, phase4: Node, restoring: bool) -> void:
 	Dialogue.line_started.connect(_on_line)
 	if not Game.has_flag("c5_started"):
 		Game.set_flag("c5_started")
-		hud.chapter_start(6)                        # over the wake-up fade (after "SATURDAY")
+		if hud.fade.color.a < 0.5:                  # (after the night phase4.gd shows it, out of the black)
+			hud.chapter_cut(6, "THE SUPERMARKET  -  SATURDAY MORNING")
 		world._atmo().set_state(3)                  # morning: the daytime Veil (Pack 09 VEIL_ACTIVE preset)
 	else:
 		world._atmo().set_state(3, true)
@@ -452,6 +453,7 @@ func _talk_eddie(_b: Node) -> void:
 	_busy["talk"] = true
 	its["npc_Eddie"].prompt_text = ""
 	await _talk("c5_eddie_morning", eddie)
+	await _talk("c5_eddie_car", eddie)
 	Game.set_flag("c5_eddie_talked")
 	_busy["talk"] = false
 	_after_talk()

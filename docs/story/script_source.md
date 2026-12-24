@@ -95,23 +95,34 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 **The supermarket. The first night. You, Eddie, Marcus.**
 
 {{p4_start}}
-*You find the flashlight at customer service, throw the breaker in the back room, pull down the loading door and wedge the back exit with a pallet. Then the argument.*
+*You find the flashlight at customer service, reset the breaker box in the back room one breaker at a time, pull down the loading door and push stacked pallets against both ways in. Then the argument.*
 
 {{p4_talk}}
 
 **CHOICE 1 - "We can't just leave Noah out there."** *Marcus trusts you more: it matters in Chapter 10.*
 
 {{p4_choice_noah}}
-*You and Marcus step out of the front doors to look. A Skitter comes down off the roof and charges. You run back in; the doors shut; it hits the glass and scuttles off.*
+*You and Marcus step out of the front doors, and he calls.*
+
+{{p4_noah_call}}
+*Somebody small is crouching on the roof across the street, against the pale of the mist.*
 
 {{p4_skitter_seen}}
+*It unfolds. Eight legs. It drops to the street and comes.*
+
+{{p4_skitter_run}}
+*You are inside, but it is in the gap of the doors before they meet, reaching for your face. You force them shut on it.*
+
+{{p4_skitter_jam}}
+*It climbs the glass, belly to you, and its steps go over the roof above your heads, and away.*
+
 {{p4_skitter_after}}
 
 **CHOICE 2 - "We should wait until morning."** *Nobody goes out. All night something bangs on the back door.*
 
 {{p4_choice_wait}}
 
-*There is a couch in the back office. You take a blanket and a pillow from the pile outside and make it up; Eddie gets the two-seater, Marcus the armchair.*
+*There is a couch in the back office: yours. Eddie gets the two-seater, Marcus the armchair.*
 
 {{p4_couch_talk}}
 
@@ -124,10 +135,15 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
 
 ### Your car (optional, Chapters 6 to 10)
-*Eddie brings it up at the doors.*
+*Your car was stripped in the night. Eddie found out while you slept, and brings it up again at the doors.*
 
 {{cq_eddie_idea}}
-*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and half way something lets go of the canopy over your head. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and half way something climbs up the back of the pump and over the top of it. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+
+*The first time you come near the station, Joan runs for the pumps with a pack of Hounds behind her. She falls, the can and a box of rounds fly out of her hands, she gets up and runs for the woods.*
+
+{{lt_joan_scream}}
+{{lt_joan_after}}
 
 *When the shelter begins to give, he asks once more.*
 
@@ -138,6 +154,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 **Morning. The supermarket, then the cottage behind it.**
 
 {{c5_eddie_morning}}
+{{c5_eddie_car}}
 {{c5_marcus_morning}}
 *Marcus gives you the town map. You and Eddie search the cottage: kitchen, nightstand, bathroom. A radio speaks.*
 

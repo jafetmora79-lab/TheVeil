@@ -325,6 +325,17 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   `player_sedan.gd::break_side`: right front window and door mirror gone for good (flag `deer_hit`). A new scene on the drive uses `road_ahead` too.
 - The owner may ask for pictures of a scene: then render it (`xvfb-run`, `--rendering-driver opengl3`, `RenderingServer.render_loop_enabled = false` until the shot). A test that only checks numbers passed an eye seen from the side.
 
+## People stand with their hands down, breakers, pallets, the gas station (2026-12-24, build 22) - on branch `claude/confident-archimedes-l9gzf1`
+- **Poses (the owner's rule): people stand with their hands DOWN at their sides**, never with the elbows bent and the hands held before the body. Only a hand that is talking comes up. Standing, sitting down and sitting are posed in
+  `npc_animator.gd` (`HANDS`, `_arm_to`), not clips. Seats: the hips go over the front half of the cushion, on it (`store_office.seat_height`, `phase4._sit_on`).
+- **No guiding lights and no bedding:** a place to go to gets the yellow diamond (`world._beacon`). The night's bed is the couch as it stands.
+- **Every chapter opens with the card** (`hud.chapter_present`; `chapter_cut` where the player is free: it waits for the scene to end and holds them). A test that goes on after a chapter begins waits for `chapter_card_N` and the control.
+- **The breaker box** (`game/world/breaker_box.gd`, model: `game/tools/blender/make_breaker.py`): Chapter 5 and Chapter 9 (there a cable is off, too). **Pallets and anything heavy:** `game/minigames/push_task.gd` ([W] pushes, clicks where it catches).
+  `push_task_test` works both.
+- **Noah's name in the dark** (`phase4.gd::_hound_charge`): the shape on the roof stands against a paleness (`_glow`): something black in the dark needs something pale behind it. Jammed doors: `VeilStruggle`. The test aid `choice_hand.gd` clicks.
+- **The gas station:** Joan and the pack (`living_town.gd::_joan`; she leaves the can and a box of rounds, flag `lt_joan_ammo`); the nozzle, hose and can are worked by clicks (`car_quest.gd::_pump_kit`); the spider climbs over the pump (`moments.gd::pump`).
+  Ground under a roof: `_under`, not `_ground` (that finds the canopy).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

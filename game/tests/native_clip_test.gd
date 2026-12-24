@@ -45,7 +45,7 @@ func _run() -> void:
 		a.set_seated(true)
 		for i in 90:
 			await process_frame
-		ok(sp + "_sit", a._clip == "Chair_Sit_Idle_M" or not a._ap.has_animation("Chair_Sit_Idle_M"), a._clip)
+		ok(sp + "_sit", a.seated and not a._clip_on, a._clip)                  # (sitting is posed, not a clip: build 22)
 		var hip := a.skel.get_bone_global_pose(a.bone("Hips")).origin.y + a.skel.position.y
 		ok(sp + "_seated_pelvis_low", hip < 0.8, "%.2f" % hip)
 		a.set_seated(false)

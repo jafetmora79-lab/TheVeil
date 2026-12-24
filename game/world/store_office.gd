@@ -34,7 +34,48 @@ static func open_up(market: Node3D) -> Dictionary:
 		n.position = p[1]
 		n.rotation.y = p[2]
 		rep["pieces"] += 1
+	rep["calendar"] = _calendar(market, room)
 	return rep
+
+
+## The wall calendar hung on the wall that is gone (it stayed in the air): taken out of the furnishing model and hung on the back wall, over the armchair.
+static func _calendar(market: Node3D, room: Node3D) -> int:
+	var mi := market.get_node_or_null("Furnishing/COM_Supermarket_Furnishing/COM_Supermarket_Furnishing_Mesh") as MeshInstance3D
+	if mi == null:
+		return 0
+	var at := AABB(Vector3(-17.12, 1.25, 15.78), Vector3(0.1, 0.6, 0.44))
+	var to: Transform3D = market.global_transform.affine_inverse() * mi.global_transform
+	var mid := Vector3(-17.068, 1.54, 16.0)
+	var turn := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-17.2, 1.62, 17.49)) * Transform3D(Basis(), -mid)
+	var mesh := ArrayMesh.new()
+	var n := 0
+	for s in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var here := 0
+		for t in range(0, ix.size() - 2, 3):
+			if not at.has_point(to * ((vs[ix[t]] + vs[ix[t + 1]] + vs[ix[t + 2]]) / 3.0)):
+				continue
+			for k in 3:
+				st.set_normal(turn.basis * (to.basis * (arr[Mesh.ARRAY_NORMAL][ix[t + k]] as Vector3)).normalized())
+				st.set_uv(arr[Mesh.ARRAY_TEX_UV][ix[t + k]])
+				st.add_vertex(turn * (to * vs[ix[t + k]]))
+			here += 1
+		if here > 0:
+			st.set_material(mi.mesh.surface_get_material(s))
+			st.commit(mesh)
+			n += here
+	if n == 0:
+		return 0
+	var out := MeshInstance3D.new()
+	out.name = "Calendar"
+	out.mesh = mesh
+	room.add_child(out)
+	load("res://game/world/market_fixes.gd")._cut(mi, market, [[at.position.x, at.end.x, at.position.y, at.end.y, at.position.z, at.end.z]])
+	return n
 
 
 ## The washroom's tiled walls and floor in the office's own paint and lino: each panel takes the material of the office surface that faces the same way, and carries its pattern on.
