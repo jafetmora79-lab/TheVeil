@@ -347,6 +347,7 @@ func _spider_on_you(n: Node3D, stood: Vector3, lamp: OmniLight3D) -> void:
 		var want := Transform3D(pose.scaled(size), eye + tip * off)
 		n.global_transform = Transform3D(from.basis.orthonormalized().slerp(pose, k).scaled(size), from.origin.lerp(want.origin, k) + Vector3(0, sin(PI * k) * 0.25, 0))
 		lamp.global_position = eye - d * 0.25 + Vector3(0, 0.35, 0)
+		VeilCreatureLook.close_up(n, eye, k)
 	if clip:
 		clip.loop_mode = loop0
 	report["spider_won"] = res["won"]

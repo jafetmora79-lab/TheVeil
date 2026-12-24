@@ -306,6 +306,7 @@ func taken(ceil_y: float) -> void:
 		var pose := tip * Basis.from_euler(Vector3(-1.05, yaw, sin(t * 27.0) * 0.12))
 		var want := eye + tip * (d * (0.42 - 0.16 * bite) + Vector3(0, -0.5, 0))
 		n.global_transform = Transform3D(from.basis.orthonormalized().slerp(pose, k).scaled(size), from.origin.lerp(want, k))
+		VeilCreatureLook.close_up(n, cam.global_position, k)
 		if is_instance_valid(l):
 			l.global_position = eye - d * 0.25 + Vector3(0, 0.35, 0)
 	world.hud.fade_to(1.0, 0.12)
@@ -386,11 +387,14 @@ func on_you() -> void:
 		var pose := tip * Basis.from_euler(Vector3(-1.05, yaw, sin(t * 23.0) * 0.12))
 		n.global_transform = Transform3D(from.basis.orthonormalized().slerp(pose, k).scaled(size), from.origin.lerp(eye + tip * off, k) + Vector3(0, sin(PI * k) * 0.2, 0))
 		lamp.global_position = eye - d * 0.25 + Vector3(0, 0.35, 0)
+		VeilCreatureLook.close_up(n, eye, k)
 		if not begun and t >= 0.3:                                                    # it has hold of them
 			begun = true
 			Sfx.bank_at("ss_impact", player.global_position + Vector3(0, 1, 0), 5.0, 6.0)
-			report["on_you_deg"] = deg_to(n.global_position + Vector3(0, 0.3, 0))
+			report["on_you_deg"] = 180.0
 			_click(sg, res)
+		if begun:
+			report["on_you_deg"] = minf(report["on_you_deg"], rad_to_deg((-cam.global_basis.z).angle_to(n.global_position + n.global_basis.y.normalized() * 0.4 - eye)))
 		if begun and auto_on_you == "good":
 			sg._prog = minf(sg._prog + 0.4 * get_process_delta_time(), 1.0)
 		await Game.clock.frame
@@ -402,6 +406,7 @@ func on_you() -> void:
 	report["on_you_won"] = res["won"]
 	if not res["won"]:
 		player.hurt_in_scene(20.0, n.global_position)
+		player.velocity = Vector3.ZERO                                              # (it holds them down: no shove)
 		Sfx.play("hurt", player.global_position, 3.0)
 		world._shake(cam, 0.4, 0.06)
 	Sfx.bank_at("ss_thrown", n.global_position, 4.0, 6.0)
@@ -414,6 +419,7 @@ func on_you() -> void:
 		t += get_process_delta_time()
 		var k := minf(t / 0.36, 1.0)
 		n.global_transform = Transform3D(b0.basis.orthonormalized().slerp(b1.orthonormalized(), k).scaled(size), b0.origin.lerp(land, k) + Vector3(0, sin(PI * k) * 0.5, 0))
+		VeilCreatureLook.close_up(n, cam.global_position, 1.0 - 0.75 * k)
 	Sfx.bank_at("ss_ground", land, 2.0, 6.0)
 	Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 4.0, 6.0)
 	VeilCreatureLook.skitter_anim(n, "idle")

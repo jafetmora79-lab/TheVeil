@@ -459,7 +459,7 @@ func _build_ui() -> void:
 	var pane := PanelContainer.new()
 	pane.add_theme_stylebox_override("panel", VeilMiniUI.pane())
 	pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.offset_top = 210.0
+	c.offset_top = 430.0                                          # (low: what has hold of them is in the middle)
 	c.add_child(pane)
 	pane.add_child(v)
 	_title = VeilMiniUI.words_label(26, VeilMiniUI.BRASS)

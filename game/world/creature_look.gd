@@ -27,6 +27,21 @@ static func apply_skitter(c: Node3D, ground_y: float) -> int:
 		"albedo_mul": 0.3, "key_energy": 0.42, "ambient": 0.2, "emission_energy": 0.0, "distance_fade": 0.045})
 
 
+## A Skitter on somebody's face: seen by the light in their hand, not by the moon (0.0 - 1.0; its look ignores real lamps). `eye`: whose face.
+static func close_up(c: Node3D, eye: Vector3, k: float) -> void:
+	var to := (eye - c.global_position).normalized() + Vector3(0.25, 0.45, 0.0)
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for i in m.get_surface_override_material_count():
+			var sm := m.get_surface_override_material(i) as ShaderMaterial
+			if sm:
+				sm.set_shader_parameter("key_dir", Vector3(-0.35, 0.8, 0.45).lerp(to, k))
+				sm.set_shader_parameter("key_energy", lerpf(0.42, 1.5, k))
+				sm.set_shader_parameter("ambient", lerpf(0.2, 0.42, k))
+				sm.set_shader_parameter("albedo_mul", lerpf(0.3, 0.9, k))
+				sm.set_shader_parameter("distance_fade", lerpf(0.045, 0.0, k))
+
+
 static func _apply(c: Node3D, ground_y: float, params: Dictionary) -> int:
 	var n := 0
 	for mi in c.find_children("*", "MeshInstance3D", true, false):
