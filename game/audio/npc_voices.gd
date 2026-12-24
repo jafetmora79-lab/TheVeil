@@ -1,31 +1,33 @@
 class_name VeilNpcVoices
 extends Node
-## The voices of the people: a language that is none, one voice per person, whole clauses at a time, as long as the ones that are written and with their . ? or ! (the same line always sounds the same).
-## Sounds: game/audio/voices/<voice>.ogg + voices.json, made by game/tools/make_voices.py. The player's own lines (speaker "") are thoughts and stay silent.
+## The voices of the people, taken over from the owner's game "Worth a Fortune" (they like those): every person has six soft nonsense syllables of their own, and one of them sounds every few letters while the line types
+## itself out, at that person's pace, with a breath at commas and full stops. The player's own lines (speaker "") are thoughts and stay silent.
+## Sounds: game/audio/voices/<voice>_0..5.wav, unchanged from there (repository Second-Hand, tools/make_polish_audio.py; how they are played: scripts/sound.gd and shop_ui.gd::_babble).
 ## A new speaker: give them a voice in WHO (anybody not named there gets VOICE_OTHER). Volume: settings "voice_volume".
 
-const WHO := {"Eddie": "eddie", "Marcus": "marcus", "Ruth": "ruth", "Sarah": "sarah", "Noah": "noah", "Survivor": "david", "Officer": "officer", "Frank": "officer",
-	"Joan": "woman", "Lena": "woman", "Cashier": "clerk", "Neighbour": "man", "Shopper": "woman", "Passer-by": "man", "Radio": "radio", "Distant voice": "far"}
-const VOICE_OTHER := "man"
+const WHO := {"Eddie": "youngman", "Marcus": "sheriff", "Ruth": "widow", "Sarah": "craftswoman", "Noah": "kid", "Survivor": "hiker", "Officer": "trapper", "Frank": "mercer",
+	"Joan": "collector", "Lena": "collector", "Cashier": "peddler", "Neighbour": "mercer", "Shopper": "decorator", "Passer-by": "drifter", "Radio": "collector_b", "Distant voice": "robber"}
+const VOICE_OTHER := "drifter"
 const DIR := "res://game/audio/voices/"
-const FLAT := ["radio", "far"]             ## heard from everywhere / from a loudspeaker, not from a person standing there
-const DB := -10.0
-const LONGEST := 3.6                       ## s: no new clause begins after this: a long line goes on in writing only
-const PAUSE := 0.11                        ## s between two clauses
-const SLIP := 0.07                         ## once the Veil is here: how often a clause comes out far too low (twice as often late in the story)
+const FLAT := ["Radio", "Distant voice"]   ## heard from everywhere / from a loudspeaker, not from a person standing there
+const SYLLABLES := 6
+## How each voice talks: [letters between two syllables, how far the pitch wanders].
+const SPEECH := {"trapper": [6, 0.04], "collector": [5, 0.025], "widow": [5, 0.04], "kid": [3, 0.09], "drifter": [4, 0.03], "collector_b": [5, 0.03], "decorator": [4, 0.07], "sheriff": [5, 0.025],
+	"mercer": [5, 0.02], "hiker": [4, 0.06], "peddler": [3, 0.09], "craftswoman": [4, 0.035], "oldwoman": [6, 0.05], "youngman": [3, 0.06], "robber": [3, 0.03]}
+const DB := -7.0
+const CPS := 48.0                          ## letters a second, as the subtitle types itself out (hud.gd::REVEAL_CPS); in a rushed line at most CPS_MAX
+const CPS_MAX := 60.0
+const SLIP := 0.02                         ## once the Veil is here: how often a syllable comes out far too low (twice as often late in the story)
 
-var said := 0                              ## tests: clauses spoken
+var said := 0                              ## tests: syllables spoken
 var voice := ""                            ## who is speaking right now
-var plan: Array = []                       ## [[time, clause, pitch, db], ...]
-static var _book := {}                     ## voice -> [[from, length, syllables, "." "?" "!"], ...]
+var plan: Array = []                       ## [[time, syllable, pitch, db], ...]
 static var _sheets := {}
 var _t := 0.0
 var _at := 0
 var _speaker := ""
-var _flat: Array[AudioStreamPlayer] = []
-var _near: Array[AudioStreamPlayer3D] = []
-var _ends := [0.0, 0.0]
-var _turn := 0
+var _flat: AudioStreamPlayer
+var _near: AudioStreamPlayer3D
 
 
 static func bus() -> void:
@@ -35,13 +37,6 @@ static func bus() -> void:
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(i, "Voices")
 	AudioServer.set_bus_send(i, "Master")
-	var r := AudioEffectReverb.new()
-	r.room_size = 0.35
-	r.damping = 0.75
-	r.wet = 0.10
-	r.dry = 1.0
-	r.hipass = 0.2
-	AudioServer.add_bus_effect(i, r)
 
 
 static func apply_volume() -> void:
@@ -60,146 +55,105 @@ func _ready() -> void:
 	name = "NpcVoices"
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	apply_volume()
-	if _book.is_empty():
-		_book = JSON.parse_string(FileAccess.get_file_as_string(DIR + "voices.json"))
-	for i in 2:
-		var a := AudioStreamPlayer.new()
-		a.bus = "Voices"
-		add_child(a)
-		_flat.append(a)
-		var b := AudioStreamPlayer3D.new()
-		b.bus = "Voices"
-		b.unit_size = 3.5
-		b.max_db = DB + 3.0
-		b.max_distance = 45.0
-		b.panning_strength = 0.6
-		b.attenuation_filter_cutoff_hz = 5000.0
-		add_child(b)
-		_near.append(b)
+	_flat = AudioStreamPlayer.new()
+	_flat.bus = "Voices"
+	add_child(_flat)
+	_near = AudioStreamPlayer3D.new()
+	_near.bus = "Voices"
+	_near.unit_size = 3.5
+	_near.max_db = DB + 3.0
+	_near.max_distance = 45.0
+	_near.panning_strength = 0.6
+	_near.attenuation_filter_cutoff_hz = 5000.0
+	add_child(_near)
 	Dialogue.line_started.connect(speak)
 	Dialogue.line_finished.connect(hush)
 
 
-func speak(speaker: String, text: String, _time := 0.0) -> void:
+func speak(speaker: String, text: String, time := 0.0) -> void:
 	hush()
 	voice = voice_of(speaker)
 	if voice == "":
 		return
 	_speaker = speaker
-	if not _sheets.has(voice):
-		_sheets[voice] = load(DIR + voice + ".ogg")
-	plan = plan_of(voice, text)
+	plan = plan_of(voice, text, time)
 	_t = 0.0
 	_at = 0
-	_ends = [0.03, 0.03]                        # (whoever was speaking is cut off)
 
 
-static func syllables(t: String) -> int:
-	var n := 0
-	var was := false
-	for c in t.to_lower():
-		var v := c in "aeiouy0123456789"
-		n += int(v and not was)
-		was = v
-	return maxi(n, 1)
-
-
-## What is said and when: every clause of the line becomes one of the voice's, of about the same length and tone.
-static func plan_of(v: String, text: String) -> Array:
+## What is said and when: a syllable every few letters, none just past a stop.
+static func plan_of(v: String, text: String, time := 0.0) -> Array:
 	var out: Array = []
-	var rows: Array = _book[v]
-	var t := text.replace("<br>", " ").replace("\n", " ").replace(" - ", ", ").replace("...", "~")
+	var t := text.replace("<br>", " ").replace("\n", " ").strip_edges()
+	var cps := clampf(t.length() / maxf(0.6 * time, 0.2), CPS, CPS_MAX) if time > 0.0 else CPS
+	var pace: int = SPEECH[v][0]
+	var wander: float = SPEECH[v][1]
+	var mood := [1.1, 0.5] if t.ends_with("!") else ([0.97, -0.5] if "..." in t else [1.0, 0.0])
 	var slip := 0.0
 	if Game.has_flag("p3_mist"):
 		slip = SLIP * (2.0 if Game.chapter_number() >= 10 else 1.0)
-	var at := 0.04
-	var part := ""
+	var first := RegEx.create_from_string("[A-Za-z0-9]").search(t)
+	if first == null:
+		return out
 	var last := -1
-	for i in t.length() + 1:
-		var c := t[i] if i < t.length() else "."
-		if not c in [".", ",", "?", "!", ";", ":", "~"]:
-			part += c
+	var before := -20                       # (the first syllable with the first letter)
+	for i in t.length():
+		if i < before + pace or i < first.get_start():
 			continue
-		var heard := part.to_lower().strip_edges()
-		part = ""
-		if not RegEx.create_from_string("[a-z0-9]").search(heard):
-			at += 0.2 if c == "~" and i > 0 else 0.0                             # (a silence that is written is a silence)
+		var stop := false
+		for back in 7:
+			var k := i - back
+			if k >= first.get_start() and (t[k] in ".?!" or (back < 4 and t[k] in ",;:")):
+				stop = true
+		if stop:
 			continue
-		var want := c if c in ["?", "!"] else "."
-		var left := syllables(heard)
-		while left > 0 and at < LONGEST:
-			var n := mini(left, 10)
-			left -= n
-			var best := 99
-			var fits: Array = []
-			for k in rows.size():
-				if rows[k][3] != (want if left <= 0 else ".") or k == last:
-					continue
-				var off := absi(int(rows[k][2]) - n)
-				if off < best:
-					best = off
-					fits = []
-				if off == best:
-					fits.append(k)
-			last = fits[absi((heard + str(left)).hash()) % fits.size()]
-			var low := c == "~"
-			var p := randf_range(0.985, 1.02) * (0.96 if low else 1.0)
-			if randf() < slip:
-				p *= 0.74
-			out.append([at, last, p, -4.0 if low else (1.5 if want == "!" else 0.0)])
-			at += float(rows[last][1]) / p + PAUSE + (0.16 if low else 0.0)
-		if at >= LONGEST:
-			break
+		before = i
+		var n := randi() % SYLLABLES
+		if n == last:
+			n = (n + 1) % SYLLABLES                # never the same one twice running
+		last = n
+		out.append([i / cps, n, float(mood[0]) * randf_range(1.0 - wander, 1.0 + wander) * (0.7 if randf() < slip else 1.0), float(mood[1])])
 	return out
 
 
 func hush() -> void:
 	plan = []
 	voice = ""
-	for i in 2:
-		_ends[i] = minf(_ends[i], _t + 0.03)
+	if _flat != null:
+		_flat.stop()
+		_near.stop()
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	for i in 2:
-		if _t >= _ends[i]:                          # the sheet holds the next clause behind a gap of silence: stop in that gap
-			if _flat[i].playing:
-				_flat[i].stop()
-			if _near[i].playing:
-				_near[i].stop()
-	if _at < plan.size() and _t >= float(plan[_at][0]):
-		_say(plan[_at])
+	while _at < plan.size() and _t >= float(plan[_at][0]):
+		if _at == plan.size() - 1 or _t < float(plan[_at + 1][0]):          # (after a hitch: only the latest)
+			_say(plan[_at])
 		_at += 1
 
 
+static func sheet(v: String, n: int) -> AudioStream:
+	var id := "%s_%d" % [v, n]
+	if not _sheets.has(id):
+		_sheets[id] = load(DIR + id + ".wav")
+	return _sheets[id]
+
+
 func _say(e: Array) -> void:
-	_turn = 1 - _turn
 	said += 1
-	var row: Array = _book[voice][e[1]]
-	_ends[_turn] = _t + (float(row[1]) + 0.02) / float(e[2])
-	var from: float = row[0]
 	var head := _head()
+	var p: Node = _near if head.is_finite() else _flat
 	if head.is_finite():
-		var b := _near[_turn]
-		_flat[_turn].stop()
-		b.stream = _sheets[voice]
-		b.global_position = head
-		b.pitch_scale = e[2]
-		b.volume_db = DB + float(e[3])
-		b.play(from)
-	else:
-		var a := _flat[_turn]
-		_near[_turn].stop()
-		a.stream = _sheets[voice]
-		a.pitch_scale = e[2]
-		a.volume_db = DB + float(e[3])
-		a.play(from)
+		_near.global_position = head
+	p.stream = sheet(voice, e[1])
+	p.pitch_scale = e[2]
+	p.volume_db = DB + float(e[3])
+	p.play()
 
 
 ## Where the mouth is, when the person stands somewhere in the world (INF: heard from nowhere in particular).
 func _head() -> Vector3:
-	if voice in FLAT:
+	if _speaker in FLAT:
 		return Vector3.INF
 	var w := get_tree().get_first_node_in_group("veil_world")
 	var an = w.animators.get(_speaker) if w != null and "animators" in w else null

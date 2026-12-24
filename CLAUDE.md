@@ -348,11 +348,11 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **While a save loads, walls and shelves are not solid yet** (rays and shape checks find nothing): whatever is placed then is looked at again a few frames later (`companion_follow.gd::_look_again`).
 - **David** cannot be missed: a marker and Eddie point to him until he is spoken to; test `david_test`.
 
-## Voices (2026-12-24, build 25) - on branch `claude/confident-archimedes-l9gzf1`
-- **The people speak gibberish** (`game/audio/npc_voices.gd`, added by the HUD): one voice per speaker (`WHO`; **a new speaker goes in there**). A line is cut at its commas and stops, and each part becomes a whole clause of about the same length and
-  tone (. ? !) out of that voice's sheet (`game/audio/voices/<voice>.ogg`, `voices.json`); the same line always sounds the same; from the person's own mouth, cut off with the line; after the mist a clause now and then comes out far too low (`SLIP`).
-  Volume: `DB`. The player's lines (speaker "") stay silent: they are thoughts. Settings > Voices. Test: `npc_voices_test`.
-- Made by `python3 game/tools/make_voices.py <folder with kokoro-v1.0.onnx and voices-v1.0.bin> [voice ...]` (Kokoro 82M, Apache 2.0, pip `kokoro-onnx`; made-up words, nobody's real voice). Pace, mix and breath: `VOICES`. One voice at a time.
+## Voices (2026-12-24, build 26) - on branch `claude/confident-archimedes-l9gzf1`
+- **The people's voices are those of the owner's game "Worth a Fortune"** (repository `Second-Hand`), which they like: do not design other ones (two tries were turned down: formant words, a speech model). Six syllables per voice
+  (`game/audio/voices/<voice>_0..5.wav`, copied unchanged; made there by `tools/make_polish_audio.py`), one every few letters while the subtitle types itself out, a breath at commas and stops: `game/audio/npc_voices.gd`, same pace, wander, moods and
+  loudness as there. Who has which: `WHO` (**a new speaker goes in there**; `oldwoman` is still free). From the person's own mouth; after the mist a syllable now and then comes out far too low (`SLIP`). Thoughts (speaker "") are silent.
+  Settings > Voices. Test: `npc_voices_test`.
 
 ## Monster sounds (2026-12-24, build 25) - on branch `claude/confident-archimedes-l9gzf1`
 - **The owner's rule: nothing bouncy, silly, shrill or loud, and NEVER hard little clicks in a quick row for legs (they are Mr. Krabs walking).** Feet of spiders and crabs are a dragged rustle or a heavy slab with gravel. No sine that slides, no `Sfx._make`
