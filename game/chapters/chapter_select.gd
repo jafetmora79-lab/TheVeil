@@ -160,6 +160,9 @@ static func _carry_over(game: Node, n: int) -> void:
 	if n >= 6:
 		game.flags.erase("p4_choice_wait")                  # one storyline through all chapters: "we can't leave Noah out there"
 		_shelter(game, n)
+	if n >= 6 and "car_ready" in OS.get_cmdline_user_args():     # TheVeil_CarTest.bat: as if the car had been repaired
+		for f in ["vehicle_found", "vehicle_repaired"]:
+			game.flags[f] = true
 	# the handgun: Sarah hands it over at the end of Chapter 7 (six rounds in it, a few to spare)
 	if n >= 8:
 		if not game.has_item("handgun"):

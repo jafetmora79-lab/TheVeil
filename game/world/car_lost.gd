@@ -13,7 +13,7 @@ func setup(w: Node) -> void:
 
 
 func lost() -> bool:
-	return Game.has_flag("ch9_supermarket_lost")
+	return Game.has_flag("ch9_supermarket_lost") and not Game.has_flag("ch10_drive_offer")
 
 
 func _near() -> bool:

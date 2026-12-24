@@ -869,7 +869,7 @@ func _escaped() -> void:
 	_lookback()
 	if Game.has_flag("vehicle_repaired"):
 		# the repaired car stays at the lot (Chapters 14 and 15 remember it there): said why, once out the back
-		get_tree().create_timer(4.5, false).timeout.connect(func(): Dialogue.say("c9_no_car", false, false))
+		get_tree().create_timer(4.5, false).timeout.connect(func(): Dialogue.say("c9_car_later" if world.car_story.runs() else "c9_no_car", false, false))
 
 
 ## A brief first-person look back: the store in the fog, its emergency lights stuttering, the noises inside.

@@ -298,6 +298,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Getting up off the floor** (`game/animation/get_up.gd`, by `NpcAnimator.set_downed("")`): roll, hands and knees, a foot under, stand. `an.getting_up()` is true meanwhile. Test: `get_up_test`.
 - **Tentacles that come through an opening:** `game/enemies/feeler.gd` (`VeilFeeler.out`, then set `goal`; `strike`, `still`, `back`). Use it for any new one.
 
+## The car, the deer, single scares (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **Working on something small by hand:** `game/minigames/hand_task.gd` (`VeilHandTask`): the view leans in, the mouse moves the REAL part (`unscrew`, `slide`, `pick`, `place`, `pour`, `fill`, `crank`). Use it for any new repair or lock. Tests set
+  `auto = "good"`; `car_hands_test` works everything with real mouse events and checks that nothing DRAWN stands between the eye and the part (collision hulls say nothing: the fuse box was inside the dashboard for months).
+- **The car quest** (`car_quest.gd`): every site has its own fright or price: canopy Skitter / noise (petrol), the leg (van), the horn (fuse), the Shellcrawler (relay). Fuel in the tank is what was poured (`poured`).
+- **The car in the story:** `game/world/car_story.gd` (it dies in the mist: `dies()`; Eddie at the doors: `at_the_doors()`), `game/encounters/car_escape.gd` (Chapter 11 by car). Flags: `ch10_drive_offer`, `ch10_drive_done`, `ch10_rode` (it lies on
+  Main Street, Sarah rested, no burrower). Chapter select starts on foot; `-- car_ready` (TheVeil_CarTest.bat) starts Chapters 6+ with it repaired. Test: `car_escape_test -- rode|died|refused|none|dies`.
+- **The deer** (`game/animals/deer_scare.gd`) and **three single scares** (`game/encounters/moments.gd`: window Ch 6, car roof Ch 8, ceiling Ch 11). Tests: `wildlife_test`, `moments_test`. Car sounds: `game/audio/car_sounds.gd`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

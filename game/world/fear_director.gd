@@ -24,7 +24,7 @@ const WEIGHT := {"steps_above": 1.2, "scrape": 1.0, "follow": 1.2, "knock": 1.0,
 const IN_SHELTER := ["steps_above", "window", "crossing", "flashlight"]
 ## A set piece runs from its first flag to its second ("" = for good): nothing extra in there.
 const SET_PIECES := [["ch6_hound_encounter_started", "ch6_hound_encounter_complete"], ["ch8_attack_started", "ch8_entrance_secured"], ["ch9_warning_started", "ch9_escaped"],
-	["ch11_attack_started", "ch11_escaped"], ["ch12_noah_door", "ch12_noah_home"], ["ch12_chase_started", "ch12_door_secured"], ["ch13_gate_open", "ch13_in_passage"], ["ch13_entrance_open", "ch13_run_done"], ["ch10_ground_started", "ch10_ground_done"], ["ch14_siege_started", "ch14_safe"], ["ch15_set_out", "ch15_in_passage"],
+	["ch11_attack_started", "ch11_escaped"], ["ch12_noah_door", "ch12_noah_home"], ["ch12_chase_started", "ch12_door_secured"], ["ch13_gate_open", "ch13_in_passage"], ["ch13_entrance_open", "ch13_run_done"], ["ch10_ground_started", "ch10_ground_done"], ["ch10_drive_offer", "ch10_drive_done"], ["ch14_siege_started", "ch14_safe"], ["ch15_set_out", "ch15_in_passage"],
 	["ch15_chamber_reached", ""]]
 
 var world: Node

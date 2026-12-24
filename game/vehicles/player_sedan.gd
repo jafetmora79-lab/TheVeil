@@ -357,7 +357,10 @@ func _physics_process(delta: float) -> void:
 		rotate_y(yaw_rate * delta)
 	var fwd := -global_transform.basis.z
 	if driven and not scripted and absf(speed) > 0.05 and not can_roll(fwd * signf(speed), absf(speed) * delta):
-		speed = 0.0                                     # the kerb of the playable roads: no further (back out / turn)
+		if over_kerbs:
+			speed = move_toward(speed, 4.0 * signf(speed), 16.0 * delta) if absf(speed) > 4.0 else speed      # up the kerb and on
+		else:
+			speed = 0.0                                 # the kerb of the playable roads: no further (back out / turn)
 	var vy := velocity.y
 	velocity = fwd * speed
 	velocity.y = vy - GRAVITY * delta if not is_on_floor() else -1.0
@@ -438,6 +441,7 @@ func _audio() -> void:
 
 
 const GEARS := [5.0, 9.5, 15.0, 40.0]           ## m/s at which it changes up
+var over_kerbs := false                         ## running for their lives (car_escape.gd): kerbs slow it, they do not stop it
 var stalled := false                            ## the engine has died (it still rolls)
 var _rpm := 0.16
 var _nz := 0.0

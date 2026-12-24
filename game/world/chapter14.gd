@@ -911,7 +911,7 @@ func _check_escape(_b: Node) -> void:
 	_busy["escape"] = false
 	await c9._talk_group("c14_escape", [_node("Ruth"), _node("Eddie")])
 	if Game.has_flag("vehicle_repaired") and not car:
-		Dialogue.say("c14_no_car", false, true)       # the repaired car is still at the supermarket lot
+		Dialogue.say("c14_no_car_rode" if Game.has_flag("ch10_rode") else "c14_no_car", false, true)       # the repaired car is still at the supermarket lot
 	_refresh_prompts()
 	_guide()
 	_check_prep_done()

@@ -46,8 +46,10 @@ func _run() -> void:
 	await frames(30)
 	ok("part_not_taken_off_trip", not q.acquired("fuel_can") and String(w.hud.sub.text).contains("come back"), w.hud.sub.text)
 	ex.st()["active"] = true
+	load("res://game/minigames/hand_task.gd").auto = "good"
+	q.part_state("fuel_can")["scared"] = true
 	gas.interact(w.player)
-	for i in 300:
+	for i in 60 * 40:
 		if q.acquired("fuel_can"):
 			break
 		await frames(1)

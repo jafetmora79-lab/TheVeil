@@ -127,6 +127,7 @@ func begin(w: Node, chapter9: Node, restoring: bool) -> void:
 		w.clear_story_glass(house)
 	if not Game.world_state.has(STATE):
 		Game.world_state[STATE] = {"roster": c9.roster(), "sarah": "", "choice": ""}
+	add_to_group("veil_chapter11")
 	_streams["call"] = Sfx._make(4.0, _call_wave)
 	mover = load("res://game/world/scene_mover.gd").new()
 	mover.name = "Mover"
@@ -343,6 +344,10 @@ func _apply() -> void:
 
 
 func _apply_car() -> void:
+	if Game.has_flag("ch10_rode"):
+		VeilCarEscape.put_wreck(world)
+	elif Game.has_flag("ch10_drive_offer") and not Game.has_flag("ch10_drive_done"):
+		VeilCarEscape.put_car(world)
 	if Game.has_flag("ch10_car_door"):
 		_open_driver_door(true)
 	if Game.has_flag("ch10_car_trunk"):
@@ -402,6 +407,9 @@ func _guide() -> void:
 	if not Game.has_flag("ch10_plan_done"):
 		t = eddie
 		label = "EDDIE"
+	elif drive_offered():
+		t = world.sedan.global_position + Vector3(0, 1.4, 0)
+		label = "YOUR CAR"
 	elif not Game.has_flag("ch10_car_found"):
 		while _route_i < ROUTE.size() - 1 and Vector2(p.x - ROUTE[_route_i].x, p.z - ROUTE[_route_i].z).length() < 4.0:
 			_route_i += 1
@@ -446,6 +454,13 @@ func _talk_eddie(_b: Node) -> void:
 	if alive():
 		npcs.insert(1, marcus)
 	await c9._talk_group("c10_plan_alive" if alive() else "c10_plan_lost", npcs)
+	# the car: with it, without it, or with one that ran once
+	if world.car_story.runs():
+		VeilCarEscape.put_car(world)
+		await c9._talk_group("c10_car_idea", npcs)
+		Game.set_flag("ch10_drive_offer")
+	elif VeilCarStory.ready_() or Game.has_flag("vehicle_found"):
+		await c9._talk_group("c10_car_empty" if VeilCarStory.ready_() else "c10_car_none", npcs)
 	Game.set_flag("ch10_plan_done")
 	st()["roster"] = group()
 	for k in group():
@@ -714,6 +729,44 @@ func _hint(t: String) -> void:
 				hud.set_hint(""))
 
 
+# ------------------------------------------------------------------ in the player's own car, if it runs (game/encounters/car_escape.gd)
+func drive_offered() -> bool:
+	return Game.has_flag("ch10_drive_offer") and not Game.has_flag("ch10_drive_done")
+
+
+## [E] at its door.
+func take_the_car() -> void:
+	if not drive_offered() or _busy.get("drive", false) or _owner != Scene.NONE or world.player_held():
+		return
+	_busy["drive"] = true
+	world.save_checkpoint("chapter11_drive")
+	var how: String = await VeilCarEscape.start(world, self)
+	_busy["drive"] = false
+	if how == "left":
+		_resume_follow()
+		return
+	if how == "rode":
+		for id in ["canned_food", "canned_food", "water_bottle", "water_bottle", "painkillers"]:        # the bags one could never have carried
+			Game.add_item(id)
+		Game.flags["ch10_ground_started"] = true
+		Game.flags["ch10_ground_done"] = true
+		Game.flags["ch10_rode"] = true
+	Game.set_flag("ch10_drive_done")
+	_resume_follow()
+	if how == "died" and not Game.has_flag("ch10_ground_done"):      # a breath, before the road starts to move (_ground)
+		_busy["ground"] = true
+		get_tree().create_timer(6.0, false).timeout.connect(func(): _busy["ground"] = false)
+	world.save()
+	_guide()
+
+
+## Past the corner on foot: it stays behind.
+func _drive_tick() -> void:
+	if drive_offered() and not _busy.get("drive", false) and not world.in_car and player.global_position.x < 18.0:
+		Game.set_flag("ch10_drive_done")
+		Dialogue.say("c10_car_refused", false, true)
+
+
 # ------------------------------------------------------------------ on foot to the car: 117 m of street
 ## Something under the road has heard five people walking (game/encounters/burrower.gd). From the corner of the long side street to the main road it is after the player: run, and not in a straight line.
 const GROUND_FROM := Vector3(4.0, 0.2, -43.0)
@@ -722,7 +775,7 @@ var burrower: Node
 
 
 func _ground_tick() -> void:
-	if not Game.has_flag("ch10_plan_done") or Game.has_flag("ch10_ground_done") or _busy.get("ground", false) or _owner != Scene.NONE or world.player_held():
+	if _busy.get("drive", false) or not Game.has_flag("ch10_plan_done") or Game.has_flag("ch10_ground_done") or _busy.get("ground", false) or _owner != Scene.NONE or world.player_held():
 		return
 	var p := player.global_position
 	if Game.has_flag("ch10_car_found") or p.x < GROUND_END_X:
@@ -777,7 +830,7 @@ var report_ground := {}                                    ## tests
 # ------------------------------------------------------------------ scenes 3-4: the roadblock, the side route, the follower
 ## A scene starts from its position AND its predecessor's completion, and only when nothing else owns the moment: one scene per update, never three at once.
 func _road_tick() -> void:
-	if _owner != Scene.NONE or _busy.get("choice", false) or world.conversing or Dialogue.is_busy():
+	if _busy.get("drive", false) or _owner != Scene.NONE or _busy.get("choice", false) or world.conversing or Dialogue.is_busy():
 		return
 	var p := player.global_position
 	if Game.has_flag("ch10_plan_done") and not Game.has_flag("ch10_car_found") and p.distance_to(CAR_POS) < 12.0:
@@ -795,7 +848,15 @@ func _road_tick() -> void:
 	elif Game.has_flag("ch10_followed_done") and not Game.has_flag("ch10_skitter_seen") and p.x < BLOCK_X - 7.0 and absf(p.z) < 8.0:
 		_skitter_scene()
 	elif Game.has_flag("ch10_skitter_seen") and not Game.has_flag("ch10_choice_made") and p.x < CHOICE_X and _sarah_near():
-		_sarah_stops()
+		if Game.has_flag("ch10_rode"):                    # she sat in a car half the way: no stop, no choice, nothing lost
+			st()["sarah"] = "rested"
+			st()["choice"] = "rode"
+			Game.flags["ch10_sarah_rested"] = true
+			Game.set_flag("ch10_choice_made")
+			Dialogue.say("c10_sarah_rode", false, true)
+			_apply_sarah_state()
+		else:
+			_sarah_stops()
 	elif Game.has_flag("ch10_choice_made") and not Game.has_flag("ch10_building_seen") and p.x < OUTSKIRTS_X:
 		Game.set_flag("ch10_building_seen")
 		Dialogue.say("c10_outskirts", false, true)
@@ -1254,12 +1315,15 @@ func _process(_delta: float) -> void:
 	if Game.has_flag("ch11_started"):
 		return                                    # the next chapter owns the group and the marker from here on
 	_track_camera(_delta)
+	if _busy.get("drive", false):
+		return
 	if _owner != Scene.NONE and _owner != Scene.ENTER:
 		player.set("controls_enabled", false)    # only the scene that owns the moment gives the player back
 	_tick -= _delta
 	if _tick > 0.0 or player == null:
 		return
 	_tick = 0.2
+	_drive_tick()
 	_ground_tick()
 	_road_tick()
 	_house_tick()

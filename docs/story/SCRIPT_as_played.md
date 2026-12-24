@@ -25,11 +25,22 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** Great. Nothing to eat.  
 > **YOU:** One dented can and a bottle of water. Grocery run it is.  
 
-*You take the keys and drive. On a straight stretch through the woods a deer runs into the road. You brake hard. It stops in front of the bumper, looks at you, and runs.*
+*You take the keys and drive. On a straight stretch through the woods a deer trots out, well ahead. You stop. It looks at the lights, then back at the trees it came from, and is gone.*
 
-> **YOU:** Jesus! Where did that come from...  
+> **YOU:** Easy. Easy... a deer.  
 
-> **YOU:** Just a deer. Just a deer. ...Keep driving.  
+> **YOU:** Go on, then. Off you go.  
+
+*You roll on. A second deer comes out of the other side and lands on the bonnet with its head against the glass. The windscreen cracks, the engine dies. It thrashes itself off and runs. Four more run past the car, all the same way. From the trees: two slow, heavy steps.*
+
+> **YOU:** Oh God. Oh God-  
+
+> **YOU:** They weren't running from me.  
+> **YOU:** ...What's in there?  
+
+> **YOU:** No. Start the car. Just start the car.  
+
+> **YOU:** Keep driving. Town's just ahead. There'll be people.  
 
 
 **It ends when** you reach Main Street.
@@ -84,6 +95,14 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** We'll help you look when it's safe.  
 > **MARCUS:** Thank you.  
 > **EDDIE:** So... anybody else suddenly miss having normal problems?  
+
+
+*If you try your car in the mist: it starts. The lights come on, and something is standing in them. The lights sink, and everything in the car dies at once. In the dark it is on the bonnet, against the glass. It goes over the roof and away.*
+
+> **YOU:** Yes! Yes. Okay. Now get everyone and...  
+
+> **YOU:** Come on, start. Start!  
+> **YOU:** Dead. Everything at once. Even the radio's just static.  
 
 
 *Black. "2 HOURS LATER."*
@@ -162,7 +181,23 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 # ACT TWO - THE SUPERMARKET
 
-*From here to Chapter 10 you can also go out scavenging with a companion, repair the car, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
+*From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
+
+### Your car (optional, Chapters 6 to 10)
+*Eddie brings it up at the doors.*
+
+> **EDDIE:** Hey. I've been thinking about your car.  
+> **EDDIE:** Four things wrong with it, tops. And this town's full of dead cars with good parts in them.  
+> **EDDIE:** If this place ever goes bad, I'd rather not leave on foot.  
+
+*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and half way something lets go of the canopy over your head. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+
+*When the shelter begins to give, he asks once more.*
+
+> **EDDIE:** Those doors won't hold forever. You've seen them.  
+> **EDDIE:** If we want that car running, it's now. After that we walk.  
+
+**WHAT IT CHANGES:** with the car running, Chapter 11 is a drive instead of a walk.
 
 ## Chapter 6. The First Search
 **Morning. The supermarket, then the cottage behind it.**
@@ -201,6 +236,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** Think someone's still broadcasting?  
 > **YOU:** I don't know.  
 > **EDDIE:** Well, that's reassuring.  
+
+*Something throws itself on the kitchen window, feels over the glass, and goes up over the roof.*
+
+> **EDDIE:** The radio. It heard the radio.  
+> **EDDIE:** It's still up there somewhere. Slowly. Back to the store.  
 
 
 *Next door, optional, a man in a green store apron:*
@@ -344,6 +384,12 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **MARCUS:** I bought it for him.  
 > **MARCUS:** He complained about the color for a week.  
 
+*You lean in for it. When your head comes up again there is one on the roof, face to face. It goes over you and away.*
+
+> **MARCUS:** Did it get you? Did it get you?  
+> **YOU:** No. It was just sitting there.  
+> **MARCUS:** It let you bend down first.  
+
 *Inside, a little bus on a keychain with one eye missing (you will need to remember it), and a note: "A man said he knew somewhere safer, outside town. He said there's a house near the farms. I'm going with him."*
 
 > **MARCUS:** He wrote this.  
@@ -483,14 +529,14 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** He was right next to you. Where is he?  
 > **YOU:** ...I couldn't.  
 
-*From here the story has two versions, with Marcus and without. The supermarket, and the car if you fixed it, are lost.*
+*From here the story has two versions, with Marcus and without. The supermarket is lost. The car, if you fixed it, stands in the middle of them.*
 
 > **MARCUS:** Noah's out there. Past the farms. We keep going.  
 > **YOU:** Together.  
 
 
 ## Chapter 11. No Safe Road
-**The same day. Out of town, on foot.**
+**The same day. Out of town: on foot, or in your car if it runs.**
 
 > **EDDIE:** So... what's the plan?  
 > **YOU:** We keep moving.  
@@ -500,6 +546,38 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **MARCUS:** Noah could be out there. I'm not turning back.  
 > **SARAH:** Then we should go before something finds us.  
 
+### If the car runs
+*Eddie has pushed it to the road behind the house, lights off.*
+
+> **EDDIE:** Okay, don't be mad. While you were catching your breath, I went back for the car.  
+> **YOU:** You did what?  
+> **EDDIE:** Pushed it. Downhill, lights off, not a sound. It's on the road behind the house.  
+> **RUTH:** All of us, in that?  
+> **EDDIE:** All of us, in that. It'll be loud. But it'll be fast.  
+> **YOU:** Then nobody gets out until I say so.  
+
+**CHOICE:** get in, or walk past it (it stays behind for good).
+
+*It dies once before it stays running, and they hear it.*
+
+> **EDDIE:** They heard that. They definitely heard that. GO!  
+
+**DANGER:** you drive. Skitters run beside you and jump on the bonnet: swerve and they fly off. A tentacle comes down across Oak Street. Every hit costs the car; when it has nothing left, or no petrol, it stops and you go on by foot.
+
+*You reach the main road, and the road opens.*
+
+> **RUTH:** The road! Look at the ROAD!  
+
+> **RUTH:** Sarah? Sarah!  
+> **SARAH:** I'm here. I'm here.  
+
+> **EDDIE:** Everybody breathing? Say something if you're not.  
+> **YOU:** I had just fixed that car.  
+> **EDDIE:** It got us across town. Best car I ever pushed. Bags are fine, I've got the bags.  
+
+**WHAT IT GAVE YOU:** no run from the thing under the road, the bags of food and water, and Sarah, who sat down for a while, does not collapse later. The car is gone for good.
+
+### If it does not
 *On the long street behind the store the ground begins to lift behind you.*
 
 > **EDDIE:** Stop. The road's moving. The road is moving!  
@@ -517,11 +595,17 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** That's not a very comforting answer.  
 > **RUTH:** Nobody stop.  
 
-*Sarah cannot go on.*
+*Sarah cannot go on (if you walked).*
 
 **CHOICE:** stop for an hour (it costs a water or food; she walks better) or keep moving (she stays exhausted). *She does not die either way.*
 
-*The old mill-worker's house. Empty. It will be your shelter for four chapters.*
+*The old mill-worker's house. "Nobody here." It was on the ceiling. It drops, screams at the light and runs past you out of the door.*
+
+> **EDDIE:** Something just went straight over us! What was that?  
+> **YOU:** It was on the ceiling. It was up there the whole time.  
+> **EDDIE:** ...I'm looking up from now on. In every room. For ever.  
+
+*Now it is empty. It will be your shelter for four chapters.*
 
 > **RUTH:** We can stay here for a few hours.  
 > **EDDIE:** A few hours sounds amazing.  

@@ -865,7 +865,7 @@ func _set_out(_b: Node) -> void:
 	_hold(false)
 	_busy["door"] = false
 	if Game.has_flag("vehicle_repaired"):
-		Dialogue.say("c15_no_car", false, true)       # the repaired car is still at the supermarket lot: on foot
+		Dialogue.say("c15_no_car_rode" if Game.has_flag("ch10_rode") else "c15_no_car", false, true)       # the repaired car is still at the supermarket lot: on foot
 	_refresh_prompts()
 	_guide()
 

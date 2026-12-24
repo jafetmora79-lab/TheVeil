@@ -22,9 +22,15 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *The fridge is empty but for a dented can and some water. The calendar says Friday. The console has nothing new on it.*
 
 {{fridge_empty}}
-*You take the keys and drive. On a straight stretch through the woods a deer runs into the road. You brake hard. It stops in front of the bumper, looks at you, and runs.*
+*You take the keys and drive. On a straight stretch through the woods a deer trots out, well ahead. You stop. It looks at the lights, then back at the trees it came from, and is gone.*
 
 {{deer_stop}}
+{{deer_go}}
+*You roll on. A second deer comes out of the other side and lands on the bonnet with its head against the glass. The windscreen cracks, the engine dies. It thrashes itself off and runs. Four more run past the car, all the same way. From the trees: two slow, heavy steps.*
+
+{{deer_hit}}
+{{deer_from}}
+{{deer_restart}}
 {{deer_after}}
 
 **It ends when** you reach Main Street.
@@ -57,6 +63,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{p3_seated_a}}
 {{p3_seated_b}}
+
+*If you try your car in the mist: it starts. The lights come on, and something is standing in them. The lights sink, and everything in the car dies at once. In the dark it is on the bonnet, against the glass. It goes over the roof and away.*
+
+{{car_starts}}
+{{p3_car_dead}}
 
 *Black. "2 HOURS LATER."*
 
@@ -99,7 +110,18 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 # ACT TWO - THE SUPERMARKET
 
-*From here to Chapter 10 you can also go out scavenging with a companion, repair the car, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
+*From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
+
+### Your car (optional, Chapters 6 to 10)
+*Eddie brings it up at the doors.*
+
+{{cq_eddie_idea}}
+*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and half way something lets go of the canopy over your head. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+
+*When the shelter begins to give, he asks once more.*
+
+{{cq_eddie_last}}
+**WHAT IT CHANGES:** with the car running, Chapter 11 is a drive instead of a walk.
 
 ## Chapter 6. The First Search
 **Morning. The supermarket, then the cottage behind it.**
@@ -110,6 +132,9 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{c5_radio_broadcast}}
 {{c5_radio_eddie}}
+*Something throws itself on the kitchen window, feels over the glass, and goes up over the roof.*
+
+{{c5_window_after}}
 
 *Next door, optional, a man in a green store apron:*
 
@@ -161,6 +186,9 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 **DANGER:** go close before that and one lunges: it hurts, it cannot kill.
 
 {{c7_backpack}}
+*You lean in for it. When your head comes up again there is one on the roof, face to face. It goes over you and away.*
+
+{{c7_on_the_car}}
 *Inside, a little bus on a keychain with one eye missing (you will need to remember it), and a note: "A man said he knew somewhere safer, outside town. He said there's a house near the farms. I'm going with him."*
 
 {{c7_note}}
@@ -223,14 +251,33 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 - **Keep running.** *He is gone. The others know it was you:*
 
 {{c9_outside_left}}
-*From here the story has two versions, with Marcus and without. The supermarket, and the car if you fixed it, are lost.*
+*From here the story has two versions, with Marcus and without. The supermarket is lost. The car, if you fixed it, stands in the middle of them.*
 
 {{c9_road_alive}}
 
 ## Chapter 11. No Safe Road
-**The same day. Out of town, on foot.**
+**The same day. Out of town: on foot, or in your car if it runs.**
 
 {{c10_plan_alive}}
+### If the car runs
+*Eddie has pushed it to the road behind the house, lights off.*
+
+{{c10_car_idea}}
+**CHOICE:** get in, or walk past it (it stays behind for good).
+
+*It dies once before it stays running, and they hear it.*
+
+{{c10_car_go}}
+**DANGER:** you drive. Skitters run beside you and jump on the bonnet: swerve and they fly off. A tentacle comes down across Oak Street. Every hit costs the car; when it has nothing left, or no petrol, it stops and you go on by foot.
+
+*You reach the main road, and the road opens.*
+
+{{c10_car_hole}}
+{{c10_car_names}}
+{{c10_car_wreck}}
+**WHAT IT GAVE YOU:** no run from the thing under the road, the bags of food and water, and Sarah, who sat down for a while, does not collapse later. The car is gone for good.
+
+### If it does not
 *On the long street behind the store the ground begins to lift behind you.*
 
 {{c10_ground}}
@@ -240,11 +287,14 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows in the fog and does not attack.*
 
 {{c10_followed}}
-*Sarah cannot go on.*
+*Sarah cannot go on (if you walked).*
 
 **CHOICE:** stop for an hour (it costs a water or food; she walks better) or keep moving (she stays exhausted). *She does not die either way.*
 
-*The old mill-worker's house. Empty. It will be your shelter for four chapters.*
+*The old mill-worker's house. "Nobody here." It was on the ceiling. It drops, screams at the light and runs past you out of the door.*
+
+{{c10_ceiling}}
+*Now it is empty. It will be your shelter for four chapters.*
 
 {{c10_refuge_alive}}
 

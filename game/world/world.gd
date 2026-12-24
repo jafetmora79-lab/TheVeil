@@ -56,6 +56,7 @@ var player: VeilPlayer
 var sedan: PlayerSedan
 var hud: VeilHUD
 var in_car := false
+var car_story: VeilCarStory
 var use_text_supplies := false          ## (tests) the old text menu for the shelter supplies instead of the two-grid chest screen (review note #99)
 var fog_zones: Node
 var world_edge: Node
@@ -194,6 +195,10 @@ func _ready() -> void:
 	mailboxes.name = "Mailboxes"
 	add_child(mailboxes)
 	mailboxes.setup.call_deferred(self)
+	car_story = VeilCarStory.new()
+	car_story.name = "CarStory"
+	add_child(car_story)
+	car_story.setup(self)
 	var car_lost = load("res://game/world/car_lost.gd").new()                   # the repaired car is lost for good once the supermarket has fallen (review note #128)
 	car_lost.name = "CarLost"
 	add_child(car_lost)
@@ -3747,12 +3752,19 @@ func _p3_back_inside() -> void:
 			Dialogue.say("p3_eddie_calls", false, true)
 
 
+func phase4_chapter10() -> Node:
+	return get_tree().get_first_node_in_group("veil_chapter11")
+
+
 func _p3_car_dead() -> void:
 	if not Game.has_flag("p3_mist"):
 		_p3_start_mist()
+	if not Game.has_flag("said_p3_car_dead_once"):
+		if await car_story.dies():
+			Game.flags["said_p3_car_dead_once"] = true
+		return
 	Sfx.play("static", sedan.global_position + Vector3(0, 1, 0), -4.0)
-	Dialogue.say("p3_car_again" if Game.has_flag("said_p3_car_dead_once") else "p3_car_dead", false, true)
-	Game.flags["said_p3_car_dead_once"] = true
+	Dialogue.say("p3_car_again", false, true)
 
 
 func _p3_place_marcus_in_shop() -> void:
@@ -5122,8 +5134,12 @@ func _finish() -> void:
 func enter_car() -> void:
 	if in_car:
 		return
+	if Game.has_flag("ch10_drive_offer") and not Game.has_flag("ch10_drive_done"):
+		if phase4_chapter10() != null:
+			phase4_chapter10().take_the_car()              # Chapter 11: everybody leaves in it
+		return
 	if Game.has_flag("ch9_supermarket_lost"):
-		Dialogue.say("car_lost", false, true)                   # review note #128: the car is gone for good, wherever it stands
+		Dialogue.say("car_lost" if not Game.has_flag("ch10_drive_opens") else "p3_car_again", false, true)                   # review note #128: the car is gone for good, wherever it stands
 		return
 	if not Game.has_item("car_keys"):
 		Dialogue.say("need_keys", false, true)

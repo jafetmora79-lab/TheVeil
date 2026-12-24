@@ -370,7 +370,7 @@
    },
    {
     "speaker": "",
-    "text": "Dead. Even the radio's just static.",
+    "text": "Dead. Everything at once. Even the radio's just static.",
     "time": 3.0
    }
   ]
@@ -9604,6 +9604,256 @@
     "speaker": "Eddie",
     "text": "...I'm looking up from now on. In every room. For ever.",
     "time": 3.8
+   }
+  ]
+ },
+ "car_starts": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Yes! Yes. Okay. Now get everyone and...",
+    "time": 2.9
+   }
+  ]
+ },
+ "cq_eddie_idea": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Hey. I've been thinking about your car.",
+    "time": 2.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Four things wrong with it, tops. And this town's full of dead cars with good parts in them.",
+    "time": 5.6
+   },
+   {
+    "speaker": "Eddie",
+    "text": "If this place ever goes bad, I'd rather not leave on foot.",
+    "time": 3.9
+   }
+  ]
+ },
+ "cq_eddie_last": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Those doors won't hold forever. You've seen them.",
+    "time": 3.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "If we want that car running, it's now. After that we walk.",
+    "time": 3.9
+   }
+  ]
+ },
+ "cq_eddie_ready": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It runs. It actually runs. Keep some petrol in it, okay? We only get to leave once.",
+    "time": 5.2
+   }
+  ]
+ },
+ "c9_car_later": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "The car! It's out front, right in the middle of them.",
+    "time": 3.7
+   },
+   {
+    "speaker": "",
+    "text": "Not now. We go round. When they lose interest, we come back for it.",
+    "time": 4.4
+   }
+  ]
+ },
+ "c10_car_idea": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Okay, don't be mad. While you were catching your breath, I went back for the car.",
+    "time": 5.1
+   },
+   {
+    "speaker": "",
+    "text": "You did what?",
+    "time": 1.6
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Pushed it. Downhill, lights off, not a sound. It's on the road behind the house.",
+    "time": 5.1
+   },
+   {
+    "speaker": "Ruth",
+    "text": "All of us, in that?",
+    "time": 1.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "All of us, in that. It'll be loud. But it'll be fast.",
+    "time": 3.7
+   },
+   {
+    "speaker": "",
+    "text": "Then nobody gets out until I say so.",
+    "time": 2.8
+   }
+  ]
+ },
+ "c10_car_none": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "If that car of yours had run, we'd be ten miles away by now.",
+    "time": 4.0
+   },
+   {
+    "speaker": "",
+    "text": "It doesn't. So we walk.",
+    "time": 2.1
+   }
+  ]
+ },
+ "c10_car_empty": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "And the car? It ran.",
+    "time": 1.9
+   },
+   {
+    "speaker": "",
+    "text": "It ran until it didn't. We walk.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c10_car_refused": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So we're leaving it. No, that's fine. Quiet is good too.",
+    "time": 3.8
+   }
+  ]
+ },
+ "c10_car_go": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "They heard that. They definitely heard that. GO!",
+    "time": 3.4
+   }
+  ]
+ },
+ "c10_car_hole": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "The road! Look at the ROAD!",
+    "time": 2.3
+   }
+  ]
+ },
+ "c10_car_names": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Sarah? Sarah!",
+    "time": 1.6
+   },
+   {
+    "speaker": "Sarah",
+    "text": "I'm here. I'm here.",
+    "time": 1.9
+   }
+  ]
+ },
+ "c10_car_wreck": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Everybody breathing? Say something if you're not.",
+    "time": 3.4
+   },
+   {
+    "speaker": "",
+    "text": "I had just fixed that car.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "It got us across town. Best car I ever pushed. Bags are fine, I've got the bags.",
+    "time": 5.1
+   }
+  ]
+ },
+ "c10_car_died": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "No, no, no. That's it. That's all she had.",
+    "time": 3.1
+   },
+   {
+    "speaker": "",
+    "text": "Everybody out! Stay together!",
+    "time": 2.4
+   }
+  ]
+ },
+ "c10_sarah_rode": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Sarah? Do you need to stop?",
+    "time": 2.3
+   },
+   {
+    "speaker": "Sarah",
+    "text": "No. I got to sit down for a while. Someone was driving.",
+    "time": 3.8
+   }
+  ]
+ },
+ "c14_no_car_rode": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "And the car's lying on its side on Main Street. So - walking. Great.",
+    "time": 4.4
+   }
+  ]
+ },
+ "c15_no_car_rode": {
+  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "The car's lying on its side on Main Street. We walk.",
+    "time": 3.6
    }
   ]
  }

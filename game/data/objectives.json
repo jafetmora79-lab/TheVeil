@@ -468,7 +468,7 @@
    "away": true,
    "flag": "ch10_car_found",
    "goal": "act3_road",
-   "text": "Find a way out of Greyhaven"
+   "text": "Find a way out of Greyhaven, on wheels or on foot"
   },
   {
    "id": "c10_car",

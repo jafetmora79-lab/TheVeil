@@ -193,6 +193,11 @@ func _use_exit(_b: Node) -> void:
 	var opts: Array = m["labels"]
 	var ids: Array = m["ids"]
 	last_menu = ids.duplicate()
+	var car_talk: String = world.car_story.at_the_doors() if scavenge_available() else ""
+	if car_talk != "":
+		Game.set_flag("said_" + car_talk)
+		Dialogue.say(car_talk, false, false)
+		_part_markers()
 	var i: int = await p4.choice.ask("LEAVE THE SHELTER", opts, _player())
 	var pick: String = ids[clampi(i, 0, ids.size() - 1)] if i >= 0 else "stay"
 	if pick == "car":
@@ -713,6 +718,7 @@ func dead_car() -> bool:
 		return false
 	if not Game.has_flag("vehicle_found"):
 		Game.set_flag("vehicle_found")
+		world.hud.world_diamond("own_car", null)
 		Dialogue.say("exp_car_inspect", false, true)
 		for f in _followers():
 			if String(f.npc.name) == "Eddie":
@@ -955,6 +961,8 @@ func _part_markers() -> void:
 		var on: bool = shelter() != "" and Game.has_flag("vehicle_found") and not Game.has_flag("vehicle_repaired") and it != null \
 			and is_instance_valid(it) and not it.taken and not installed(String(c["item"])) and seen(String(c["id"]))
 		world.hud.world_diamond("car_part_" + String(c["id"]), it if on else null)
+	var look: bool = shelter() == "supermarket" and Game.has_flag("said_cq_eddie_idea") and not Game.has_flag("vehicle_found")
+	world.hud.world_diamond("own_car", world.sedan.entry_area if look else null)
 
 
 # ------------------------------------------------------------------ car parts: found by looking, not handed out
