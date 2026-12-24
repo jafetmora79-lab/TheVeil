@@ -275,6 +275,13 @@ func _process(_d: float) -> void:
 		and fade.color.a < 0.5 and not inv_panel.visible and get_tree().get_first_node_in_group("veil_minigame") == null
 
 
+## A film shot: nothing of the game on the screen (bars, items, objective, dot, hints); the lines spoken, the titles and the fade stay.
+func film(on: bool) -> void:
+	for n in [dot, obj_box, surv, hint, speed_l, _hold_ring, quick, list_note, prompt]:
+		if n is CanvasItem:
+			(n as CanvasItem).visibility_layer = 0 if on else 1       # (their own `visible` is run by others)
+
+
 # ------------------------------------------------------------------ basics
 func set_prompt(t: String) -> void:
 	prompt.text = t

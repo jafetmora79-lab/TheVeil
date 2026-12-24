@@ -94,6 +94,8 @@ func _run() -> void:
 	var secs := (Engine.get_process_frames() - f0) / 60.0          # game time (the run is at a fixed 60 fps)
 	ok("intro_shots", int(w.intro_report.get("shots", 0)) >= 8 and w.intro_report.get("colossus", false), str(w.intro_report))
 	ok("intro_ends_on_the_eye", w.intro_report.get("eye_opened", false) and float(w.intro_report.get("eye_fill", 0.0)) > 0.5, "it fills %.2f of the half height" % float(w.intro_report.get("eye_fill", 0.0)))
+	ok("intro_eye_looks_at_us", float(w.intro_report.get("eye_faces", -1.0)) > 0.99, "%.3f" % float(w.intro_report.get("eye_faces", -1.0)))
+	ok("intro_gives_the_hud_back", w.hud.dot.visibility_layer == 1)
 	ok("one_bird_call", int(w.intro_report.get("screeches", 0)) == 1 and watch["loud"] <= 1, "%d heard in the whole film" % watch["loud"])
 	ok("people_stare_one_way", int(w.intro_report.get("stare", 0)) == 3 and watch["stare"] < 25.0, "at most %.0f degrees off" % watch["stare"])
 	ok("deer_run_past", int(w.intro_report.get("deer", 0)) == 3 and watch["deer_near"] < 5.0, "%.1f m from the lens" % watch["deer_near"])

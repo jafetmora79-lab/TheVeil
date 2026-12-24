@@ -18,7 +18,6 @@ var _trees: Array = []
 var _t := 0.0
 var scene: VeilDeerScare
 var _scare: VeilAnimal
-var _yaw_hist: Array = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -116,24 +115,47 @@ func _scare_watch(_p: Vector3) -> void:
 	if Game.has_flag(SCARE_FLAG) or not world.in_car or world.sedan == null or not world.sedan.driven:
 		return
 	var car: Node3D = world.sedan
-	var fwd := -car.global_transform.basis.z
-	var to_town := (TOWN - car.global_position) * Vector3(1, 0, 1)
-	var d_town := to_town.length()
-	# only on a straight stretch: the heading has been steady for the last second and a half (the scene is staged in straight lines, not on a bend)
-	var yaw := atan2(fwd.x, fwd.z)
-	_yaw_hist.append(yaw)
-	if _yaw_hist.size() > 90:
-		_yaw_hist.pop_front()
-	if _yaw_hist.size() < 60 or absf(angle_difference(_yaw_hist[0], yaw)) > 0.04 or absf(float(car.steer)) > 0.03:
+	var fwd := (-car.global_transform.basis.z * Vector3(1, 0, 1)).normalized()
+	var d_town := ((TOWN - car.global_position) * Vector3(1, 0, 1)).length()
+	# out in the woods (140-420 m from the town centre) at a driving speed, not in the middle of a turn
+	if d_town < 140.0 or d_town > 420.0 or float(car.speed) < 5.0 or absf(float(car.steer)) > 0.12 or Game.has_flag("arrival_shot"):
 		return
-	# out in the woods (140-420 m from the town centre), heading towards town, at a driving speed
-	if d_town < 140.0 or d_town > 420.0 or fwd.dot(to_town.normalized()) < 0.2 or float(car.speed) < 5.0 or Game.has_flag("arrival_shot"):
-		return
-	start_scare()
+	var road := road_ahead(car.global_position, fwd)
+	if not road.is_empty():
+		start_scare(road)
+
+
+## The road to town under the car: {at: the nearest point of its middle, dir: the way it runs}, or nothing unless the car is ON it, going its way, with STRAIGHT metres of straight road before it.
+## (The scene used to be staged wherever the nose of the car pointed: a little askew, or with a bend coming, it drove itself into the trees and the deer stood in the wood.)
+const STRAIGHT := 78.0
+func road_ahead(p: Vector3, fwd: Vector3) -> Dictionary:
+	var route: Array = world.data["route"]
+	var here := Vector2(p.x, p.z)
+	var best := INF
+	var seg := -1
+	var at := Vector2.ZERO
+	for i in route.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(here, Vector2(route[i][0], route[i][1]), Vector2(route[i + 1][0], route[i + 1][1]))
+		if q.distance_to(here) < best:
+			best = q.distance_to(here)
+			seg = i
+			at = q
+	if seg < 0 or best > 3.6:
+		return {}
+	var dir := (Vector2(route[seg + 1][0], route[seg + 1][1]) - Vector2(route[seg][0], route[seg][1])).normalized()
+	if dir.dot(Vector2(fwd.x, fwd.z)) < 0.985:
+		return {}
+	for i in range(seg + 1, route.size()):
+		var v := Vector2(route[i][0], route[i][1]) - at
+		if absf(v.cross(dir)) > 0.8:
+			return {}
+		if v.dot(dir) > STRAIGHT:
+			return {"at": Vector3(at.x, p.y, at.y), "dir": Vector3(dir.x, 0.0, dir.y)}
+	return {}
 
 
 ## The scene itself: game/animals/deer_scare.gd.
-func start_scare() -> void:
+func start_scare(road: Dictionary) -> void:
 	Game.set_flag(SCARE_FLAG)
 	report["scare"] = true
 	scene = VeilDeerScare.new()
@@ -141,6 +163,7 @@ func start_scare() -> void:
 	scene.world = world
 	scene.life = self
 	scene.car = world.sedan
+	scene.road = road
 	add_child(scene)
 	scene.start()
 	_scare = scene.first

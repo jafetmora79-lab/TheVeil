@@ -95,49 +95,92 @@ var through_fog := true:
 				_stare_mat.shader = _stare_shader(v)
 var stare: MeshInstance3D
 var _stare_mat: ShaderMaterial
+var mist_colour := Color(0.13, 0.14, 0.155):              ## the mist it looks out of: the colour of the scene's own
+	set(v):
+		mist_colour = v
+		if _stare_mat:
+			_stare_mat.set_shader_parameter("mist", v)
 const STARE_CODE := """shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_never, fog_disabled, shadows_disabled%s;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled%s;
 uniform float reveal = 0.0;
 uniform float lids = 0.0;
 uniform float pupil = 1.0;
-varying vec3 lp;
+uniform vec3 mist : source_color = vec3(0.13, 0.14, 0.155);
+varying vec2 at;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-void vertex() { lp = normalize(VERTEX); }
+float fbm(vec2 p) { return noise(p) * 0.5 + noise(p * 2.1 + 3.7) * 0.27 + noise(p * 4.3 + 9.1) * 0.15 + noise(p * 8.9 + 1.3) * 0.08; }
+// how far inside the opening (> 0) or out in the flesh (< 0) a point is
+float opening(vec2 p) {
+	float x = p.x / 1.42;
+	float arc = pow(max(1.0 - x * x, 0.0), 0.8);
+	float rag = (noise(vec2(p.x * 7.0, 1.0)) - 0.5) * 0.10 * lids;
+	float line = -0.10 * p.x * p.x + 0.05 * sin(p.x * 2.3);                            // where the lids meet: a sagging seam, not a ruler's line
+	return min(line + lids * 0.80 * arc + rag - p.y, p.y - line + lids * 0.62 * arc + rag) - 0.012 - max(abs(x) - 1.0, 0.0);
+}
+// the hide round it: ropes of sinew drawn round the opening, split and pitted
+float hide_h(vec2 p) {
+	float d = -opening(p);
+	vec2 q = p + 0.22 * vec2(fbm(p * 1.7) - 0.5, fbm(p * 1.7 + 5.0) - 0.5);
+	float rope = 1.0 - abs(2.0 * noise(vec2(q.x * 1.1 + 4.0, d * 6.5 + fbm(q * 1.3) * 2.6)) - 1.0);
+	float cross_ = 1.0 - abs(2.0 * noise(vec2(atan(q.y, q.x) * 6.0, length(q) * 1.4)) - 1.0);
+	return rope * rope * 0.75 + cross_ * cross_ * 0.35 * smoothstep(0.2, 1.0, d) + fbm(q * 9.0) * 0.30;
+}
+void vertex() { at = VERTEX.xy; }
 void fragment() {
-	vec2 p = lp.xy;                                            // the front of the ball as the camera sees it (the gaze is -Z)
-	p = floor(p * 96.0) / 96.0;                                // the game's own coarse pixels
+	vec2 p = floor(at * 74.0) / 74.0;                                                   // the game's own coarse pixels
+	p = mat2(vec2(0.990, 0.139), vec2(-0.139, 0.990)) * p;                                // tilted: it does not sit straight in the head
 	float r = length(p);
 	float a = atan(p.y, p.x);
-	// the white: old bone yellow, bloodshot toward the rim, sinking into shadow under the lids
-	vec3 col = mix(vec3(0.62, 0.52, 0.40), vec3(0.30, 0.05, 0.03), smoothstep(0.42, 0.95, r));
-	float vein = smoothstep(0.10, 0.0, abs(noise(vec2(a * 5.0, r * 4.0)) - 0.5)) + smoothstep(0.06, 0.0, abs(noise(vec2(a * 11.0 + 7.0, r * 7.0)) - 0.5));
-	col = mix(col, vec3(0.42, 0.02, 0.01), clamp(vein, 0.0, 1.0) * smoothstep(0.36, 0.62, r));
-	// the iris: burning amber fibres, a black ring round it
-	float fib = noise(vec2(a * 22.0, r * 5.0)) * 0.65 + noise(vec2(a * 47.0, r * 11.0)) * 0.35;
-	vec3 iris = mix(vec3(0.55, 0.10, 0.01), vec3(1.0, 0.62, 0.10), fib * smoothstep(0.50, 0.12, r) + 0.25 * fib);
-	iris *= 0.35 + 0.65 * smoothstep(0.47, 0.38, r);
-	col = mix(col, iris, smoothstep(0.50, 0.46, r));
-	// the pupil: a slit; it clenches to a thread
-	float half_w = mix(0.030, 0.17, pupil) * sqrt(max(1.0 - (p.y * p.y) / (0.40 * 0.40), 0.0));
-	col = mix(col, vec3(0.0), smoothstep(half_w + 0.015, half_w, abs(p.x)) * step(0.004, half_w));
-	// wet: one hard glint, up and to the side
-	col += vec3(0.9, 0.92, 0.85) * smoothstep(0.075, 0.045, length(p - vec2(-0.17, 0.20)));
-	// the lids: two folds of dark, wrinkled hide
-	float arc = max(1.0 - p.x * p.x / (0.94 * 0.94), 0.0);
-	float up = lids * 0.74 * arc - 0.02;
-	float dn = -lids * 0.60 * arc - 0.02;
-	float under = min(up - p.y, p.y - dn);                       // > 0: between the lids
-	col *= smoothstep(-0.01, 0.16, under) * 0.75 + 0.25;          // the lids' shadow
-	float fold = noise(vec2(p.x * 5.0, (p.y - (p.y > (up + dn) * 0.5 ? up : dn)) * 26.0 + 3.0 * p.x * p.x));
-	vec3 hide = mix(vec3(0.035, 0.026, 0.026), vec3(0.17, 0.115, 0.10), fold) * (1.0 - 0.6 * smoothstep(0.6, 1.0, r));
-	hide += vec3(0.30, 0.05, 0.03) * smoothstep(0.045, 0.0, abs(under));      // raw, wet edges
-	col = mix(hide, col, step(0.0, under));
+	float d = opening(p);
+	float open_k = smoothstep(0.0, 0.8, lids);
+	// ---- the eye: a black wet ball; round a hole with nothing in it burns a ring, like the sun behind the moon
+	float hole = mix(0.17, 0.46, pupil) * (1.0 + 0.05 * (noise(vec2(a * 3.0, TIME * 1.5)) - 0.5));
+	float out_ = max(r - hole, 0.0);
+	float fib = noise(vec2(a * 17.0, r * 3.0 - TIME * 0.35)) * 0.6 + noise(vec2(a * 41.0 + 3.0, r * 6.0 - TIME * 0.6)) * 0.4;
+	fib = pow(fib, 1.6);
+	float reach = 0.16 + 0.30 * noise(vec2(a * 6.0 + 2.0, TIME * 0.25));                    // the flames are not all the same length
+	float corona = exp(-out_ / 0.045) * 1.5 + exp(-out_ / reach) * (0.12 + 1.25 * fib);
+	vec3 col = vec3(0.020, 0.013, 0.014) + vec3(0.05, 0.012, 0.008) * fbm(p * 4.0);
+	float vein = smoothstep(0.05, 0.0, abs(noise(vec2(a * 9.0 + 1.2 * noise(p * 5.0), r * 1.6)) - 0.5)) * smoothstep(0.55, 1.05, r) * noise(p * 6.0);
+	col += vec3(0.16, 0.012, 0.006) * vein;
+	col += mix(vec3(0.50, 0.045, 0.008), vec3(1.0, 0.56, 0.20), clamp(corona * 0.75, 0.0, 1.0)) * corona * smoothstep(0.98, 0.55, r);
+	col += vec3(0.55, 0.50, 0.40) * pow(max(corona - 1.1, 0.0), 1.5);
+	col *= smoothstep(hole - 0.02, hole + 0.015, r);
+	// wet: the grey sky smeared across the top of the ball, never a dot
+	float sheen = smoothstep(0.10, 0.0, abs(length(p * vec2(0.62, 1.0) + vec2(0.0, 0.32)) - 0.78)) * smoothstep(0.1, 0.5, p.y) * fbm(vec2(p.x * 3.0, p.y * 14.0));
+	col += mist * 0.9 * sheen;
+	col *= smoothstep(0.0, 0.30, d) * 0.85 + 0.15;                                         // deep under the lids
+	// ---- the hide
+	float e = 0.018;
+	float h = hide_h(p);
+	vec2 g = vec2(hide_h(p + vec2(e, 0.0)) - h, hide_h(p + vec2(0.0, e)) - h) / e;
+	vec3 n = normalize(vec3(-g * 0.34, 1.0));
+	vec3 skin = mix(vec3(0.012, 0.009, 0.010), vec3(0.105, 0.076, 0.068), h);
+	skin += mist * 0.42 * max(n.y, 0.0) * h;                                                 // what light there is comes down through the mist
+	skin += mist * 0.9 * pow(max(dot(n, normalize(vec3(-0.3, 0.75, 0.6))), 0.0), 18.0) * h;       // slime
+	vec3 ember = vec3(1.0, 0.27, 0.05);
+	float near = exp(d * 3.4);
+	skin += ember * near * 0.34 * open_k * h * (0.35 + max(dot(n.xy, -p / max(r, 0.01)), 0.0));       // lit from inside when it is open
+	skin = mix(skin, vec3(0.13, 0.016, 0.012) * (0.4 + h), smoothstep(-0.085, -0.01, d));            // the raw edge
+	skin += ember * exp(d * 26.0) * (0.10 + 0.05 * sin(TIME * 5.0)) * smoothstep(1.35, 0.2, abs(p.x)) * (1.0 - open_k);       // shut: light leaks through the seam
+	// ---- threads of slime between the lids: they stretch and tear as it opens
+	float th = noise(vec2(p.x * 13.0 + 0.4 * sin(p.y * 6.0 + p.x * 9.0), 3.0));
+	float thread = smoothstep(0.70, 0.78, th) * smoothstep(mix(0.05, 1.3, noise(vec2(floor(p.x * 6.0), 8.0))), 0.0, lids - 0.15) * step(0.0, d);
+	col = mix(col, skin * 0.6 + vec3(0.07, 0.02, 0.015), clamp(thread, 0.0, 1.0) * 0.9);
+	col = mix(skin, col, smoothstep(-0.006, 0.006, d));
+	// ---- the mist: it drifts across, thick at the edges, and catches the light of the eye
+	float drift = fbm(p * 0.9 + vec2(TIME * 0.10, -TIME * 0.04)) * 0.65 + fbm(p * 2.2 - vec2(TIME * 0.17, TIME * 0.02)) * 0.35;
+	float rays = 0.55 + 0.9 * noise(vec2(a * 7.0, TIME * 0.4)) * noise(vec2(a * 2.0 + 5.0, 1.0));
+	vec3 air = mist * (0.8 + 0.5 * drift) + ember * 0.30 * open_k * exp(-r * 1.05) * rays;
+	float veil = clamp(smoothstep(0.40, 0.78, drift) * (0.62 + 0.15 * smoothstep(0.6, 1.8, r)) + smoothstep(1.0, 2.7, r) * 0.80, 0.0, 1.0);
+	veil *= mix(1.0, 0.70, open_k * smoothstep(1.1, 0.5, r));
+	col = mix(col, air, veil);
 	ALBEDO = col;
-	ALPHA = reveal * smoothstep(1.0, 0.93, r);
+	ALPHA = reveal * (1.0 - smoothstep(1.7, 3.1, r + (drift - 0.5) * 1.7));
 }
 """
 
@@ -159,23 +202,37 @@ func show_eye(secs := 0.25) -> void:
 	create_tween().tween_property(self, "reveal", 1.0, secs)
 
 
-## It opens: the lids tear apart, the pupil clenches on what it has found.
+## It opens: the lids tear apart, the hole in the middle clenches on what it has found.
 func open_eye(secs := 0.1) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "lids", 1.0, secs).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.12)
-	tw.tween_property(self, "pupil", 0.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	var tp := create_tween()
+	tp.tween_interval(secs + 0.30)
+	tp.tween_property(self, "pupil", 0.0, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
 
-## The shot: the light goes out, the view closes in on the shut lid, a breath of nothing, it opens on the lens and `on_open` is called (the noise is the scene's own).
-## `stop` () -> bool ends it early (a skipped cutscene). Returns how much of the picture's half height the ball fills.
-func scare_shot(cam: Camera3D, on_open: Callable, push := 0.6, breath := 0.45, stare_s := 0.85, stop := Callable()) -> float:
+## The eye turns its face to the view, wherever the head is turned: it is always seen from the front. (In the intro nobody had given it anything to look at, and the view closed in on the side of it.)
+func _face_view() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var here := eye_world_pos()
+	var from := cam.global_position - here
+	if from.length() < 0.1:
+		return
+	var up := Vector3.UP if absf(from.normalized().y) < 0.98 else Vector3.RIGHT
+	stare.global_transform = Transform3D(Basis.looking_at(-from, up).scaled(Vector3.ONE * stare_radius()), here + from.normalized() * _front * 0.35 * _model_scale())
+
+
+## A shot that looks into the eye: the view is dragged to it, faster and faster, through the mist; a shut thing of wet folds with light leaking through its seam; a held breath; it tears open.
+## `push` / `breath` / `stare_s` are the three parts in seconds. Returns how much of the height of the picture the eye fills.
+func scare_shot(cam: Camera3D, on_open: Callable, push := 1.1, breath := 0.75, stare_s := 1.25, stop := Callable()) -> float:
 	beam_on = false
 	search_on = false
 	level = 0.35
-	show_eye(0.2)
+	show_eye(push * 0.7)
 	var dist := cam.global_position.distance_to(eye_world_pos())
-	var fov1 := clampf(rad_to_deg(2.0 * atan(stare_radius() * 1.3 / maxf(dist, 1.0))), 1.5, 40.0)      # the ball fills three quarters of the height
+	var fov1 := clampf(rad_to_deg(2.0 * atan(stare_radius() * 1.42 / maxf(dist, 1.0))), 1.2, 40.0)
 	var fov0 := cam.fov
 	var fill := stare_radius() / (dist * tan(deg_to_rad(fov1 * 0.5)))
 	var t := 0.0
@@ -187,20 +244,26 @@ func scare_shot(cam: Camera3D, on_open: Callable, push := 0.6, breath := 0.45, s
 		var dt := get_process_delta_time()
 		t += dt
 		var k := clampf(t / push, 0.0, 1.0)
-		cam.fov = lerpf(fov0, fov1, k * k * k * (k * (6.0 * k - 15.0) + 10.0))
+		k = k * k * k * (k * (6.0 * k - 15.0) + 10.0)
+		cam.fov = fov0 * pow(fov1 / fov0, k)                                                   # (by the ratio: an even rush, not a jump at its end)
+		if t >= push:
+			cam.fov = fov1 * lerpf(1.0, 0.94, clampf((t - push) / breath, 0.0, 1.0))
 		if t >= push + breath and not opened:
 			opened = true
-			open_eye(0.09)
+			open_eye(0.2)
 			on_open.call()
 		var since := t - push - breath
 		if opened:
-			cam.fov = lerpf(fov1, fov1 * 0.82, clampf(since / stare_s, 0.0, 1.0))      # and it still comes closer
+			cam.fov = fov1 * lerpf(0.94, 0.66, 1.0 - pow(1.0 - clampf(since / stare_s, 0.0, 1.0), 2.0))      # and it still comes closer
 		var want := Transform3D(Basis(), cam.global_position).looking_at(eye_world_pos(), Vector3.UP).basis.get_rotation_quaternion()
-		var b := Basis(cam.global_basis.get_rotation_quaternion().slerp(want, 1.0 - exp(-lerpf(6.0, 30.0, k) * dt)))
+		var b := Basis(cam.global_basis.get_rotation_quaternion().slerp(want, 1.0 - exp(-lerpf(6.0, 40.0, k) * dt)))
 		if opened:
-			var j := deg_to_rad(cam.fov) * 0.05 * clampf(1.0 - since / 0.5, 0.0, 1.0)          # the scream shakes the view (in proportion to the lens)
+			var j := deg_to_rad(cam.fov) * 0.04 * clampf(1.0 - since / 0.6, 0.0, 1.0)          # the scream shakes the view (in proportion to the lens)
 			b = b * Basis.from_euler(Vector3(randf_range(-j, j), randf_range(-j, j), 0.0))
 		cam.global_basis = b
+		if opened:                                                                              # (measured: how squarely it looks into the lens, and how near the middle it stands)
+			_face_view()
+			report["faces_view"] = minf(float(report.get("faces_view", 1.0)), stare.global_basis.z.normalized().dot((cam.global_position - stare.global_position).normalized()))
 	return fill
 
 
@@ -378,11 +441,8 @@ func _build_ball() -> void:
 	glow.visible = show_ball
 	stare = MeshInstance3D.new()                                  # the lidded eye of the close shots (see `reveal`)
 	stare.name = "Stare"
-	var stm := SphereMesh.new()
-	stm.radius = _ball_r * 1.12
-	stm.height = _ball_r * 2.24
-	stm.radial_segments = 32
-	stm.rings = 20
+	var stm := QuadMesh.new()                                      # a sheet that always faces whoever looks (`_face_view`); 1 unit = the eye's radius
+	stm.size = Vector2.ONE * 6.6
 	stare.mesh = stm
 	_stare_mat = ShaderMaterial.new()
 	_stare_mat.shader = _stare_shader(through_fog)
@@ -390,8 +450,9 @@ func _build_ball() -> void:
 	stare.material_override = _stare_mat
 	stare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stare.visible = false
+	stare.extra_cull_margin = 40.0
+	stare.top_level = true
 	ball.add_child(stare)
-	stare.position = Vector3(0, 0, -_front * 0.35)
 	aim_point = Marker3D.new()
 	aim_point.name = "AimPoint"
 	ball.add_child(aim_point)
@@ -625,8 +686,9 @@ func _process(delta: float) -> void:
 		_patch_mat.emission_energy_multiplier = (0.5 + 1.8 * maxf(_search_k * 0.5, _hot)) * pulse * clampf(level, 0.0, 2.0) * (1.0 - 0.75 * reveal)
 	stare.visible = reveal > 0.01
 	if stare.visible:
+		_face_view()
 		_stare_mat.set_shader_parameter("reveal", reveal)
-		_stare_mat.set_shader_parameter("lids", clampf(lids + 0.012 * sin(_t * 31.0) * lids, 0.0, 1.08))
+		_stare_mat.set_shader_parameter("lids", clampf(lids + 0.012 * sin(_t * 31.0) * lids + 0.012 * maxf(sin(_t * 23.0) * sin(_t * 5.0), 0.0) * (1.0 - lids), 0.0, 1.08))
 		_stare_mat.set_shader_parameter("pupil", pupil)
 	omni.global_position = pos + ball_goal * _ball_r * 2.0
 	omni.light_energy = (0.5 + 2.2 * _hot) * pulse * level

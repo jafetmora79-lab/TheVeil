@@ -2807,6 +2807,7 @@ func _tripod_encounter() -> void:
 	player.controls_enabled = false
 	player.velocity = Vector3.ZERO
 	hud.allow_pause = false
+	hud.film(true)
 	hud.set_hint("")
 	_enc_sounds.append(Sfx.play("colossus_call", P + n * 30.0 + Vector3(0, 12, 0), 4.0, 0.8))
 	Sfx.play_music(Sfx.MUSIC_COLOSSUS, false, -6.0, 0.6, Sfx.MUSIC_GAMEPLAY)
@@ -2951,6 +2952,7 @@ func _tripod_encounter() -> void:
 	await _eye_scare(tc, cam, curtains)
 	enc_report["eye_zoom"] = true
 	_npc_fright(P + n * 10.0)
+	tc.eye.hide_eye(0.12)                                     # (gone with the first jerk of his head)
 	# --- his head whips round to the only way out; the control comes back with it, looking at the door he has to reach
 	var refuge: Vector3 = shop_door if _enc_store == market else door_in
 	var d_ref := ((refuge - P) * Vector3(1, 0, 1)).normalized()
@@ -2967,6 +2969,7 @@ func _tripod_encounter() -> void:
 	player.camera.current = true
 	player.controls_enabled = true
 	hud.allow_pause = true
+	hud.film(false)
 	_encounter_running = false
 	enc_report["control_at"] = t
 	Game.set_flag("lt_frank_done")                            # (the officer's scene is part of this one: nothing takes the player in hand again on the way in)
@@ -2989,15 +2992,17 @@ func _tripod_encounter() -> void:
 ## slit clenches on him. The eye itself is drawn over the mist (VeilTripodEye.through_fog) and the beam is turned down: before, pointed straight at the view, it was all there was to see.
 func _eye_scare(tc: VeilTripodColossus, cam: Camera3D, curtains := []) -> void:
 	Sfx.trim_music(-24.0)
+	tc.eye.mist_colour = Color(0.115, 0.13, 0.14)
 	for c in curtains:
 		var cm := ((c as MeshInstance3D).mesh as QuadMesh).material as ShaderMaterial
 		create_tween().tween_method(func(v: float): cm.set_shader_parameter("density", v), 0.3, 0.12, 0.6)
 	enc_report["eye_fill"] = await tc.eye.scare_shot(cam, func():
 		Sfx.trim_music(0.0)
-		Sfx.jumpscare("burst")                                      # (the boom and the muffled ear; no white flash over the eye)
+		Sfx.jumpscare("eye")                                        # (the boom and the muffled ear; no white flash over the eye)
 		_enc_sounds.append(Sfx.play("colossus_call", cam.global_position, 14.0, 1.35))       # in his ears, not out there
 		_enc_sounds.append(Sfx.play("colossus_call", tc.eye.eye_world_pos(), 10.0, 0.7))
 		enc_report["eye_opened"] = true)
+	enc_report["eye_faces"] = tc.eye.report.get("faces_view", -1.0)
 
 
 ## Hollow Hill picked off the shelf (review note #10): the case comes up in front of the view, the view zooms in on its cover, he says what he thinks of it, then lets it go

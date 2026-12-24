@@ -282,9 +282,10 @@ func jumpscare(kind := "generic") -> void:
 	tw.tween_interval(1.8)
 	tw.tween_callback(func(): Sfx.trim_music(0.0))
 	# the hit: a sub boom, the creature's own stinger, a shriek of strings (game/tools/make_scare_audio.py); the spider has one sound of its own for all of it
+	var quiet := kind in ["burst", "eye"]                 # (the scene brings its own scream and its own camera)
 	if kind != "skitter":
 		_play(_streams["boom"], 3.0)
-		if kind != "burst":
+		if not quiet:
 			_play(load("res://game/audio/library/scare_shriek.wav") as AudioStream, -3.0 if kind == "bird" else -7.0)
 	var sting: String = {"hound": "res://game/audio/encounters/hound_stinger.wav", "skitter": "res://game/audio/library/spider_scare.wav",
 		"crab": "res://game/audio/encounters/crab_stinger.wav", "bird": "res://game/audio/encounters/skitter_stinger.wav"}.get(kind, "")
@@ -298,12 +299,13 @@ func jumpscare(kind := "generic") -> void:
 		lt.tween_property(_lp, "cutoff_hz", 20500.0, 2.8).set_trans(Tween.TRANS_SINE)
 	# the view: a punch in, a white flash
 	var cam := get_viewport().get_camera_3d()
-	if cam != null and kind != "burst":
+	if cam != null and not quiet:
 		var f0 := cam.fov
 		var ft := create_tween()
 		ft.tween_property(cam, "fov", f0 - minf(16.0, f0 * 0.3), 0.05)
 		ft.tween_property(cam, "fov", f0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_flash_screen(0.5 if kind != "burst" else 0.18)
+	if kind != "eye":                                    # (white over the dark of the eye only greys it)
+		_flash_screen(0.5 if kind != "burst" else 0.18)
 
 
 ## The beds sink away for `seconds` (the fear director: something is about to happen, or not).

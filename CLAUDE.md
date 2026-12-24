@@ -317,6 +317,13 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Character models:** both sides of every face are drawn (`sarah_meshy_proto.gd::psx_look`), and `game/tools/close_heads.py` measures and closes openings and faces turned inwards. **Run it with `--fix` on every new character GLB**, then `--import`.
 - **Intro:** birds are silent unless told (`grimtalon.gd::silent`). The deer's crack in the windscreen lies on the glass (`player_sedan.gd`).
 
+## The eye, the deer on the road (2026-12-24, build 20) - on branch `claude/confident-archimedes-l9gzf1`
+- **The Colossus's eye** (`tripod_eye.gd::STARE_CODE`) is a sheet that always faces the view (`_face_view`), drawn by its shader: hide, seam, lids, a black hole with a burning ring, mist across it. `mist_colour` = the colour of the scene's own mist.
+  `scare_shot` reports `faces_view`. During a film shot: `hud.film(true)`, and `hud.film(false)` where the control comes back.
+- **The deer** starts only where `wildlife.gd::road_ahead` says so (on the road, going its way, 78 m of straight road ahead) and everything is staged along the ROAD, not along the nose of the car. The second deer stays upright; `HEAD_HULL` keeps its head
+  outside the glass. A new scene on the drive uses `road_ahead` too.
+- The owner may ask for pictures of a scene: then render it (`xvfb-run`, `--rendering-driver opengl3`, `RenderingServer.render_loop_enabled = false` until the shot). A test that only checks numbers passed an eye seen from the side.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

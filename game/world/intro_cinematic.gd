@@ -55,6 +55,7 @@ func play(w: Node) -> void:
 	_warm_colossus()
 	_warm_deer()
 	_bars_on()
+	hud.film(true)
 	_build_veil_wall(Vector3(-10, 0, 0), Vector3(0.6, 0, 0.8))       # (the first draw of the mist shader hitched in the last shot)
 	world.get_tree().create_timer(1.6).timeout.connect(func():
 		if not _colossus_placed:
@@ -142,12 +143,14 @@ func play(w: Node) -> void:
 		if not skipped and is_instance_valid(_glow_tc):
 			var eye := _glow_tc.eye
 			_glow_off = true
+			eye.mist_colour = Color(0.25, 0.255, 0.31)
 			Sfx.trim_music(-24.0)
 			report["eye_fill"] = await eye.scare_shot(cam, func():
 				Sfx.trim_music(0.0)
-				Sfx.jumpscare("burst")
+				Sfx.jumpscare("eye")
 				Sfx.play("colossus_call", cam.global_position, 10.0, 1.3)
-				report["eye_opened"] = true, 0.8, 0.6, 0.9, _skip_now)
+				report["eye_opened"] = true, 1.2, 0.8, 1.25, _skip_now)
+			report["eye_faces"] = eye.report.get("faces_view", -1.0)
 			Sfx.trim_music(0.0)
 	if not skipped:
 		hud.fade.color.a = 1.0                                   # a hard cut; the title stands on black
@@ -231,6 +234,7 @@ func _end() -> void:
 	hud.set_hint("")
 	if skipped:
 		Dialogue.clear()
+	hud.film(false)
 	for b in _bars:
 		b.queue_free()
 	_bars.clear()

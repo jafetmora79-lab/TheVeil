@@ -74,6 +74,8 @@ func _run() -> void:
 	ok("eye_shut_then_open", lids_shut and seen_open)
 	ok("eye_over_the_mist", over_fog)
 	ok("eye_fills_the_view", float(r.get("eye_fill", 0.0)) > 0.6 and float(r.get("eye_fill", 0.0)) < 1.0, "%.2f of the height" % float(r.get("eye_fill", 0.0)))
+	ok("eye_looks_at_us", float(r.get("eye_faces", -1.0)) > 0.99, "%.3f" % float(r.get("eye_faces", -1.0)))
+	ok("hud_back_with_the_control", w.hud.dot.visibility_layer == 1 and w.hud.surv.visibility_layer == 1)
 	print("STATE cine %s busy %s cam %s outdoors %s flags %s" % [w._cine, w.living._busy, root.get_viewport().get_camera_3d().name, w._outdoors(), game.has_flag("p3_back_inside")])
 	ok("control_back", p.controls_enabled and p.camera.current)
 	var look: Vector3 = -p.camera.global_basis.z
