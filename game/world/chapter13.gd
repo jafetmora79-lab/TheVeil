@@ -1777,6 +1777,9 @@ func _help_companion(_b: Variant) -> void:
 	_busy["lift"] = true
 	_hold(true)
 	await _free_companion("LIFT IT OFF %s!" % companion().to_upper())
+	if player.health <= 0.0:                              # (struck down over it: the last save takes over, nothing is written)
+		_busy["lift"] = false
+		return
 	Game.set_flag("ch13_choice_help")
 	st()["choice"] = "help"
 	# it takes time in the mist: exposure rises; something in the packs is lost in the rubble
@@ -1863,6 +1866,9 @@ func _take_evidence(_b: Variant) -> void:
 	await c8._turn_to(at + Vector3(0, 0.4, 0), 0.5)
 	_busy["lift"] = true
 	await _free_companion("LIFT IT OFF %s!" % companion().to_upper())
+	if player.health <= 0.0:                              # (struck down over it: the last save takes over, nothing is written)
+		_busy["lift"] = false
+		return
 	Game.set_flag("ch13_choice_made")
 	_busy["lift"] = false
 	if world.survivors:

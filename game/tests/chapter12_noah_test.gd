@@ -110,7 +110,22 @@ func through_rescue(lost: bool) -> void:
 	p4.choice.pick(0)                                              # go with Eddie
 	ok("n_followers_" + tag, await wait_talk(func(): return c9.follows["Eddie"].active and not c9.follows["Ruth"].active and (lost or c9.follows["Marcus"].active), 40.0))
 	await wait_talk(func(): return world.player.controls_enabled, 20.0)
-	game.flags["ch12_field_scare"] = true                          # (the thing in the grass has its own check below)
+	if lost:
+		game.flags["ch12_field_scare"] = true
+	else:                                                          # half way over: the thing in the grass; seen, and nobody hurt or held afterwards
+		var hp00: float = world.player.health
+		var seen := {"n": 0, "in": 0}
+		await place(n.porch_point() + n._outward() * 58.0 + Vector3(0, 0.3, 0))
+		var look := func():
+			var g = world.get_node_or_null("C12_GrassSkitter")
+			if g != null and g.global_position.distance_to(world.player.global_position) < 3.2:
+				seen["n"] += 1
+				if world.player.camera.is_position_in_frustum(g.global_position + Vector3(0, 0.7, 0)):
+					seen["in"] += 1
+		physics_frame.connect(look)
+		ok("n_grass_scare", await wait_until(func(): return int(n.report.get("field_scare", 0)) == 1, 60 * 16) and world.player.controls_enabled and world.player.health == hp00)
+		physics_frame.disconnect(look)
+		ok("n_grass_scare_seen", int(seen["in"]) > 40, str(seen))
 	# the field: the Hound starts its rounds in front of HOUSE_19 when the player is near
 	var porch: Vector3 = n.porch_point()
 	var out: Vector3 = n._outward()
