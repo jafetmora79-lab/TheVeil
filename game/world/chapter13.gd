@@ -742,6 +742,7 @@ func _apply() -> void:
 		_set_fog(true, 0.6)
 	if Game.has_flag("ch13_collapsed") and not Game.has_flag("ch13_choice_made"):
 		_decide.call_deferred()
+	_home_chase.call_deferred(true)
 	if st().get("fitted", false) and not Game.has_flag("ch13_gate_open"):
 		_gate_at(float(st().get("gate_share", 0.0)))
 	if Game.has_flag("ch13_street_seen") and not Game.has_flag("ch13_crank_found") and not Game.has_flag("ch13_returned") and not Game.has_flag("ch13_in_passage"):
@@ -1924,13 +1925,156 @@ func _use_crawl(_b: Node) -> void:
 	_busy["crawl"] = false
 	_refresh_prompts()
 	_guide()
-	# the escape: thick fog, Skitter sounds, one or two crossing at a distance (no endless spawning)
-	await get_tree().create_timer(4.0).timeout
-	if world.expedition and not Game.has_flag("ch13_returned"):
-		world.expedition.skitter_crossing(D(Vector3(-16.0, 0.0, 30.0)), D(Vector3(16.0, 0.0, 36.0)))
-	await get_tree().create_timer(10.0).timeout
-	if world.expedition and not Game.has_flag("ch13_returned"):
-		world.expedition.skitter_crossing(D(Vector3(16.0, 0.0, 8.0)), D(Vector3(-16.0, 0.0, 14.0)))
+	_home_chase(false)
+
+
+# ------------------------------------------------------------------ the way home: 111 m with the Shellcrawler behind (game/encounters/beast_chase.gd)
+## It never went away: it comes the length of the yard as they stand at the manhole, through the gate and down the whole street, throws a car after them, and stops dead at the main road, where something
+## bigger is walking.
+const HOME_START := Vector3(-5.6, 0.15, 46.2)
+var chase: Node
+
+
+func _home_way() -> Array:
+	var y: float = D(Vector3.ZERO).y + 0.15
+	var out: Array = []
+	for p in [Vector3(1.6, 0, 69.5), Vector3(1.2, 0, 53.5), Vector3(0.0, 0, 46.4), Vector3(0.0, 0, 38.0), Vector3(0.0, 0, 4.0)]:
+		out.append(D(p))
+	out.append_array([Vector3(-121.0, y, 31.0), Vector3(-114.0, y, 18.0), Vector3(-104.0, y, 2.0), Vector3(-97.5, y, 2.4)])
+	return out
+
+
+func _home_chase(restoring: bool) -> void:
+	if not Game.has_flag("ch13_out_of_passage") or Game.has_flag("ch13_returned") or Game.has_flag("ch13_run_done") or _busy.get("run", false):
+		return
+	_busy["run"] = true
+	var start := D(HOME_START)
+	var p := player.global_position
+	if restoring and p.y > -5.0 and p.distance_to(start) > 34.0 and not Game.has_flag("ch13_run_started"):
+		Game.set_flag("ch13_run_done")                      # (an older save, already on the way home)
+		_busy["run"] = false
+		return
+	_hold(true)
+	var k := companion()
+	var f: VeilCompanionFollow = c9.follows[k]
+	if restoring:
+		await hud.fade_to(1.0, 0.2)
+		player.global_position = start
+		player.set_yaw_pitch(D_YAW, 0.0)
+		world.place_survivor(_comp(), D(HOME_START + Vector3(1.4, 0.0, -0.4)))
+		await get_tree().create_timer(0.3).timeout
+		await hud.fade_to(0.0, 0.6)
+	else:
+		await VeilSceneWalk.lead(world, [start], Vector3.INF, 1.8)
+	_hold(true)
+	if not Game.has_flag("ch13_run_started"):
+		Game.set_flag("ch13_run_started")
+		world.save_checkpoint("chapter14_run")
+	f.stop()
+	_play("scrape", D(CRAB_LANE[1]), 4.0)
+	await get_tree().create_timer(0.7).timeout
+	var way := _home_way()
+	_spawn_crab(true)
+	crab.set_meta("hidden", false)
+	crab.global_position = Vector3(way[0].x, crab.global_position.y, way[0].z)
+	crab.rotation.y = atan2(way[1].x - way[0].x, way[1].z - way[0].z)
+	var eye := c12._light(D(Vector3(-0.5, 3.4, 57.0)), 0.0, 14.0, Color(0.82, 0.88, 1.0)) as OmniLight3D
+	create_tween().tween_property(eye, "light_energy", 1.5, 0.5)
+	await c8._turn_to(crab.global_position + Vector3(0, 1.0, 0), 0.55)
+	Sfx.jumpscare("burst")
+	_crab_play("Crawl_Forward")
+	Dialogue.say(_cid("c13_home_run"), false, true)
+	var go := (way[1] - way[0]) as Vector3
+	var t := 0.0
+	while t < 1.7:                                          # it comes: over the yard, straight at them
+		await get_tree().process_frame
+		var dt := minf(get_process_delta_time(), 0.05)
+		t += dt
+		crab.global_position += go.normalized() * lerpf(3.0, 6.5, t / 1.7) * dt
+		_look(crab.global_position + Vector3(0, 1.0, 0), dt)
+	chase = preload("res://game/encounters/beast_chase.gd").new()
+	chase.name = "BeastChase"
+	add_child(chase)
+	chase._build(way)
+	await c8._turn_to(D(Vector3(0.0, 1.4, 38.0)), 0.35)
+	_hold(false)
+	_hint("RUN!  Through the gate, down the street. Don't stop.")
+	Sfx.play_music("res://game/audio/library/music_crab_chase_LOOP.wav", true, -5.0, 0.4)
+	create_tween().tween_property(eye, "light_energy", 0.0, 3.0)
+	var r: Dictionary = await chase.run(world, crab, way, {"play": _crab_play, "hit": func(): _play("claw", crab.global_position, 5.0), "ally": world.animators[k], "events": [
+		{"at": chase.project(D(Vector3(0, 0, 36.0))), "call": _gate_smashed},
+		{"at": chase.project(D(Vector3(0, 0, 25.5))), "call": _car_thrown},
+		{"at": chase.project(D(Vector3(0, 0, 12.0))), "call": func(): Dialogue.say(_cid("c13_home_on"), false, true)}]})
+	report["home"] = r
+	if player.health <= 0.0:
+		return                                              # YOU DIED: RETRY begins at the manhole
+	Game.set_flag("ch13_run_done")
+	_hint("")
+	# at the main road it stops: something bigger is walking, out there
+	_crab_play("Defend")
+	for i in 3:
+		Sfx.play("colossus_step", player.global_position + Vector3(-46.0, 0, -20.0), 6.0 - i, 0.55)
+		world._shake(player.camera, 0.6, 0.045 - 0.01 * i)
+		if i == 0:
+			Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 2.5)
+			f.start()
+		await get_tree().create_timer(1.3).timeout
+		if i == 1:
+			Dialogue.say(_cid("c13_home_stopped"), false, true)
+			if is_instance_valid(crab):
+				chase.leave(_crab_play)
+	_busy["run"] = false
+	_guide()
+
+
+## As it comes through: the gate takes the blow.
+func _gate_smashed() -> void:
+	await get_tree().create_timer(0.8).timeout
+	Sfx.play("impact", D(Vector3(0, 1.5, WALL_Z)), 8.0, 0.6)
+	_play("claw", D(Vector3(0, 1.0, WALL_Z)), 6.0)
+	world._shake(player.camera, 0.5, 0.05)
+
+
+## The pickup by the kerb goes over their heads and comes down in the street ahead, on the right: the left stays free.
+const CAR_LANDS := Vector3(3.1, 0.0, 9.0)
+
+
+func _car_thrown() -> void:
+	var car := world.find_child("C13_VEH_Pickup_Abandoned", true, false) as Node3D
+	if car == null or report.get("thrown", false):
+		return
+	report["thrown"] = true
+	var bodies: Array = car.find_children("*", "StaticBody3D", true, false)
+	if car is StaticBody3D:
+		bodies.append(car)
+	var layers: Array = bodies.map(func(b): return b.collision_layer)
+	for b in bodies:
+		b.collision_layer = 0
+	Sfx.play("impact", car.global_position, 8.0, 0.7)
+	var a := car.global_position
+	var b := D(CAR_LANDS)
+	b.y = a.y
+	var q0 := car.global_basis
+	var axis := (b - a).cross(Vector3.UP).normalized()
+	var t := 0.0
+	while t < 1.15 and is_instance_valid(car):
+		await get_tree().process_frame
+		t = minf(t + get_process_delta_time(), 1.15)
+		var k := t / 1.15
+		car.global_position = a.lerp(b, k) + Vector3(0, sin(k * PI) * 5.2, 0)
+		car.global_basis = Basis(axis, -TAU * k) * q0
+	if not is_instance_valid(car):
+		return
+	car.global_basis = q0
+	Sfx.play("impact", b, 10.0, 0.5)
+	Sfx.play("colossus_step", b, 2.0, 1.2)
+	world._shake(player.camera, 0.6, 0.06)
+	# nobody is ever shut inside it
+	while is_instance_valid(car) and ((player.global_position - b) * Vector3(1, 0, 1)).length() < 3.4 and absf(player.global_position.x - b.x) < 1.6:
+		await get_tree().physics_frame
+	for i in bodies.size():
+		if is_instance_valid(bodies[i]):
+			bodies[i].collision_layer = layers[i]
 
 
 func _escape_tick() -> void:
@@ -1954,6 +2098,9 @@ func _return_home() -> void:
 	skitters.clear()
 	var k := companion()
 	(c9.follows[k] as VeilCompanionFollow).stop()
+	if crab and is_instance_valid(crab):
+		crab.queue_free()
+		crab = null
 	world.npc_walk(k, c10.hl(c10.SPOTS[k]), 1.4)
 	world.save_checkpoint("chapter14_return")
 	await get_tree().create_timer(1.5).timeout

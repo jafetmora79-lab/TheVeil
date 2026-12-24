@@ -301,6 +301,7 @@ func _run() -> void:
 		c10.c9.rv_door.interact(world.player)
 	await frames(60)
 	await walk_world([rv.to_global(Vector3(-0.3, 0.7, 2.5)), rv.to_global(Vector3(-3.0, 0.7, 2.5)), rv.to_global(Vector3(-3.0, 0.1, 0.4)), Vector3(38.0, 0.2, -55.0), Vector3(48.0, 0.2, -55.0)])
+	game.set_flag("ch10_ground_done")                                       # (what is under the road has its own test: long_walks_test)
 	ok("c10_walk_to_car", await walk_world(c10.ROUTE), str(world.player.global_position))
 	ok("c10_car_found", await wait_until(func(): return game.has_flag("ch10_car_found"), 60 * 20) and game.current_step().get("id", "") == "c10_car")
 	ok("c10_npcs_apart_road", npcs_ok() == "", npcs_ok())

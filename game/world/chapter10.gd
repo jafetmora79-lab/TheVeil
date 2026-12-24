@@ -700,6 +700,66 @@ func _hint(t: String) -> void:
 				hud.set_hint(""))
 
 
+# ------------------------------------------------------------------ on foot to the car: 117 m of street
+## Something under the road has heard five people walking (game/encounters/burrower.gd). From the corner of the long side street to the main road it is after the player: run, and not in a straight line.
+const GROUND_FROM := Vector3(4.0, 0.2, -43.0)
+const GROUND_END_X := -9.0
+var burrower: Node
+
+
+func _ground_tick() -> void:
+	if not Game.has_flag("ch10_plan_done") or Game.has_flag("ch10_ground_done") or _busy.get("ground", false) or _owner != Scene.NONE or world.player_held():
+		return
+	var p := player.global_position
+	if Game.has_flag("ch10_car_found") or p.x < GROUND_END_X:
+		Game.set_flag("ch10_ground_done")                  # (an older save, or another way round)
+		return
+	if absf(p.x - GROUND_FROM.x) < 5.0 and p.z > GROUND_FROM.z and p.z < -4.0 and player.controls_enabled:
+		_ground()
+
+
+func _ground() -> void:
+	_busy["ground"] = true
+	Game.set_flag("ch10_ground_started")
+	world.save_checkpoint("chapter11_ground")
+	_hold(true)
+	var p := player.global_position
+	var back := p + Vector3(1.5, 0.0, -8.0)
+	Sfx.hush(2.0)
+	Sfx.play("veil_rumble", back, 4.0, 1.1)
+	world._shake(player.camera, 0.9, 0.02)
+	Dialogue.say("c10_ground", false, true)
+	burrower = preload("res://game/encounters/burrower.gd").new()
+	burrower.name = "Burrower"
+	add_child(burrower)
+	burrower.world = world
+	burrower.player = player
+	burrower._furrow(back)
+	await c8._turn_to(back + Vector3(0, 0.1, 0), 0.6)
+	for i in 3:                                              # the road lifts, and it is coming this way
+		await get_tree().create_timer(0.35).timeout
+		burrower._furrow(back.lerp(p, 0.18 * (i + 1)))
+	await c8._turn_to(p + Vector3(0, 1.3, 12.0), 0.45)
+	_hold(false)
+	_hurry()
+	_hint("RUN - and not in a straight line. Get away from where the road lifts.")
+	Sfx.play_music("res://game/audio/library/music_spider_run_LOOP.wav", true, -8.0, 0.6)
+	var r: Dictionary = await burrower.run(world, back.lerp(p, 0.4), func():
+		var q := player.global_position
+		return q.x < GROUND_END_X or q.x > 24.0 or not world._outdoors())
+	report_ground = r
+	burrower.retire()
+	burrower = null
+	Sfx.play_music(Sfx.MUSIC_GAMEPLAY, true, -14.0, 3.0)
+	if player.health > 0.0 and player.global_position.x < GROUND_END_X:
+		Game.set_flag("ch10_ground_done")
+		Dialogue.say("c10_ground_after", false, true)
+	_busy["ground"] = false
+
+
+var report_ground := {}                                    ## tests
+
+
 # ------------------------------------------------------------------ scenes 3-4: the roadblock, the side route, the follower
 ## A scene starts from its position AND its predecessor's completion, and only when nothing else owns the moment: one scene per update, never three at once.
 func _road_tick() -> void:
@@ -1176,6 +1236,7 @@ func _process(_delta: float) -> void:
 	if _tick > 0.0 or player == null:
 		return
 	_tick = 0.2
+	_ground_tick()
 	_road_tick()
 	_house_tick()
 	_guide()

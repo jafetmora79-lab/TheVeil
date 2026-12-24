@@ -315,6 +315,14 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** I'll try.  
 > **EDDIE:** That's about as reassuring as anything gets around here.  
 
+*You walk the empty road west.*
+
+> **MARCUS:** Up there. Do you hear that? Get down when they come!  
+
+**DANGER:** twice the Grimtalons come down the road. Crouch within three seconds and they pass over; miss it and they tear at you; miss both and one carries you off, and you retry.
+
+> **MARCUS:** They hunt along the road. Keep moving, and listen.  
+
 *A sedan stands where the asphalt ends. Skitters are all over it.*
 
 > **MARCUS:** Wait. Look at the car.  
@@ -491,6 +499,16 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** The farms are outside town.  
 > **MARCUS:** Noah could be out there. I'm not turning back.  
 > **SARAH:** Then we should go before something finds us.  
+
+*On the long street behind the store the ground begins to lift behind you.*
+
+> **EDDIE:** Stop. The road's moving. The road is moving!  
+> **YOU:** It heard us. RUN!  
+
+**DANGER:** it follows your steps. Walk or stand and a tentacle comes up under you; run straight on and it comes up in front. The road always lifts first: swerve. At no health you retry from the start of the street.
+
+> **RUTH:** Has it gone?  
+> **EDDIE:** Under. It's gone under. Don't stamp your feet.  
 
 *A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows in the fog and does not attack.*
 
@@ -737,7 +755,16 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 - **Lift the timber off them.** *You lose some supplies. They remember it.*
 - **Save the rubbing first.** *More comes down on them before you lift it. They are hurt, and trust you less. The rubbing explains more in the finale.*
 
-*Through the broken wall, up the red ladder, out of a manhole in the yard.*
+*Through the broken wall, up the red ladder, out of a manhole in the yard. The Shellcrawler has been waiting.*
+
+> **EDDIE:** It waited for us. RUN!  
+
+**DANGER:** it runs you down the whole street and throws a car over your heads. Keep running and it only just does not reach you; two or three blows are death, and you retry at the manhole.
+
+*At the main road, heavy steps in the fog. It stops, and backs away.*
+
+> **EDDIE:** It stopped. Why did it stop?  
+> **YOU:** Something out there scares it. Keep walking. Quietly.  
 
 > **RUTH:** You look terrible.  
 > **YOU:** We found the entrance.  

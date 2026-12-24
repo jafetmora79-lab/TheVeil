@@ -9204,5 +9204,195 @@
     "time": 1.8
    }
   ]
+ },
+ "c7_birds": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Up there. Do you hear that? Get down when they come!",
+    "time": 1.9
+   }
+  ]
+ },
+ "c7_birds_after": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "They hunt along the road. Keep moving, and listen.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c10_ground": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Stop. The road's moving. The road is moving!",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "It heard us. RUN!",
+    "time": 1.5
+   }
+  ]
+ },
+ "c10_ground_after": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Has it gone?",
+    "time": 1.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Under. It's gone under. Don't stamp your feet.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c13_home_run": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It waited for us. RUN!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c13_home_on": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Don't look back! The road, get to the road!",
+    "time": 2.2
+   }
+  ]
+ },
+ "c13_home_stopped": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It stopped. Why did it stop?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "Something out there scares it. Keep walking. Quietly.",
+    "time": 3.0
+   }
+  ]
+ },
+ "c13_home_run_Sarah": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "It waited for us. RUN!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c13_home_on_Sarah": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Don't look back! The road, get to the road!",
+    "time": 2.2
+   }
+  ]
+ },
+ "c13_home_stopped_Sarah": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "It stopped. Why did it stop?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "Something out there scares it. Keep walking. Quietly.",
+    "time": 3.0
+   }
+  ]
+ },
+ "c13_home_run_Ruth": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "It waited for us. RUN!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c13_home_on_Ruth": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Don't look back! The road, get to the road!",
+    "time": 2.2
+   }
+  ]
+ },
+ "c13_home_stopped_Ruth": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "It stopped. Why did it stop?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "Something out there scares it. Keep walking. Quietly.",
+    "time": 3.0
+   }
+  ]
+ },
+ "c13_home_run_Marcus": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "It waited for us. RUN!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c13_home_on_Marcus": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Don't look back! The road, get to the road!",
+    "time": 2.2
+   }
+  ]
+ },
+ "c13_home_stopped_Marcus": {
+  "source": "The long walks (the owner: something on every run over 90 m)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "It stopped. Why did it stop?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "Something out there scares it. Keep walking. Quietly.",
+    "time": 3.0
+   }
+  ]
  }
 }

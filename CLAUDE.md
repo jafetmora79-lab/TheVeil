@@ -259,6 +259,13 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Nobody stands on the map: `chapter14.gd::_compute_spots` keeps clear of `c12.MAP_SPOT`. Talks of a group: one turn of the view, then steady (`_steady`).
 - An NPC who walks and gets nowhere finds another way by itself: `NpcAnimator._headway` (counts in `reroutes`).
 
+## The long walks (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **No walk of over 90 m is empty.** Measured: Chapter 8 store > car 111 m (`chapter7.gd::_birds_tick`: two Grimtalon dives, `BIRDS_AT`), Chapter 11 hideout > car 117 m (`chapter10.gd::_ground_tick`: `game/encounters/burrower.gd`),
+  Chapter 14 manhole > mill house 111 m (`chapter13.gd::_home_chase`: `game/encounters/beast_chase.gd`). The rest already had something: Ch. 8 back (pack), 13 field and run home, 16 road. A new long walk gets one of these, not a new system.
+- `beast_chase.gd`: anything big that runs the player down along a clear way while the player runs FREELY; speeds `NEAR` / `FAR` (the sprint is 4.3). `burrower.gd`: the ground lifts (`WARN`) before anything comes up; end it with `retire()`.
+- `Sfx.play` with an unknown id is silent, with no error: check the id exists (`impact` was missing until now).
+- Test: `long_walks_test` (`-- birds` / `ground` / `home`).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

@@ -461,13 +461,14 @@ func _process(delta: float) -> void:
 	if Game.has_flag("ch7_departure_complete") and skitters.is_empty() and not _skitters_done():
 		_spawn_car_skitters()                      # (QA-004) already at the car, well before the player gets there
 	if not skitters.is_empty() and not Game.has_flag("ch7_skitters_seen") and not Game.has_flag("ch7_vehicle_reached") \
-			and not _busy.get("intro", false) and not Dialogue.is_busy() and not world.conversing and player.controls_enabled \
+			and not _busy.get("intro", false) and not (birds and birds.busy) and not Dialogue.is_busy() and not world.conversing and player.controls_enabled \
 			and Vector2(player.global_position.x - CAR_POS.x, player.global_position.z - CAR_POS.z).length() < INTRO_DIST:
 		_skitter_intro()
 	if Game.has_flag("ch7_departure_complete") and not Game.has_flag("ch7_vehicle_reached") and _car_area.overlaps_body(player):
 		Game.set_flag("ch7_vehicle_reached")
 		_spawn_car_skitters()
 		_refresh_prompts()
+	_birds_tick()
 	_skitter_guard()
 	if Game.has_flag("noah_clue_backpack") and not Game.has_flag("ch7_road_reached") and _road_area.overlaps_body(player):
 		_road()
@@ -481,6 +482,45 @@ func _process(delta: float) -> void:
 		marcus_follow.gap = 1.0 if player_in else 2.4
 		if player_in and c5._in_store(ml_, 0.1):
 			_returned()
+
+
+# ------------------------------------------------------------------ the open road (111 m from the store to the car, and nothing on it)
+## Twice on the way the Grimtalons come down the empty street: Marcus hears them first; get down in time (bird_snatch.gd, as on the supply runs). The second time there is only the screech.
+const BIRDS_AT := [6.0, -14.0]                ## world x
+var birds: VeilBirdSnatch
+
+
+func _birds_tick() -> void:
+	if not Game.has_flag("ch7_departure_complete") or Game.has_flag("ch7_vehicle_reached") or Game.has_flag("ch7_skitters_seen") or _busy.get("birds", false) or world.player_held():
+		return
+	for i in BIRDS_AT.size():
+		var f := "ch7_birds_%d" % (i + 1)
+		if not Game.has_flag(f) and player.global_position.x < float(BIRDS_AT[i]) and player.global_position.x > CAR_POS.x + INTRO_DIST and player.controls_enabled:
+			_birds(f, i == 0)
+			return
+
+
+func _birds(flag: String, warned: bool) -> void:
+	_busy["birds"] = true
+	if birds == null:
+		birds = load("res://game/world/bird_snatch.gd").new()
+		add_child(birds)
+		birds.setup(world)
+	if warned:
+		Sfx.play("grimtalon", player.global_position + Vector3(-20, 26, 0), -2.0, 1.05)
+		Dialogue.say("c7_birds", false, true)
+		await get_tree().create_timer(0.4).timeout
+	var t := 0.0
+	while t < 8.0 and not birds.can_start():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if birds.can_start():
+		await birds.trigger()
+		if player.health > 0.0:
+			Game.set_flag(flag)
+			if warned:
+				Dialogue.say("c7_birds_after", false, true)
+	_busy["birds"] = false
 
 
 # ------------------------------------------------------------------ the pack comes back (review note #98)

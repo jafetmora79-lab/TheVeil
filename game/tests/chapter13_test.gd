@@ -288,6 +288,24 @@ func run_route(pts: Array) -> bool:
 	return true
 
 
+## The same with no pause at the corners or for a talk: something is behind.
+func run_steady(pts: Array) -> bool:
+	var pl = world.player
+	Input.action_press("sprint")
+	Input.action_press("move_forward")
+	var t := 0
+	for q in pts:
+		while ((q - pl.global_position) * Vector3(1, 0, 1)).length() > 0.7 and t < 60 * 70 and pl.health > 0.0:
+			var d: Vector3 = (q - pl.global_position) * Vector3(1, 0, 1)
+			if pl.controls_enabled:
+				pl.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
+			await physics_frame
+			t += 1
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	return t < 60 * 70 and pl.health > 0.0
+
+
 func use(it: Node3D, dirs := [Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0)], dist := 1.1) -> bool:
 	var r := await aim_w(it, dirs, dist)
 	if r:
@@ -480,11 +498,12 @@ func _run() -> void:
 	ok("c13_crawl", await use(c13.its["crawl"], [Vector3(1, 0, 0)], 0.8) and await wait_until(func(): return (game.has_flag("ch13_out_of_passage")
 		and world.player.global_position.y > -5.0), 60 * 12))
 	await frames(60)
+	ok("c13_home_chase", await wait_until(func(): return c13.chase != null and world.player.controls_enabled, 60 * 12) and FileAccess.file_exists(game.checkpoint_path("chapter14_run")))
 	ok("c13_comp_out", c13._comp().global_position.distance_to(world.player.global_position) < 5.0)
 	var back: Array = c13.ROAD.duplicate()
 	back.reverse()
-	ok("c13_escape_route", await run_route([D(Vector3(-4.0, 0.2, 46.0)), D(Vector3(0.0, 0.2, 45.5)), D(Vector3(0.0, 0.2, 42.0)), D(Vector3(4.5, 0.2, 36.0)),
-		D(Vector3(4.5, 0.2, 8.0)), D(Vector3(4.0, 0.2, 1.0))] + back + [c13.c10.hl(Vector3(0.6, 0.1, 0.0)), c13.c10.hl(Vector3(0.6, 0.7, 2.4)), c13.c10.hl(Vector3(0.6, 0.7, 4.6))]),
+	ok("c13_escape_route", await run_steady([D(Vector3(0.0, 0.2, 46.0)), D(Vector3(0.0, 0.2, 42.0)), D(Vector3(0.0, 0.2, 36.0)),
+		D(Vector3(0.0, 0.2, 8.0)), D(Vector3(1.0, 0.2, 1.0))] + back + [c13.c10.hl(Vector3(0.6, 0.1, 0.0)), c13.c10.hl(Vector3(0.6, 0.7, 2.4)), c13.c10.hl(Vector3(0.6, 0.7, 4.6))]),
 		str(world.player.global_position))
 	ok("c13_returned", await wait_until(func(): return game.has_flag("ch13_returned"), 120) and FileAccess.file_exists(game.checkpoint_path("chapter14_return")))
 	ok("c13_ending", await wait_talk(func(): return game.has_flag("chapter_13_complete") and not c13._busy.get("night", false), 120.0)

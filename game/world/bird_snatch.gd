@@ -4,6 +4,7 @@ class_name VeilBirdSnatch
 ## shapes diving, CROUCH within 3 seconds (the crouch key) and they scream past overhead; too slow and they rake you (damage); a second miss, or a hit that could kill, and one takes you by the shoulders:
 ## from first person you are lifted off the ground and carried up into the mist, the screen fades, YOU DIED (the world's death scene, RETRY from the last checkpoint).
 const WINDOW := 3.0
+static var auto := ""                     ## (tests: "duck" gets down every time)
 var world: Node
 var player: CharacterBody3D
 var busy := false
@@ -51,7 +52,7 @@ func trigger(no_escape := false) -> void:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt
-		if player.crouching:
+		if player.crouching or auto == "duck":
 			ducked = true
 		var k := clampf(t / WINDOW, 0.0, 1.0)
 		var e := k * k

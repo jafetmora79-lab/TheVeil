@@ -290,6 +290,7 @@ func read_note() -> bool:
 
 
 func _run() -> void:
+	load("res://game/world/bird_snatch.gd").auto = "duck"            # (the two dives on the way to the car: long_walks_test has them missed)
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
 	ps = load("res://game/scenes/World.tscn")
