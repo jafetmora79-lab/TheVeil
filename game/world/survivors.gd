@@ -58,15 +58,20 @@ func setup(w: Node) -> void:
 
 func st() -> Dictionary:
 	if not Game.world_state.has("survivors"):
-		var trust := {}
-		var health := {}
-		for n in NAMES:
-			trust[n] = int(cfg.get("start_trust", 50))
-			health[n] = "healthy"
-		Game.world_state["survivors"] = {"trust": trust, "morale": int(cfg.get("start_morale", 50)), "health": health,
-			"treated_since_night": {}, "memory": {}, "applied": {}, "events": [], "pending_event": "", "nights": 0,
-			"companion": "", "activities": {}, "free": false, "empty_trips": 0, "good_trip": false, "requests": {}}
+		Game.world_state["survivors"] = fresh(cfg)
 	return Game.world_state["survivors"]
+
+
+## The state of a new story (also the ground a chapter start builds on: game/chapters/chapter_select.gd).
+static func fresh(c: Dictionary) -> Dictionary:
+	var trust := {}
+	var health := {}
+	for n in NAMES:
+		trust[n] = int(c.get("start_trust", 50))
+		health[n] = "healthy"
+	return {"trust": trust, "morale": int(c.get("start_morale", 50)), "health": health,
+		"treated_since_night": {}, "memory": {}, "applied": {}, "events": [], "pending_event": "", "nights": 0,
+		"companion": "", "activities": {}, "free": false, "empty_trips": 0, "good_trip": false, "requests": {}}
 
 
 # ------------------------------------------------------------------ public hooks

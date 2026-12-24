@@ -481,6 +481,8 @@ func _guide() -> void:
 		elif not Game.has_flag("ch11_message_found"):
 			t = its["message"].global_position + Vector3(0, 0.3, 0)
 			label = "BEDROOM"
+		elif not Game.has_flag("ch11_message_read") and hud.has_method("set_hint") and hud.hint.text == "":
+			hud.set_hint("TAB  -  INVENTORY: read the message")          # (nothing to walk to: it is in the pack; also after a load)
 		if hud.has_method("set_objective") and not Game.has_flag("ch11_search_done"):
 			var parts := []
 			for k in [["living", "living room"], ["kitchen", "kitchen"], ["bedroom", "bedroom"], ["rear", "back door"]]:

@@ -333,7 +333,7 @@ func _run() -> void:
 	c11.its["camp_note"].interact(world.player)
 	await frames(5)
 	ok("c11_note_taken_once", game.inventory.count("campsite_note") == 1 and game.has_flag("noah_clue_campsite"))
-	ok("c11_note_readable", game.item_info("campsite_note")["description"].contains("He went toward the old farmhouse."))
+	ok("c11_note_readable", game.item_info("campsite_note")["description"].contains("They went toward the old farmhouse."))
 	ok("c11_note_read", await read_item("campsite_note") and await wait_until(func(): return game.has_flag("ch11_note_read"), 60))
 	ok("c11_campsite_talk", await wait_talk(func(): return said.has("I'm not stopping now."), 40.0) and game.current_step().get("id", "") == "c11_farmhouse")
 	await wait_until(func(): return not world.conversing and world.player.controls_enabled, 120)
@@ -425,6 +425,14 @@ func _run() -> void:
 	c11.its["message"].interact(world.player)
 	await frames(10)
 	ok("c11_message_taken", game.inventory.count("noahs_message") == 1 and game.has_flag("noah_clue_farmhouse") and game.has_flag("ch11_search_done"))
+	# the letter is in the pack: nothing points away from it, and the way to read it stays on the screen
+	if game.current_step().get("id", "") == "c11_read":
+		world.hud.set_hint("")
+		await frames(60)
+		ok("c11_letter_no_marker_home", not world.hud.marker_visible and world.hud.marker_fallback.call().is_empty())
+		ok("c11_letter_hint", String(world.hud.hint.text).contains("INVENTORY") and String(game.current_step()["text"]).contains("TAB"), world.hud.hint.text)
+	else:
+		ok("c11_letter_step", false, String(game.current_step().get("id", "")))
 	ok("c11_message_read", await read_item("noahs_message") and await wait_until(func(): return game.has_flag("ch11_message_read"), 60)
 		and game.item_info("noahs_message")["description"].contains("Please don't come after dark."))
 	await reload()

@@ -124,21 +124,92 @@ static func prepare(game: Node, n: int) -> bool:
 	return true
 
 
-## Things the story hands over in the middle of a chapter, which a chapter start must therefore already include:
-##   - the old town map (Eddie gives it in a quiet moment in the shelter, from Chapter 7 on; on M);
-##   - the manager's handgun with its six rounds (handed over before the first trip out of the supermarket, in Chapter
-##     8): from Chapter 9 on it is in the pack. Starting there with nothing and no handover left to trigger (the
-##     handover is only offered while the supermarket still stands) left the player unarmed for the rest of the game.
+## Everything the story before chapter `n` leaves behind that the objective list and the set-ups do not say. Measured, not guessed: the state of a real
+## play-through at each chapter's first moment is in game/tests/data/chapter_starts.json, and game/tests/chapter_state_test.gd compares every start with it.
+const BEFORE := {          # from this chapter on: the flags of what has been seen, said and survived by then
+	2: ["deer_scare_done", "said_wake", "said_wake_hint", "said_wash_hungry", "washed_face", "said_fridge_again", "said_left_house", "said_in_car", "said_town"],
+	3: ["said_parked", "said_market_enter", "said_shop_enter"],
+	4: ["lt_frank_done", "lt_crash_done"],
+	5: ["lt_police_done"],
+	6: ["p4_bed_soft", "p4_bed_card", "phase2_done", "p3_mist", "p3_market_doors_dead", "p3_two_hours_later", "p3_fled_together", "p4_garage_done", "p4_hound_charged",
+		"said_p4_back_ajar", "said_p4_loading_gap", "said_p4_staff_door", "p4_choice_noah"],
+	7: ["map_acquired", "map_tutorial_done", "map_first_loot", "scav_container_tip"],
+	8: ["ch6_voice_choice_made"],
+	9: ["ch7_skitters_seen", "ch7_skitters_gone", "ch7_pack_chase"],
+	12: ["ch10_skitter_seen"],
+	14: ["ch12_rescue_started", "ch12_ribbon_read", "ch12_house19_entered", "ch12_noah_door", "ch12_noah_found", "ch12_noah_home", "ch12_below_explained"],
+}
+## Nights slept in the supermarket, and who ate there (the player is counted on top).
+const NIGHTS := [[6, "p4_slept", ["Eddie", "Marcus"]], [7, "c5_rested", ["Eddie", "Marcus"]], [8, "ch6_rested", ["Eddie", "Marcus", "Ruth", "Sarah"]],
+	[9, "ch7_rested", ["Eddie", "Marcus", "Ruth", "Sarah"]], [10, "ch8_rested", ["Eddie", "Marcus", "Ruth", "Sarah"]]]
+## One-time things already picked up (they would lie there a second time).
+const TAKEN := {7: ["scav/HOUSE_04/loot_batteries", "scav/HOUSE_04/loot_food", "scav/HOUSE_04/loot_medical"], 10: ["ch8/boards", "ch8/tape", "ch8/hammer"],
+	13: ["ch11/campsite_note", "ch11/noahs_message"]}
+
+
 static func _carry_over(game: Node, n: int) -> void:
-	if n >= 7:
-		game.flags["map_acquired"] = true
-		game.flags["map_tutorial_done"] = true
-	if n >= 9:
+	for k in BEFORE:
+		if n >= int(k):
+			for f in BEFORE[k]:
+				game.flags[f] = true
+	for k in TAKEN:
+		if n >= int(k):
+			for id in TAKEN[k]:
+				game.world_state[id] = {"open": false, "taken": true}
+	if n >= 6:
+		game.flags.erase("p4_choice_wait")                  # one storyline through all chapters: "we can't leave Noah out there"
+		_shelter(game, n)
+	# the handgun: Sarah hands it over at the end of Chapter 7 (six rounds in it, a few to spare)
+	if n >= 8:
 		if not game.has_item("handgun"):
 			game.inventory.append("handgun")
-		var sa: Dictionary = game.world_state.get("sidearm", {})
-		if not bool(sa.get("given", false)):
-			game.world_state["sidearm"] = {"mag": 6, "reserve": 6, "given": true, "drawn": false, "tutorial": "skipped", "from": "Marcus"}
+		game.world_state["sidearm"] = {"mag": 6, "reserve": 6, "given": true, "drawn": false, "tutorial": "skipped", "from": "Sarah"}
+	# Noah's backpack and note: read on the road in Chapter 8, and Marcus keeps them (chapter7.gd _after_note)
+	if n >= 9:
+		for id in ["noahs_backpack", "noahs_note"]:
+			while game.has_item(id):
+				game.inventory.erase(id)
+	# Noah came home in the first part of Chapter 13
+	if n >= 14:
+		game.flags.erase("ch12_noah_na")
+		game.world_state["noah"] = {"status": "home", "role": "signaller", "companion": "Eddie"}
+		for id in ["noahs_ribbon", "farmers_journal"]:
+			if not game.has_item(id):
+				game.inventory.append(id)
+
+
+## The shelter's stores and nights, and how the others are: trust and morale from the story's flags are added by survivors.gd when the world loads.
+static func _shelter(game: Node, n: int) -> void:
+	var ws: Dictionary = game.world_state
+	var cfg: Dictionary = _read("res://game/data/survivors.json")
+	var s: Dictionary = load("res://game/world/survivors.gd").fresh(cfg)
+	var nights := {}
+	for e in NIGHTS:
+		if n < int(e[0]):
+			continue
+		var need: int = (e[2] as Array).size() + 1
+		nights[e[1]] = {"roster": (e[2] as Array).duplicate(), "extra": 1, "food_needed": need, "food_used": need, "food_left": 7, "water_needed": need, "water_used": need, "water_left": 7}
+		s["applied"]["night:" + String(e[1])] = true
+		s["nights"] = int(s["nights"]) + 1
+	ws["shelter_nights"] = nights
+	if n >= 7:
+		ws["supply_grace"] = true
+	if n >= 7 and n <= 10:
+		ws["shelter_stock"] = {"food": 7, "water": 7, "medical": 2 if n == 10 else 0, "batteries": 0}
+	if n >= 10:                                              # Sarah's bite: treated that evening, healed by the morning
+		for f in ["ch8_sarah_injured", "ch8_sarah_treated"]:
+			s["applied"]["health:" + f] = true
+	if n >= 15 and game.has_flag("ch13_choice_evidence"):     # the evidence first: Eddie pays for it (chapter13.gd)
+		s["applied"]["ch13_evidence_first"] = true
+		s["trust"]["Eddie"] = int(s["trust"]["Eddie"]) - 10
+		s["memory"]["Eddie"] = ["left_in_collapse"]
+		s["health"]["Eddie"] = "injured" if n == 15 else "recovering"
+	if n >= 16:
+		s["applied"]["ch14_saved_Sarah"] = true
+		s["trust"]["Sarah"] = int(s["trust"]["Sarah"]) + 10
+		s["memory"]["Sarah"] = ["saved_at_the_door"]
+		s["morale"] = int(s["morale"]) + 5
+	ws["survivors"] = s
 
 
 ## From a menu: the state, then the world.

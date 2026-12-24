@@ -21,7 +21,7 @@ const HOUND_AI := preload("res://game/enemies/hound_ai.gd")
 const HOUND_PATH := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Hound.tscn"
 const OLD_PATH := "res://THE_VEIL_ASSETS_V2/06_Characters/Civilians/CHR_Ruth.glb"          # (the old-NPC fallback body; Noah is a Meshy model by default)
 const OLD_FACE := "res://THE_VEIL_ASSETS_V2/06_Characters/Facial/Faces/T_Face_Ruth.png"
-const NOAH_HOME_SPOT := Vector3(-1.5, 0.7, 7.3)          # mill-house local: the window end of the living room
+const NOAH_HOME_SPOT := Vector3(-0.7, 0.61, 4.05)        # mill-house local: at the front window, by his father (nobody else stands here: chapter10.gd SPOTS)
 const DOOR_NAME := "INT_Door_Front"
 const CLAWS := preload("res://game/encounters/claw_run.gd")
 ## HOUSE_19's living room (house-local; free floor x 2.4..6.0, z 3.4..7.0; the front door x 4.0, z 3.0): where each of them stands for the talk
@@ -791,10 +791,10 @@ func _arrive() -> void:
 
 
 func _place_noah_home() -> void:
-	_ensure_noah(c10.hl(NOAH_HOME_SPOT))
+	_ensure_noah(c10._hfloor(NOAH_HOME_SPOT))
 	if noah_follow != null and noah_follow.active:
 		noah_follow.stop()
-	noah.global_position = _ground(c10.hl(NOAH_HOME_SPOT))       # (only behind black, or on a load)
+	noah.global_position = c10._hfloor(NOAH_HOME_SPOT)           # (only behind black, or on a load; on the room's floor: a ray from above finds the ceiling)
 	noah.visible = true
 	var a = world.animators.get("Noah")
 	if a:

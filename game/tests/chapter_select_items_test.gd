@@ -20,7 +20,7 @@ func _run() -> void:
 	for n in range(2, 17):
 		ok("prepare_%d" % n, CS.prepare(game, n))
 		var sa: Dictionary = game.world_state.get("sidearm", {})
-		if n <= 8:
+		if n <= 7:
 			ok("ch%d_no_gun_yet" % n, not game.has_item("handgun"))
 		else:
 			ok("ch%d_has_handgun_with_rounds" % n, game.has_item("handgun") and int(sa.get("mag", 0)) == 6 and bool(sa.get("given", false)), str(sa))

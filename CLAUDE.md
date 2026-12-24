@@ -241,6 +241,13 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Noah's house**: flag `ch12_noah_door` (door open, the player walks in) > talk in the living room > `ch12_noah_found` (saved there) > the run home (`chapter12_noah.gd::_run_tick`): birds circle, then `game/encounters/claw_run.gd` along `RUN_WAY`
   (LEFT / RIGHT / DOWN; difficulty: `HIT` and the windows in `_start_dive`), `_grab_noah` half way. Tests: `skitter_chase_test`, `chapter12_noah_test`.
 
+## Chapter starts are the played story (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- `game/chapters/chapter_select.gd::_carry_over`: `BEFORE` (flags seen / survived by chapter), `TAKEN` (one-time things already picked up), `NIGHTS`, `_shelter` (stores, nights, trust, wounds), gun, Noah home from Chapter 14. The set-ups
+  (`dev_chapterN.gd`) stay the chapter tests' own.
+- What is right is MEASURED: `game/tests/data/chapter_starts.json` is what a real play-through carries at each chapter's first moment. **When a chapter gives, takes or flags something new, add it there and in `BEFORE`.** Test: `chapter_state_test`
+  (`-- 12 13` for some): flags, pack, everybody on the floor and apart, the marker.
+- `objectives.json`: `"away": true` = the thing to do is out here, so the HUD never falls back to the SHELTER marker (only on the player's own supply trips). Set it on every new step away from the shelter.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

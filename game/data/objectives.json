@@ -171,24 +171,28 @@
   },
   {
    "id": "c5_leave",
+   "away": true,
    "flag": "c5_left_store",
    "goal": "act2_search",
    "text": "Leave the supermarket with Eddie"
   },
   {
    "id": "c5_reach",
+   "away": true,
    "flag": "c5_house_reached",
    "goal": "act2_search",
    "text": "Reach the nearby house"
   },
   {
    "id": "c5_search",
+   "away": true,
    "flag": "c5_supplies_done",
    "goal": "act2_search",
    "text": "Search the house for supplies"
   },
   {
    "id": "c5_radio",
+   "away": true,
    "flag": "c5_radio_done",
    "goal": "act2_search",
    "text": "Investigate the radio"
@@ -231,30 +235,35 @@
   },
   {
    "id": "c6_leave",
+   "away": true,
    "flag": "ch6_left_supermarket",
    "goal": "act2_voices",
    "text": "Leave the supermarket with Eddie"
   },
   {
    "id": "c6_search",
+   "away": true,
    "flag": "ch6_house_found",
    "goal": "act2_voices",
    "text": "Search the residential area"
   },
   {
    "id": "c6_house",
+   "away": true,
    "flag": "ch6_ruth_sarah_met",
    "goal": "act2_voices",
    "text": "Investigate the house"
   },
   {
    "id": "c6_voice",
+   "away": true,
    "flag": "ch6_voice_resolved",
    "goal": "act2_voices",
    "text": "Investigate the distant voice"
   },
   {
    "id": "c6_avoid",
+   "away": true,
    "flag": "ch6_hound_encounter_complete",
    "goal": "act2_voices",
    "text": "Avoid the creature"
@@ -291,30 +300,35 @@
   },
   {
    "id": "c7_leave",
+   "away": true,
    "flag": "ch7_departure_complete",
    "goal": "act2_trace",
    "text": "Leave the supermarket with Marcus"
   },
   {
    "id": "c7_vehicle",
+   "away": true,
    "flag": "ch7_vehicle_reached",
    "goal": "act2_trace",
    "text": "Reach the abandoned vehicle"
   },
   {
    "id": "c7_search",
+   "away": true,
    "flag": "ch7_backpack_found",
    "goal": "act2_trace",
    "text": "Search the abandoned vehicle"
   },
   {
    "id": "c7_examine",
+   "away": true,
    "flag": "noah_clue_backpack",
    "goal": "act2_trace",
-   "text": "Examine Noah's backpack"
+   "text": "Open Noah's backpack and read what is in it  (TAB: inventory)"
   },
   {
    "id": "c7_road",
+   "away": true,
    "flag": "ch7_road_investigation_complete",
    "goal": "act2_trace",
    "text": "Investigate the old service road"
@@ -417,18 +431,21 @@
   },
   {
    "id": "c9_escape",
+   "away": true,
    "flag": "ch9_escaped",
    "goal": "act3_fall",
    "text": "Escape the supermarket"
   },
   {
    "id": "c9_rendezvous",
+   "away": true,
    "flag": "ch9_rendezvous_reached",
    "goal": "act3_fall",
    "text": "Reach the temporary rendezvous point"
   },
   {
    "id": "c9_regroup",
+   "away": true,
    "flag": "chapter_9_complete",
    "goal": "act3_fall",
    "text": "Regroup with the survivors"
@@ -441,54 +458,63 @@
   },
   {
    "id": "c10_eddie",
+   "away": true,
    "flag": "ch10_plan_done",
    "goal": "act3_road",
    "text": "Talk to Eddie"
   },
   {
    "id": "c10_way_out",
+   "away": true,
    "flag": "ch10_car_found",
    "goal": "act3_road",
    "text": "Find a way out of Greyhaven"
   },
   {
    "id": "c10_car",
+   "away": true,
    "flag": "ch10_car_done",
    "goal": "act3_road",
    "text": "Investigate the abandoned vehicle"
   },
   {
    "id": "c10_road",
+   "away": true,
    "flag": "ch10_roadblock_seen",
    "goal": "act3_road",
    "text": "Continue toward the countryside road"
   },
   {
    "id": "c10_around",
+   "away": true,
    "flag": "ch10_around_done",
    "goal": "act3_road",
    "text": "Find a way around the blocked road"
   },
   {
    "id": "c10_group",
+   "away": true,
    "flag": "ch10_followed_done",
    "goal": "act3_road",
    "text": "Stay with the group"
   },
   {
    "id": "c10_choice",
+   "away": true,
    "flag": "ch10_choice_made",
    "goal": "act3_road",
    "text": "Decide what to do for Sarah"
   },
   {
    "id": "c10_stretch",
+   "away": true,
    "flag": "ch10_building_seen",
    "goal": "act3_road",
    "text": "Head for the outskirts"
   },
   {
    "id": "c10_building",
+   "away": true,
    "flag": "ch10_refuge_checked",
    "goal": "act3_road",
    "text": "Investigate the building"
@@ -519,48 +545,56 @@
   },
   {
    "id": "c11_road",
+   "away": true,
    "flag": "ch11_campsite_reached",
    "goal": "act4_farm_road",
    "text": "Follow the farm road"
   },
   {
    "id": "c11_clue",
+   "away": true,
    "flag": "ch11_note_read",
    "goal": "act4_farm_road",
    "text": "Inspect the campsite"
   },
   {
    "id": "c11_farmhouse",
+   "away": true,
    "flag": "ch11_farmhouse_reached",
    "goal": "act4_farm_road",
    "text": "Locate the old farmhouse"
   },
   {
    "id": "c11_search",
+   "away": true,
    "flag": "ch11_search_done",
    "goal": "act4_farm_road",
    "text": "Search the farmhouse"
   },
   {
    "id": "c11_read",
+   "away": true,
    "flag": "ch11_message_read",
    "goal": "act4_farm_road",
-   "text": "Read the message"
+   "text": "Read Noah's message  (TAB: inventory)"
   },
   {
    "id": "c11_regroup",
+   "away": true,
    "flag": "ch11_regrouped",
    "goal": "act4_farm_road",
    "text": "Regroup with the survivors"
   },
   {
    "id": "c11_escape",
+   "away": true,
    "flag": "ch11_escaped",
    "goal": "act4_farm_road",
    "text": "Escape the farmhouse"
   },
   {
    "id": "c11_light",
+   "away": true,
    "flag": "chapter_11_complete",
    "goal": "act4_farm_road",
    "text": "Stay with the group"
@@ -580,6 +614,7 @@
   },
   {
    "id": "c12n_go",
+   "away": true,
    "flag": "ch12_house19_entered",
    "when": "ch12_rescue_started",
    "goal": "act5_truth",
@@ -587,6 +622,7 @@
   },
   {
    "id": "c12n_inside",
+   "away": true,
    "flag": "ch12_noah_found",
    "when": "ch12_noah_door",
    "goal": "act5_truth",
@@ -594,6 +630,7 @@
   },
   {
    "id": "c12n_knock",
+   "away": true,
    "flag": "ch12_noah_found",
    "when": "ch12_rescue_started",
    "goal": "act5_truth",
@@ -620,60 +657,70 @@
   },
   {
    "id": "c12_station",
+   "away": true,
    "flag": "ch12_station_reached",
    "goal": "act5_truth",
    "text": "Investigate the old maintenance station"
   },
   {
    "id": "c12_fuse",
+   "away": true,
    "flag": "ch12_fuse_found",
    "goal": "act5_truth",
    "text": "Find a spare main fuse in the stores"
   },
   {
    "id": "c12_power",
+   "away": true,
    "flag": "ch12_power_on",
    "goal": "act5_truth",
    "text": "Put the fuse in the control room and switch the power on"
   },
   {
    "id": "c12_access",
+   "away": true,
    "flag": "ch12_access_open",
    "goal": "act5_truth",
    "text": "Push the door button by the lower access"
   },
   {
    "id": "c12_descend",
+   "away": true,
    "flag": "ch12_descended",
    "goal": "act5_truth",
    "text": "Go down to the service tunnels"
   },
   {
    "id": "c12_chamber",
+   "away": true,
    "flag": "ch12_chamber_open",
    "goal": "act5_truth",
    "text": "Explore the tunnels"
   },
   {
    "id": "c12_records",
+   "away": true,
    "flag": "ch12_records_taken",
    "goal": "act5_truth",
    "text": "Recover the underground records"
   },
   {
    "id": "c12_escape",
+   "away": true,
    "flag": "ch12_door_secured",
    "goal": "act5_truth",
    "text": "Get back up and hit the door button"
   },
   {
    "id": "c12_choice",
+   "away": true,
    "flag": "ch12_supply_choice",
    "goal": "act5_truth",
    "text": "Take the supplies or leave now"
   },
   {
    "id": "c12_leave",
+   "away": true,
    "flag": "ch12_left_station",
    "goal": "act5_truth",
    "text": "Leave the station"
@@ -710,42 +757,49 @@
   },
   {
    "id": "c13_district",
+   "away": true,
    "flag": "ch13_district_reached",
    "goal": "act5_veil",
    "text": "Reach the abandoned district"
   },
   {
    "id": "c13_gate",
+   "away": true,
    "flag": "ch13_gate_open",
    "goal": "act5_veil",
    "text": "Find the gate crank and open the checkpoint gate"
   },
   {
    "id": "c13_passage",
+   "away": true,
    "flag": "ch13_in_passage",
    "goal": "act5_veil",
    "text": "Get to the stairs behind the yard"
   },
   {
    "id": "c13_chamber",
+   "away": true,
    "flag": "ch13_chamber_reached",
    "goal": "act5_veil",
    "text": "Follow the passage"
   },
   {
    "id": "c13_entrance",
+   "away": true,
    "flag": "ch13_entrance_open",
    "goal": "act5_veil",
    "text": "Open the doorway: turn the slab hoist and shift the girder"
   },
   {
    "id": "c13_choice",
+   "away": true,
    "flag": "ch13_choice_made",
    "goal": "act5_veil",
    "text": "Decide: your companion or the evidence"
   },
   {
    "id": "c13_out",
+   "away": true,
    "flag": "ch13_out_of_passage",
    "goal": "act5_veil",
    "text": "Get out through the broken wall"

@@ -169,6 +169,10 @@ func shelter_marker() -> Array:
 	var s := shelter()
 	if s.is_empty() or world.player == null:
 		return []
+	# the thing to do now is out here (read the letter in your hands, search this house): the way home would be the wrong way to point.
+	# On a supply trip of the player's own it always shows.
+	if Game.current_step().get("away", false) and not (world.expedition and world.expedition.active()):
+		return []
 	if world.player.global_position.distance_to(s[0]) < 25.0:
 		return []
 	return s
