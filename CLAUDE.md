@@ -272,6 +272,11 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **The grass spider** (`chapter12_noah.gd::_spider_on_you`): it lands on the chest and is clicked off (`VeilStruggle.rescue`). Tests: `auto_spider`.
 - Jumpscare sounds: `game/tools/make_scare_audio.py`. No falling low tones or slow wobble in them (they sound like a rubber ball).
 
+## No old characters in a build (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- An exported game ignores `old_npcs` / `VEIL_OLD_NPCS` (`meshy_npcs.gd::enabled`), and a name with no new model is played by another NEW model, never the old body. Test: `cast_test`. A new speaker name goes in `MAP`.
+- The main menu shows "Build N" (`config/version` in `project.godot`): **raise it with every ZIP**. Ask the owner for it when something looks already fixed.
+- `docs/play/` (the browser game) is an OLD build with the old characters.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

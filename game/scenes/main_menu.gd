@@ -127,6 +127,11 @@ func _ready() -> void:
 		settings.visible = false
 		menu.visible = true)
 	c.add_child(settings)
+	var bl := VeilUI.label("Build %s" % ProjectSettings.get_setting("application/config/version", "?"), 13, VeilUI.MUTED)      # which copy is this? (raise config/version in project.godot with every ZIP)
+	bl.name = "BuildNumber"
+	bl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bl)
 	loading = VeilUI.label("Loading Greyhaven...", 20, VeilUI.MUTED)
 	loading.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	loading.position.y -= 60

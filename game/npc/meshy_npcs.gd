@@ -31,6 +31,8 @@ const PROTAGONIST_GLB := "res://game/prototypes/protagonist_meshy/face/CHR_Prota
 
 
 static func enabled() -> bool:
+	if not FileAccess.file_exists("res://project.godot"):                    # an exported game NEVER shows the old characters, whatever a shortcut or the machine's settings say (the owner met old Ruth and Sarah, 2026-12-24)
+		return true
 	return not OS.get_cmdline_user_args().has("old_npcs") and OS.get_environment("VEIL_OLD_NPCS") != "1"
 
 
@@ -47,8 +49,18 @@ static func slug_for(speaker: String) -> String:
 const HEIGHT_K := 1.07
 
 
+static var stand_ins: Array = []                    ## (tests) names that had to be played by somebody else: must stay empty
+
+
 static func model_for(speaker: String) -> Node3D:
 	var n := _model_for(speaker)
+	if n == null and enabled():                       # no new model for this name, or its file would not load: somebody new all the same, never the old body
+		push_warning("VeilMeshyNpcs: no new model for '%s'" % speaker)
+		stand_ins.append(speaker)
+		for slug in ["bomber", "tan_jacket", "woman_red_plaid"]:
+			n = _plain(slug)
+			if n != null:
+				break
 	if n != null:
 		n.scale *= HEIGHT_K
 	return n
@@ -70,16 +82,20 @@ static func _model_for(speaker: String) -> Node3D:
 		"sarah":
 			return VeilSarahMeshyProto.instantiate(true)                  # her face is the decal face (child "Face")
 	if PLAIN.has(slug):
-		var ps := load("res://game/prototypes/npc_meshy/CHR_%s_Mixamo.glb" % slug if MIXAMO.has(slug) else "res://game/prototypes/npc_meshy/CHR_%s_Meshy.glb" % slug) as PackedScene
-		if ps == null:
-			return null
-		var pn := ps.instantiate() as Node3D
-		VeilSarahMeshyProto.psx_look(pn)
-		var pf := VeilPlainFace.new()
-		pf.name = "FaceTex"
-		pn.add_child(pf)
-		return pn
+		return _plain(slug)
 	return VeilNpcFaceTex.instantiate(slug)
+
+
+static func _plain(slug: String) -> Node3D:
+	var ps := load("res://game/prototypes/npc_meshy/CHR_%s_Mixamo.glb" % slug if MIXAMO.has(slug) else "res://game/prototypes/npc_meshy/CHR_%s_Meshy.glb" % slug) as PackedScene
+	if ps == null:
+		return null
+	var pn := ps.instantiate() as Node3D
+	VeilSarahMeshyProto.psx_look(pn)
+	var pf := VeilPlainFace.new()
+	pf.name = "FaceTex"
+	pn.add_child(pf)
+	return pn
 
 
 ## The node that answers the world's VeilFace calls for a Meshy model.
