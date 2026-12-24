@@ -99,7 +99,7 @@ func _run() -> void:
 		root.add_child(k)
 		k._o = {"title": t}
 		k._share = 0.4
-		k._ring = U.sheet(k, k._draw_ring)
+		k._ring = U.sheet(k, k._draw_line)
 		await frames(3)
 		k.free()
 	ok("every_word_fits", U.tight.is_empty() and U.words > 100, "%d drawn %s" % [U.words, str(U.tight)])

@@ -3448,16 +3448,20 @@ func _cine_double(me: Node3D, at: Vector3) -> void:
 		(me as CollisionObject3D).collision_mask = 0
 
 
+## The view shakes WHERE IT IS: only the difference is added, every frame, and all of it taken back. (It used to hold the camera at the place in the world where the shake began and leave it there: whoever ran while
+## the ground shook left their own eyes behind, a hop at every step of what chased them, until the view went through houses by itself.) Several may shake at once.
 func _shake(cam: Camera3D, seconds: float, amount: float) -> void:
-	var base := cam.global_position
 	var t := 0.0
+	var put := Vector3.ZERO
 	while t < seconds and is_instance_valid(cam):
 		var k := 1.0 - t / seconds
-		cam.global_position = base + Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1)) * amount * k
+		var now := Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1)) * amount * k
+		cam.position += now - put
+		put = now
 		await Game.clock.frame
 		t += get_process_delta_time()
 	if is_instance_valid(cam):
-		cam.global_position = base
+		cam.position -= put
 
 
 ## The street lamp the foot comes down by: the lamp POST nearest the footfall (within 15 m; the town's

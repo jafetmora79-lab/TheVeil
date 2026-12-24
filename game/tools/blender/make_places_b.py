@@ -532,7 +532,7 @@ def parts():
                 m.box((s * .1, 1.09, 0), (.08, .06, .9), "rust")
             m.tube([(-.18, 1.16, 0), (.18, 1.16, 0)], .05, "brass", 9)
         else:
-            m.box((0, 1.3, -.1), (.34, .55, .3), "stone_dark", bevel=.03); m.tube([(0, 1.5, -.1), (0, 1.5, .16)], .09, "rust", 10)
+            m.box((0, 1.42, -.1), (.34, .79, .3), "stone_dark", bevel=.03); m.tube([(0, 1.7, -.1), (0, 1.7, .16)], .09, "rust", 10)      # (high enough for the grip to go round clear of the stone)
         P.add("Body", m)
         for i in range(3):
             m = M(109); m.tube([(0, 0, 0), (0, 0, .03)], .055, "steel_dark", 10); P.add("Rune%d" % (i + 1), m, (-.24 + i * .24, .62, .455))
@@ -540,7 +540,7 @@ def parts():
             m = M(110); m.box((0, .42, 0), (.075, .84, .06), "rust"); m.tube([(0, .8, 0), (0, .98, 0)], .035, "brass", 8); m.tube([(-.19, .93, 0), (.19, .93, 0)], .032, "wood", 8); m.ball((0, 1.0, 0), .05, "brass", 8, 6)
             P.add("Lever", m, (0, 1.16, 0))
         else:
-            m = M(111); wheel(m, .52, 6); P.add("Wheel", m, (0, 1.5, .2))
+            m = M(111); wheel(m, .52, 6); P.add("Wheel", m, (0, 1.7, .2))
         P.solid((0, .55, 0), (1.05, 1.1, 1.05))
         P.save()
 

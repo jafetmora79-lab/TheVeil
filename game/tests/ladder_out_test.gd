@@ -31,6 +31,7 @@ func one(who: String, how: String) -> void:
 	var cwas: Vector3 = w.global_position
 	var bad := 0
 	var walls := 0
+	var astray := 0.0                                             # metres between the eyes and the body: the view was left behind at every step of the crab (world._shake), and went through houses by itself
 	var high := 0.0
 	var t := 0
 	var told := 0
@@ -44,6 +45,7 @@ func one(who: String, how: String) -> void:
 		t += 1
 		var out: bool = game.has_flag("ch13_out_of_passage") and p.global_position.y > -5.0 and was.y > -5.0
 		var ps: float = p.global_position.distance_to(was)
+		astray = maxf(astray, Vector2(p.camera.global_position.x - p.global_position.x, p.camera.global_position.z - p.global_position.z).length())
 		if out:
 			var g: float = p.global_position.y - c13.D(Vector3.ZERO).y
 			high = maxf(high, g)
@@ -122,14 +124,15 @@ func one(who: String, how: String) -> void:
 	Input.action_release("jump")
 	print("OUT %s %s: %d frames, health %.0f, done %s, thrown %d, highest %.2f, %s in walls %d, at %s, rep %s" % [who, how, t, p.health, game.has_flag("ch13_run_done"), bad, high, who, walls, p.global_position, c13.report.get("home", {})])
 	ok("ladder_%s_%s_not_thrown" % [who, how], bad == 0)
+	ok("ladder_%s_%s_view_stays_with_the_body" % [who, how], astray < 0.3 and p.camera.position.length() < 0.15, "%.2f m" % astray)
 	ok("ladder_%s_%s_no_walls" % [who, how], walls == 0, str(walls))
 
 
 func _run() -> void:
 	game = root.get_node("Game")
 	var only := Array(OS.get_cmdline_user_args())
-	for who in ["Marcus", "Eddie"]:
-		if only.any(func(a): return a in ["Marcus", "Eddie"]) and not who in only:
+	for who in ["Marcus", "Eddie", "Ruth", "Sarah"]:
+		if only.any(func(a): return a in ["Marcus", "Eddie", "Ruth", "Sarah"]) and not who in only:
 			continue
 		for how in ["run", "comp", "wild", "still", "top", "in", "front", "ride"]:
 			if only.any(func(a): return a in ["run", "comp", "wild", "still", "top", "in", "front", "ride"]) and not how in only:

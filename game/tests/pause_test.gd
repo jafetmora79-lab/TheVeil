@@ -64,10 +64,12 @@ func _run() -> void:
 	p.controls_enabled = true
 	p.look_enabled = true
 	var done := [null]
-	var at: Vector3 = p.camera.global_position - p.global_basis.z * 1.2
 	var Turn = load("res://game/minigames/turn_task.gd")
-	(func(): done[0] = await Turn.run(w, {"look": at, "turns": 2.0, "title": "TURN"})).call()
-	await frames(70)
+	var wheel := Node3D.new()                                     # (a bare one, a little before them, its axis towards them)
+	w.add_child(wheel)
+	wheel.global_transform = Transform3D(Basis(Vector3.UP, p.rotation.y), p.global_position - p.global_basis.z * 1.3 + Vector3(0, 1.1, 0))
+	(func(): done[0] = await Turn.run(w, {"part": wheel, "rim": true, "turns": 2.0, "title": "TURN"})).call()
+	await frames(150)
 	var k = w.get_node("TurnTask")
 	var yaw: float = p.rotation.y
 	var hub: Vector2 = k.hub()
@@ -84,21 +86,21 @@ func _run() -> void:
 		if not paused:
 			k._input(ev)
 	for i in 40:                                                  # waving the mouse about does nothing
-		send.call(hub + Vector2.from_angle(i * 0.3) * 90.0)
+		send.call(hub + Vector2.from_angle(i * 0.3) * 260.0)
 		await process_frame
 	ok("not_grabbed_not_turned", k._share == 0.0)
 	send.call(k.knob(), true)
-	ok("grabbed", k._hub == hub)
+	ok("grabbed", k._held)
 	var a: float = k.angle()
 	for i in 90:
 		a += 0.09
-		send.call(hub + Vector2.from_angle(a) * 100.0)
+		send.call(hub + Vector2.from_angle(a) * 200.0)
 		await process_frame
-	ok("turns_with_the_hand", absf(k.angle() - a) < 0.35 and k._share > 0.55, "%.2f, hand %.2f, share %.2f" % [k.angle(), a, k._share])
+	ok("turns_with_the_hand", absf(angle_difference(k.angle(), a)) < 0.35 and k._share > 0.55, "%.2f, hand %.2f, share %.2f" % [k.angle(), a, k._share])
 	var s1: float = k._share
 	for i in 30:
 		a -= 0.09
-		send.call(hub + Vector2.from_angle(a) * 100.0)
+		send.call(hub + Vector2.from_angle(a) * 200.0)
 		await process_frame
 	ok("and_back", k._share < s1 - 0.1)
 	w.hud.set_paused(true)
@@ -107,23 +109,25 @@ func _run() -> void:
 	ok("wheel_stands_still", k._share == s1)
 	w.hud.set_paused(false)
 	await frames(4)
-	ok("let_go_by_the_menu", k._hub == Vector2.INF or DisplayServer.get_name() == "headless")
+	ok("let_go_by_the_menu", not k._held or DisplayServer.get_name() == "headless")
 	send.call(hub + Vector2(90, 0), false)
 	await frames(60)
 	ok("runs_back", k._share < s1)
 	ok("view_stands_still", absf(angle_difference(p.rotation.y, yaw)) < 0.001, "%.4f" % angle_difference(p.rotation.y, yaw))
-	# the thing itself, in the middle of the view
-	var c: Vector2 = p.camera.unproject_position(at)
+	# by the rim, anywhere on it
 	s1 = k._share
-	send.call(c + Vector2(80, 0), true)
+	var r: float = k.knob().distance_to(k.hub())
+	var a0: float = k.angle() + 2.5
+	send.call(hub + Vector2.from_angle(a0) * r, true)
+	var dir: float = k._way()
 	for i in 30:
-		send.call(c + Vector2.from_angle(i * 0.1) * 80.0)
+		send.call(hub + Vector2.from_angle(a0 + dir * i * 0.1) * r)
 		await process_frame
-	ok("the_thing_itself", k._share > s1 + 0.15, "%.2f" % k._share)
+	ok("by_the_rim", k._share > s1 + 0.15, "%.2f" % k._share)
 	for i in 200:
 		if done[0] != null:
 			break
-		send.call(c + Vector2.from_angle(3.0 + i * 0.1) * 80.0)
+		send.call(hub + Vector2.from_angle(a0 + dir * (3.0 + i * 0.1)) * r)
 		await process_frame
 	ok("wound", done[0] == true and p.look_enabled and p.health > 0.0, "%s share %s look %s controls %s" % [done, k._share if is_instance_valid(k) else -1, p.look_enabled, p.controls_enabled])
 	# ---- a scene that waits, and one that walks the player

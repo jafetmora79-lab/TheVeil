@@ -1429,13 +1429,11 @@ func _control(_b: Node, k: String) -> void:
 	if k == "C":                                         # the great wheel is turned by the player's own hand (note #156)
 		var w := (ctrl_models["C"] as Node3D).find_child("Wheel", true, false) as Node3D if ctrl_models.get("C") != null else null
 		var groan := [0.0]
-		var done: bool = await VeilTurnTask.run(world, {"look": UL(CTRL_C + Vector3(0, 1.5, 0)), "turns": 5.0, "title": "TURN THE SEAL WHEEL", "back": 0.05, "pitch": 0.5,
+		var done: bool = await VeilTurnTask.run(world, {"part": w, "grip": VeilTurnTask.GRIP_WHEEL * Vector3(0.52 / 0.42, 0.52 / 0.42, 1.0), "rim": true, "turns": 5.0, "title": "TURN THE SEAL WHEEL", "back": 0.05, "pitch": 0.5,
 			"on_turn": func(q: float):
-				if w:
-					w.rotation.z = TAU * 5.0 * q
 				if q - float(groan[0]) > 0.25:
 					groan[0] = q
-					c12._shake(0.3, 0.02)})
+					c13._play("scrape", w.global_position, -6.0)})      # (heard, not shaken: the view stands still while they turn)
 		if not done:
 			_busy["ctrl"] = false
 			return

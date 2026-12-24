@@ -1134,7 +1134,7 @@ func _use_release(_b: Node) -> void:
 		Sfx.play("pickup", D(RELEASE_AT), 0.0, 0.6)
 	_busy["gate"] = true
 	_refresh_prompts()
-	var done: bool = await VeilTurnTask.run(world, {"look": D(Vector3(RELEASE_AT.x, 1.15, 43.2)), "turns": 6.0, "title": "WIND THE GATE OPEN", "from": float(st().get("gate_share", 0.0)), "back": 0.03, "pitch": 0.9,
+	var done: bool = await VeilTurnTask.run(world, {"part": VeilPlaces.part(gate_winch, "Crank"), "grip": VeilTurnTask.GRIP_CRANK, "turns": 6.0, "title": "WIND THE GATE OPEN", "from": float(st().get("gate_share", 0.0)), "back": 0.03, "pitch": 0.9,
 		"on_turn": func(k: float):
 			st()["gate_share"] = k
 			_gate_at(k)})
@@ -1151,11 +1151,8 @@ func _use_release(_b: Node) -> void:
 	_guide()
 
 
-func _gate_at(k: float) -> void:
-	var c := VeilPlaces.part(gate_winch, "Crank")
+func _gate_at(k: float) -> void:                       # (the crank is turned by the hand on it: turn_task.gd)
 	var d := VeilPlaces.part(gate_winch, "Drum")
-	if c:
-		c.rotation.z = TAU * 6.0 * k
 	if d:
 		d.rotation.x = TAU * 2.0 * k
 	var l := gate_model.find_child("GateL", true, false) as Node3D if gate_model else null
@@ -1417,13 +1414,10 @@ func _use_winch(_b: Node) -> void:
 	if Game.has_flag("ch13_winch_turned") or _busy.get("winch", false):
 		return
 	_busy["winch"] = true
-	var w := VeilPlaces.part(slab_hoist, "Wheel")
 	var d := VeilPlaces.part(slab_hoist, "Drum")
-	var done: bool = await VeilTurnTask.run(world, {"look": UL(WINCH + Vector3(0.1, 1.15, 0)), "turns": 5.0, "title": "TURN THE HOIST WHEEL", "from": float(st().get("winch_share", 0.0)), "back": 0.05, "pitch": 0.7,
+	var done: bool = await VeilTurnTask.run(world, {"part": VeilPlaces.part(slab_hoist, "Wheel"), "rim": true, "turns": 5.0, "title": "TURN THE HOIST WHEEL", "from": float(st().get("winch_share", 0.0)), "back": 0.05, "pitch": 0.7,
 		"on_turn": func(k: float):
 			st()["winch_share"] = k
-			if w:
-				w.rotation.z = -TAU * 5.0 * k
 			if d:
 				d.rotation.x = TAU * 2.0 * k})
 	_busy["winch"] = false

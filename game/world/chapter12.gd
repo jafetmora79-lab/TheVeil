@@ -1657,15 +1657,7 @@ func _dust() -> void:
 
 
 func _shake(seconds: float, amp: float) -> void:
-	var cam: Camera3D = player.camera
-	var t := 0.0
-	while t < seconds:
-		cam.h_offset = randf_range(-amp, amp)
-		cam.v_offset = randf_range(-amp, amp)
-		await Game.clock.frame
-		t += get_process_delta_time()
-	cam.h_offset = 0.0
-	cam.v_offset = 0.0
+	await world._shake(player.camera, seconds, amp)
 
 
 # ------------------------------------------------------------------ scene 4: take the supplies or leave now

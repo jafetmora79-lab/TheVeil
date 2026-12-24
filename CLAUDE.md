@@ -290,7 +290,10 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   through `VeilMiniUI.sheet` or into the group `veil_overlay` (hidden while a menu is open). Check: `python3 game/tools/check_pause.py` (`--fix`); test `pause_test`.
 - **The player never rides on anybody** (`player.gd`: `platform_floor_layers`, `_free_of_people`): on a companion's head they were carried off through houses. Whoever runs along in a chase (`beast_chase.gd::_ally`) runs with walls. Test: `ladder_out_test`
   (`-- Marcus ride`).
-- **Turning a wheel** (`turn_task.gd`): the cursor is shown, the handle is taken hold of and led round; the view stands still.
+- **Turning a wheel** (`turn_task.gd`): the player steps up to the REAL model (`part`: its turning node, axis +z towards the player; `grip`: its handle; `rim`: may be taken anywhere on the rim), the view stops square before it and
+  stands still; a click takes hold of the handle, the mouse leads it round. No drawn wheel and **no hands on wheels or levers** (the owner's wish: arms only for things carried). The task turns `part` itself. Test: `wheel_test -- gate|hoist|seal`.
+- **Shaking the view: only `world._shake`** (adds a difference to the camera's LOCAL place and takes it back). Never hold or restore the player camera's `global_position` while they can move: that left the eyes behind the body (32 m)
+  at every step of the crab after the ladder. Test: `ladder_out_test` (`view_stays_with_the_body`; all four partners).
 - **The yard of Chapter 14** (`cover_run.gd`): low from the first cover until the screen is dark; the crab is 1.6 times the town's (`chapter13.gd::grow_crab`) and stops at the wrecks (`_wreck_boxes`, layer 1024: only it runs into them).
 - **Getting up off the floor** (`game/animation/get_up.gd`, by `NpcAnimator.set_downed("")`): roll, hands and knees, a foot under, stand. `an.getting_up()` is true meanwhile. Test: `get_up_test`.
 - **Tentacles that come through an opening:** `game/enemies/feeler.gd` (`VeilFeeler.out`, then set `goal`; `strike`, `still`, `back`). Use it for any new one.
