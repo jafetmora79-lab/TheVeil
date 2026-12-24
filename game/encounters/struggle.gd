@@ -455,14 +455,16 @@ func _build_ui() -> void:
 	_ui.add_child(c)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 10)
-	v.position.y = 120
-	c.add_child(v)
-	_title = VeilUI.label("", 30)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 8)
+	var pane := PanelContainer.new()
+	pane.add_theme_stylebox_override("panel", VeilMiniUI.pane())
+	pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.offset_top = 210.0
+	c.add_child(pane)
+	pane.add_child(v)
+	_title = VeilMiniUI.words_label(26, VeilMiniUI.BRASS)
 	v.add_child(_title)
-	_hint = VeilUI.label("", 16, VeilUI.MUTED)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint = VeilMiniUI.words_label(16, VeilMiniUI.DIM)
 	v.add_child(_hint)
 	v.add_child(VeilMiniUI.click_icon())
 	var m := VeilMiniUI.meter_bar(260.0)

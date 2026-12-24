@@ -176,17 +176,6 @@ func _ground(n: Node3D, at := Vector3.INF) -> void:
 		n.global_position.y = (hit["position"] as Vector3).y + 0.002
 
 
-## The top of a vehicle's own collision under a point (world), or INF.
-func _surface(vehicle: Node3D, at: Vector3) -> float:
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var q2 := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.0, at - Vector3.UP * 2.0, 1)
-	q2.exclude = [ex._player().get_rid()]
-	var hit := space.intersect_ray(q2)
-	if hit and vehicle.is_ancestor_of(hit["collider"] as Node):
-		return (hit["position"] as Vector3).y
-	return INF
-
-
 ## A use point: a Node3D under `parent` at local `pos` with an [E] box of `size` (custom, prompt per step).
 func _step(key: String, parent: Node3D, pos: Vector3, size: Vector3, prompt: String, cb: Callable) -> Interactable:
 	var s := Node3D.new()
@@ -258,7 +247,8 @@ func _place_gas_can(c: Dictionary) -> void:
 	it.set_meta("veil_car_part", "fuel_can")
 
 
-## There is a can by the pump, and it is empty. The cap off, the nozzle in, and then it is a matter of nerve: the pump is loud, and something hears it.
+## There is a can by the pump, and it is empty. The cap off, the nozzle in, and then it is a matter of nerve: the pump is loud. Let the noise fill up and a Skitter has you
+## (game/encounters/moments.gd: on_you), every time; pump in short goes and nothing comes at all.
 func _take_gas() -> void:
 	if busy or acquired("fuel_can"):
 		return
@@ -275,6 +265,7 @@ func _take_gas() -> void:
 		st["told"] = true
 		_say("Empty. Of course it is. The pump might still give something.", 3.2)
 	var ok := true
+	var heard := [false]
 	if not bool(st.get("cap", false)):
 		ok = await h.click({"at": cap.global_position, "title": "TAKE THE CAP OFF"})
 		if ok:
@@ -306,13 +297,11 @@ func _take_gas() -> void:
 		await h.view(x.origin + out * 1.0 + Vector3(0, 1.35, 0.55), x.origin + Vector3(-0.2, 0.45, 0))
 		var o := {"from": float(st.get("filled", 0.0)), "secs": 9.0, "at": x * NECK + Vector3(0, 0.2, 0), "pump": PUMP, "title": "FILL IT - QUIETLY",
 			"pose": func(f: float): _nozzle.global_transform = in_neck.translated(Vector3(0, 0.002, 0) * sin(Time.get_ticks_msec() * 0.06) * f),
-			"loud": func():
+			"warn": func(): _say("Too loud. Let it rest.", 2.0),
+			"loud": func():                                                    # something heard that
 				st["loud"] = int(st.get("loud", 0)) + 1
-				if int(st["loud"]) == 1:
-					_say("Too loud. Let it rest.", 2.4),
-			"half": func():
-				if not bool(st.get("scared", false)):
-					h.quit = true}
+				heard[0] = true
+				h.quit = true}
 		ok = await h.fill(o)
 		st["filled"] = float(o["from"])
 		if ok:                                                             # full: the nozzle goes back, the cap goes on
@@ -330,12 +319,12 @@ func _take_gas() -> void:
 	if ok:
 		can.visible = false
 		_acquire("fuel_can")
-		if int(st.get("loud", 0)) > 0:
-			ex._spawn_hunter("skitter")                                    # it was heard
-	elif float(st.get("filled", 0.0)) >= 0.5 and not bool(st.get("scared", false)) and float(ex._player().health) > 0.0:
-		st["scared"] = true
-		await _canopy()
-		_say("Half full. I need the rest of it.", 2.6)
+	elif heard[0] and float(ex._player().health) > 0.0:
+		var m := VeilMoments.of(world)
+		m.hold(true)
+		await m.on_you()
+		m.hold(false)
+		_say("It heard the pump. Quietly, now." if float(st["filled"]) < 0.95 else "Nearly full. Quietly.", 2.6)
 	busy = false
 	_on("gas/take", not acquired("fuel_can"))
 	_save()
@@ -343,15 +332,6 @@ func _take_gas() -> void:
 
 const PUMP := Vector3(145.4, 1.2, -15.55)
 const NECK := Vector3(0.135, 0.38, 0.0)                                   ## of the can (its own)
-
-
-## Half way: something has come round to the back of the pump to see what is knocking. It climbs it (game/encounters/moments.gd: pump).
-func _canopy() -> void:
-	var m := VeilMoments.of(world)
-	m.hold(true)
-	var p: Vector3 = ex._player().global_position
-	await m.pump(Vector3(145.0, 2.21, -14.8), Vector2(0.28, 0.5), p.y, [Vector3(146.0, p.y, -17.3), Vector3(144.0, p.y, -20.4), Vector3(136.0, p.y, -23.5), Vector3(122.0, p.y, -25.0)])
-	m.hold(false)
 
 
 const HOLSTER := Vector3(145.282, 1.14, -15.2)                          ## on the pump's side towards the can
@@ -483,15 +463,13 @@ func _place_battery(c: Dictionary, van: Node3D) -> void:
 	var hood := van.find_child("Hood", true, false) as Node3D
 	if hood:
 		hood.rotation.x = deg_to_rad(74.0)               # right up on its stay (it hung over the battery)
-	var local: Array = c.get("battery_local", [0.38, 0.0, -2.0])
+	VeilCarInsides.fit(van, "Bay_Van")
 	var bat := BATTERY.instantiate() as Node3D
+	VeilCarInsides.dress_battery(bat)
 	bat.name = "CQ_Battery"
 	van.add_child(bat)
-	var lp := Vector3(local[0], 0.0, local[2])
-	var top := _surface(van, van.global_transform * Vector3(lp.x, 2.0, lp.z))
-	bat.position = Vector3(lp.x, (top - van.global_position.y) - 0.04 if is_finite(top) else float(local[1]), lp.z)
+	bat.position = VeilCarInsides.VAN_BATTERY
 	bat.rotation.y = PI * 0.5                        # its terminals face the front of the van
-	_battery_tray(van, bat)
 	sites["car_battery"] = {"root": van, "battery": bat, "base": bat.transform}
 	var b := bat.position
 	_anchor("car_battery", van, b + Vector3(0, 0.25, 0))
@@ -695,38 +673,15 @@ func _unclamp(bat: Node3D, side: String, instant: bool) -> void:
 			tw.tween_property(m, "rotation", rot, 0.35)
 
 
-## The battery sits in a rusty steel tray with a hold-down bolt and a strap lying slack beside it (so it is plainly IN the engine bay, review note #44).
-func _battery_tray(van: Node3D, bat: Node3D) -> void:
-	var tray := Node3D.new()
-	tray.name = "CQ_BatteryTray"
-	van.add_child(tray)
-	tray.position = bat.position
-	tray.rotation.y = bat.rotation.y
-	var rust := StandardMaterial3D.new()
-	rust.albedo_color = Color(0.32, 0.2, 0.12)
-	rust.roughness = 0.95
-	var parts := [[Vector3(0, 0.0, 0), Vector3(0.36, 0.05, 0.26)], [Vector3(-0.17, 0.05, 0), Vector3(0.02, 0.1, 0.26)], [Vector3(0.17, 0.05, 0), Vector3(0.02, 0.1, 0.26)],
-		[Vector3(0, 0.05, -0.125), Vector3(0.36, 0.1, 0.02)], [Vector3(0, 0.05, 0.125), Vector3(0.36, 0.1, 0.02)], [Vector3(0.0, 0.03, 0.17), Vector3(0.05, 0.02, 0.14)]]
-	for p in parts:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = p[1]
-		bm.material = rust
-		mi.mesh = bm
-		mi.position = p[0]
-		tray.add_child(mi)
-	bat.position.y += 0.03                                                  # sitting down in the tray
-
-
 # ---- the fuse (damaged sedan)
 func _place_fuse(c: Dictionary, car: Node3D) -> void:
 	var door := car.find_child("Door_FL", true, false) as Node3D
 	var panel := FUSE_PANEL.instantiate() as Node3D
 	panel.name = "CQ_FusePanel"
 	car.add_child(panel)
-	var lp: Array = c.get("panel_local", [-0.815, 0.76, -0.55])       # on the end of the dashboard, where the open door leaves it free
-	panel.position = Vector3(lp[0], lp[1], lp[2])
-	panel.rotation.y = -PI * 0.5                       # its face to the open door
+	VeilCarInsides.fit(car, "UnderDash")
+	VeilCarInsides.fit(car, "Bay_Sedan")               # (its hood stands half open)
+	panel.transform = VeilCarInsides.DASH_FUSES        # under the steering wheel, in the knee panel
 	var st := part_state("car_fuse")
 	sites["car_fuse"] = {"root": car, "door": door, "door_base": door.transform.basis if door else Basis(), "panel": panel}
 	if door:
@@ -808,6 +763,7 @@ func _fuse_pull() -> void:
 	_fuse_work()
 
 
+const DASH_EYE := Vector3(-0.79, 0.62, 0.03)                                ## the head in at the open door, down beside the seat (the car's space)
 const FUSES := ["Fuse_0", "Fuse_1", "Fuse_Good", "Fuse_3", "Fuse_4", "Fuse_5"]
 var horn := 0.0                                                            ## seconds it has been going
 
@@ -822,9 +778,10 @@ func _fuse_work() -> void:
 	var car: Node3D = sites["car_fuse"]["root"]
 	var panel: Node3D = sites["car_fuse"]["panel"]
 	var px := panel.global_transform
+	var cx := car.global_transform
 	_burnt(panel)
 	_clear_fuse_view(px.origin)
-	var h := VeilHandTask.open(world, px * Vector3(0.0, 0.07, 0.42), px.origin)
+	var h := VeilHandTask.open(world, cx * DASH_EYE, px.origin)
 	await h.ready_()
 	var ok := true
 	if not bool(st.get("panel", false)):
@@ -836,7 +793,7 @@ func _fuse_work() -> void:
 		else:
 			cover.rotation.y = 0.0
 	if ok and not bool(st.get("looked", false)):
-		await h.view(px * Vector3(0.0, 0.03, 0.27), px.origin)
+		await h.view(cx * DASH_EYE.lerp(VeilCarInsides.DASH_FUSES.origin, 0.38), px.origin)
 		_say("Most of these are burnt out. One of them has to be whole.", 3.0)
 		var pts: Array = []
 		for n in FUSES:
@@ -848,7 +805,7 @@ func _fuse_work() -> void:
 	var good := panel.get_node("Fuse_Good") as Node3D
 	if ok:
 		var base: Transform3D = good.transform
-		await h.view(px * (base.origin + Vector3(0.05, 0.07, 0.2)), px * base.origin)
+		await h.view(px * (base.origin + Vector3(-0.06, 0.07, 0.21)), px * base.origin)
 		ok = await h.slide({"point": func(k: float) -> Vector3: return px * (base.origin + Vector3(0, 0, 0.01 + 0.075 * k)), "speed": 1.3, "back": 0.5, "jams": [0.2, 0.5], "title": "WORK IT LOOSE", "sound": "click",
 			"pose": func(k: float): good.transform = Transform3D(base.basis * Basis(Vector3.BACK, sin(k * 60.0) * 0.12), base.origin + Vector3(0, 0, 0.075 * k))})
 		if ok:
@@ -932,7 +889,7 @@ func _horn(h: VeilHandTask, car: Node3D, panel: Node3D) -> bool:
 				if is_instance_valid(l):
 					l.visible = fmod(clock[0], 0.44) < 0.24
 			await Game.clock.frame).call()
-	await h.view(px * Vector3(0.0, 0.02, 0.36), px * Vector3(-0.02, -0.07, 0.03), 0.25)
+	await h.view(px * Vector3(-0.1, 0.09, 0.34), px * Vector3(-0.02, -0.07, 0.03), 0.25)
 	var ok: bool = await h.slide({"point": func(k: float) -> Vector3: return px * (from + Vector3(0.0, -0.05 - 0.05 * k, 0.05 + 0.12 * k)), "pose": pose, "speed": 1.6, "back": 0.8, "jams": [0.3, 0.55, 0.85],
 		"title": "TEAR THE WIRE OUT!", "verb": "GRAB AND PULL"})
 	horn = clock[0]
@@ -971,11 +928,8 @@ func _place_relay(c: Dictionary, truck: Node3D) -> void:
 	var hood := truck.find_child("Hood", true, false) as Node3D
 	if hood:
 		hood.rotation.x = deg_to_rad(52.0)              # up: someone was working on it
-	# the relay box in the ENGINE BAY, under the raised hood (it used to be stuck on the bumper's face, which made no sense): a junction box on the inner fender, its lid facing up
-	var bay_w: Vector3 = truck.global_transform * Vector3(BAY_RELAY_TRUCK.x, 0.0, BAY_RELAY_TRUCK.z)
-	var top := _surface(truck, bay_w)
-	var local_y: float = (top - truck.global_position.y) if is_finite(top) else 0.95
-	var bx := _relay_box(truck, "CQ_RelayBox", Vector3(BAY_RELAY_TRUCK.x, local_y + 0.03, BAY_RELAY_TRUCK.z), true)
+	VeilCarInsides.fit(truck, "Bay_Pickup")
+	var bx := _relay_box(truck, "CQ_RelayBox", VeilCarInsides.PICKUP_RELAY, true)          # on its bracket on the inner fender
 	(bx["root"] as Node3D).rotation.x = PI * 0.5                      # the open face up
 	var relay: Node3D = bx["relay"]
 	sites["starter_relay"] = {"root": truck, "relay": relay, "box": bx}
@@ -1295,10 +1249,6 @@ func _peek_back() -> void:
 ##   fuse     - at the front: hood up, the under-hood fuse box's cover off, the fuse pressed in, cover back
 ##   relay    - low at the front: crouched at the relay box on the bumper, lid up, the relay in, lid shut
 ## (Car-local: the front is -Z, the driver's side -X.)
-const BAY_BATTERY := Vector3(0.42, 0.0, -1.85)
-const BAY_FUSE := Vector3(-0.48, 0.0, -1.7)
-const BAY_RELAY := Vector3(-0.05, 0.0, -1.85)           ## the sedan's relay box: in the engine bay, between the fuse box and the battery
-const BAY_RELAY_TRUCK := Vector3(-0.45, 0.0, -1.75)    ## the pickup truck's relay box: on the inner fender under the raised hood
 const CAP := Vector3(-0.9, 0.86, 1.35)                 ## the filler on the left rear quarter
 
 
@@ -1312,11 +1262,11 @@ func install(id: String) -> bool:
 	var hood := model.find_child("Hood", true, false) as Node3D if model else null
 	if id == "fuel_can":
 		return await _fit_fuel(car)
-	var bay: Vector3 = {"car_battery": BAY_BATTERY, "car_fuse": BAY_FUSE, "starter_relay": BAY_RELAY}[id]
+	var bay: Vector3 = {"car_battery": VeilCarInsides.SEDAN_BATTERY, "car_fuse": VeilCarInsides.SEDAN_FUSES, "starter_relay": VeilCarInsides.SEDAN_RELAY}[id]
 	var cx := car.global_transform
 	await _walk_player(cx * Vector3(bay.x, 0.0, -3.2), cx * Vector3(bay.x, 0.6, bay.z))
 	await _hood(hood, true)
-	var slot := _bay_point(car, bay)
+	var slot := cx * bay
 	var front: Vector3 = -car.global_basis.z.normalized()
 	var ok := false
 	var h: VeilHandTask
@@ -1324,6 +1274,7 @@ func install(id: String) -> bool:
 		"car_battery":
 			h = VeilHandTask.open(world, slot + Vector3(0, 0.95, 0) + front * 0.72, slot + Vector3(0, 0.2, 0))
 			var bat := BATTERY.instantiate() as Node3D
+			VeilCarInsides.dress_battery(bat)
 			bat.name = "CQ_Fitted_car_battery"
 			car.add_child(bat)
 			var bb := car.global_basis * Basis(Vector3.UP, PI * 0.5)
@@ -1493,27 +1444,6 @@ func _ground_y(at: Vector3, p: Node3D) -> float:
 	return (h["position"] as Vector3).y if h else NAN
 
 
-## The top of the engine bay (the car body's own mesh, under the hood) at car-local x/z: where a part rests.
-func _bay_point(car: Node3D, local: Vector3) -> Vector3:
-	var model := car.get("model") as Node3D
-	var body := model.find_child("Body", true, false) as MeshInstance3D if model else null
-	var y := 0.62
-	if body:
-		var inv := body.global_transform.affine_inverse() * car.global_transform
-		var p0: Vector3 = inv * Vector3(local.x, 2.0, local.z)
-		var p1: Vector3 = inv * Vector3(local.x, -1.0, local.z)
-		var faces := body.mesh.get_faces()
-		var best := -INF
-		for i in range(0, faces.size(), 3):
-			var hit = Geometry3D.segment_intersects_triangle(p0, p1, faces[i], faces[i + 1], faces[i + 2])
-			if hit != null and (hit as Vector3).y > best and (hit as Vector3).y < 0.86:   # below the closed hood's skin
-				best = (hit as Vector3).y
-		if best > -INF:
-			y = (car.global_transform.affine_inverse() * (body.global_transform * Vector3(0, best, 0))).y
-			y = best
-	return car.global_transform * Vector3(local.x, y + 0.005, local.z)
-
-
 ## The under-hood fuse box (made once, kept): the wreck's own fuse panel model, lying face up in the bay.
 func _fuse_box(car: Node3D) -> Node3D:
 	var box := car.get_node_or_null("CQ_Fitted_fuse_box") as Node3D
@@ -1522,8 +1452,7 @@ func _fuse_box(car: Node3D) -> Node3D:
 	box = FUSE_PANEL.instantiate() as Node3D
 	box.name = "CQ_Fitted_fuse_box"
 	car.add_child(box)
-	var at := _bay_point(car, BAY_FUSE)
-	box.global_transform = Transform3D(car.global_basis * Basis(Vector3.RIGHT, -PI * 0.5) * Basis().scaled(Vector3.ONE * 1.6), at + Vector3(0, 0.035, 0))
+	box.global_transform = Transform3D(car.global_basis * Basis(Vector3.RIGHT, -PI * 0.5) * Basis().scaled(Vector3.ONE * 1.4), car.global_transform * VeilCarInsides.SEDAN_FUSES)
 	var good := box.get_node_or_null("Fuse_Good") as Node3D
 	if good:
 		good.visible = ex.installed("car_fuse")
@@ -1532,8 +1461,7 @@ func _fuse_box(car: Node3D) -> Node3D:
 
 ## The relay box in the sedan's engine bay (lid up), made once and kept.
 func _relay_box_in_bay(car: Node3D, filled: bool) -> Dictionary:
-	var at: Vector3 = car.to_local(_bay_point(car, BAY_RELAY))
-	var bx := _relay_box(car, "CQ_Fitted_relay_box", at + Vector3(0, 0.03, 0), filled)
+	var bx := _relay_box(car, "CQ_Fitted_relay_box", VeilCarInsides.SEDAN_RELAY, filled)
 	(bx["root"] as Node3D).rotation.x = PI * 0.5
 	return bx
 
@@ -1664,9 +1592,10 @@ func fitted_props() -> void:
 	_fuel_door(car)
 	if ex.installed("car_battery") and car.get_node_or_null("CQ_Fitted_car_battery") == null:
 		var bat := BATTERY.instantiate() as Node3D
+		VeilCarInsides.dress_battery(bat)
 		bat.name = "CQ_Fitted_car_battery"
 		car.add_child(bat)
-		bat.global_transform = Transform3D(car.global_basis * Basis(Vector3.UP, PI * 0.5), _bay_point(car, BAY_BATTERY))
+		bat.global_transform = Transform3D(car.global_basis * Basis(Vector3.UP, PI * 0.5), car.global_transform * VeilCarInsides.SEDAN_BATTERY)
 	if ex.installed("car_fuse"):
 		_fuse_box(car)
 	if ex.installed("starter_relay"):

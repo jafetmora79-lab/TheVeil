@@ -179,11 +179,14 @@ func _run() -> void:
 	# ---- the can
 	at.call("fuel_can", Vector3(0.9, 0, 0.6))
 	mis = "loud"
+	var M = load("res://game/encounters/moments.gd")
+	M.auto_on_you = "good"
 	await _do(q._take_gas)
-	ok("half_and_something_drops", bool(q.part_state("fuel_can").get("scared", false)) and not q.acquired("fuel_can"), "filled %.2f" % float(q.part_state("fuel_can").get("filled", 0)))
+	ok("too_loud_and_it_is_on_you", int(M.of(w).report.get("on_you", 0)) == 1 and bool(M.of(w).report.get("on_you_won", false)) and not q.acquired("fuel_can"), "filled %.2f" % float(q.part_state("fuel_can").get("filled", 0)))
 	ok("too_loud_is_told", int(q.part_state("fuel_can").get("loud", 0)) >= 1)
 	mis = ""
 	await _do(q._take_gas)
+	ok("quiet_and_nothing_comes", int(M.of(w).report.get("on_you", 0)) == 1)
 	ok("can_filled", q.acquired("fuel_can") and p.controls_enabled, "%.0f s" % busy_t)
 	# ---- the battery: stopped with [S], then done
 	at.call("car_battery", Vector3(0.35, 0, -3.25))

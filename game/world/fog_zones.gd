@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 	_t = 0.1
 	var env := _env()
 	var cam := get_viewport().get_camera_3d()
-	if env == null or cam == null:
+	if env == null or cam == null or env.has_meta("at_work"):              # (hand_task.gd: the air between the eyes and the hands is its own for a moment)
 		return
 	# adopt what the chapters (or the night preset) set since our last write
 	if not is_equal_approx(env.fog_density, _wrote_d):

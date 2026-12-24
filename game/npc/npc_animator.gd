@@ -273,7 +273,7 @@ func set_seated(on: bool, seat_height := 0.48) -> void:
 		walk_to([])
 
 
-## HURT ON THE FLOOR (not a chair pose): the whole model lies down. "side" = curled on the floor, hurt, breathing hard; "back" = on the back, struggling (being dragged). "" = up again.
+## HURT ON THE FLOOR (not a chair pose): the whole model lies down. "side" = curled on the floor, hurt, breathing hard; "back" = on the back, struggling (being dragged). "drag" = face down, pulled away by the ankles (the root is where the ankles are), clawing at the ground. "" = up again.
 var downed := ""
 var _down := 0.0
 var _model: Node3D
@@ -360,7 +360,11 @@ func _update_downed(delta: float) -> void:
 	var k := smoothstep(0.0, 1.0, _down)
 	var mode := downed if downed != "" else _down_mode         # (up again the way they went down, not rolled over on the side first)
 	var basis_l := Basis.IDENTITY
-	if mode == "back":
+	if mode == "drag":
+		basis_l = Basis(f.cross(Vector3.UP).normalized(), -(PI * 0.5 - 0.17) * k)      # on the face, up on the elbows, the ankles a hand off the ground
+		basis_l = Basis(Vector3.UP, sin(_t * 5.2) * 0.13 * k) * basis_l
+		basis_l = Basis(f, sin(_t * 3.7 + 0.8) * 0.2 * k) * basis_l
+	elif mode == "back":
 		var axis := f.cross(Vector3.UP).normalized()
 		basis_l = Basis(axis, PI * 0.5 * k)                                   # face to the ceiling
 		basis_l = Basis(Vector3.UP, sin(_t * 8.0) * 0.16 * k) * basis_l     # twisting, fighting it
@@ -514,6 +518,13 @@ func world_forward() -> Vector3:
 	return f.normalized()
 
 
+## Which way the body faces, lying down too (standing it is world_forward).
+func body_forward() -> Vector3:
+	if _down <= 0.001 or _face_l.length() < 0.5:
+		return world_forward()
+	return ((root.global_basis * _face_l) * Vector3(1, 0, 1)).normalized()
+
+
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
 	_npc_steps(delta)
@@ -528,7 +539,7 @@ func _process(delta: float) -> void:
 			_stop_getting_up()
 		else:
 			return
-	_hang = move_toward(_hang, hang, delta * 5.0)
+	_hang = move_toward(_hang, maxf(hang, 1.0 if downed == "drag" else 0.0), delta * 5.0)
 	_crouch = move_toward(_crouch, crouch, delta * 3.0)
 	if _crouch > 0.01:
 		if _native and _clip_on and _ap:
@@ -545,6 +556,8 @@ func _process(delta: float) -> void:
 			_clip = ""
 		_pose()
 		_pose_hang()
+		if downed != "" or _down > 0.0:                       # (pulled over the ground: lying down as well)
+			_update_downed(delta)
 		return
 	_talk_left = maxf(_talk_left - delta, 0.0)
 	_scare = move_toward(_scare, 1.0 if mood == "scared" else 0.0, delta * 0.8)
@@ -629,6 +642,9 @@ func _hang_bone(n: String, q: Quaternion) -> void:
 
 func _pose_hang() -> void:
 	var t := _t + _seed
+	if downed == "drag" or (downed == "" and _down_mode == "drag" and _down > 0.01):
+		_pose_drag(t)
+		return
 	_hang_bone("Spine", _q(U, sin(t * 7.3) * 16.0) * _q(R, 6.0 + sin(t * 5.1) * 11.0))
 	_hang_bone("Chest", _q(U, sin(t * 7.3 - 0.5) * 12.0) * _q(F, sin(t * 6.2) * 9.0))
 	_hang_bone("Neck", _q(R, 14.0 + sin(t * 8.0) * 8.0))
@@ -643,6 +659,23 @@ func _pose_hang() -> void:
 		_hang_bone(side + "UpperLeg", _q(R, 26.0 + kick * 40.0) * _q(F, o * 9.0))
 		_hang_bone(side + "LowerLeg", _q(R, -46.0 + sin(t * 11.0 + (0.0 if side == "Left" else PI) + 1.2) * 38.0))
 		_hang_bone(side + "Foot", _q(R, -24.0))
+
+
+## Pulled away by the ankles: the hands reach out over the ground one after the other and scrape back, the head is up, the legs are held apart and pull at what holds them.
+func _pose_drag(t: float) -> void:
+	_hang_bone("Spine", _q(R, 9.0 + sin(t * 4.1) * 6.0) * _q(U, sin(t * 5.2) * 13.0))
+	_hang_bone("Chest", _q(R, 10.0) * _q(F, sin(t * 4.6) * 9.0))
+	_hang_bone("Neck", _q(R, 22.0))
+	_hang_bone("Head", _q(R, 26.0 + sin(t * 6.0) * 7.0) * _q(U, sin(t * 3.4) * 24.0))
+	for side in ["Left", "Right"]:
+		var o := -1.0 if side == "Left" else 1.0
+		var reach := sin(t * 7.0 + (0.0 if side == "Left" else PI))        # 1: out as far as it goes, -1: scraped back
+		_hang_bone(side + "UpperArm", _q(R, 106.0 + reach * 24.0) * _q(F, -o * (14.0 - reach * 8.0)))
+		_hang_bone(side + "LowerArm", _q(R, 34.0 - reach * 26.0))
+		var kick := sin(t * 9.0 + (0.0 if side == "Left" else 2.2))          # both held: they can only pull
+		_hang_bone(side + "UpperLeg", _q(R, 1.0 + kick * 5.0) * _q(F, o * 9.0))
+		_hang_bone(side + "LowerLeg", _q(R, -9.0 + kick * 7.0))
+		_hang_bone(side + "Foot", _q(R, -42.0))
 
 
 # ------------------------------------------------------------------ a Mixamo-rigged model plays its own clips while it moves

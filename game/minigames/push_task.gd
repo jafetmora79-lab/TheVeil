@@ -27,8 +27,20 @@ static func run(w: Node, opt: Dictionary) -> bool:
 	return ok
 
 
+## The health bar and the things in hand give way to the line at the foot of the screen.
+func _quiet_hud(on: bool) -> void:
+	var hud = world.get("hud")
+	if hud != null and is_instance_valid(hud) and hud.has_method("at_work"):
+		hud.at_work(on)
+
+
+func _exit_tree() -> void:
+	_quiet_hud(false)
+
+
 func _go() -> bool:
 	var p: Node3D = world.player
+	_quiet_hud(true)
 	var cam: Camera3D = p.camera
 	var thing: Node3D = o["thing"]
 	var a: Vector3 = thing.global_position
@@ -122,16 +134,6 @@ func _input(e: InputEvent) -> void:
 
 func _draw_it() -> void:
 	var U := VeilMiniUI
-	var w := _sheet.size
-	var r := Rect2(U.snap(Vector2(w.x * 0.5 - 300, w.y - 84)), Vector2(600, 74))
-	U.plate(_sheet, r)
-	var x := r.position.x
-	var y := r.position.y
-	U.text(_sheet, Vector2(x + 212, y + 22), "IT'S CAUGHT!" if _stuck > 0 else String(o.get("title", "PUSH IT ACROSS")), U.RED if _stuck > 0 else U.BRASS, 370)
-	U.meter(_sheet, Rect2(Vector2(x + 30, y + 42), Vector2(368, 16)), share, U.BRASS)
-	if _stuck > 0:
-		U.mouse(_sheet, Vector2(x + 440, y + 37), true, _hot > 0.5)
-		U.text(_sheet, Vector2(x + 522, y + 37), "SHOVE", U.BONE, 130)
-	else:
-		U.key(_sheet, Vector2(x + 444, y + 37), "W", _push)
-		U.text(_sheet, Vector2(x + 522, y + 37), "HOLD", U.BONE, 130)
+	var caught: bool = _stuck > 0
+	U.foot(_sheet, {"title": "IT'S CAUGHT!" if caught else String(o.get("title", "PUSH IT ACROSS")), "col": U.RED if caught else U.BRASS, "bars": [[share, U.BRASS]], "stop": "",
+		"verb": "CLICK TO SHOVE" if caught else "HOLD TO PUSH", "held": _hot > 0.5, "key": "" if caught else "W", "key_down": _push})

@@ -1,5 +1,5 @@
 extends SceneTree
-## The four single scares of game/encounters/moments.gd, each played at its place: the thing is in the middle of the view when the sound comes, nobody is pushed or held afterwards, the eyes are back
+## The single scares of game/encounters/moments.gd, each played at its place: the thing is in the middle of the view when the sound comes, nobody is pushed or held afterwards, the eyes are back
 ## where they belong, nothing is left behind.
 ##   godot --headless --path . --fixed-fps 60 --script res://game/tests/moments_test.gd
 var fails := 0
@@ -28,7 +28,7 @@ func _run() -> void:
 	var mo = load("res://game/encounters/moments.gd").of(w)
 	var cam: Camera3D = p.camera
 	var base := cam.position
-	for which in ["window", "car", "ceiling", "pump"]:
+	for which in ["window", "car", "ceiling", "pump", "pump_lost"]:
 		var at := Vector3.ZERO
 		var h: Node3D
 		if which == "window":
@@ -36,7 +36,7 @@ func _run() -> void:
 			at = h.to_global(Vector3(-2.4, 0.65, 8.2))
 		elif which == "car":
 			at = Vector3(-58.0, 0.2, 4.2) + Basis(Vector3.UP, 1.71) * Vector3(1.75, 0.0, 0.9)
-		elif which == "pump":
+		elif which.begins_with("pump"):
 			at = Vector3(147.0, 0.25, -15.6)
 		else:
 			h = w.get_node("Residential/Houses/MILL_HOUSE")
@@ -56,15 +56,20 @@ func _run() -> void:
 			var bag := [false]
 			await mo.on_the_car(w.get_node("C7_AbandonedSedan") if w.has_node("C7_AbandonedSedan") else _car(w), Vector3(-58.0, 0.8, 4.2) + Basis(Vector3.UP, 1.71) * Vector3(0.4, 0.0, 0.8), func(): bag[0] = true)
 			ok("car_bag_taken", bag[0])
-		elif which == "pump":
-			await w.expedition.quest._canopy()
-			mo.report["deg"] = mo.report["pump_deg"]
+		elif which.begins_with("pump"):
+			load("res://game/encounters/moments.gd").auto_on_you = "good" if which == "pump" else "bad"
+			var hp: float = p.health
+			p.set_yaw_pitch(1.4, -0.4)
+			await mo.on_you()
+			mo.report["deg"] = mo.report["on_you_deg"]
+			ok(which + "_comes_from_behind", mo.report["on_you_unseen"])
+			ok(which + "_costs", bool(mo.report["on_you_won"]) == (which == "pump") and (p.health == hp) == (which == "pump") and p.health > 0.0, "%.0f > %.0f" % [hp, p.health])
 		else:
 			await mo.ceiling(h.to_global(Vector3(0.7, 3.17, 6.6)), [h.to_global(Vector3(-0.65, 0.6, 4.6)), h.to_global(Vector3(0.6, 0.6, 3.9)), h.to_global(Vector3(0.6, 0.6, 2.4)), h.to_global(Vector3(0.6, 0.0, -1.5)), h.to_global(Vector3(14.0, 0.0, -16.0))])
 		mo.hold(false)
 		var secs := (Engine.get_physics_frames() - t0) / 60.0
 		ok(which + "_in_the_middle_of_the_view", float(mo.report["deg"]) >= 0.0 and float(mo.report["deg"]) < 22.0, "%.0f deg, %.1f s" % [mo.report["deg"], secs])
-		ok(which + "_short", secs < 11.0)
+		ok(which + "_short", secs < 12.0)
 		ok(which + "_stays_put", p.global_position.distance_to(where) < 0.3 and cam.position.distance_to(base) < 0.06, "%.2f m, eyes %.3f" % [p.global_position.distance_to(where), cam.position.distance_to(base)])
 		if which == "ceiling":
 			ok("ceiling_passes_close", float(mo.report["near"]) > 0.6 and float(mo.report["near"]) < 1.8, "%.2f m" % float(mo.report["near"]))

@@ -197,12 +197,12 @@ func _paint() -> void:
 			var b := gauge_at(k) + Vector2((i - 1) * 16.0, 40.0)
 			var my := pr.position.y + 176.0 + i * 8.0
 			var live: bool = int(pos[i]) > 0
-			var col := U.BRASS if live else Color(0.3, 0.27, 0.2)
+			var col := U.BRASS if live else Color(0.3, 0.32, 0.33)
 			if on == i:
 				col = col.lightened(0.45)
 			var path := PackedVector2Array([a, Vector2(a.x, my), Vector2(b.x, my), b])
-			_c.draw_polyline(path, U.INK, 4.0 + 4.0 * f)
-			_c.draw_polyline(path, col, 4.0 * f)
+			_c.draw_polyline(path, Color(0, 0, 0, 0.6), 3.0 + 3.0 * f, true)
+			_c.draw_polyline(path, col, 2.5 * f, true)
 	for k in 3:
 		var g := gauge_at(k)
 		U.dial(_c, g, 50.0, _shown[k] / float(TOP), (GOAL - 0.45) / TOP, (GOAL + 0.45) / TOP)
@@ -225,54 +225,44 @@ func _paint() -> void:
 		var q := U.snap(cam.unproject_position((spots[_hover] as Node3D).global_position))
 		for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			var e: Vector2 = q + s * 34.0
-			_c.draw_line(e, e - Vector2(s.x * 14.0, 0), U.BRASS, 4.0)
-			_c.draw_line(e, e - Vector2(0, s.y * 14.0), U.BRASS, 4.0)
+			_c.draw_line(e, e - Vector2(s.x * 14.0, 0), U.BRASS, 2.5, true)
+			_c.draw_line(e, e - Vector2(0, s.y * 14.0), U.BRASS, 2.5, true)
 
 
 ## A breaker: a slot with three notches, a handle that stands in one of them.
 func _breaker(i: int, hot: bool) -> void:
 	var U := VeilMiniUI
 	var r := breaker_rect(i)
-	U.box(_c, r, U.INK)
-	U.box(_c, r.grow(-2), U.BRASS if hot else U.STEEL_HI)
-	U.box(_c, r.grow(-4), Color(0.16, 0.175, 0.18) if hot else Color(0.085, 0.095, 0.1))
+	U.round_box(_c, r, Color(0.13, 0.145, 0.16) if hot else Color(0.07, 0.08, 0.09), 8, U.BRASS if hot else Color(1, 1, 1, 0.18), 2 if hot else 1)
 	var slot := Rect2(r.position + Vector2(16, 12), Vector2(16, 76))
-	U.box(_c, slot, U.INK)
+	U.round_box(_c, slot, U.INK, 8, Color(1, 1, 1, 0.12), 1)
 	for n in 3:
 		var y := r.position.y + 78 - n * 28
 		var here: bool = int(pos[i]) == n
-		U.box(_c, Rect2(r.position.x + 40, y - 1, 8, 2), U.BONE if here else U.DIM.darkened(0.4))
-		U.text(_c, Vector2(r.position.x + 84, y), ["OFF", "HALF", "FULL"][n], (U.BRASS if n > 0 else U.BONE) if here else Color(0.36, 0.37, 0.37), 72)
+		U.text(_c, Vector2(r.position.x + 80, y), ["OFF", "HALF", "FULL"][n], (U.BRASS if n > 0 else U.BONE) if here else Color(0.42, 0.44, 0.45), 72, 18)
 	var hy: float = r.position.y + 78 - _handle[i] * 28.0
-	U.box(_c, Rect2(r.position.x + 8, hy - 9, 32, 18), U.INK)
-	U.box(_c, Rect2(r.position.x + 10, hy - 7, 28, 14), U.RED if int(pos[i]) == 0 else U.BRASS)
-	U.box(_c, Rect2(r.position.x + 10, hy - 7, 28, 4), Color(1, 1, 1, 0.35))
-	U.box(_c, Rect2(r.position.x + 14, hy + 1, 20, 2), Color(0, 0, 0, 0.35))
+	U.round_box(_c, Rect2(r.position.x + 9, hy - 9, 30, 18), U.RED if int(pos[i]) == 0 else U.BRASS, 5, Color(0, 0, 0, 0.6), 1, 4)
+	for k in 3:
+		U.box(_c, Rect2(r.position.x + 17, hy - 4 + k * 4, 14, 1), Color(0, 0, 0, 0.45))
 
 
 ## The main lever: a quadrant, an arm, a red grip.
 func _lever(hot: bool, ready: bool) -> void:
 	var U := VeilMiniUI
 	var r := lever_rect()
-	U.box(_c, r, U.INK)
-	U.box(_c, r.grow(-2), U.BRASS if hot else U.STEEL_HI)
-	U.box(_c, r.grow(-4), Color(0.16, 0.175, 0.18) if hot else Color(0.085, 0.095, 0.1))
-	for i in 9:                                                      # hazard stripes along its foot
-		var x := r.position.x + 6 + i * 18
-		_c.draw_colored_polygon(PackedVector2Array([Vector2(x, r.end.y - 6), Vector2(x + 9, r.end.y - 6), Vector2(minf(x + 17, r.end.x - 6), r.end.y - 18), Vector2(x + 8, r.end.y - 18)]), Color(0.75, 0.58, 0.14))
+	U.round_box(_c, r, Color(0.13, 0.145, 0.16) if hot else Color(0.07, 0.08, 0.09), 8, U.BRASS if hot else Color(1, 1, 1, 0.18), 2 if hot else 1)
 	U.lamp(_c, r.position + Vector2(r.size.x - 22, 22), U.GREEN, ready or _done, 8.0)
 	U.lamp(_c, r.position + Vector2(22, 22), U.RED, not (ready or _done), 8.0)
 	var hub := r.position + Vector2(r.size.x * 0.5, 134)
 	var a := lerpf(-PI * 0.5 - 0.25, PI * 0.5 - 0.35, _pull * _pull)
 	var tip := hub + Vector2.from_angle(a) * 78.0
-	_c.draw_arc(hub, 34.0, -PI * 0.62, PI * 0.5, 20, U.STEEL_HI, 6.0)
-	_c.draw_line(hub, tip, U.INK, 18.0)
-	_c.draw_line(hub, tip, U.DIM, 12.0)
-	_c.draw_line(hub + Vector2(-3, 0), tip + Vector2(-3, 0), U.BONE, 2.0)
-	_c.draw_circle(hub, 18.0, U.INK)
-	_c.draw_circle(hub, 14.0, U.STEEL_HI)
-	U.screw(_c, hub, a)
+	_c.draw_arc(hub, 78.0, -PI * 0.5 - 0.25, PI * 0.5 - 0.35, 40, Color(1, 1, 1, 0.12), 3.0, true)
+	_c.draw_line(hub, tip, Color(0, 0, 0, 0.6), 14.0, true)
+	_c.draw_line(hub, tip, U.DIM, 9.0, true)
+	_c.draw_circle(hub, 16.0, U.INK, true, -1.0, true)
+	_c.draw_circle(hub, 12.0, U.STEEL_HI, true, -1.0, true)
 	var side := Vector2.from_angle(a + PI * 0.5)
-	_c.draw_line(tip - side * 30.0, tip + side * 30.0, U.INK, 24.0)
-	_c.draw_line(tip - side * 28.0, tip + side * 28.0, U.RED.lightened(0.12 if hot else 0.0), 18.0)
-	_c.draw_line(tip - side * 24.0 - Vector2.from_angle(a) * -4.0, tip + side * 24.0 - Vector2.from_angle(a) * -4.0, Color(1, 1, 1, 0.25), 3.0)
+	for q in [[Color(0, 0, 0, 0.6), 22.0], [U.RED.lightened(0.12 if hot else 0.0), 17.0]]:                # its red grip
+		_c.draw_line(tip - side * 24.0, tip + side * 24.0, q[0], q[1], true)
+		_c.draw_circle(tip - side * 24.0, float(q[1]) * 0.5, q[0], true, -1.0, true)
+		_c.draw_circle(tip + side * 24.0, float(q[1]) * 0.5, q[0], true, -1.0, true)

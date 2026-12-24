@@ -12,6 +12,8 @@ const GRIP_CRANK := Vector3(0.0, -0.35, 0.195)
 const FOV := 60.0
 const FILL := 0.64                       ## how much of the half height of the picture the handle's circle takes
 const HEAVY := TAU * 1.7                 ## the fastest it goes round, a second
+const ARM := 80.0                          ## px: the hand circles this close round the hub, however wide the wheel is on the screen
+static var _screen := DisplayServer.get_name() != "headless"
 var _o := {}
 var _world: Node
 var _part: Node3D
@@ -53,8 +55,20 @@ func stand() -> Vector3:
 	return _part.global_position + _axis() * (Vector2(g.x, g.y).length() / (FILL * tan(deg_to_rad(FOV * 0.5))) + g.z)
 
 
+## The health bar and the things in hand give way to the line at the foot of the screen.
+func _quiet_hud(on: bool) -> void:
+	var hud = _world.get("hud")
+	if hud != null and is_instance_valid(hud) and hud.has_method("at_work"):
+		hud.at_work(on)
+
+
+func _exit_tree() -> void:
+	_quiet_hud(false)
+
+
 func _go() -> bool:
 	var p: Node3D = _world.player
+	_quiet_hud(true)
 	_part = _o["part"]
 	_share = float(_o.get("from", 0.0))
 	p.controls_enabled = false
@@ -95,9 +109,9 @@ func _go() -> bool:
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				_mouse = knob() + Vector2(34, 26)
 				Input.warp_mouse(_mouse)
-		elif Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE              # (back from the pause menu)
-			_held = false
+		elif Input.mouse_mode != (Input.MOUSE_MODE_CAPTURED if _held and _screen else Input.MOUSE_MODE_VISIBLE):
+			_held = false                                            # (back from the pause menu)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_idle += dt
 		if not _ready_to:
 			pass
@@ -208,13 +222,27 @@ func _input(e: InputEvent) -> void:
 	if _end != 0 or _ring == null or not _ready_to:
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if _held and not e.pressed:                                       # let go: the pointer is back, on the handle
+			_held = false
+			_mouse = knob()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			if _screen:
+				get_viewport().warp_mouse(_mouse)
+			get_viewport().set_input_as_handled()
+			return
 		_mouse = (e as InputEventMouse).position
 		_held = e.pressed and _takes(_mouse)
+		if _held:                                                         # held: the pointer is caught, so the hand never runs into the edge of the screen; small circles do
+			_mouse = hub() + (_mouse - hub()).limit_length(ARM)
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		_want = 0.0
 		_grip = (_mouse - hub()).angle()
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseMotion:
-		_mouse = (e as InputEventMouse).position
+		if _held:
+			_mouse = hub() + (_mouse + (e as InputEventMouseMotion).relative - hub()).limit_length(ARM)
+		else:
+			_mouse = (e as InputEventMouse).position
 		if _held and _mouse.distance_to(hub()) > 14.0:                   # (right at the hub a hair is half a turn)
 			var h := (_mouse - hub()).angle()
 			_want = clampf(_want + wrapf(h - _grip, -PI, PI), -PI, PI)
@@ -225,18 +253,12 @@ func _input(e: InputEvent) -> void:
 ## One line at the foot of the screen, and, until it is taken hold of, a ring that breathes round the real handle.
 func _draw_line() -> void:
 	var U := VeilMiniUI
-	var w := _ring.size
-	if _ready_to and _part != null and not _held and _idle > 0.2:
-		var near := _takes(_mouse)
-		var q := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
-		_ring.draw_arc(knob(), 40.0 + 5.0 * q, 0.0, TAU, 28, U.INK, 7.0)
-		_ring.draw_arc(knob(), 40.0 + 5.0 * q, 0.0, TAU, 28, U.BONE if near else Color(U.BRASS, 0.55 + 0.45 * q), 3.0)
-	var r := Rect2(U.snap(Vector2(w.x * 0.5 - 400, w.y - 84)), Vector2(800, 74))
-	U.plate(_ring, r)
-	var y := r.position.y
-	U.text(_ring, Vector2(r.position.x + 212, y + 22), String(_o.get("title", "TURN IT")), U.BRASS, 370)
-	U.meter(_ring, Rect2(Vector2(r.position.x + 30, y + 42), Vector2(364, 16)), _share, U.GREEN if _share > 0.97 else (U.BRASS if _idle < 0.35 else U.RED))
-	U.mouse(_ring, Vector2(r.position.x + 434, y + 37), true, _held)
-	U.text(_ring, Vector2(r.position.x + 550, y + 37), "GRAB AND SPIN", U.BONE, 196)
-	U.key(_ring, Vector2(r.position.x + 684, y + 37), "S")
-	U.text(_ring, Vector2(r.position.x + 748, y + 37), "STOP", U.DIM, 84)
+	if _ready_to and _part != null:
+		if not _held and _idle > 0.2:
+			U.ring(_ring, knob(), 38.0, _takes(_mouse), Time.get_ticks_msec() * 0.001, _share)
+		elif _held:                                                                  # the hand on its circle, and which way it goes
+			var on := (knob() - hub()).normalized().orthogonal() * _way() * -1.0
+			U.ring(_ring, knob(), 30.0, true, 0.0, _share)
+			for i in 2:
+				U.chevron(_ring, knob() + on * (52.0 + 15.0 * i), on, Color(U.BRASS, 0.9 - 0.35 * i))
+	U.foot(_ring, {"title": String(_o.get("title", "TURN IT")), "verb": "GRAB AND CIRCLE", "held": _held, "bars": [[_share, U.GREEN if _share > 0.97 else (U.BRASS if _idle < 0.35 else U.RED)]]})

@@ -389,7 +389,6 @@ func _run() -> void:
 	load("res://game/world/car_quest.gd").auto_grab = true
 	for k in ["car_battery", "fuel_can", "car_fuse", "starter_relay"]:
 		ok("exp_part_site_" + k, ex.its.get("exp/part_" + k) != null)
-	q.part_state("fuel_can")["scared"] = true
 	for f in [q._take_gas, q._battery_inspect, q._fuse_inspect, q._fuse_door, q._fuse_panel, q._take_relay]:
 		f.call()
 		await wait_until(func(): return not q.busy, 60 * 45)

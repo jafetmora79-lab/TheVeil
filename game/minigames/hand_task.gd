@@ -12,6 +12,8 @@ class_name VeilHandTask
 ## A hunter keeps off meanwhile like in any scene (world.player_held()).      Tests: hand_task_test
 static var auto := ""                     ## tests: "good" does everything properly by itself
 const REACH := 74.0                       ## px round a handle in which it is taken
+const WAY := 170.0                        ## px of mouse at the most for the whole way of anything that is dragged (it went over the edge of the desk)
+const ROCK := 150.0                       ## and to shake something loose
 var world: Node
 var player: Node3D
 var cam: Camera3D
@@ -33,7 +35,15 @@ var _clicked := false                      ## a press since the last look (howev
 var _job := {}                            ## what the line at the foot shows: title, verb, share, at (world), col, more
 var _t := 0.0
 var _hp := 0.0
+const LAMP := 2.2
+var _lamp: SpotLight3D
+var _env: Environment                      ## the air while at it, and what the camera had before
+var _env0: Environment
+var _bright := 0.0
+var _leaving := false
 var _open := false
+var _led := false                          ## something is held and led: the pointer is caught, so the mouse can go on for ever and never runs into the edge of the screen; `_mouse` is where the hand is
+static var _screen := DisplayServer.get_name() != "headless"
 
 
 static func open(w: Node, eye: Vector3, look: Vector3, secs := 0.55) -> VeilHandTask:
@@ -64,6 +74,43 @@ func _start(eye: Vector3, look: Vector3, secs: float) -> void:
 	_mode0 = Input.mouse_mode
 	_open = true
 	_sheet = VeilMiniUI.sheet(self, _draw_it)
+	_light_up()
+	_quiet_hud(true)
+
+
+## Something to see by: a small lamp in the teeth, and none of the mist between the eyes and the hands (the mist that lies on the ground whitens what is a hand away as much as what is a street away).
+func _light_up() -> void:
+	_lamp = SpotLight3D.new()
+	_lamp.light_color = Color(1.0, 0.95, 0.86)
+	_lamp.light_energy = 0.0
+	_lamp.spot_range = 3.2
+	_lamp.spot_angle = 48.0
+	_lamp.spot_angle_attenuation = 0.9
+	_lamp.spot_attenuation = 0.7
+	cam.add_child(_lamp)
+	_lamp.position = Vector3(0.16, 0.13, 0.02)
+	_lamp.rotation = Vector3(-0.1, 0.16, 0)
+	var env := cam.environment if cam.environment != null else cam.get_world_3d().environment
+	if env != null:
+		_env0 = cam.environment
+		_env = env.duplicate() as Environment
+		_env.set_meta("at_work", true)
+		cam.environment = _env
+
+
+func _dark_again() -> void:
+	if is_instance_valid(_lamp):
+		_lamp.queue_free()
+	if _env != null and is_instance_valid(cam) and cam.environment == _env:
+		cam.environment = _env0
+	_env = null
+	_quiet_hud(false)
+
+
+func _quiet_hud(on: bool) -> void:
+	var hud = world.get("hud")
+	if hud != null and is_instance_valid(hud) and hud.has_method("at_work"):
+		hud.at_work(on)
 
 
 func ready_() -> void:
@@ -87,6 +134,7 @@ func close(secs := 0.4) -> void:
 	if not _open:
 		return
 	_job = {}
+	_leaving = true
 	_sheet.queue_redraw()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _mode0 == Input.MOUSE_MODE_CAPTURED else _mode0
@@ -96,6 +144,7 @@ func close(secs := 0.4) -> void:
 	_k = 0.0
 	await ready_()
 	_open = false
+	_dark_again()
 	if is_instance_valid(cam):
 		cam.transform = _base
 	if is_instance_valid(player) and float(player.get("health")) > 0.0:
@@ -109,13 +158,24 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_k = minf(_k + dt / maxf(_secs, 0.01), 1.0)
+	_bright = move_toward(_bright, 0.0 if _leaving else 1.0, dt * 2.5)
+	if is_instance_valid(_lamp):
+		_lamp.light_energy = LAMP * _bright
+	if _env != null:
+		var e0: Environment = _env0 if _env0 != null else cam.get_world_3d().environment
+		_env.fog_height_density = e0.fog_height_density * (1.0 - _bright)
+		_env.fog_density = e0.fog_density * (1.0 - 0.6 * _bright)
 	_jolt = move_toward(_jolt, 0.0, dt * maxf(_jolt * 3.0, 0.01))
 	var x := _from.interpolate_with(_to, smoothstep(0.0, 1.0, _k))
 	if _jolt > 0.001:
 		x.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _jolt
 	cam.global_transform = x
 	if not _job.is_empty():
-		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:                       # (at first, and back from the pause menu)
+		if _led and _screen and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:      # (the pause menu has taken the pointer)
+			_led = false
+			_held = false
+			_down = false
+		if not _led and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			_down = false
 		var near := _held or _near()
@@ -133,6 +193,7 @@ func _process(dt: float) -> void:
 
 func _exit_tree() -> void:
 	if _open:
+		_dark_again()
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		Input.mouse_mode = _mode0 as Input.MouseMode
 
@@ -141,19 +202,45 @@ func _input(e: InputEvent) -> void:
 	if _job.is_empty():
 		return
 	if e is InputEventMouseMotion:
-		_mouse = (e as InputEventMouseMotion).position
+		var m := (e as InputEventMouseMotion).relative
+		if _led:
+			_mouse += m
+			var hub := px(_job["at"])
+			if _job.has("round"):                                                  # led round it: small circles do, anywhere on the desk
+				_mouse = hub + (_mouse - hub).limit_length(56.0)
+			elif _job.has("way"):
+				_mouse = hub
+			else:
+				_mouse = _mouse.clamp(Vector2(30, 30), _sheet.size - Vector2(30, 110))
+		else:
+			_mouse = (e as InputEventMouseMotion).position
 		if _down:
-			_move += (e as InputEventMouseMotion).relative
+			_move += m
 	elif e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_down = (e as InputEventMouseButton).pressed
-		_mouse = (e as InputEventMouseButton).position
+		if not _led:
+			_mouse = (e as InputEventMouseButton).position
 		get_viewport().set_input_as_handled()
 		_clicked = _clicked or _down
 		if _down and (_job.get("anywhere", false) or _near()):
 			_held = true
 			_move = Vector2.ZERO
+			if _job.has("round") or _job.has("way") or _job.has("spots") or _job.has("pour"):
+				_led = true
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif not _down:
 			_held = false
+			_let_go()
+
+
+## The pointer is back, and where the hand was.
+func _let_go() -> void:
+	if not _led:
+		return
+	_led = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _screen:
+		get_viewport().warp_mouse(_mouse)
 
 
 ## Where a point of the world stands on the screen.
@@ -172,7 +259,11 @@ func _begin(job: Dictionary) -> void:
 	_clicked = false
 	_move = Vector2.ZERO
 	_t = 0.0
+	_led = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_mouse = px(job["at"]) + Vector2(24, 30)                                 # the pointer is where the work is
+	if _screen:
+		get_viewport().warp_mouse(_mouse)
 
 
 func _tick() -> float:
@@ -183,6 +274,7 @@ func _tick() -> float:
 func _finish(ok: bool) -> bool:
 	_job = {}
 	_held = false
+	_led = false
 	return ok and not quit
 
 
@@ -215,7 +307,7 @@ func unscrew(o: Dictionary) -> bool:
 				d = angle_difference(last, a)
 			last = a
 			_job["had"] = (_mouse - hub).length() > 9.0
-			d = clampf(d * way, -0.4, 0.5)
+			d = clampf(d * way * 1.4, -0.4, 0.6)
 		else:
 			_job["had"] = false
 			if Input.is_action_pressed("interact") and _t > 0.7:
@@ -250,24 +342,24 @@ func slide(o: Dictionary) -> bool:
 		var s2 := minf(share + 0.12, 1.0)
 		var s1 := s2 - 0.12
 		var line := px(point.call(s2)) - px(point.call(s1))
-		var per := maxf(line.length() / 0.12, 60.0)                          # px for the whole way
+		var per := clampf(line.length() / 0.12, 60.0, float(o.get("mouse", WAY)))      # px of mouse for the whole way: as on the screen, but never far
 		var dir := line.normalized() if line.length() > 1.0 else Vector2.UP
 		var m := _move if _held else Vector2.ZERO
 		_move = Vector2.ZERO
 		if auto == "good":
 			m = dir * per * 0.9 * dt
 			if jam:
-				m = dir.orthogonal() * 900.0 * dt
+				m = dir.orthogonal() * 400.0 * dt
 		elif not _held and Input.is_action_pressed("interact") and _t > 0.7:
-			m = dir * per * 0.35 * dt + (dir.orthogonal() * 200.0 * dt if jam else Vector2.ZERO)
+			m = dir * per * 0.35 * dt + (dir.orthogonal() * 90.0 * dt if jam else Vector2.ZERO)
 		if jam:
-			rock += absf(m.dot(dir.orthogonal())) + absf(m.dot(dir)) * 0.25
-			_job["jam"] = clampf(rock / 420.0, 0.02, 1.0)
+			rock += m.length()
+			_job["jam"] = clampf(rock / ROCK, 0.02, 1.0)
 			if pose.is_valid():
 				pose.call(share + sin(_t * 38.0) * 0.006 * minf(m.length() * 0.2, 1.0))
 			if m.length() > 3.0 and randf() < 0.12:
 				VeilCarSounds.play("metal", here, -8.0, randf_range(0.8, 1.3))
-			if rock >= 420.0:
+			if rock >= ROCK:
 				jam = false
 				_job.erase("jam")
 				VeilCarSounds.play("thud", here, -2.0, 1.4)
@@ -446,7 +538,7 @@ func pour(o: Dictionary) -> float:
 		if auto == "good":
 			steer = -drift
 		else:
-			steer = clampf((_mouse.x - px(at).x) / 130.0, -1.4, 1.4)
+			steer = clampf((_mouse.x - px(at).x) / 100.0, -1.4, 1.4)
 		var side := clampf(steer * 0.8 + drift, -1.0, 1.0)
 		var flow := maxf(tilt - 0.32, 0.0) / 0.68
 		if flow > 0.0:
@@ -481,13 +573,13 @@ func pour(o: Dictionary) -> float:
 	return got
 
 
-## Hold: it fills, and it is loud. Let go and it is quiet again. {secs = 9, pose: Callable(flow), loud: Callable() (it was too loud, once), at, title, half: Callable (once, at half)}
+## Hold: it fills, and it is loud. Let go and it is quiet again. {secs = 9, pose: Callable(flow), warn: Callable() (once, when it is getting loud), loud: Callable() (it was too loud), at, title}
 func fill(o: Dictionary) -> bool:
 	var got := float(o.get("from", 0.0))
 	var noise := 0.0
 	var flow := 0.0
 	var told := false
-	var half := got >= 0.5
+	var warned := false
 	var run: AudioStreamPlayer3D = null
 	var clat := 0.0
 	_begin({"title": o.get("title", "FILL THE CAN"), "verb": "HOLD TO PUMP", "share": got, "at": o["at"], "anywhere": true, "noise": 0.0})
@@ -522,10 +614,9 @@ func fill(o: Dictionary) -> bool:
 			(o.get("loud", func(): pass) as Callable).call()
 		elif noise < 0.5:
 			told = false
-		if got >= 0.5 and not half:
-			half = true
-			if o.has("half"):
-				(o["half"] as Callable).call()
+		if noise >= 0.6 and not warned:
+			warned = true
+			(o.get("warn", func(): pass) as Callable).call()
 	if run != null:
 		run.queue_free()
 	_job["from"] = got
@@ -605,21 +696,15 @@ func crank(o: Dictionary) -> bool:
 
 
 # ------------------------------------------------------------------ what is drawn: a ring round what can be taken, and the line at the foot
-func _ring(p: Vector2, r: float, on: bool) -> void:
-	var U := VeilMiniUI
-	var q := 0.5 + 0.5 * sin(_t * 6.0)
-	_sheet.draw_arc(p, r + 4.0 * q, 0.0, TAU, 26, U.INK, 7.0)
-	_sheet.draw_arc(p, r + 4.0 * q, 0.0, TAU, 26, U.BONE if on else Color(U.BRASS, 0.55 + 0.45 * q), 3.0)
-
-
 func _draw_it() -> void:
 	if _job.is_empty() or _k < 1.0:
 		return
 	var U := VeilMiniUI
 	var w := _sheet.size
 	var at := px(_job["at"])
-	if not _held and not _job.get("anywhere", false):
-		_ring(at, 30.0, _near())
+	var share := float(_job.get("share", -1.0)) if _job.has("way") or _job.has("round") else -1.0
+	if _job.has("way") or _job.has("round") or not (_held or _job.get("anywhere", false)):
+		U.ring(_sheet, at, 30.0 if not _job.has("round") else 44.0, _held or _near(), _t, share)
 	if _job.has("pick"):
 		var best := -1
 		var far := 60.0
@@ -629,59 +714,56 @@ func _draw_it() -> void:
 				far = d
 				best = i
 		if best >= 0:
-			_ring(px(_job["pick"][best]), 24.0, true)
-	if _held:
-		for s in _job.get("spots", []):
-			_ring(px(s), 20.0, px(s).distance_to(_mouse) < 46.0)
-	if _job.has("round"):                                                        # which way round: an arrow that goes that way
+			U.ring(_sheet, px(_job["pick"][best]), 24.0, true, _t)
+	if _job.has("spots") and (_held or _job.get("was", false)):
+		for s in _job["spots"]:
+			U.ring(_sheet, px(s), 22.0, px(s).distance_to(at) < 46.0, _t)
+	if _job.has("round"):                                                        # which way round: two arrows that go that way, and the hand on its circle
 		var w0: float = _job["round"]
 		for n in 2:
 			var a := _t * 2.4 * w0 + PI * n
-			var tip := a + 1.3 * w0
-			var e := at + Vector2.from_angle(tip) * 92.0
+			var tip := a + 1.1 * w0
 			var on := Vector2.from_angle(tip + PI * 0.5 * w0)
-			var head := PackedVector2Array([e + on * 20.0, e + on.orthogonal() * 13.0, e - on.orthogonal() * 13.0])
-			_sheet.draw_arc(at, 92.0, a, tip, 16, U.INK, 9.0)
-			_sheet.draw_colored_polygon(PackedVector2Array([e + on * 25.0, e + on.orthogonal() * 18.0 - on * 3.0, e - on.orthogonal() * 18.0 - on * 3.0]), U.INK)
-			_sheet.draw_arc(at, 92.0, a, tip, 16, U.BRASS, 4.0)
-			_sheet.draw_colored_polygon(head, U.BRASS)
+			_sheet.draw_arc(at, 72.0, a, tip, 20, Color(0, 0, 0, 0.5), 6.0, true)
+			_sheet.draw_arc(at, 72.0, a, tip, 20, U.BRASS, 3.0, true)
+			U.chevron(_sheet, at + Vector2.from_angle(tip) * 72.0 + on * 6.0, on)
+		if _held:
+			_sheet.draw_line(at, _mouse, Color(U.BONE, 0.35), 2.0, true)
+			_sheet.draw_circle(_mouse, 7.0, U.BONE, true, -1.0, true)
 	if _job.has("way") and not _job.has("jam"):                                # where it wants to go
 		var f: Callable = _job["way"]
 		var s: float = _job["share"]
-		var a := px(f.call(s))
-		var b := px(f.call(minf(s + 0.3, 1.0)))
-		if a.distance_to(b) > 12.0:
-			var d := (b - a).normalized()
+		var s2 := minf(s + 0.3, 1.0)
+		var d := px(f.call(s2)) - px(f.call(s2 - 0.3))
+		if d.length() > 2.0:
+			d = d.normalized()
 			for i in 3:
-				var c := a + d * (52.0 + 16.0 * i + fmod(_t * 30.0, 16.0))
-				for col in [[U.INK, 8.0], [U.BRASS, 4.0]]:
-					_sheet.draw_polyline(PackedVector2Array([c - d * 7.0 + d.orthogonal() * 8.0, c, c - d * 7.0 - d.orthogonal() * 8.0]), col[0], col[1])
+				var fl := fmod(_t * 1.6, 1.0)
+				U.chevron(_sheet, at + d * (56.0 + 15.0 * (i + fl)), d, Color(U.BRASS, sin(PI * (i + fl) / 3.0)))
 	if _job.has("jam"):
-		U.badge(_sheet, at + Vector2(0, -78), "STUCK - ROCK IT", 250)
-		U.meter(_sheet, Rect2(at + Vector2(-90, -52), Vector2(180, 14)), _job["jam"], U.BRASS)
+		U.badge(_sheet, at + Vector2(0, -86), "STUCK  -  SHAKE IT LOOSE", 240)
+		U.meter(_sheet, Rect2(at + Vector2(-90, -64), Vector2(180, 16)), _job["jam"], U.BRASS)
+		for sd in [-1.0, 1.0]:
+			U.chevron(_sheet, at + Vector2(sd * (58.0 + 6.0 * sin(_t * 14.0) * sd), 0), Vector2(sd, 0))
 	if _job.get("pour", false):
-		_sheet.draw_arc(at, 34.0, 0.0, TAU, 26, U.INK, 7.0)
-		_sheet.draw_arc(at, 34.0, 0.0, TAU, 26, U.RED if _job.get("bad", false) else U.GREEN, 3.0)
-		_sheet.draw_circle(at + Vector2(float(_job.get("side", 0.0)) * 95.0, 0), 7.0, U.INK)
-		_sheet.draw_circle(at + Vector2(float(_job.get("side", 0.0)) * 95.0, 0), 5.0, U.BONE)
+		var bad: bool = _job.get("bad", false)
+		var col := U.RED if bad else U.GREEN
+		var x0 := float(_job.get("side", 0.0))
+		_sheet.draw_line(at + Vector2(-95, 0), at + Vector2(95, 0), Color(0, 0, 0, 0.5), 6.0, true)
+		_sheet.draw_line(at + Vector2(-95, 0), at + Vector2(95, 0), U.LINE, 2.0, true)
+		_sheet.draw_arc(at, 34.0, 0.0, TAU, 48, Color(0, 0, 0, 0.5), 6.0, true)
+		_sheet.draw_arc(at, 34.0, 0.0, TAU, 48, col, 2.5, true)
+		_sheet.draw_circle(at + Vector2(x0 * 95.0, 0), 9.0, U.INK, true, -1.0, true)
+		_sheet.draw_circle(at + Vector2(x0 * 95.0, 0), 6.5, U.BONE, true, -1.0, true)
+	var foot := {"title": String(_job["title"]), "verb": String(_job["verb"]), "held": _held}
 	if _job.has("dial"):
-		U.dial(_sheet, Vector2(w.x * 0.5, w.y - 104), 66.0, _job["dial"], _job["lo"], _job["hi"])
-	var r := Rect2(U.snap(Vector2(w.x * 0.5 - 420, w.y - 84)), Vector2(840, 74))
-	U.plate(_sheet, r)
-	var x := r.position.x
-	var y := r.position.y
-	U.text(_sheet, Vector2(x + 212, y + 22), String(_job["title"]), U.BRASS, 370)
-	if _job.has("dial"):
-		U.text(_sheet, Vector2(x + 212, y + 50), "LET GO IN THE GREEN", U.DIM, 370, 20)
+		foot["note"] = "LET GO IN THE GREEN"
+		U.dial(_sheet, Vector2(minf(w.x * 0.5 + 390.0, w.x - 84.0), w.y - 60), 62.0, _job["dial"], _job["lo"], _job["hi"])
 	elif _job.has("noise"):
-		U.meter(_sheet, Rect2(Vector2(x + 30, y + 42), Vector2(176, 16)), _job["share"], U.GREEN)
-		U.meter(_sheet, Rect2(Vector2(x + 222, y + 42), Vector2(176, 16)), _job["noise"], U.RED)
+		var n: float = _job["noise"]
+		foot["bars"] = [[_job["share"], U.GREEN, "FUEL"], [n, U.RED if n > 0.66 else U.BRASS, "NOISE"]]
 	elif _job.has("left"):
-		U.meter(_sheet, Rect2(Vector2(x + 30, y + 42), Vector2(176, 16)), _job["share"], U.GREEN)
-		U.meter(_sheet, Rect2(Vector2(x + 222, y + 42), Vector2(176, 16)), _job["left"], U.BRASS)
+		foot["bars"] = [[_job["share"], U.GREEN, "TANK"], [_job["left"], U.BRASS, "CAN"]]
 	elif _job.has("share"):
-		U.meter(_sheet, Rect2(Vector2(x + 30, y + 42), Vector2(368, 16)), _job["share"], U.GREEN if float(_job["share"]) > 0.95 else U.BRASS)
-	U.mouse(_sheet, Vector2(x + 440, y + 37), true, _held)
-	U.text(_sheet, Vector2(x + 572, y + 37), String(_job["verb"]), U.BONE, 226)
-	U.key(_sheet, Vector2(x + 722, y + 37), "S")
-	U.text(_sheet, Vector2(x + 786, y + 37), "STOP", U.DIM, 84)
+		foot["bars"] = [[_job["share"], U.GREEN if float(_job["share"]) > 0.95 else U.BRASS]]
+	U.foot(_sheet, foot)

@@ -296,26 +296,26 @@ func _build_ui() -> void:
 	c.add_child(v)
 	_cap = Panel.new()
 	var st := StyleBoxFlat.new()                                   # a key of the keyboard (mini_ui.gd)
-	st.bg_color = VeilMiniUI.BONE
-	st.border_color = VeilMiniUI.INK
-	st.set_border_width_all(4)
-	st.border_width_bottom = 12
-	st.shadow_color = Color(0, 0, 0, 0.4)
-	st.shadow_size = 6
+	st.bg_color = Color(0.07, 0.08, 0.09, 0.94)
+	st.set_corner_radius_all(12)
+	st.border_color = VeilMiniUI.BRASS
+	st.set_border_width_all(2)
+	st.border_width_bottom = 5
+	st.shadow_color = Color(0, 0, 0, 0.45)
+	st.shadow_size = 14
 	_cap.add_theme_stylebox_override("panel", st)
 	_cap.custom_minimum_size = Vector2(120, 72)
 	_cap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(_cap)
-	_key = VeilUI.label("A", 40)
+	_key = VeilMiniUI.words_label(40, VeilMiniUI.BONE)
+	_key.text = "A"
 	_key.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_key.offset_bottom = -8.0
-	_key.add_theme_color_override("font_color", VeilMiniUI.INK)
-	_key.add_theme_constant_override("outline_size", 0)
 	_cap.add_child(_key)
-	_word = VeilUI.label("LEFT", 24)
-	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_word = VeilMiniUI.words_label(24, VeilMiniUI.BRASS)
+	_word.text = "LEFT"
 	v.add_child(_word)
 	var m := VeilMiniUI.meter_bar(200.0)
 	v.add_child(m[0])

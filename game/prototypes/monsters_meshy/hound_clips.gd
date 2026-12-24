@@ -2,14 +2,15 @@ extends CharacterBody3D
 ## THE VEIL - the Hound's model is the Meshy dog (MON_hound_anim.glb) with the four clips that came with it:
 ##   dog_run (a real gallop, 0.37 s)  dog_chigouliang (head down, nosing about: 4.2 s)  wolf_walk_fight_right (a snarling stance, stationary)  wolf_run_fight_forward (the lunge)
 ## The game's creature code asks for Idle / Walk / Run / Alert / Sniff / Detect / Attack_Bite / Hit_React / Death: this script builds that set from the four, once per hound
-## (each hound has its own AnimationLibrary: the imported one is shared by every copy of the model). There is no walking clip in the file: Walk is the gallop slowed to the
-## walking pace (the feet do not slide, the stride is slow). The model stands on the ground by its lowest toe.
+## (each hound has its own AnimationLibrary: the imported one is shared by every copy of the model). There is no walking clip in the file: Walk, Alert, Detect, Snap and Tug are made by hound_gait.gd.
+## The model stands on the ground by its lowest toe.
 const SCALE := 2.1
 const MAP := {
-	"Run": "dog_run", "Walk": "dog_run", "Idle": "dog_chigouliang", "Sniff": "dog_chigouliang", "Alert": "wolf_walk_fight_right", "Detect": "wolf_walk_fight_right",
+	"Run": "dog_run", "Idle": "dog_chigouliang", "Sniff": "dog_chigouliang",
 	"Attack_Bite": "wolf_run_fight_forward", "Hit_React": "wolf_run_fight_forward", "Death": "dog_chigouliang",
 }
-const LOOPED := ["Run", "Walk", "Idle", "Sniff", "Alert"]
+const LOOPED := ["Run", "Idle", "Sniff"]
+const Gait := preload("res://game/prototypes/monsters_meshy/hound_gait.gd")
 const TOES := ["rearToe.L", "rearToe.R", "frontToe.L", "frontToe.R"]
 
 
@@ -26,6 +27,11 @@ func _ready() -> void:
 		var an := src.duplicate() as Animation
 		an.loop_mode = Animation.LOOP_LINEAR if k in LOOPED else Animation.LOOP_NONE
 		own.add_animation(k, an)
+	ap.stop()
+	var gait: Dictionary = Gait.clips(model.find_children("*", "Skeleton3D", true, false)[0], own.get_animation("Run"))
+	for k in gait:
+		own.add_animation(k, gait[k])
+	set_meta("walk_speed_mps", Gait.pace(false, SCALE))
 	for ln in ap.get_animation_library_list():
 		ap.remove_animation_library(ln)
 	ap.add_animation_library("", own)

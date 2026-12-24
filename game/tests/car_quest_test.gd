@@ -137,8 +137,7 @@ func _run() -> void:
 	var can: Node3D = q.sites["fuel_can"]["root"]
 	ok("gas_grounded", absf(can.global_position.y - 0.1) < 0.25, str(can.global_position))
 	await _use("gas/take")
-	ok("gas_half_and_the_canopy", bool(q.part_state("fuel_can").get("scared")) and not q.acquired("fuel_can") and _live("gas/take") and float(q.part_state("fuel_can")["filled"]) >= 0.5)
-	await _use("gas/take")
+	ok("gas_quiet_and_nothing_comes", int(load("res://game/encounters/moments.gd").of(w).report.get("on_you", 0)) == 0)
 	ok("gas_taken", game.inventory.count("fuel_can") == 1 and not can.visible and q.acquired("fuel_can"))
 	ok("gas_card", w.hud.caption_l.text.begins_with("GAS CANISTER ACQUIRED"), w.hud.caption_l.text)
 	ok("gas_item_name", String(game.item_info("fuel_can").get("name")) == "Gas Canister")

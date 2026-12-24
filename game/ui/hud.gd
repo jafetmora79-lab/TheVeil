@@ -282,6 +282,20 @@ func film(on: bool) -> void:
 			(n as CanvasItem).visibility_layer = 0 if on else 1       # (their own `visible` is run by others)
 
 
+## At work with the hands (a minigame with its line at the foot of the screen): as a film, and what is spoken stands above that line.
+var _working := false
+
+
+func at_work(on: bool) -> void:
+	if on == _working:
+		return
+	_working = on
+	film(on)
+	for q in [[speaker_l, 0.085], [sub, 0.085], [confirm_l, 0.085], [caption_l, 0.54]]:
+		q[0].anchor_top += -q[1] if on else q[1]
+		q[0].anchor_bottom += -q[1] if on else q[1]
+
+
 # ------------------------------------------------------------------ basics
 func set_prompt(t: String) -> void:
 	prompt.text = t

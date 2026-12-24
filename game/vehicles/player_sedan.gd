@@ -80,6 +80,8 @@ func _ready() -> void:
 	car.name = "Car"
 	add_child(car)
 	model = car.get_node("Model")
+	for part in ["Bay_Sedan", "UnderDash", "DashLid"]:             # under its hood and under its wheel
+		load("res://game/world/car_insides.gd").fit(car, part)
 	driver_cam = car.get_node("DriverCamera")
 	_setup_mirrors()
 	driver_cam.far = 700.0

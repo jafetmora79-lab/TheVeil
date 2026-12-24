@@ -318,74 +318,131 @@ func taken(ceil_y: float) -> void:
 	report["killed"] = player.health <= 0.0
 
 
-# ------------------------------------------------------------------ the gas station: the back of the pump
-## top: the middle of the pump's top; half: half its size (x, z); ground: the floor's height; way: where it goes afterwards. It comes up the far side of the pump (one hears it, then sees its legs feel over the edge),
-## its head comes over the top a metre and a half from the player's; then down the near side and off along the ground. It never leaves what it walks on.
-func pump(top: Vector3, half: Vector2, ground: float, way: Array) -> void:
-	report["pump"] = int(report.get("pump", 0)) + 1
-	var toward := ((player.global_position - top) * Vector3(1, 0, 1)).normalized()
-	var out := Vector3(signf(toward.x), 0, 0)                                        # (over the long edge)
-	Sfx.hush(5.0)
-	var back := top - out * (half.x + 0.1)
-	Sfx.bank_at("sk_stalk", Vector3(back.x, ground + 0.4, back.z), -2.0, 5.0)
-	await look(Vector3(top.x, ground + 0.9, top.z), 0.6, 0.35)
-	var up := Basis(Vector3.RIGHT, -out, Vector3.UP)      # climbing: its head up, its back away from the pump
-	up.x = up.y.cross(up.z).normalized()
-	var flat := Basis(Vector3.UP, atan2(out.x, out.z))
-	var down := Basis(Vector3.RIGHT, out, Vector3.DOWN)
-	down.x = down.y.cross(down.z).normalized()
-	var n := _make(Transform3D(up, Vector3(back.x, ground + 0.45, back.z)))
+# ------------------------------------------------------------------ the gas station: the pump was too loud
+static var auto_on_you := ""                 ## (tests) "good" clicks it off, "bad" does not
+
+
+## It comes from where the player is not looking: made behind their back, already in the air, it hits them as the view is torn round. On the ground with it on top: click it off (a lost one costs health, never the
+## life). Then it is thrown off, turns, and is gone. The caller has the hold.
+func on_you() -> void:
+	report["on_you"] = int(report.get("on_you", 0)) + 1
+	var cam: Camera3D = player.camera
+	var eye0 := cam.global_position
+	var ahead := (-cam.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var open := func(dir: Vector3, m: float) -> bool:
+		return space.intersect_ray(PhysicsRayQueryParameters3D.create(eye0 - Vector3(0, 0.8, 0), eye0 - Vector3(0, 0.8, 0) + dir * m, 1, [player.get_rid()])).is_empty()
+	var d := -ahead
+	for k in [0.0, 0.35, -0.35, 0.7, -0.7, 1.0, -1.0]:
+		if open.call((-ahead).rotated(Vector3.UP, k), 3.2):
+			d = (-ahead).rotated(Vector3.UP, k)
+			break
+	var yaw := atan2(-d.x, -d.z)
+	Sfx.hush(4.0)
+	Sfx.bank_at("sk_stalk", eye0 + d * 5.0 + Vector3(0, 1.6, 0), 0.0, 5.0)
+	await _t(0.5)
+	var born := eye0 + d * 4.2 + Vector3(0, 0.7, 0)
+	var n := _make(Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)), born))
+	report["on_you_unseen"] = not cam.is_position_in_frustum(born) and rad_to_deg(ahead.angle_to(d)) > 100.0
 	var size := n.global_basis.get_scale()
-	VeilCreatureLook.skitter_anim(n, "scuttle", 2.0)
-	# up the back of it: scratching, metal ticking, and then legs over the edge
-	var a := n.global_position
-	var b := Vector3(back.x, top.y - 0.12, back.z)
-	look(top + Vector3(0, 0.05, 0), 0.7, 0.0)
-	var t := 0.0
-	var tick := 0.0
-	while t < 1.25:
-		await Game.clock.frame
-		var dt := get_process_delta_time()
-		t += dt
-		tick -= dt
-		n.global_transform = Transform3D(up.scaled(size), a.lerp(b, smoothstep(0.0, 1.0, t / 1.25)))
-		if tick <= 0.0:
-			tick = randf_range(0.12, 0.24)
-			VeilCarSounds.play("tick", n.global_position, -2.0, randf_range(0.7, 1.4))
-	VeilCreatureLook.skitter_anim(n, "idle")
-	await _t(0.55)                                                                   # nothing
-	# over the top, and there is its face
+	var from := n.global_transform
+	var ap := VeilCreatureLook.skitter_anim(n, "attack", 0.0, 0.05) as AnimationPlayer
+	var clip := ap.get_animation(ap.current_animation) if ap and ap.current_animation != "" else null
+	var loop0 := clip.loop_mode if clip else Animation.LOOP_NONE
+	if clip:
+		clip.loop_mode = Animation.LOOP_LINEAR
+	var sg = world.get_node_or_null("Struggle")
+	if sg == null:
+		sg = load("res://game/encounters/struggle.gd").new()
+		sg.name = "Struggle"
+		world.add_child(sg)
+		sg.setup(world)
 	Sfx.jumpscare("skitter")
-	_lamp((player.camera as Camera3D).global_position + Vector3(0, 0.1, 0), 2.0)
-	look(func() -> Vector3: return n.global_position + n.global_basis.z.normalized() * 0.3 if is_instance_valid(n) else Vector3.INF, 0.1, 2.4)
-	VeilCreatureLook.skitter_anim(n, "attack")
-	var over := flat * Basis(Vector3.RIGHT, 0.32)
-	var c := top + out * (half.x * 0.2) - Vector3(0, 0.08, 0)
-	await _crawl_to(n, up, over, b, c, size, 0.22)
-	world._shake(player.camera, 0.5, 0.06)
-	report["pump_deg"] = deg_to(n.global_position)
-	await _t(0.75)
-	Sfx.bank_at("sk_fury", n.global_position, 4.0, 6.0)
-	# head first down the near side, along its corner, and off
-	VeilCreatureLook.skitter_anim(n, "scuttle", 6.0)
-	var side := Vector3(0, 0, signf((way[0] as Vector3).z - top.z) * (half.y - 0.12))
-	var d := Vector3(top.x, top.y - 0.35, top.z) + out * (half.x + 0.1) + side
-	var e := Vector3(d.x, ground + 0.55, d.z)
-	await _crawl_to(n, over, down, c, d, size, 0.2)
-	await _crawl_to(n, down, down, d, e, size, 0.26)
-	var foot := _floor(Vector3(d.x + out.x * 0.35, ground + 0.3, d.z))
-	await _crawl_to(n, down, flat, e, foot, size, 0.14)
-	_run_off(n, way, 7.5)
-	await _t(1.8)
-
-
-## From one hold to the next.
-func _crawl_to(n: Node3D, from: Basis, to: Basis, a: Vector3, b: Vector3, size: Vector3, secs: float) -> void:
-	var qa := from.get_rotation_quaternion()
-	var qb := to.get_rotation_quaternion()
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(0.86, 0.9, 1.0)
+	lamp.light_energy = 1.8
+	lamp.omni_range = 4.5
+	world.add_child(lamp)
+	var res := {"over": false, "won": false}
+	var begun := false
+	var yaw0: float = player.rotation.y
+	var pitch0: float = player.head.rotation.x
 	var t := 0.0
-	while t < secs and is_instance_valid(n):
+	var jolt := 0.0
+	while not res["over"]:
+		var k := smoothstep(0.0, 1.0, minf(t / 0.3, 1.0))
+		var prog: float = sg.rescue_progress() if begun else 0.0
+		player.set_yaw_pitch(lerp_angle(yaw0, yaw, smoothstep(0.0, 1.0, minf(t / 0.16, 1.0))) + sin(t * 7.3) * 0.035 * k, lerpf(pitch0, 1.0 + sin(t * 9.1) * 0.03, smoothstep(0.15, 0.55, t)))
+		cam.v_offset = -1.0 * smoothstep(0.12, 0.55, t)
+		cam.rotation.z = sin(t * 5.7) * 0.05 * k
+		if jolt <= 0.0:
+			jolt = randf_range(0.45, 0.85)
+			world._shake(cam, 0.22, 0.03)
+		var bite := maxf(0.0, 1.0 - absf(jolt - 0.2) * 7.0)
+		var eye := cam.global_position + cam.global_basis.orthonormalized().y * cam.v_offset
+		var back := smoothstep(0.15, 0.55, t)                                       # the hold tips back round the eyes as they go down
+		var tip := Basis(d.cross(Vector3.UP).normalized(), 1.18 * back)
+		var off := d * (0.42 + 0.3 * prog - 0.12 * bite) + Vector3(randf_range(-0.012, 0.012), -0.5 + randf_range(-0.012, 0.012), 0)
+		var pose := tip * Basis.from_euler(Vector3(-1.05, yaw, sin(t * 23.0) * 0.12))
+		n.global_transform = Transform3D(from.basis.orthonormalized().slerp(pose, k).scaled(size), from.origin.lerp(eye + tip * off, k) + Vector3(0, sin(PI * k) * 0.2, 0))
+		lamp.global_position = eye - d * 0.25 + Vector3(0, 0.35, 0)
+		if not begun and t >= 0.3:                                                    # it has hold of them
+			begun = true
+			Sfx.bank_at("ss_impact", player.global_position + Vector3(0, 1, 0), 5.0, 6.0)
+			report["on_you_deg"] = deg_to(n.global_position + Vector3(0, 0.3, 0))
+			_click(sg, res)
+		if begun and auto_on_you == "good":
+			sg._prog = minf(sg._prog + 0.4 * get_process_delta_time(), 1.0)
+		await Game.clock.frame
+		var dt := minf(get_process_delta_time(), 0.05)
+		t += dt
+		jolt -= dt
+	if clip:
+		clip.loop_mode = loop0
+	report["on_you_won"] = res["won"]
+	if not res["won"]:
+		player.hurt_in_scene(20.0, n.global_position)
+		Sfx.play("hurt", player.global_position, 3.0)
+		world._shake(cam, 0.4, 0.06)
+	Sfx.bank_at("ss_thrown", n.global_position, 4.0, 6.0)
+	var b0 := n.global_transform
+	var land := _floor(player.global_position + d * 2.5)
+	var b1 := Basis(Vector3.UP, atan2(-d.x, -d.z)).scaled(size)
+	t = 0.0
+	while t < 0.36:
 		await Game.clock.frame
 		t += get_process_delta_time()
-		var k := clampf(t / secs, 0.0, 1.0)
-		n.global_transform = Transform3D(Basis(qa.slerp(qb, k)).scaled(size), a.lerp(b, k))
+		var k := minf(t / 0.36, 1.0)
+		n.global_transform = Transform3D(b0.basis.orthonormalized().slerp(b1.orthonormalized(), k).scaled(size), b0.origin.lerp(land, k) + Vector3(0, sin(PI * k) * 0.5, 0))
+	Sfx.bank_at("ss_ground", land, 2.0, 6.0)
+	Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 4.0, 6.0)
+	VeilCreatureLook.skitter_anim(n, "idle")
+	await _t(0.45)
+	var off_to := d
+	for k in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(land + Vector3(0, 0.6, 0), land + Vector3(0, 0.6, 0) + d.rotated(Vector3.UP, k) * 16.0, 1, [player.get_rid()])).is_empty():
+			off_to = d.rotated(Vector3.UP, k)
+			break
+	_run_off(n, [land + off_to * 14.0, land + off_to * 26.0], 8.0)
+	var lt := lamp.create_tween()
+	lt.tween_property(lamp, "light_energy", 0.0, 1.0)
+	lt.tween_callback(lamp.queue_free)
+	# up off the ground, the view level
+	var v0 := cam.v_offset
+	var z0 := cam.rotation.z
+	var p0: float = player.head.rotation.x
+	t = 0.0
+	while t < 1.1:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := smoothstep(0.0, 1.0, minf(t / 1.1, 1.0))
+		cam.v_offset = lerpf(v0, 0.0, k)
+		cam.rotation.z = lerpf(z0, 0.0, k)
+		player.set_yaw_pitch(player.rotation.y, lerpf(p0, 0.0, k))
+	cam.v_offset = 0.0
+	cam.rotation.z = 0.0
+
+
+func _click(sg: Node, res: Dictionary) -> void:
+	res["won"] = await sg.rescue("IT'S ON YOU!  GET IT OFF!", "LEFT CLICK, AGAIN AND AGAIN", 6.0, "sp_on_you", 0.085)
+	res["over"] = true

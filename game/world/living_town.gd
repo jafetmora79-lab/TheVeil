@@ -1361,9 +1361,10 @@ func _police() -> void:
 
 
 # ------------------------------------------------------------------ 4. Joan and the pack
-## Cut like a film, five shots: she bursts out of the gas station with a full petrol can and a box of rounds, somebody who had a plan for getting out of here; the pack comes round the corner of the building; she makes it
-## to the pumps and goes down, and the can and the box go flying; the dogs slow down and spread out round her; she leaves it all and runs, and they go after her into the mist. What she dropped is what the player finds
-## there: the can (car_quest.gd) and the rounds (_joans_rounds).
+## Cut like a film, six shots: she bursts out of the gas station with a full petrol can and a box of rounds, somebody who had a plan for getting out of here; the pack comes round the corner of the building; she makes it
+## to the pumps and goes down on her face, and the can and the box go flying; the two dogs do not stop: they have her by the ankles before she is up, one each, and drag her off, clawing at the concrete, over the road and into the trees.
+## What she dropped is what the player finds there: the can (car_quest.gd) and the rounds (_joans_rounds).
+const HOUND_GAIT := preload("res://game/prototypes/monsters_meshy/hound_gait.gd")
 const JOAN_FALL := Vector3(147.7, 0.2, -16.6)
 const JOAN_AMMO := Vector3(147.15, 0.2, -14.2)
 
@@ -1378,6 +1379,15 @@ func _shot(cine: Camera3D, at: Vector3, look: Vector3, fov: float) -> void:
 	cine.global_position = at
 	cine.fov = fov
 	cine.look_at(look, Vector3.UP)
+
+
+## The first of `places` from which nothing solid stands before `look` (nor a hand's breadth beside it).
+func _clear_from(places: Array, look: Vector3) -> Vector3:
+	for p in places:
+		var side: Vector3 = ((p as Vector3) - look).cross(Vector3.UP).normalized() * 0.35
+		if [Vector3.ZERO, side, -side].all(func(o): return _space().intersect_ray(PhysicsRayQueryParameters3D.create(look, p + o, 1, [world.player.get_rid()])).is_empty()):
+			return p
+	return places[0]
 
 
 ## The camera's eye stays on `who` for `secs` (or while `go_on` says so); the camera itself drifts by `drift` m/s.
@@ -1445,7 +1455,7 @@ func _joan() -> void:
 		var t := 0.0
 		while carried[0] and is_instance_valid(can) and is_instance_valid(jb):
 			t += get_process_delta_time()
-			var side: Vector3 = (ja.world_forward() as Vector3).cross(Vector3.UP).normalized()
+			var side: Vector3 = (ja.body_forward() as Vector3).cross(Vector3.UP).normalized()
 			can.global_transform = Transform3D(Basis(Vector3.UP, atan2(-side.x, -side.z)) * Basis(Vector3.RIGHT, 0.18 * sin(t * 11.0)), jb.global_position + side * 0.36 + Vector3(0, 0.34 + 0.03 * sin(t * 22.0), 0))
 			await Game.clock.frame
 	carry.call()
@@ -1454,8 +1464,8 @@ func _joan() -> void:
 	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 1.1, 0), 1.0, Vector3(0, 0, 0.3))
 	# 2. the corner of the building: the pack
 	var pack: Array = []
-	var starts := [Vector3(146.6, 0.2, -31.0), Vector3(147.2, 0.2, -33.2), Vector3(146.0, 0.2, -34.8)]
-	for i in 3:
+	var starts := [Vector3(147.4, 0.2, -31.0), Vector3(146.0, 0.2, -32.6)]
+	for i in 2:
 		var h := (load(VeilMeshyNpcs.monster_scene(HOUND)) as PackedScene).instantiate() as Node3D
 		h.name = "LT_Hound" if i == 0 else "LT_Hound_%d" % (i + 1)
 		world.add_child(h)
@@ -1465,38 +1475,78 @@ func _joan() -> void:
 		if h is CollisionObject3D:
 			(h as CollisionObject3D).collision_layer = 0
 		h.global_position = _under(starts[i])
-		h.scale *= [1.0, 0.92, 1.08][i]
-		_clip(h, "Run", 1.25 + 0.08 * i)
+		h.scale *= [1.24, 1.16][i]
+		_clip(h, "Run", 1.0)
 		pack.append(h)
 	var st := {"mode": "run", "t": 0.0}
-	var ring := [Vector3(-1.9, 0, -2.6), Vector3(0.6, 0, -3.3), Vector3(2.6, 0, -2.2)]           # where they stand off round her
+	var track: Array = []                                           # the way they drag her, and how far along it her ankles are
+	var gone := [0.0]
+	var jaws := [-1.0, -1.0]                                         # since when each has its ankle (-1: not yet)
+	var ankle := func(i: int) -> Vector3:
+		var bi: int = ja.bone("LeftFoot" if i == 0 else "RightFoot")
+		return ja.skel.global_transform * ja.skel.get_bone_global_pose(bi).origin if bi >= 0 else jb.global_position + Vector3(0.12 * (1 - 2 * i), 0.2, 0)
 	var hunt := func() -> void:
 		while st["mode"] != "over":
 			await Game.clock.frame
 			var dt := get_process_delta_time()
-			for i in 3:
+			var fw: Vector3 = (ja.body_forward() as Vector3).normalized()
+			if st["mode"] == "drag":                                            # in jerks, two dogs' worth of them
+				st["t"] += dt
+				gone[0] += dt * (1.35 + 0.5 * sin(float(st["t"]) * 5.0)) * minf(0.35 + float(st["t"]) * 0.5, 1.25)
+				var at := _along(track, gone[0])
+				var ahead := _along(track, gone[0] + 0.9) - at
+				jb.global_position = _under(at)
+				if ahead.length() > 0.05:                                        # she faces back the way she came
+					jb.global_rotation.y += fw.signed_angle_to(-ahead, Vector3.UP) * clampf(dt * 2.2, 0.0, 1.0)
+				if float(st["t"]) > float(st.get("scrape", 0.0)):               # cloth and nails over the concrete, with every jerk
+					st["scrape"] = float(st["t"]) + 1.25
+					_snd("te_ground", jb.global_position, -7.0)
+					_snd("hound_growl", pack[0].global_position + Vector3.UP * 0.5, 0.0)
+			for i in 2:
 				var h: Node3D = pack[i] if is_instance_valid(pack[i]) else null
 				if h == null:
 					continue
-				var to: Vector3 = jb.global_position
-				var v := 7.2 - 0.4 * i
-				if st["mode"] != "after":
-					to = fall + ring[i] if h.global_position.z > -27.0 else Vector3(147.0 + 0.5 * i, 0.2, -26.0)
-					if h.global_position.distance_to(fall) < 6.0:
-						v = 1.5
-				else:
-					to -= (jb.global_position - h.global_position).normalized() * (2.4 + 1.5 * i)
-					v = 5.6 - 0.2 * i
+				var s := h.scale.x
+				var was := h.global_position
+				# each on its own side of her, the heads together and the bodies apart
+				var o := fw.rotated(Vector3.UP, -0.5 if i == 0 else 0.5)
+				var hold: Vector3 = (ankle.call(i) as Vector3) - o * HOUND_GAIT.grip(h.get_child(0).scale.x if h.get_child(0) is Node3D else 2.1) * s
+				if jaws[i] >= 0.0:
+					jaws[i] += dt
+					var in_it := smoothstep(0.0, 0.26, float(jaws[i]))
+					var to: Vector3 = (h.get_meta("from") as Vector3).lerp(hold, in_it)
+					to.y = _under(Vector3(to.x, jb.global_position.y + 0.3, to.z)).y
+					h.global_position = to
+					_face(h, h.global_basis.z.normalized().slerp(o, clampf(dt * 9.0, 0.0, 1.0)))
+					if float(jaws[i]) > 0.5:
+						if h.get_meta("gait", "") != "Tug":
+							h.set_meta("gait", "Tug")
+							_clip(h, "Tug", 1.0)
+						# the paws at the speed of the ground under them
+						var v := (h.global_position - was).length() / maxf(dt, 0.001)
+						h.set_meta("v", lerpf(float(h.get_meta("v", 0.6)), v, clampf(dt * 8.0, 0.0, 1.0)))
+						_anim(h).speed_scale = clampf(float(h.get_meta("v")) / (HOUND_GAIT.pace(true, 2.1) * s), 0.35, 3.0)
+					continue
+				var to: Vector3 = hold - o * 0.55
+				if st["mode"] == "run":
+					to = jb.global_position - fw * (2.6 + 0.8 * i) + fw.cross(Vector3.UP) * (0.75 * (2 * i - 1))
+				if h.global_position.z < -27.0:
+					to = Vector3(147.6 - 1.1 * i, 0.2, -26.2)                    # (round the corner first)
 				var d: Vector3 = (to - h.global_position) * Vector3(1, 0, 1)
-				var gait := "Run" if v > 2.0 else "Walk"
-				if d.length() < 0.15:
-					gait = "Alert"
-				if h.get_meta("gait", "") != gait:
-					h.set_meta("gait", gait)
-					_clip(h, gait, 1.25 if gait == "Run" else 1.0)
-				if d.length() >= 0.15:
-					h.global_position = _under(h.global_position + d.limit_length(v * dt))
-				_face(h, (h.global_basis.z.normalized()).lerp((jb.global_position - h.global_position).normalized() if gait != "Run" else d.normalized(), clampf(dt * 8.0, 0.0, 1.0)))
+				if st["mode"] == "bite" and d.length() < 0.3:                     # there: at the ankle
+					h.set_meta("from", h.global_position)
+					h.set_meta("gait", "Snap")
+					var ap := _anim(h)
+					if ap and ap.has_animation("Snap"):
+						ap.play("Snap", 0.08)
+					jaws[i] = 0.0
+					st["bitten"] = int(st.get("bitten", 0)) + 1
+					continue
+				var v := minf(6.9 - 0.3 * i, d.length() * 9.0 + 1.0)
+				h.global_position = _under(h.global_position + d.limit_length(v * dt))
+				_anim(h).speed_scale = clampf(v / (6.82 * s), 0.45, 1.2)
+				if d.length() > 0.05:
+					_face(h, h.global_basis.z.normalized().slerp(d.normalized(), clampf(dt * 9.0, 0.0, 1.0)))
 	hunt.call()
 	var run_snd := _snd("hound_run_loop", pack[0].global_position, 0.0)
 	_snd("hound_bark", pack[0].global_position + Vector3.UP, 5.0)
@@ -1509,7 +1559,8 @@ func _joan() -> void:
 	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.9, 0), 6.0, Vector3(-0.2, 0, 0), 8.0, func() -> bool: return ja.is_walking())
 	carried[0] = false
 	ja.walk_to([])
-	ja.set_downed("back")
+	ja.set_downed("drag")
+	st["mode"] = "bite"
 	Sfx.play("impact", jb.global_position, -6.0, 1.3)
 	Sfx.play("hurt", jb.global_position + Vector3.UP, 0.0, 1.5)
 	var end_at := quest_can.global_transform if quest_can else Transform3D(Basis(Vector3.UP, 0.35), _under(Vector3(146.35, 0.2, -15.2)))
@@ -1518,36 +1569,64 @@ func _joan() -> void:
 	if box:
 		box.global_position = jb.global_position + Vector3(0, 0.7, 0)
 		_toss(box, Transform3D(Basis(Vector3.UP, 0.7), _under(JOAN_AMMO)), 0.6)
-	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.45, 0), 1.0, Vector3(-0.25, -0.1, 0), 5.0)
-	# 4. down at the ground, the can in front, she behind it, and the dogs coming to a stop round her
+	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.45, 0), 0.7, Vector3(-0.25, -0.1, 0), 5.0)
+	# 4. low behind her: they are on her before she has her hands under her
+	var fwd: Vector3 = (ja.body_forward() as Vector3).normalized()
 	if cine:
-		_shot(cine, Vector3(145.95, 0.62, -13.55), fall + Vector3(0, 0.6, -0.8), 50.0)
-	if run_snd and is_instance_valid(run_snd):
-		_stop(run_snd)
-	_snd("hound_warning_growl", fall + Vector3(0, 0.6, -2.6), 4.0)
-	await _follow(cine, func() -> Vector3: return fall + Vector3(0, 0.6, -0.8), 1.5, Vector3(0.12, 0, -0.1))
-	ja.set_downed("")
-	var tg := 0.0
-	while tg < 4.0 and ja.getting_up():
-		await _follow(cine, func() -> Vector3: return fall + Vector3(0, 0.75, -0.6), 0.1, Vector3(0.1, 0, -0.1))
-		tg += 0.1
+		var l4 := fall + fwd * 0.4 + Vector3(0, 0.35, 0)
+		var o4 := func(a: float, m: float) -> Vector3: return fall + fwd.rotated(Vector3.UP, a) * m + Vector3(0, 0.62, 0)
+		_shot(cine, _clear_from([o4.call(-1.9, 2.3), o4.call(1.9, 2.3), o4.call(-1.4, 2.4), o4.call(1.4, 2.4), o4.call(-1.0, 2.6)], l4), l4, 52.0)
+	var tb := 0.0
+	while int(st.get("bitten", 0)) < 1 and tb < 2.0:
+		await _follow(cine, func() -> Vector3: return jb.global_position + fwd * 0.3 + Vector3(0, 0.3, 0), 0.05)
+		tb += 0.05
+	_stop(run_snd)
+	Sfx.jumpscare("hound")
+	_snd("hound_bite", jb.global_position + Vector3.UP * 0.3, 4.0)
+	await _follow(cine, func() -> Vector3: return jb.global_position + fwd * 0.3 + Vector3(0, 0.3, 0), 0.25)      # (the jaws are shut now)
+	Sfx.play("hurt", jb.global_position + Vector3.UP, 4.0, 1.6)
+	if cine:
+		world._shake(cine, 0.35, 0.05)
+	while int(st.get("bitten", 0)) < 2 and tb < 3.0:
+		await _follow(cine, func() -> Vector3: return jb.global_position + fwd * 0.3 + Vector3(0, 0.3, 0), 0.05)
+		tb += 0.05
+	await _follow(cine, func() -> Vector3: return jb.global_position + fwd * 0.3 + Vector3(0, 0.3, 0), 0.5)
 	report["joan_dogs_m"] = pack.map(func(h): return h.global_position.distance_to(jb.global_position)).min()
-	# 5. from high up: she runs for the road and the trees, all three after her
+	report["joan_jaws_off_m"] = range(2).map(func(i): return snappedf((ankle.call(i) as Vector3).distance_to(pack[i].global_position + pack[i].global_basis.z * HOUND_GAIT.grip(2.1) + Vector3(0, 0.21 * pack[i].scale.x, 0)), 0.01))
+	report["joan_bitten"] = int(st.get("bitten", 0))
+	report["joan_dogs_apart"] = pack[0].global_position.distance_to(pack[1].global_position)
+	# 5. before her face, on the ground: she is pulled away from it
 	var trees := _under(Vector3(182.0, 0.2, -13.0))
 	var route: Array = world.npc_route(world, jb.global_position, trees, null, true)
 	if route.is_empty():
 		route = [_under(Vector3(156.0, 0.2, -13.0)), trees]
 	report["joan_route"] = route.size()
+	track.append(jb.global_position)
+	track.append(jb.global_position - fwd * 1.6)                         # first straight back, then round towards the trees
+	for q in route:
+		if (q as Vector3).distance_to(track[-1]) > 1.8:
+			track.append(q)
 	if cine:
-		_shot(cine, Vector3(142.6, 3.3, -11.0), jb.global_position + Vector3(0, 0.8, 0), 50.0)
-	ja.walk_to(route, 4.9)
-	Sfx.play("hurt", jb.global_position + Vector3.UP, 2.0, 1.7)
-	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.8, 0), 0.35)
-	st["mode"] = "after"
-	_snd("hound_bark", pack[1].global_position + Vector3.UP, 6.0)
-	run_snd = _snd("hound_run_loop", pack[0].global_position, 2.0)
-	await _follow(cine, func() -> Vector3: return jb.global_position.lerp(pack[1].global_position, 0.4) + Vector3(0, 0.8, 0), 3.4, Vector3(0.5, 0.12, 0), 4.0)
-	_stop(run_snd)
+		var l5 := fall + fwd * 1.0 + Vector3(0, 0.35, 0)
+		var o5 := func(a: float, m: float) -> Vector3: return fall + fwd.rotated(Vector3.UP, a) * m + Vector3(0, 0.36, 0)
+		var from5 := [o5.call(0.3, 2.9), o5.call(0.55, 2.9), o5.call(-0.75, 2.7), o5.call(0.9, 2.7), o5.call(-1.0, 2.6)]
+		from5.sort_custom(func(a, b): return pack[1].global_position.distance_to(a) > pack[1].global_position.distance_to(b))      # (clear of the dogs)
+		_shot(cine, _clear_from(from5, l5), l5, 50.0)
+	st["mode"] = "drag"
+	var head := func() -> Vector3: return jb.global_position + (ja.body_forward() as Vector3).normalized() * 1.2 + Vector3(0, 0.3, 0)
+	await _follow(cine, head, 1.5, Vector3.ZERO, 7.0)
+	Sfx.play("hurt", jb.global_position + Vector3.UP, 4.0, 1.75)
+	_snd("hound_warning_growl", jb.global_position + Vector3(0, 0.5, 0), 5.0)
+	await _follow(cine, head, 1.0, Vector3.ZERO, 7.0)
+	# 6. from high up: over the road, towards the trees, until the mist has them
+	if cine:
+		var l6 := jb.global_position + Vector3(0, 0.4, 0)
+		var on := ((_along(track, gone[0] + 5.0) - jb.global_position) * Vector3(1, 0, 1)).normalized()
+		_shot(cine, _clear_from([0.55, -0.55, 0.9, -0.9, 0.2].map(func(a): return l6 - on.rotated(Vector3.UP, a) * 4.0 + Vector3(0, 1.7, 0)), l6), l6, 48.0)
+	_snd("hound_bark", pack[1].global_position + Vector3.UP, 5.0)
+	st["t"] = 6.0
+	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.4, 0), 3.4, Vector3(0.5, 0.05, 0), 4.0)
+	report["joan_dragged_m"] = fall.distance_to(jb.global_position)
 	# what is left behind; and out in the mist, a scream that stops
 	if cine:
 		_shot(cine, Vector3(148.7, 0.62, -13.75), Vector3(146.7, 0.3, -14.75), 42.0)
@@ -1580,6 +1659,16 @@ func _joan() -> void:
 	_end("joan")
 	_joans_rounds(true)
 	_say("lt_joan_after")
+
+
+## The point `m` metres along a line of points (its end, past the end).
+func _along(pts: Array, m: float) -> Vector3:
+	for i in pts.size() - 1:
+		var l := (pts[i] as Vector3).distance_to(pts[i + 1])
+		if m <= l and l > 0.001:
+			return (pts[i] as Vector3).lerp(pts[i + 1], m / l)
+		m -= l
+	return pts[-1]
 
 
 ## A thing let go of: up, over, and down on its place, a bounce and it lies.

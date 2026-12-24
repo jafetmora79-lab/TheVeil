@@ -12,7 +12,7 @@ const FLOOR := 0.04
 ## node under Commercial -> props [[model, building-local x, z, yaw]], loot [[item, Vector3 (building-local)]], cut (regions x0 x1 y0 y1 z0 z1 of the pack's own furnishing, picture and collision)
 const SPEC := {
 	"GAS_STATION": {
-		"cut": [[-6.99, -5.85, 0.041, 2.4, 0.9, 6.8], [-4.4, 0.4, 0.041, 2.2, 3.0, 5.8], [-6.7, -4.0, 0.041, 2.6, 7.4, 8.16]],
+		"cut": [[-6.99, -5.85, 0.041, 2.4, 0.9, 6.8], [-4.7, 0.7, 0.041, 2.2, 2.0, 6.6], [-6.7, -4.0, 0.041, 2.6, 7.4, 8.16]],
 		"furnishing": "COM_GasStation_Furnishing",
 		"props": [["FRIDGE:drinks", -6.53, 1.95, 90], ["FRIDGE:drinks", -6.53, 4.33, 90], ["FRIDGE:dairy", -6.53, 6.71, 90],
 			["MartGondola", -4.35, 4.2, 90], ["MartGondola2", -2.2, 4.2, 90], ["MartGondola", -0.05, 4.2, 90], ["MartWall", -4.78, 7.95, 180]],
@@ -26,7 +26,7 @@ const SPEC := {
 			["Fitting", -5.35, 7.97, 180], ["Fitting", -4.2, 7.97, 180], ["Mirror", -3.15, 8.25, 180], ["CounterMabel", 0.6, 6.7, 180], ["BackMabel", 0.6, 8.4, 180],
 			["RoundLadies", -2.7, 3.3, 0], ["RackTops", -2.7, 5.4, 0], ["TableLadies", 0.3, 3.4, 0], ["RoundLadies", 3.2, 3.3, 50], ["RackDresses", 3.2, 5.4, 0], ["Rug", -4.0, 1.4, 90],
 			["RackDresses", 0.6, 11.2, 0], ["RackTops", 2.5, 11.2, 0]],
-		"loot": [["painkillers", Vector3(0.9, 0.995, 6.72)], ["batteries", Vector3(4.6, 0.95, 11.27)], ["duct_tape", Vector3(-0.4, 0.27, 3.3)]],
+		"loot": [["painkillers", Vector3(0.62, 0.995, 6.86)], ["batteries", Vector3(4.6, 0.95, 11.27)], ["duct_tape", Vector3(-0.4, 0.27, 3.3)]],
 		"sign": ["SignMabel", 0.0],
 	},
 	"STOREFRONT_B": {
@@ -37,7 +37,7 @@ const SPEC := {
 			["CounterHobb", 0.6, 6.7, 180], ["BackHobb", 0.6, 8.4, 180], ["ShoeWall", 3.6, 8.39, 180], ["ShoeWall", 5.65, 8.39, 180], ["ShoeWall", 9.28, 3.2, -90], ["ShoeWall", 9.28, 5.25, -90],
 			["Bench", 4.6, 6.0, 0], ["Bench", 7.1, 4.2, -90], ["RackShirts", -5.6, 3.2, 0], ["RackPants", -5.6, 5.3, 0], ["RoundMens", -2.6, 3.2, 0], ["RackShirts", -2.6, 5.3, 0],
 			["TableMens", 0.4, 3.4, 0], ["RackPants", 3.6, 3.4, 0], ["Rug", -7.5, 1.4, 90], ["RackPants", 1.0, 11.2, 0], ["RackShirts", 3.0, 11.2, 0]],
-		"loot": [["water_bottle", Vector3(8.2, 0.95, 11.27)], ["painkillers", Vector3(0.9, 0.995, 6.72)], ["energy_snack", Vector3(7.1, 0.46, 4.5)]],
+		"loot": [["water_bottle", Vector3(8.2, 0.95, 11.27)], ["painkillers", Vector3(0.62, 0.995, 6.86)], ["energy_snack", Vector3(7.1, 0.46, 4.5)]],
 		"sign": ["SignHobb", -1.5],
 	},
 }
