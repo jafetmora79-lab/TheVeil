@@ -26,7 +26,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{deer_stop}}
 {{deer_go}}
-*You roll on. A second deer comes out of the other side and lands on the bonnet with its head against the glass. The windscreen cracks, the engine dies. It thrashes itself off and runs. Four more run past the car, all the same way. From the trees: two slow, heavy steps.*
+*You roll on, eyes back on the road. A second deer runs into the right side of the car: the window bursts in, the door mirror is torn off, the engine dies. It stands at the broken window, dazed, shaking its head, and looks in; then it is gone behind the car. A third leaps across right before the bumper. Four more run past, all the same way. From the trees: two slow, heavy steps. (The window and the mirror stay broken.)*
 
 {{deer_hit}}
 {{deer_from}}

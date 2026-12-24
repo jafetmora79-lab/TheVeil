@@ -453,7 +453,7 @@ var _crack: MeshInstance3D
 var _smoke: CPUParticles3D
 
 
-## The windscreen is starred in front of the driver (the deer): thin splinters of light, drawn on the glass. It stays (flag `deer_hit`).
+## The windscreen is starred in front of the driver (the wreck of Chapter 11): thin splinters of light, drawn on the glass.
 func crack_glass(on: bool) -> void:
 	if _crack != null:
 		_crack.visible = on
@@ -499,10 +499,158 @@ func crack_glass(on: bool) -> void:
 	_crack.transform = Transform3D(Basis(Vector3.RIGHT, atan2(0.70, 0.54)), Vector3(-0.1, 1.18, -0.402))
 
 
+## The right front window is gone and the door mirror with it (the deer on the drive, flag `deer_hit`): it stays that way. `now`: it happens before our eyes - the glass bursts in, the mirror flies.
+var side_broken := false
+const SILL := [Vector3(0.88, 0.875, -0.74), Vector3(0.88, 0.90, 0.24), Vector3(0.66, 1.41, 0.24), Vector3(0.66, 1.41, -0.06)]      ## the window opening (car)
+
+
+func break_side(now: bool) -> void:
+	if side_broken:
+		return
+	side_broken = true
+	var door := model.find_child("Door_FR", true, false) as MeshInstance3D
+	var to_car := global_transform.affine_inverse() * door.global_transform
+	var out := ArrayMesh.new()
+	var head := SurfaceTool.new()
+	head.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var paint: Material = null
+	var glass: Material = null
+	for i in door.mesh.get_surface_count():
+		var mat := door.get_active_material(i)
+		if mat.resource_name.contains("Glass"):
+			glass = mat
+			continue
+		paint = mat
+		var keep := SurfaceTool.new()
+		keep.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var a := door.mesh.surface_get_arrays(i)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, idx.size(), 3):
+			var mirror := true
+			for k in 3:
+				var p: Vector3 = to_car * v[idx[t + k]]
+				mirror = mirror and p.x > 0.905 and p.y > 0.84 and p.z < -0.62
+			var st := head if mirror else keep
+			for k in 3:
+				var j := idx[t + k]
+				st.set_normal(a[Mesh.ARRAY_NORMAL][j])
+				st.set_uv(a[Mesh.ARRAY_TEX_UV][j])
+				if a[Mesh.ARRAY_COLOR] != null:
+					st.set_color(a[Mesh.ARRAY_COLOR][j])
+				st.add_vertex(v[j])
+		keep.commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+	# what is left in the frame: teeth of glass round the edge
+	var teeth := SurfaceTool.new()
+	teeth.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var mid := Vector3(0.77, 1.14, -0.05)
+	var from_car := to_car.affine_inverse()
+	for i in SILL.size():
+		var a: Vector3 = SILL[i]
+		var b: Vector3 = SILL[(i + 1) % SILL.size()]
+		var n := maxi(2, int(a.distance_to(b) / 0.09))
+		for k in n:
+			var p := a.lerp(b, k / float(n))
+			var q := a.lerp(b, (k + 1) / float(n))
+			var m := p.lerp(q, rng.randf_range(0.2, 0.8))
+			for x in [p, q, m + (mid - m).normalized() * rng.randf_range(0.015, 0.10)]:
+				teeth.set_normal((from_car.basis * Vector3(0.92, 0.39, 0.0)).normalized())
+				teeth.add_vertex(from_car * (x as Vector3))
+	teeth.commit(out)
+	var shard := StandardMaterial3D.new()
+	shard.albedo_color = Color(0.62, 0.70, 0.72, 0.6)
+	shard.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shard.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shard.roughness = 0.2
+	out.surface_set_material(out.get_surface_count() - 1, shard)
+	door.mesh = out
+	for i in out.get_surface_count():
+		door.set_surface_override_material(i, null)
+	_dead_mirror()
+	if now:
+		var hm := head.commit()
+		hm.surface_set_material(0, paint)
+		_mirror_flies(hm, door.global_transform)
+		_glass_bursts(shard)
+
+
+func _dead_mirror() -> void:
+	for e in _mirror_vps:
+		if (e[2] as Node3D).name == "Mirror_R":
+			(e[0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
+			(e[2] as Node3D).visible = false
+
+
+## Splinters across the front seats, on to the driver.
+func _glass_bursts(shard: Material) -> void:
+	var tri := SurfaceTool.new()
+	tri.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in [Vector3(-0.011, -0.008, 0), Vector3(0.013, -0.004, 0), Vector3(-0.002, 0.014, 0)]:
+		tri.set_normal(Vector3.BACK)
+		tri.add_vertex(p)
+	var bits := CPUParticles3D.new()
+	bits.name = "WindowGlass"
+	bits.mesh = tri.commit()
+	bits.material_override = shard
+	bits.amount = 130
+	bits.one_shot = true
+	bits.explosiveness = 0.97
+	bits.lifetime = 1.3
+	bits.local_coords = true
+	bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	bits.emission_box_extents = Vector3(0.03, 0.22, 0.32)
+	bits.direction = Vector3(-1.0, 0.12, -0.05)
+	bits.spread = 32.0
+	bits.initial_velocity_min = 1.5
+	bits.initial_velocity_max = 5.5
+	bits.angle_min = -180.0
+	bits.angle_max = 180.0
+	bits.angular_velocity_min = -700.0
+	bits.angular_velocity_max = 700.0
+	bits.scale_amount_min = 0.5
+	bits.scale_amount_max = 1.7
+	add_child(bits)
+	bits.position = Vector3(0.74, 1.15, -0.1)
+	bits.emitting = true
+	bits.finished.connect(bits.queue_free)
+
+
+## The mirror, off its foot and on to the road; it stays lying there.
+func _mirror_flies(mesh: Mesh, at: Transform3D) -> void:
+	var m := MeshInstance3D.new()
+	m.name = "LostMirror"
+	m.mesh = mesh
+	var hub := Node3D.new()
+	get_parent().add_child(hub)
+	hub.global_position = global_transform * Vector3(0.98, 0.95, -0.72)
+	hub.add_child(m)
+	m.global_transform = at
+	var v := global_basis * Vector3(0.9, 1.6, -2.4)
+	var floor_y := global_position.y + 0.06
+	var t := 0.0
+	while t < 2.0 and is_instance_valid(hub):
+		await Game.clock.frame
+		if not is_instance_valid(hub):
+			return
+		var dt := get_process_delta_time()
+		t += dt
+		v.y -= 9.8 * dt
+		hub.global_position += v * dt
+		hub.rotate_object_local(Vector3(0.7, 0.3, 0.6).normalized(), 9.0 * dt * clampf(v.length(), 0.0, 1.0))
+		if hub.global_position.y < floor_y and v.y < 0.0:
+			hub.global_position.y = floor_y
+			v = Vector3(v.x * 0.5, -v.y * 0.3, v.z * 0.5) if v.length() > 0.7 else Vector3.ZERO
+			if v == Vector3.ZERO:
+				return
+
+
 ## Steam and smoke from under the bonnet once it is badly knocked about.
 func _wear_tick() -> void:
-	if _crack == null and Game.has_flag("deer_hit"):
-		crack_glass(true)
+	if not side_broken and Game.has_flag("deer_hit"):
+		break_side(false)
 	if _crack != null:                                         # from outside, at night, only a faint web: it does not shine
 		(_crack.material_override as StandardMaterial3D).albedo_color = Color(0.82, 0.88, 0.9, 0.55) if driver_cam.current else Color(0.4, 0.45, 0.48, 0.3)
 	var on := survival and condition < 0.35 and is_inside_tree()
@@ -651,6 +799,8 @@ func _mirrors_on(on: bool) -> void:
 	for e in _mirror_vps:
 		(e[0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 		(e[2] as Node3D).visible = on
+	if side_broken:
+		_dead_mirror()
 
 
 func _process(_delta: float) -> void:

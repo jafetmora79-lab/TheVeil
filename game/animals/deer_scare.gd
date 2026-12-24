@@ -1,26 +1,25 @@
 extends Node
 class_name VeilDeerScare
 ## THE VEIL - the deer on the drive into town. The first one is only there to be looked at: it trots out in good time, the car stops well short of it, it stares, looks back at the trees it came from
-## and is gone. The road is clear, the car rolls on, the view is still following it to the left - and the SECOND one comes out of the right-hand trees and lands on the bonnet, against the glass. Nothing
-## announces it: the hit, the crack and the sound are one and the same frame. Then the rest of them go past the car, all the same way. They were not running from the car.
-## One stretch, about 20 s, in straight lines ahead of the car as it stands; the car is driven by the scene (drive_script) and handed back at the end with the engine running.
+## and is gone. The road is clear, the car rolls on, every eye is on the road ahead - and the SECOND one runs into the RIGHT SIDE of the car, from outside the view: the window bursts in across the
+## driver, the door mirror is gone, the view whips round and it stands there, dazed, shaking its head, looking in (the owner's idea: on the windscreen it had no room and its muzzle came into the car).
+## It staggers back and is away behind the car, and the eyes are just back on the road when the THIRD leaps across right before the bumper. Then the rest of them. They were not running from the car.
+## One stretch, about 22 s, staged along the road; the car is driven by the scene (drive_script) and handed back at the end with the engine running.
 const GAP := 9.0                              ## from the bumper to the first deer
-const BONNET := Vector3(-0.2, 0.9, -1.62)     ## (car) where the second one comes down
-const HEAD := Vector3(-0.20, 1.36, -0.62)     ## (car) and where its head ends up: against the glass, right before the driver
-const COME := 0.32                            ## s from the edge of the view to the glass
-const GLASS := Vector3(0.0, 0.79, -0.61)      ## (car) the way the windscreen faces, and a point of it
-const GLASS_AT := Vector3(0.0, 0.9, -0.76)
-## The outermost points of the model's head, muzzle and antlers, in the space of its head bone: none of them may come through the glass.
+const COME := 0.42                            ## s from the trees' edge to the door
+const SIDE := Vector3(0.92, 0.39, 0.0)        ## (car) the way the right-hand window faces, and a point of it
+const SIDE_AT := Vector3(0.88, 0.9, 0.0)
+const HIT_Z := -0.08                          ## (car) where along the side its head comes: the front window
+const DAZED := 1.75                           ## s it stands at the window
+## The outermost points of the model's head, muzzle and antlers, in the space of its head bone: none of them may come into the car.
 const HEAD_HULL := [Vector3(-0.108, 0.127, 0.111), Vector3(-0.161, 0.055, 0.006), Vector3(-0.133, 0.143, -0.014), Vector3(-0.119, 0.124, -0.055), Vector3(0.112, 0.132, -0.028), Vector3(0.142, 0.096, -0.054), Vector3(0.122, 0.083, 0.012), Vector3(0.109, 0.060, -0.132), Vector3(0.062, 0.151, -0.125), Vector3(0.062, 0.150, -0.128), Vector3(0.059, 0.095, -0.149), Vector3(0.087, 0.117, -0.138), Vector3(-0.109, 0.073, 0.134), Vector3(-0.098, 0.072, 0.135), Vector3(-0.111, -0.088, 0.058), Vector3(0.094, -0.086, -0.069), Vector3(0.072, -0.156, 0.130), Vector3(0.077, -0.165, 0.118), Vector3(0.043, -0.187, 0.113), Vector3(0.068, -0.187, 0.095), Vector3(0.017, -0.193, 0.011), Vector3(-0.032, -0.180, 0.025), Vector3(0.002, -0.195, 0.027)]
-const LEAN := 0.10                            ## (rad) nose down against the glass
-const STRUGGLE := 0.95                        ## s on the bonnet
-const JUMP := 0.5                             ## s in the air on the way off it
 var world: Node
 var life: Node                                ## wildlife.gd: its report, and `_scare`
 var car: Node3D
 var road: Dictionary = {}                     ## wildlife.road_ahead: the middle of the road and the way it runs; everything is staged along it
 var first: VeilAnimal
 var second: VeilAnimal
+var third: VeilAnimal
 var herd: Array = []
 var fwd := Vector3.FORWARD
 var right := Vector3.RIGHT
@@ -108,14 +107,15 @@ func _go(v: float, room: float, at: Vector3) -> void:
 	await _t(0.9)
 	Dialogue.say("deer_go", false, true)
 	car.script_accel = 0.9
-	_hold_speed = 2.2
-	await _t(1.9)
-	_look(0.22)
-	report["quiet"] = 1.9
+	_hold_speed = 3.0
+	await _t(1.0)
+	_look(0.0)                                                                # eyes on the road again: it is over
+	await _t(1.1)
+	report["quiet"] = 2.1
 	# ---- the one you are not
 	await _hit()
 	# ---- and the rest of them
-	await _t(0.5)
+	await _t(0.2)
 	await _herd()
 	await _t(1.6)
 	for i in 5:                                                               # the engine, cooling
@@ -142,7 +142,7 @@ func _go(v: float, room: float, at: Vector3) -> void:
 	report["seconds"] = (Time.get_ticks_msec() - t0) / 1000.0
 	life.report["scare_done"] = true
 	await _t(6.0)
-	for a in [first, second] + herd:
+	for a in [first, second, third] + herd:
 		if is_instance_valid(a):
 			a.queue_free()
 	queue_free()
@@ -158,106 +158,171 @@ func _turn(a: VeilAnimal, yaw: float, secs: float) -> void:
 	tw.tween_property(a, "rotation:y", a.rotation.y + angle_difference(a.rotation.y, yaw), secs).set_trans(Tween.TRANS_SINE)
 
 
-## It is spawned out of the view, comes at the car from ahead and to the right in COME seconds, and its head is against the glass: the sound is on the frame it lands. It stays on its legs all the time:
-## belly on the bonnet, head and neck at the glass, legs running on the paint; its hind end swings round until it points off the car, and then it jumps. (It used to be laid on its side: it looked stuck.)
+## The second one: from the right, out of the view, into the front door. The sound, the glass and the jolt are on the frame it is there.
 func _hit() -> void:
-	var from := car.global_transform * Vector3(4.6, 0.0, -5.6)
-	var yaw_in := car.global_rotation.y + atan2(-0.62, 0.78)                   # (the model faces +Z: at the driver, from the right)
-	second = VeilAnimal.spawn(world, "deer", _g(from), yaw_in)
-	second.set_process(false)                                                 # (driven from here)
-	second._play("run", 1.7)
+	var yaw_in := car.global_rotation.y + atan2(-0.97, 0.24)                   # (the model faces +Z) at the car, a little from ahead
+	second = VeilAnimal.spawn(world, "deer", _g(car.global_transform * Vector3(7.0, 0.0, HIT_Z - 1.5)), yaw_in)
+	second.set_process(false)                                                 # (posed from here: its clip, then its neck on top of it)
+	second.ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	second._play("run", 1.5)
 	var start: Vector3 = second.global_position
-	await Game.clock.frame
 	var t := 0.0
 	while t < COME:
 		await Game.clock.frame
-		t += get_process_delta_time()
-		var k := clampf(t / COME, 0.0, 1.0)
-		second.global_basis = Basis(Vector3.UP, yaw_in) * Basis(Vector3.RIGHT, LEAN * k)
-		second.global_position = start.lerp(_with_head_at(HEAD), k) + Vector3(0, sin(k * PI) * 0.35, 0)
+		var dt := get_process_delta_time()
+		t += dt
+		_pose(dt, 0.45, 0.0, 0.0)
+		second.global_position = start.lerp(_at_the_door(0.0), clampf(t / COME, 0.0, 1.0))
 	var cam: Camera3D = car.driver_cam
-	report["hit_view_deg"] = rad_to_deg((-cam.global_basis.z).angle_to(car.global_transform * BONNET + Vector3(0, 0.4, 0) - cam.global_position))
+	report["hit_from_deg"] = rad_to_deg((-cam.global_basis.z).angle_to(_head(second) - cam.global_position))
 	# all of it, now
+	var window: Vector3 = car.global_transform * Vector3(0.78, 1.15, HIT_Z)
 	Sfx.jumpscare("burst")
-	Sfx.play_stream_at(load("res://game/audio/library/scare_shriek.wav"), cam.global_position, -8.0)
-	VeilCarSounds.play("slam", car.global_transform * BONNET, 8.0)
-	VeilCarSounds.play("glass", cam.global_position - cam.global_basis.z * 0.6, 4.0)
+	Sfx.play_stream_at(load("res://game/audio/library/scare_shriek.wav"), window, -6.0)
+	VeilCarSounds.play("slam", window, 8.0)
+	VeilCarSounds.play("glass", window, 6.0)
 	VeilCarSounds.play("skid", car.global_position, -4.0)
 	car.speed = 0.0
 	_hold_speed = 0.0
 	car.stalled = true
-	car.crack_glass(true)
+	car.break_side(true)
 	Game.set_flag("deer_hit")
 	_lamps(false)
-	var glow := OmniLight3D.new()                                             # what the headlamps throw back off it: its face is there to be seen
-	glow.light_color = Color(1.0, 0.86, 0.66)
-	glow.omni_range = 2.3
-	glow.light_energy = 0.85
-	car.add_child(glow)
-	glow.position = Vector3(-0.45, 1.45, -0.25)
-	world._shake(cam, 0.9, 0.045)
-	_look(-0.05)
+	world._shake(cam, 0.9, 0.05)
+	_rock()
+	_look(-1.33)                                                              # his head goes round to it
+	var fov0: float = cam.fov
+	var lens := cam.create_tween()
+	lens.tween_property(cam, "fov", fov0 * 0.74, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	life.report["scare_hit"] = true
-	var turn := deg_to_rad(-38.0)                                              # how far its hind end comes round while it struggles
-	var beat := 0.0
-	var i := 0
+	var glow := OmniLight3D.new()                                             # the lamp in the roof has come on: its face is there to be seen
+	glow.light_color = Color(1.0, 0.88, 0.70)
+	glow.omni_range = 2.4
+	glow.light_energy = 0.55
+	car.add_child(glow)
+	glow.position = Vector3(0.2, 0.98, 0.1)
+	second._play("idle", 1.6)
 	t = 0.0
-	while t < STRUGGLE:
+	var steps := 0
+	while t < DAZED:
 		await Game.clock.frame
 		var dt := get_process_delta_time()
 		t += dt
-		beat += dt
-		var k := clampf(t / STRUGGLE, 0.0, 1.0)
-		var kick := sin(t * 21.0) * 0.05 * (1.0 - 0.5 * k)
-		second.global_basis = Basis(Vector3.UP, yaw_in + turn * k * k + kick) * Basis(Vector3.RIGHT, LEAN + kick * 0.6) * Basis(Vector3.BACK, 0.10 * sin(t * 13.0))
-		var spot := HEAD + Vector3(-0.16 * k, 0.03 * sin(t * 17.0), 0.0)         # its face slides along the glass
-		second.global_position = _with_head_at(spot)
-		glow.light_energy = 0.85 * (0.35 if fmod(t, 0.31) < 0.07 else 1.0)
+		# knocked back, then on its feet and swaying; the head rolls and shakes, slower and slower, until it stands still and looks at him
+		var daze := clampf(1.0 - t / 1.25, 0.0, 1.0)
+		var shake := sin(t * 17.0) * 0.55 * daze - 0.62 * smoothstep(0.85, 1.3, t)        # (the clip looks off to the side: at him)
+		var roll := sin(t * 11.0 + 0.6) * 0.40 * daze
+		var droop := 0.62 + 0.28 * sin(minf(t * 5.0, PI)) - 0.05 * smoothstep(1.1, 1.5, t)
+		_pose(dt, droop, shake, roll)
+		second.rotation.y = yaw_in + 0.05 * sin(t * 4.0) * daze
+		var back := 0.17 * sin(minf(t / 0.55, 1.0) * PI * 0.72) + 0.05 * sin(t * 5.0) * daze
+		second.global_position = _at_the_door(back)
 		report["outside"] = minf(float(report.get("outside", INF)), _outside())
-		report["head_off"] = _head(second).distance_to(car.global_transform * HEAD)
-		if beat > 0.24:
-			beat = 0.0
-			VeilCarSounds.play("thud", car.global_transform * BONNET, 2.0, randf_range(0.8, 1.2))
-			world._shake(cam, 0.16, 0.025)
-			if i == 1 or i == 3:
-				_lamps(i == 1)
-			i += 1
-	# it gets its feet under it and jumps, off the far side and straight into its run after the first
-	var q0 := second.global_basis.get_rotation_quaternion()
+		if t > 0.45 and t < 1.6:
+			report["hit_view_deg"] = maxf(float(report["hit_view_deg"]), rad_to_deg((-cam.global_basis.z).angle_to(_head(second) - cam.global_position)))
+		glow.light_energy = 0.55 * (0.25 if fmod(t, 0.43) < 0.06 and t < 1.0 else 1.0)
+		if steps < 3 and t > 0.25 + 0.3 * steps:                                  # hooves, finding the road again
+			steps += 1
+			VeilCarSounds.play("thud", second.global_position, -4.0, randf_range(1.2, 1.5))
+	# it comes to itself, throws round and is off, behind the car
+	glow.create_tween().tween_property(glow, "light_energy", 0.0, 0.5)
+	Dialogue.say("deer_hit", false, true)
+	var yaw_out := atan2(-fwd.x, -fwd.z)
 	var p0 := second.global_position
-	var yaw_out := atan2(-right.x, -right.z)
-	var q1 := Basis(Vector3.UP, yaw_out).get_rotation_quaternion()
-	var out := _g(car.global_transform * Vector3(-4.6, 0.0, -3.0))
-	second._play("leap", 1.3)
-	VeilCarSounds.play("metal", car.global_transform * BONNET, 2.0)
-	_look(0.35)
-	glow.create_tween().tween_property(glow, "light_energy", 0.0, 0.4)
+	var p1 := _g(car.global_transform * Vector3(3.3, 0.0, 0.5))
+	second._play("run", 1.0)
+	_cross.call_deferred()
 	t = 0.0
-	while t < JUMP:
+	while t < 0.45:
 		await Game.clock.frame
-		t += get_process_delta_time()
-		var k := clampf(t / JUMP, 0.0, 1.0)
-		second.global_basis = Basis(q0.slerp(q1, smoothstep(0.0, 0.7, k)))
-		second.global_position = p0.lerp(out, k) + Vector3(0, sin(k * PI) * 0.5, 0)
+		var dt := get_process_delta_time()
+		t += dt
+		var k := clampf(t / 0.45, 0.0, 1.0)
+		_pose(dt, 0.55 * (1.0 - k), 0.0, 0.0)
+		second.global_position = p0.lerp(p1, smoothstep(0.0, 1.0, k))
+		second.rotation.y = lerp_angle(yaw_in, yaw_out, smoothstep(0.1, 1.0, k))
 	glow.queue_free()
+	second.ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	second._yaw = yaw_out
 	second.set_process(true)
-	second.run_to(out - right * 45.0)
-	Dialogue.say("deer_hit", false, true)
+	second.run_to(p1 - fwd * 9.0)
+	second.arrived.connect(func(): if is_instance_valid(second): second.run_to(second.global_position - right * 45.0 - fwd * 10.0), CONNECT_ONE_SHOT)
+	await _t(0.9)
 
 
-## Where the deer has to stand, turned as it is now, for its head to be at `spot` (car), with all of the head outside the glass: what would stick through pushes it back off.
-func _with_head_at(spot: Vector3) -> Vector3:
-	var p := car.global_transform * spot - (_head(second) - second.global_position)
-	return p + car.global_basis * GLASS.normalized() * maxf(0.03 - _outside(p - second.global_position), 0.0)
+## The third: his eyes are just back on the road when it goes over it, right before the bumper, in the stuttering headlamps.
+func _cross() -> void:
+	_look(0.0)
+	var cam: Camera3D = car.driver_cam
+	cam.create_tween().tween_property(cam, "fov", 72.0, 0.3).set_trans(Tween.TRANS_SINE)
+	var from := _g(car.global_transform * Vector3(7.5, 0.0, -4.1))
+	third = VeilAnimal.spawn(world, "deer", from, atan2(-right.x, -right.z))
+	third._ground_k = 0.76                                                    # (its height over the ground is there from the first frame)
+	third.leap_to(from - right * 60.0)
+	third.model.position.y = 0.76
+	await _t(0.22)
+	_lamps(true)                                                              # they come back as it comes
+	Sfx.play_stream_at(load("res://game/audio/library/scare_shriek.wav"), car.global_transform * Vector3(0, 1.0, -4.0), -12.0)
+	await _t(0.22)
+	VeilCarSounds.play("thud", car.global_transform * Vector3(1.5, 0.2, -4.0), 4.0, 1.1)
+	world._shake(cam, 0.35, 0.02)
+	report["third_ahead"] = -(car.global_transform.affine_inverse() * third.global_position).z - 2.41
+	await _t(0.3)
+	_lamps(false)
+	await _t(0.05)
+	_lamps(true)
+	VeilCarSounds.play("thud", car.global_transform * Vector3(-1.5, 0.2, -4.0), 2.0, 1.3)
+	await _t(0.55)
+	_lamps(false)
 
 
-## How far the nearest point of its head is in front of the windscreen (< 0: through it), if the deer stood `by` from where it is.
+## The car goes over on its springs and comes back.
+func _rock() -> void:
+	var body: Node3D = car.car
+	var tw := body.create_tween()
+	for d in [[0.050, 0.07], [-0.022, 0.16], [0.009, 0.16], [0.0, 0.16]]:
+		tw.tween_property(body, "rotation:z", d[0], d[1]).set_trans(Tween.TRANS_SINE)
+
+
+## Its clip goes on by `dt`; on top of it the neck comes down by `droop` (the face at the height of the window) and the head turns and rolls.
+func _pose(dt: float, droop: float, yaw: float, roll: float) -> void:
+	second.ap.advance(dt)
+	_bend("neck_01", Basis(Vector3.RIGHT, droop * 0.8) * Basis(Vector3.UP, yaw * 0.3))
+	_bend("neck2", Basis(Vector3.RIGHT, droop * 0.35) * Basis(Vector3.BACK, roll * 0.4))
+	_bend("head", Basis(Vector3.RIGHT, -droop * 0.75) * Basis(Vector3.UP, yaw * 0.7) * Basis(Vector3.BACK, roll * 0.6))
+	second._feet(dt)
+
+
+## A bone turned by `r`, given in the deer's own axes.
+func _bend(bone: String, r: Basis) -> void:
+	var sk: Skeleton3D = second.skel
+	var i := sk.find_bone(bone)
+	var c := (second.global_basis.inverse() * sk.global_basis).orthonormalized()
+	var par := sk.get_bone_parent(i)
+	var pg := sk.get_bone_global_pose(par).basis.orthonormalized()
+	var g := sk.get_bone_global_pose(i).basis.orthonormalized()
+	sk.set_bone_pose_rotation(i, (pg.inverse() * (c.inverse() * r * c) * g).get_rotation_quaternion())
+
+
+## Where it stands, turned and posed as it is now, with its face `back` metres off the window; all of its head stays outside the car.
+func _at_the_door(back: float) -> Vector3:
+	var inv := car.global_transform.affine_inverse()
+	var off := inv.basis * (_head(second) - second.global_position)
+	var stand: Vector3 = inv * second.global_position
+	stand.z = HIT_Z - off.z
+	var p := car.global_transform * stand
+	p = car.global_transform * (stand + Vector3(0.04 + back - _outside(p - second.global_position), 0.0, 0.0) / 0.92)
+	p.y = _g(p).y
+	return p
+
+
+## How far the nearest point of its head is from the side of the car (< 0: inside), if the deer stood `by` from where it is: off the window above the sill, off the door (x 0.95) under it.
 func _outside(by := Vector3.ZERO) -> float:
 	var to := car.global_transform.affine_inverse() * Transform3D(Basis(), by) * second.skel.global_transform * second.skel.get_bone_global_pose(second.skel.find_bone("head"))
 	var least := INF
 	for q in HEAD_HULL:
-		least = minf(least, (to * (q as Vector3) - GLASS_AT).dot(GLASS.normalized()))
+		var p: Vector3 = to * (q as Vector3)
+		least = minf(least, (p - SIDE_AT).dot(SIDE.normalized()) if p.y > 0.9 else p.x - 0.95)
 	return least
 
 
