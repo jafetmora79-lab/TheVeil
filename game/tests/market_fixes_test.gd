@@ -31,7 +31,7 @@ func _run() -> void:
 		stocked += int(here > 60)
 	ok("fridges_all_real", cab.size() == 12 and doors == 36 and stocked == 12, "%d cabinets, %d doors, %d stocked" % [cab.size(), doors, stocked])
 	var gas: Array = w.get_node("Commercial/GAS_STATION/StoreInterior").get_children().filter(func(c): return not c.find_children("Bottles_*", "", true, false).is_empty())
-	ok("gas_station_fridges_too", gas.size() == 2 and gas.all(func(c): return c.find_children("Bottles_*", "", true, false).size() >= 3), str(gas.size()))
+	ok("gas_station_fridges_too", gas.size() == 3 and gas.all(func(c): return c.find_children("Bottles_*", "", true, false).size() >= 3), str(gas.size()))
 	# the back office is one room: a person can walk from its door past the old wall, and the furniture stands on the floor
 	var sp: PhysicsDirectSpaceState3D = w.get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(w.market.to_global(Vector3(-19.0, 1.0, 15.85)), w.market.to_global(Vector3(-14.7, 1.0, 15.85)), 1)
