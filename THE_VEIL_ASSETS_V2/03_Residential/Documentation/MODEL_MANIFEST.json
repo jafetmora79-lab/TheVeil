@@ -5945,7 +5945,7 @@
    "category": "Interior_Modules",
    "glb": "03_Residential/Interior_Modules/RES_Int_Stair_Storey_3.0m.glb",
    "obj": "03_Residential/Interior_Modules/OBJ/RES_Int_Stair_Storey_3.0m.obj",
-   "triangles": 338,
+   "triangles": 384,
    "collision_triangles": 2,
    "collision": [
     "colonly"
@@ -5982,7 +5982,7 @@
    "category": "Interior_Modules",
    "glb": "03_Residential/Interior_Modules/RES_Int_Stair_Basement_2.7m.glb",
    "obj": "03_Residential/Interior_Modules/OBJ/RES_Int_Stair_Basement_2.7m.obj",
-   "triangles": 302,
+   "triangles": 344,
    "collision_triangles": 2,
    "collision": [
     "colonly"
@@ -6019,7 +6019,7 @@
    "category": "Interior_Modules",
    "glb": "03_Residential/Interior_Modules/RES_Int_Stair_Attic_Steep.glb",
    "obj": "03_Residential/Interior_Modules/OBJ/RES_Int_Stair_Attic_Steep.obj",
-   "triangles": 242,
+   "triangles": 278,
    "collision_triangles": 2,
    "collision": [
     "colonly"
@@ -6721,7 +6721,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Ranch.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Ranch.obj",
-   "triangles": 5580,
+   "triangles": 5591,
    "collision_triangles": 1090,
    "collision": [
     "colonly",
@@ -6937,8 +6937,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_TwoStorey.obj",
-   "triangles": 10450,
-   "collision_triangles": 1668,
+   "triangles": 10501,
+   "collision_triangles": 1672,
    "collision": [
     "colonly",
     "convcolonly"
@@ -7207,8 +7207,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Farmhouse.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Farmhouse.obj",
-   "triangles": 11386,
-   "collision_triangles": 1744,
+   "triangles": 11523,
+   "collision_triangles": 1752,
    "collision": [
     "colonly",
     "convcolonly"
@@ -7472,7 +7472,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Bungalow.obj",
-   "triangles": 6296,
+   "triangles": 6322,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
@@ -7688,8 +7688,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Abandoned.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Abandoned.obj",
-   "triangles": 5188,
-   "collision_triangles": 1094,
+   "triangles": 5239,
+   "collision_triangles": 1098,
    "collision": [
     "colonly",
     "convcolonly"
@@ -7879,8 +7879,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_SplitLevel.obj",
-   "triangles": 7734,
-   "collision_triangles": 1378,
+   "triangles": 7835,
+   "collision_triangles": 1382,
    "collision": [
     "colonly",
     "convcolonly"
@@ -8146,7 +8146,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Cottage.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_Cottage.obj",
-   "triangles": 5144,
+   "triangles": 5186,
    "collision_triangles": 916,
    "collision": [
     "colonly",
@@ -8332,8 +8332,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_MillWorker.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_House_MillWorker.obj",
-   "triangles": 6326,
-   "collision_triangles": 972,
+   "triangles": 6377,
+   "collision_triangles": 976,
    "collision": [
     "colonly",
     "convcolonly"
@@ -8518,7 +8518,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_PlayerHome.glb",
    "obj": "03_Residential/House_Variants/OBJ/RES_PlayerHome.obj",
-   "triangles": 5580,
+   "triangles": 5636,
    "collision_triangles": 1078,
    "collision": [
     "colonly",
@@ -8776,7 +8776,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Ranch_Mirror.glb",
    "obj": null,
-   "triangles": 5580,
+   "triangles": 5591,
    "collision_triangles": 1090,
    "collision": [
     "colonly",
@@ -8992,7 +8992,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Ranch_B.glb",
    "obj": null,
-   "triangles": 5580,
+   "triangles": 5591,
    "collision_triangles": 1090,
    "collision": [
     "colonly",
@@ -9147,8 +9147,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey_B.glb",
    "obj": null,
-   "triangles": 10450,
-   "collision_triangles": 1668,
+   "triangles": 10501,
+   "collision_triangles": 1672,
    "collision": [
     "colonly",
     "convcolonly"
@@ -9355,7 +9355,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_Mirror.glb",
    "obj": null,
-   "triangles": 6296,
+   "triangles": 6322,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
@@ -9571,7 +9571,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_B_Mirror.glb",
    "obj": null,
-   "triangles": 6296,
+   "triangles": 6322,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
@@ -9730,7 +9730,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_B.glb",
    "obj": null,
-   "triangles": 5144,
+   "triangles": 5186,
    "collision_triangles": 916,
    "collision": [
     "colonly",
@@ -9856,7 +9856,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Ranch_C_Mirror.glb",
    "obj": null,
-   "triangles": 5580,
+   "triangles": 5591,
    "collision_triangles": 1090,
    "collision": [
     "colonly",
@@ -10011,7 +10011,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Cottage_B_Mirror.glb",
    "obj": null,
-   "triangles": 5144,
+   "triangles": 5196,
    "collision_triangles": 916,
    "collision": [
     "colonly",
@@ -10197,8 +10197,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_TwoStorey_Mirror.glb",
    "obj": null,
-   "triangles": 10450,
-   "collision_triangles": 1668,
+   "triangles": 10501,
+   "collision_triangles": 1672,
    "collision": [
     "colonly",
     "convcolonly"
@@ -10467,8 +10467,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_MillWorker_B.glb",
    "obj": null,
-   "triangles": 6326,
-   "collision_triangles": 972,
+   "triangles": 6377,
+   "collision_triangles": 976,
    "collision": [
     "colonly",
     "convcolonly"
@@ -10597,8 +10597,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel_Mirror.glb",
    "obj": null,
-   "triangles": 7734,
-   "collision_triangles": 1378,
+   "triangles": 7825,
+   "collision_triangles": 1382,
    "collision": [
     "colonly",
     "convcolonly"
@@ -10864,8 +10864,8 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_SplitLevel_B.glb",
    "obj": null,
-   "triangles": 7734,
-   "collision_triangles": 1378,
+   "triangles": 7835,
+   "collision_triangles": 1382,
    "collision": [
     "colonly",
     "convcolonly"
@@ -11068,7 +11068,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Ranch_C.glb",
    "obj": null,
-   "triangles": 5580,
+   "triangles": 5591,
    "collision_triangles": 1090,
    "collision": [
     "colonly",
@@ -11223,7 +11223,7 @@
    "category": "House_Variants",
    "glb": "03_Residential/House_Variants/RES_House_Bungalow_B.glb",
    "obj": null,
-   "triangles": 6296,
+   "triangles": 6322,
    "collision_triangles": 1062,
    "collision": [
     "colonly",
