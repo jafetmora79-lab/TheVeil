@@ -345,6 +345,7 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Car insides:** `game/tools/blender/make_bay_art.py` > `make_engine_bays.py` > `--import`; put in by `game/world/car_insides.gd` (cuts the bare tub out of the body, adds the bay). Own marks only (MERIDIAN, VOLTMAR), no real brands.
 - **Houses:** the stairs are closed from behind and below, no roof boards in rooms: `python3 game/tools/check_house_inside.py` after any change. The house that heard the radio kills whoever goes back in (`moments.gd::taken`).
 - **The shops by the game shop and the gas mart:** `make_street_art.py` > `make_street_shops.py`, stood by `game/world/store_interiors.gd`; loot lies on something, in sight.
+- **While a save loads, walls and shelves are not solid yet** (rays and shape checks find nothing): whatever is placed then is looked at again a few frames later (`companion_follow.gd::_look_again`).
 - **David** cannot be missed: a marker and Eddie point to him until he is spoken to; test `david_test`.
 
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
