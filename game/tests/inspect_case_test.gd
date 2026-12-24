@@ -14,6 +14,7 @@ func _run() -> void:
 	var game = root.get_node("Game")
 	game.new_game()
 	game.flags["intro_seen"] = true
+	game.flags["washed_face"] = true                        # (its scene would take the view in the middle of this)
 	var w = load("res://game/scenes/World.tscn").instantiate()
 	root.add_child(w)
 	await frames(420)                                          # (the getting-up scene at home gives the player back)

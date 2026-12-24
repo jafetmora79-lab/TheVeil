@@ -429,7 +429,7 @@ func rejoin_unseen(dist: float) -> void:
 
 ## Loads only (screen faded): put the companion back on the trail behind the leader, on solid floor. In live play a companion who is already in
 ## the scene is never put anywhere: they walk up from where they stand (`lost`: no route brought them back and nobody is looking).
-func recover_behind(dist := 2.4, lost := false) -> void:
+func recover_behind(dist := 2.4, lost := false, again := false) -> void:
 	var w := get_tree().get_first_node_in_group("veil_world") if is_inside_tree() else null
 	if not lost and w != null and w.has_method("walks_up") and w.walks_up(npc, leader.global_position):
 		return
@@ -452,12 +452,29 @@ func recover_behind(dist := 2.4, lost := false) -> void:
 		for cand in [want, leader.global_position + back * 1.2, leader.global_position + side * 1.2,
 				leader.global_position - side * 1.2, leader.global_position]:
 			var safe := body.nearest_safe(Vector3((cand as Vector3).x, feet_y, (cand as Vector3).z))
+			if safe.is_finite() and Vector2(safe.x - leader.global_position.x, safe.z - leader.global_position.z).length() > 0.3:
+				# (nothing solid between the two: a shelf is hollow, and whoever is put inside one never gets out)
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(leader.global_position + Vector3(0, 0.6, 0), safe + Vector3(0, 0.6, 0), 1)).is_empty():
+					continue
 			if safe.is_finite() and body.place_at(safe):
 				placed = true
 				break
 		if not placed:
 			body.place_at(_floor(want))
 	trail = [npc.global_position]
+	if not lost and not again:
+		_look_again(dist)
+
+
+## While a save is being loaded the shelves and walls are not solid yet: once they are, whoever ended up behind or inside something is put down again.
+func _look_again(dist: float) -> void:
+	var at := npc.global_position
+	for i in 4:
+		await get_tree().physics_frame
+	if not is_instance_valid(npc) or not is_instance_valid(leader) or not npc.is_inside_tree() or npc.global_position.distance_to(at) > 0.6:
+		return
+	if not npc.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(leader.global_position + Vector3(0, 0.6, 0), npc.global_position + Vector3(0, 0.6, 0), 1)).is_empty():
+		recover_behind(dist, true, true)
 
 
 func _nearest_index(p: Vector3) -> int:
