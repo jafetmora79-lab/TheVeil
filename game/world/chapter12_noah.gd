@@ -225,8 +225,8 @@ func tick(_dt: float) -> void:
 		_return_tick(p)
 
 
-## The walk over (owner's note #137): half way across everything goes quiet, the person behind says "don't move", and there it is: a Skitter that was lying flat in the grass at their feet stands up in
-## the player's face, screams, and is gone into the fog. The view is held on it for as long as it lasts; it never touches anybody.
+## The walk over (owner's note #137): half way across everything goes quiet, the person behind says "don't move", and there it is: a Skitter that was lying flat in the grass at their feet leaps on
+## the player, has them on their back and has to be clicked off (`_spider_on_you`), and is gone into the fog. It never kills.
 func _field_scare() -> void:
 	_busy["knock"] = true                                     # (nothing else starts meanwhile)
 	Game.set_flag("ch12_field_scare")
@@ -240,10 +240,10 @@ func _field_scare() -> void:
 	if companion == "Eddie" or not Game.has_flag("ch9_marcus_lost"):
 		await _say("c12_dont_move_eddie" if companion == "Eddie" else "c12_dont_move_marcus")
 	# something breathes, very near, to the right: the view goes to it; only grass
-	Sfx.bank_at("sk_chitter", p + side * 3.0 + Vector3(0, 0.4, 0), 2.0, 5.0)
+	Sfx.bank_at("sp_near", p + side * 3.0 + Vector3(0, 0.4, 0), 4.0, 5.0)
 	await c12.c8._turn_to(p + side * 4.0 + fwd * 1.5 + Vector3(0, 0.6, 0), 1.3)
 	await get_tree().create_timer(1.1).timeout
-	Sfx.bank_at("sk_chitter", p - side * 1.6 + fwd * 1.2 + Vector3(0, 0.4, 0), 6.0, 5.0)
+	Sfx.bank_at("sp_near", p - side * 1.6 + fwd * 1.2 + Vector3(0, 0.4, 0), 8.0, 5.0)
 	var at := _ground(p + fwd * 2.3 - side * 0.7)
 	var n := (load(VeilMeshyNpcs.monster_scene("res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn")) as PackedScene).instantiate() as Node3D
 	n.name = "C12_GrassSkitter"
@@ -260,11 +260,6 @@ func _field_scare() -> void:
 	var rise := n.create_tween()
 	rise.tween_property(n, "global_position", at, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.jumpscare("skitter")
-	var hiss := AudioStreamPlayer3D.new()
-	hiss.stream = load("res://game/encounters/skitter_hiss.wav")
-	hiss.volume_db = 8.0
-	n.add_child(hiss)
-	hiss.play()
 	var lamp := OmniLight3D.new()                              # (the torch in the hand jumps to it)
 	lamp.light_color = Color(0.86, 0.9, 1.0)
 	lamp.light_energy = 1.6
@@ -273,13 +268,12 @@ func _field_scare() -> void:
 	lamp.global_position = p + Vector3(0, 1.7, 0) + fwd * 0.5
 	c12._shake(0.7, 0.05)
 	await c12.c8._turn_to(at + Vector3(0, 0.95, 0), 0.16)
-	var lunge := n.create_tween()
-	lunge.tween_property(n, "global_position", at.lerp(_ground(p), 0.42) + Vector3(0, 0.05, 0), 0.22)
-	lunge.tween_property(n, "global_position", at, 0.35)
-	await get_tree().create_timer(1.15).timeout
+	await get_tree().create_timer(0.28).timeout
+	await _spider_on_you(n, at, lamp)
 	# and off, low and quick, into the fog; it is taken away only when it cannot be seen
-	var away := _ground(at + (fwd * 0.5 - side).normalized() * 46.0)
-	n.rotation.y = atan2(away.x - at.x, away.z - at.z)
+	var from := _ground(n.global_position)
+	var away := _ground(from + (fwd * 0.5 - side).normalized() * 46.0)
+	n.rotation = Vector3(0, atan2(away.x - from.x, away.z - from.z), 0)
 	VeilCreatureLook.skitter_anim(n, "scuttle", 9.0)
 	var run := n.create_tween()
 	run.tween_property(n, "global_position", away, 5.0)
@@ -287,12 +281,118 @@ func _field_scare() -> void:
 	var out := lamp.create_tween()
 	out.tween_property(lamp, "light_energy", 0.0, 0.6)
 	out.tween_callback(lamp.queue_free)
-	await get_tree().create_timer(0.9).timeout
+	await _get_up()
 	report["field_scare"] = int(report.get("field_scare", 0)) + 1
 	c12._hold(false)
 	_busy["knock"] = false
 	if companion == "Eddie" or not Game.has_flag("ch9_marcus_lost"):
 		Dialogue.say("c12_after_scare_eddie" if companion == "Eddie" else "c12_after_scare_marcus", false, true)
+
+
+## It leaps: the player goes over backwards with it on their chest, legs all round the view, its mouth in their face. Click it off (the usual bar). Not in time: it bites, and the companion kicks it away.
+## The hold is the one of the ordinary struggle (struggle.gd, "skitter"), tipped back round the eyes of somebody lying on the ground.
+const DOWN := 1.0                            ## how far the eyes go down
+const BACK := 0.62                           ## and how far they look up
+var auto_spider := ""                        ## (tests) "good" clicks, "bad" does not
+
+
+func _spider_on_you(n: Node3D, stood: Vector3, lamp: OmniLight3D) -> void:
+	var cam: Camera3D = player.camera
+	var d := (stood - player.global_position) * Vector3(1, 0, 1)
+	d = d.normalized() if d.length() > 0.05 else -player.global_basis.z
+	var yaw := atan2(-d.x, -d.z)
+	var pitch0: float = player.head.rotation.x
+	var from := n.global_transform
+	var size := n.global_basis.get_scale()
+	var ap := VeilCreatureLook.skitter_anim(n, "attack", 0.0, 0.05) as AnimationPlayer
+	var clip := ap.get_animation(ap.current_animation) if ap and ap.current_animation != "" else null
+	var loop0 := clip.loop_mode if clip else Animation.LOOP_NONE
+	if clip:
+		clip.loop_mode = Animation.LOOP_LINEAR
+	var sg = world.get_node_or_null("Struggle")
+	if sg == null:
+		sg = load("res://game/encounters/struggle.gd").new()
+		sg.name = "Struggle"
+		world.add_child(sg)
+		sg.setup(world)
+	var res := {"over": false, "won": false}
+	Sfx.bank_at("ss_impact", player.global_position + Vector3(0, 1, 0), 4.0, 6.0)
+	_click_it_off(sg, res)
+	if companion == "Eddie" or not Game.has_flag("ch9_marcus_lost"):
+		Dialogue.say("c12_on_you_eddie" if companion == "Eddie" else "c12_on_you_marcus", false, true)
+	var t := 0.0
+	var jolt := 0.0
+	while not res["over"]:
+		await get_tree().process_frame
+		var dt := minf(get_process_delta_time(), 0.05)
+		t += dt
+		jolt -= dt
+		if auto_spider == "good":
+			sg._prog = minf(sg._prog + dt * 0.4, 1.0)
+		var k := smoothstep(0.0, 1.0, minf(t / 0.34, 1.0))
+		var prog: float = sg.rescue_progress()
+		player.set_yaw_pitch(lerp_angle(player.rotation.y, yaw + sin(t * 7.3) * 0.035, minf(1.0, dt * 14.0)), lerpf(pitch0, BACK + sin(t * 9.1) * 0.03, k))
+		cam.v_offset = -DOWN * k
+		cam.rotation.z = sin(t * 5.7) * 0.05 * k
+		if jolt <= 0.0:                                 # it throws itself at them again and again
+			jolt = randf_range(0.45, 0.85)
+			c12._shake(0.22, 0.03)
+		var bite := maxf(0.0, 1.0 - absf(jolt - 0.2) * 7.0)
+		# the ordinary hold, tipped back round the eyes; every click pushes it a little further off the face
+		var eye := cam.global_position + cam.global_basis.orthonormalized().y * cam.v_offset
+		var right := d.cross(Vector3.UP).normalized()
+		var tip := Basis(right, BACK + 0.18)
+		var off := d * (0.42 + 0.3 * prog - 0.12 * bite) + Vector3(randf_range(-0.012, 0.012), -0.5 + randf_range(-0.012, 0.012), 0)
+		var pose := tip * Basis.from_euler(Vector3(-1.05, yaw, sin(t * 23.0) * 0.12))
+		var want := Transform3D(pose.scaled(size), eye + tip * off)
+		n.global_transform = Transform3D(from.basis.orthonormalized().slerp(pose, k).scaled(size), from.origin.lerp(want.origin, k) + Vector3(0, sin(PI * k) * 0.25, 0))
+		lamp.global_position = eye - d * 0.25 + Vector3(0, 0.35, 0)
+	if clip:
+		clip.loop_mode = loop0
+	report["spider_won"] = res["won"]
+	if not res["won"]:
+		player.hurt_in_scene(20.0, n.global_position)
+		Sfx.play("hurt", player.global_position, 3.0)
+		c12._shake(0.4, 0.06)
+	Sfx.bank_at("ss_thrown", n.global_position, 4.0, 6.0)
+	# off: over the side, down on its feet, turned to them for one more moment
+	var b0 := n.global_transform
+	var land := _ground(player.global_position + d * 2.7)
+	var b1 := Basis(Vector3.UP, atan2(-d.x, -d.z)).scaled(size)
+	t = 0.0
+	while t < 0.36:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var k := minf(t / 0.36, 1.0)
+		n.global_transform = Transform3D(b0.basis.orthonormalized().slerp(b1.orthonormalized(), k).scaled(size), b0.origin.lerp(land, k) + Vector3(0, sin(PI * k) * 0.5, 0))
+	n.global_transform = Transform3D(b1, land)
+	Sfx.bank_at("ss_ground", land, 2.0, 6.0)
+	VeilCreatureLook.skitter_anim(n, "idle")
+	Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 4.0, 6.0)
+	await get_tree().create_timer(0.55).timeout
+
+
+func _click_it_off(sg: Node, res: Dictionary) -> void:
+	res["won"] = await sg.rescue("IT'S ON YOU!  GET IT OFF!", "LEFT CLICK, AGAIN AND AGAIN", 6.0, "sp_on_you", 0.085)
+	res["over"] = true
+
+
+## Up off the ground again, the view level.
+func _get_up() -> void:
+	var cam: Camera3D = player.camera
+	var v0 := cam.v_offset
+	var z0 := cam.rotation.z
+	var p0: float = player.head.rotation.x
+	var t := 0.0
+	while t < 1.1:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var k := smoothstep(0.0, 1.0, minf(t / 1.1, 1.0))
+		cam.v_offset = lerpf(v0, 0.0, k)
+		cam.rotation.z = lerpf(z0, 0.0, k)
+		player.set_yaw_pitch(player.rotation.y, lerpf(p0, 0.0, k))
+	cam.v_offset = 0.0
+	cam.rotation.z = 0.0
 
 
 ## Is a scene running here (the knock, the talk, a choice, a held moment)? The Hound's bite counts for nothing then.

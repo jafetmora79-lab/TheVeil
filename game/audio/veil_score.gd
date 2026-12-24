@@ -144,18 +144,12 @@ func _build() -> void:
 		if t2 > 0.0:
 			b = sin(TAU * (56.0 - 18.0 * minf(t2 * 8.0, 1.0)) * t2) * exp(-t2 * 18.0) * 0.7
 		return a + b, true)
-	# --- the boom (2.2 s): a sub that falls, a burst of dark noise, low metal
+	# --- the boom (2.2 s): a sub that does NOT slide (a falling one bounces like rubber), a burst of dark noise, low metal
 	out["boom"] = _render(2.2, HIT_RATE, func(t: float, i: int) -> float:
-		var sub := sin(TAU * (46.0 * t - 7.0 * t * t)) * exp(-t * 2.0) * 0.95
+		var sub := sin(TAU * 43.0 * t) * exp(-t * 3.4) * 0.95
 		var burst := _lpn(i, 5) * exp(-t * 13.0) * 0.7
 		var metal := (sin(TAU * 181.0 * t) + sin(TAU * 271.0 * t) * 0.8 + sin(TAU * 433.0 * t) * 0.6 + sin(TAU * 611.0 * t) * 0.4) * exp(-t * 4.5) * 0.14
 		return sub + burst + metal)
-	# --- the screech (1.3 s): a rising cluster of near tones, a rasp, harsh but kept under 2 kHz
-	out["screech"] = _render(1.3, HIT_RATE, func(t: float, i: int) -> float:
-		var f := 640.0 + 700.0 * minf(t / 0.9, 1.0) + 25.0 * sin(t * 38.0)
-		var s := (sin(TAU * f * t) + sin(TAU * f * 1.07 * t) * 0.8 + sin(TAU * f * 1.5 * t) * 0.35) * 0.28
-		s += _lpn(i, 3) * 0.22
-		return s * minf(t * 60.0, 1.0) * exp(-maxf(t - 0.45, 0.0) * 3.2))
 	# --- a house creak (1.4 s) for the quiet moments indoors
 	out["creak"] = _render(1.4, HIT_RATE, func(t: float, i: int) -> float:
 		var f := 92.0 + 36.0 * sin(t * 2.6) + 14.0 * t
@@ -287,11 +281,12 @@ func jumpscare(kind := "generic") -> void:
 	var tw := create_tween()
 	tw.tween_interval(1.8)
 	tw.tween_callback(func(): Sfx.trim_music(0.0))
-	# the hit: a sub boom, the creature's own stinger, a screech
-	_play(_streams["boom"], 3.0)
-	if kind != "burst":
-		_play(_streams["screech"], -4.0 if kind in ["skitter", "bird"] else -9.0)
-	var sting: String = {"hound": "res://game/audio/encounters/hound_stinger.wav", "skitter": "res://game/audio/encounters/skitter_stinger.wav",
+	# the hit: a sub boom, the creature's own stinger, a shriek of strings (game/tools/make_scare_audio.py); the spider has one sound of its own for all of it
+	if kind != "skitter":
+		_play(_streams["boom"], 3.0)
+		if kind != "burst":
+			_play(load("res://game/audio/library/scare_shriek.wav") as AudioStream, -3.0 if kind == "bird" else -7.0)
+	var sting: String = {"hound": "res://game/audio/encounters/hound_stinger.wav", "skitter": "res://game/audio/library/spider_scare.wav",
 		"crab": "res://game/audio/encounters/crab_stinger.wav", "bird": "res://game/audio/encounters/skitter_stinger.wav"}.get(kind, "")
 	if sting != "" and ResourceLoader.exists(sting):
 		_play(load(sting) as AudioStream, 2.0)

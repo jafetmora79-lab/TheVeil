@@ -593,7 +593,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 **CHOICE - who goes:** Marcus, Eddie and you, or just Marcus and you. *Without Marcus: Eddie and you, or alone.*
 
-*You cross the field at first light, post to chalked post. Something moves in the grass beside you, stops when you stop, and comes up in your face. Nothing you can shoot; it is gone again. A Hound circles the house.*
+*You cross the field at first light, post to chalked post. Something moves in the grass beside you, stops when you stop, and leaps: you are on your back with a Skitter on your chest, and click it off. Too slow and it bites (it cannot kill). Then it is gone into the fog. A Hound circles the house.*
 
 **DANGER:** if it gets you, everyone falls back together to the last post and waits for the gap.
 

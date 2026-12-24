@@ -129,6 +129,12 @@
  "sk_roof_loop": [
   "res://game/audio/library/skitter_move_rooftop_loop.wav"
  ],
+ "sp_near": [
+  "res://game/audio/library/spider_near.wav"
+ ],
+ "sp_on_you": [
+  "res://game/audio/library/spider_on_you_LOOP.wav"
+ ],
  "ss_rush": [
   "res://game/audio/library/skitter_struggle_01_leap_rush_v1.wav",
   "res://game/audio/library/skitter_struggle_01_leap_rush_v2.wav",

@@ -122,9 +122,17 @@ func through_rescue(lost: bool) -> void:
 				seen["n"] += 1
 				if world.player.camera.is_position_in_frustum(g.global_position + Vector3(0, 0.7, 0)):
 					seen["in"] += 1
+		n.auto_spider = "good"
 		physics_frame.connect(look)
 		ok("n_grass_scare", await wait_until(func(): return int(n.report.get("field_scare", 0)) == 1, 60 * 16) and world.player.controls_enabled and world.player.health == hp00)
 		physics_frame.disconnect(look)
+		ok("n_spider_clicked_off", n.report.get("spider_won", false) == true and absf(world.player.camera.v_offset) < 0.01 and world.player.is_physics_processing())
+		n.auto_spider = "bad"                                   # once more, not clicked: bitten, never killed, and up again
+		world.player.health = 12.0
+		await wait_talk(func(): return not dlg.is_busy(), 10.0)
+		n._field_scare()
+		ok("n_spider_bites_never_kills", await wait_until(func(): return int(n.report.get("field_scare", 0)) == 2, 60 * 20) and world.player.health > 0.0 and world.player.health < 12.0 and world.player.controls_enabled, "%.0f" % world.player.health)
+		world.player.health = hp00
 		ok("n_grass_scare_seen", int(seen["in"]) > 40, str(seen))
 	# the field: the Hound starts its rounds in front of HOUSE_19 when the player is near
 	var porch: Vector3 = n.porch_point()

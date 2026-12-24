@@ -4548,7 +4548,7 @@
   "lines": [
    {
     "speaker": "Marcus",
-    "text": "It let us go. Why did it let us go?",
+    "text": "Are you bitten? Let me see. Come on, before it brings the others.",
     "time": 2.8
    }
   ]
@@ -9392,6 +9392,26 @@
     "speaker": "",
     "text": "Something out there scares it. Keep walking. Quietly.",
     "time": 3.0
+   }
+  ]
+ },
+ "c12_on_you_eddie": {
+  "source": "Chapter 13: the walk to Noah",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Get it off! Get it OFF!",
+    "time": 1.9
+   }
+  ]
+ },
+ "c12_on_you_marcus": {
+  "source": "Chapter 13: the walk to Noah",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Hold on! Push it off, push!",
+    "time": 1.9
    }
   ]
  }
