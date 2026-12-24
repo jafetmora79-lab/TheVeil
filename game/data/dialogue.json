@@ -1141,17 +1141,17 @@
   ]
  },
  "c5_survivor": {
-  "source": "Chapter 5 implementation prompt 01 (approved script)",
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
   "lines": [
    {
     "speaker": "Survivor",
-    "text": "Who's there?",
-    "time": 1.8
+    "text": "I heard a radio. Then I heard that thing go over the roof.",
+    "time": 4.1
    },
    {
     "speaker": "",
-    "text": "We're looking for supplies. We're not here to hurt you.",
-    "time": 4.3
+    "text": "We were looking for supplies. We're not here to hurt you.",
+    "time": 4.1
    },
    {
     "speaker": "Survivor",
@@ -1161,27 +1161,17 @@
    {
     "speaker": "Eddie",
     "text": "There's two of us.",
-    "time": 2.0
-   },
-   {
-    "speaker": "Survivor",
-    "text": "Are those things still outside?",
-    "time": 2.8
-   },
-   {
-    "speaker": "",
-    "text": "Yes.",
-    "time": 1.8
+    "time": 1.9
    },
    {
     "speaker": "Survivor",
     "text": "I'm David. I worked the registers at the supermarket. When the lights went, I ran.",
-    "time": 5.4
+    "time": 5.5
    },
    {
     "speaker": "Survivor",
     "text": "I can't stay here forever.",
-    "time": 2.5
+    "time": 2.4
    }
   ],
   "choices": [
@@ -10024,6 +10014,248 @@
     "speaker": "",
     "text": "I can't help her now. But I can use what she dropped.",
     "time": 3.4
+   }
+  ]
+ },
+ "c5_house_taken": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It's inside. It came down into the house.",
+    "time": 3.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Whatever we left in there, it can keep it. Don't go back in.",
+    "time": 4.3
+   }
+  ]
+ },
+ "c5_house_near": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "No. Not in there. It's still in there!",
+    "time": 3.0
+   }
+  ]
+ },
+ "c5_david_calls": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Hey! You two! Over here!",
+    "time": 2.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Next door. There's somebody on the porch.",
+    "time": 3.2
+   }
+  ]
+ },
+ "c5_david_again": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Over here! Quick, before it comes back out!",
+    "time": 3.3
+   }
+  ]
+ },
+ "c5_david_runs": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Wait! Don't leave me here! WAIT!",
+    "time": 2.7
+   }
+  ]
+ },
+ "c5_survivor_street": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Wait... Wait. I saw you come out of that house.",
+    "time": 3.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Easy. Breathe. There's two of us, and we're the good kind.",
+    "time": 4.1
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I'm David. I worked the registers at the supermarket. When the lights went, I ran.",
+    "time": 5.5
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I can't stay here forever.",
+    "time": 2.4
+   }
+  ],
+  "choices": [
+   {
+    "text": "\"We have a place nearby. It's safer than staying here alone.\"",
+    "next": "c5_survivor_shelter",
+    "flag": "c5_survivor_helped"
+   },
+   {
+    "text": "\"The supermarket's still standing. We've secured the entrances.\"",
+    "next": "c5_street_directions",
+    "flag": "c5_survivor_informed"
+   },
+   {
+    "text": "\"We have to go.\"",
+    "next": "c5_street_leave",
+    "flag": "c5_survivor_left"
+   }
+  ]
+ },
+ "c5_street_directions": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "The supermarket's still standing. We've secured the entrances.",
+    "time": 4.4
+   },
+   {
+    "speaker": "Survivor",
+    "text": "My store? ...Let me get my things. I know the way.",
+    "time": 3.7
+   }
+  ]
+ },
+ "c5_street_leave": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "We have to go.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I ran after you. I ran out here, and you...",
+    "time": 3.3
+   }
+  ]
+ },
+ "c5_report_david_told": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "There was a man next door. David. He works here. I told him we're open.",
+    "time": 4.9
+   },
+   {
+    "speaker": "Marcus",
+    "text": "You let him walk it alone?",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "He said he knows the way.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Then we listen for the door.",
+    "time": 2.5
+   }
+  ]
+ },
+ "c5_report_david_left": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "There was a guy next door. David. We left him there.",
+    "time": 3.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "On his own?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "We had to go.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "I hope nobody ever says that about Noah.",
+    "time": 3.1
+   }
+  ]
+ },
+ "c5_david_home": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Six years I stacked these shelves. Never thought I'd sleep between them.",
+    "time": 4.9
+   },
+   {
+    "speaker": "",
+    "text": "You all right?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Survivor",
+    "text": "You stopped for me. Nobody else did. So, yeah. Better than yesterday.",
+    "time": 4.9
+   }
+  ]
+ },
+ "c6_david_home": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Heading out again? I'd come, but my legs still think they're running.",
+    "time": 4.8
+   },
+   {
+    "speaker": "",
+    "text": "Somebody has to watch the place.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I can do that. Watching this place is most of what they paid me for.",
+    "time": 4.7
+   }
+  ]
+ },
+ "c7_david_home": {
+  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "If something ever gets in here, it'll be from the back. Those doors never shut right.",
+    "time": 5.7
+   },
+   {
+    "speaker": "",
+    "text": "Did you tell anyone?",
+    "time": 2.0
+   },
+   {
+    "speaker": "Survivor",
+    "text": "Twice. In writing.",
+    "time": 1.9
    }
   ]
  }

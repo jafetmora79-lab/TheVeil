@@ -253,6 +253,71 @@ func ceiling(above: Vector3, way: Array) -> void:
 	await _t(2.7)
 
 
+# ------------------------------------------------------------------ Chapter 6: back into the house that heard the radio
+## The door falls to behind them, nothing moves, and then it comes down off the ceiling on to the face. This one is not to be shaken off: YOU DIED. `ceil_y`: the height of the ceiling.
+func taken(ceil_y: float) -> void:
+	report["taken"] = int(report.get("taken", 0)) + 1
+	hold(true)
+	Sfx.hush(5.0)
+	Sfx.play("door_close", player.global_position + player.global_basis.z * 1.5 + Vector3(0, 1, 0), 4.0, 0.7)
+	var cam: Camera3D = player.camera
+	var d := (-player.global_basis.z * Vector3(1, 0, 1)).normalized()
+	for k in 8:                                                                     # where there is room before the eyes
+		var e := d.rotated(Vector3.UP, [0, 1, -1, 2, -2, 3, -3, 4][k] * PI * 0.25)
+		if world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + e * 1.7, 1, [player.get_rid()])).is_empty():
+			d = e
+			break
+	await _t(0.75)
+	var above := Vector3(player.global_position.x, ceil_y, player.global_position.z) + d * 1.25
+	Sfx.bank_at("sk_stalk", above, 2.0, 4.0)
+	var n := _make(Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)) * Basis(Vector3.BACK, PI), above))
+	VeilCreatureLook.skitter_anim(n, "idle")
+	await look(above - Vector3(0, 0.35, 0), 0.6, 0.25)
+	report["taken_deg"] = deg_to(above - Vector3(0, 0.35, 0))
+	Sfx.jumpscare("skitter")
+	Sfx.bank_at("ss_impact", player.global_position + Vector3(0, 1, 0), 5.0, 6.0)
+	var size := n.global_basis.get_scale()
+	var from := n.global_transform
+	VeilCreatureLook.skitter_anim(n, "attack")
+	var l := _lamp(cam.global_position - d * 0.25 + Vector3(0, 0.35, 0), 2.0)
+	var yaw := atan2(-d.x, -d.z)
+	var pitch0: float = player.head.rotation.x
+	var right := d.cross(Vector3.UP).normalized()
+	var t := 0.0
+	var jolt := 0.0
+	while t < 1.5:
+		await Game.clock.frame
+		var dt := minf(get_process_delta_time(), 0.05)
+		t += dt
+		jolt -= dt
+		if jolt <= 0.0:
+			jolt = 0.24
+			world._shake(cam, 0.2, 0.07)
+			if t > 0.3:
+				Sfx.bank_at("sk_fury", n.global_position, 3.0, 6.0)
+		var k := smoothstep(0.0, 1.0, minf(t / 0.2, 1.0))
+		var fall := smoothstep(0.25, 0.85, t)                                       # over on to the back, with it on top
+		player.set_yaw_pitch(yaw + sin(t * 9.0) * 0.05, lerpf(pitch0, 0.75, fall))
+		cam.v_offset = -0.75 * fall
+		cam.rotation.z = sin(t * 7.0) * 0.08 * k
+		var eye := cam.global_position + cam.global_basis.orthonormalized().y * cam.v_offset
+		var tip := Basis(right, lerpf(0.1, 0.93, fall))
+		var bite := maxf(0.0, 1.0 - absf(jolt - 0.12) * 12.0)
+		var pose := tip * Basis.from_euler(Vector3(-1.05, yaw, sin(t * 27.0) * 0.12))
+		var want := eye + tip * (d * (0.42 - 0.16 * bite) + Vector3(0, -0.5, 0))
+		n.global_transform = Transform3D(from.basis.orthonormalized().slerp(pose, k).scaled(size), from.origin.lerp(want, k))
+		if is_instance_valid(l):
+			l.global_position = eye - d * 0.25 + Vector3(0, 0.35, 0)
+	world.hud.fade_to(1.0, 0.12)
+	await _t(0.35)
+	n.queue_free()
+	cam.v_offset = 0.0
+	cam.rotation.z = 0.0
+	player.set_survival(true)
+	player.damage(9999.0, player.global_position + d)                                # YOU DIED; RETRY is outside the house (or by the radio)
+	report["killed"] = player.health <= 0.0
+
+
 # ------------------------------------------------------------------ the gas station: the back of the pump
 ## top: the middle of the pump's top; half: half its size (x, z); ground: the floor's height; way: where it goes afterwards. It comes up the far side of the pump (one hears it, then sees its legs feel over the edge),
 ## its head comes over the top a metre and a half from the player's; then down the near side and off along the ground. It never leaves what it walks on.

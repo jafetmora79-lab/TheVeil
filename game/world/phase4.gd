@@ -341,9 +341,10 @@ func _sit_on(nm: String, a: NpcAnimator, piece: Node3D, stand: Vector3, instant:
 		if Game.has_flag("p4_slept"):
 			return
 	a.turn_to_face = false
-	a.set_seated(true, office.seat_height(piece, 0.24) + 0.05)                  # (on the cushion, not in it)
+	a.set_seated(true, office.seat_height(piece, 0.24))                  # (on the cushion, not in it)
 	if not instant:
 		a.root.create_tween().set_trans(Tween.TRANS_SINE).tween_property(a.root, "global_position", seat, 0.55)
+		a.root.create_tween().tween_property(a.root, "rotation:y", a.root.rotation.y + a.world_forward().signed_angle_to(out, Vector3.UP), 0.5)      # (square on the seat)
 
 
 # ------------------------------------------------------------------ state from flags (fresh start and loads)
@@ -712,14 +713,14 @@ func _floor_y(p: Vector3) -> float:
 
 
 ## Moves the Skitter on the ground to `to_local` (market frame) at `speed`, feet on the floor, gait matched.
-func _skitter_run(sk: Node3D, ap: AnimationPlayer, to_local: Vector3, speed: float) -> void:
+func _skitter_run(sk: Node3D, ap: AnimationPlayer, to_local: Vector3, speed: float, stop := {}) -> void:
 	var target := ml(to_local)
 	var authored := float(sk.get_meta("scuttle_speed_mps", 2.6)) * sk.scale.x
 	if ap and ap.has_animation("Scuttle_Fast"):
 		if ap.current_animation != "Scuttle_Fast":
 			ap.play("Scuttle_Fast", 0.1)
 		ap.speed_scale = speed / maxf(authored, 0.1)
-	while is_instance_valid(sk):
+	while is_instance_valid(sk) and not stop.get("now", false):
 		var d := (target - sk.global_position) * Vector3(1, 0, 1)
 		if d.length() < 0.05:
 			break
@@ -1070,6 +1071,7 @@ func _hound_charge() -> void:                   # (name kept: the accept branch'
 	var closing := func() -> void:
 		world.npc_walk("Marcus", Vector3(1.6, 0.04, 4.6), 4.2)
 		await _fp_face(cam, ml(Vector3(0.6, 1.5, 3.0)), 0.35)
+		charge_report["turned_in"] = true
 		await _fp_to(cam, [Vector3(0.3, 0.04, 1.2), Vector3(0.6, 0.04, 2.5)], 4.6)
 		await _fp_face(cam, ml(Vector3(0.2, 1.3, doors_z - 3.0)), 0.35)
 		charge_report["doors_closed"] = true          # (they stand behind them; the leaves are only coming together)
@@ -1104,24 +1106,39 @@ func _leaves(k: float, jolt := 0.0) -> void:
 func _jam_in_doors(cam: Camera3D, sk: Node3D, ap: AnimationPlayer, doors_z: float, front: float, set_doors: Callable) -> void:
 	var scut := sk.get_node_or_null("Scuttle") as AudioStreamPlayer3D
 	var out_at := Vector3(0.05, 0.0, doors_z - 0.02 - front)
-	# (it is as fast as they are: it is at the doors as they turn round)
-	var run_s := clampf(ml(out_at).distance_to(sk.global_position) / 6.0, 1.9, 4.2)
-	await _skitter_run(sk, ap, out_at, run_s)
+	# It comes at them while they run. Nobody stands and watches it cross the street: with their backs to it, it goes up the front, and it is over the doors as they turn round (the street is empty)
+	var stop := {"now": false}
+	_skitter_run(sk, ap, out_at, 7.0, stop)
+	while not charge_report.get("turned_in", false):
+		await Game.clock.frame
+	stop["now"] = true
+	await Game.clock.frame
+	var over := Vector3(out_at.x, 3.15, out_at.z)
+	sk.global_position = ml(over)
+	sk.global_basis = Basis(market.global_basis.orthonormalized()).scaled(Vector3.ONE * sk.scale.x)      # (its face to the shop)
+	_play("impact", ml(over), -4.0)
 	while not charge_report.get("doors_closed", false):
 		await Game.clock.frame
 	charge_report["inside_at_hit"] = market.to_local(player.global_position).z > doors_z + 0.8
-	charge_report["hit_gap_m"] = ml(Vector3(0, 0, doors_z)).z - (sk.global_position + sk.global_transform.basis.z.normalized() * front).z
 	var leaves: Array = world._auto_doors
 	var wide := 0.42
 	# 1. the leaves come together - and it is in between
-	var tc := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tc.tween_method(_leaves.bind(0.0), 1.0, wide, 0.16)
+	var t_hit := Time.get_ticks_msec()
+	var tc := create_tween()
+	tc.tween_method(_leaves.bind(0.0), 1.0, wide, 0.42)
 	Sfx.play("door_close", ml(Vector3(0, 1.2, doors_z)), 0.0, 0.9)
 	if scut:
 		scut.stop()
 	if ap and ap.has_animation("Attack_Lunge"):
 		ap.play("Attack_Lunge", 0.05)
 		ap.speed_scale = 1.8
+	var drop := sk.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	drop.tween_interval(0.12)
+	drop.tween_property(sk, "global_position", ml(out_at + Vector3(0, 0.05, 0)), 0.16)
+	while drop.is_running():
+		await Game.clock.frame
+	charge_report["seen_coming_s"] = (Time.get_ticks_msec() - t_hit) / 1000.0
+	charge_report["hit_gap_m"] = ml(Vector3(0, 0, doors_z)).z - (sk.global_position + sk.global_transform.basis.z.normalized() * front).z
 	var in_z: float = out_at.z + 0.8
 	var rear := -0.5                                    # up on its hind legs, its head as high as his chest
 	var lamp := OmniLight3D.new()                       # (the shop's light on it)
@@ -1133,7 +1150,6 @@ func _jam_in_doors(cam: Camera3D, sk: Node3D, ap: AnimationPlayer, doors_z: floa
 	var tl := sk.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tl.tween_property(sk, "global_position", ml(Vector3(out_at.x, 0.05, in_z)), 0.17)
 	tl.parallel().tween_property(sk, "rotation:x", rear, 0.17)
-	await tc.finished
 	Sfx.jumpscare("skitter")
 	_play("impact", ml(Vector3(0, 1.0, doors_z)), 6.0)
 	world._shake(cam, 0.5, 0.08)

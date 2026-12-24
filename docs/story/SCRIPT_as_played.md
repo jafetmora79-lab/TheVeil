@@ -294,22 +294,45 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** It's still up there somewhere. Slowly. Back to the store.  
 
 
-*Next door, optional, a man in a green store apron:*
+*They leave. Behind them the kitchen window goes: it is in the house now. Eddie:*
 
-> **DAVID:** Who's there?  
-> **YOU:** We're looking for supplies. We're not here to hurt you.  
+> **EDDIE:** It's inside. It came down into the house.  
+> **EDDIE:** Whatever we left in there, it can keep it. Don't go back in.  
+
+
+**DANGER:** *whoever goes back into that house does not come out again. (Eddie shouts a warning at the steps first.)*
+
+*Next door a front door opens. A man in a green store apron, on the porch:*
+
+> **DAVID:** Hey! You two! Over here!  
+> **EDDIE:** Next door. There's somebody on the porch.  
+
+
+*You go over to him:*
+
+> **DAVID:** I heard a radio. Then I heard that thing go over the roof.  
+> **YOU:** We were looking for supplies. We're not here to hurt you.  
 > **DAVID:** Are you alone?  
 > **EDDIE:** There's two of us.  
-> **DAVID:** Are those things still outside?  
-> **YOU:** Yes.  
+> **DAVID:** I'm David. I worked the registers at the supermarket. When the lights went, I ran.  
+> **DAVID:** I can't stay here forever.  
+
+
+*Or you walk off home, and he comes running after you:*
+
+> **DAVID:** Wait! Don't leave me here! WAIT!  
+
+
+> **DAVID:** Wait... Wait. I saw you come out of that house.  
+> **EDDIE:** Easy. Breathe. There's two of us, and we're the good kind.  
 > **DAVID:** I'm David. I worked the registers at the supermarket. When the lights went, I ran.  
 > **DAVID:** I can't stay here forever.  
 
 
 **CHOICE:**
-- **Bring him.** *He walks back with you.*
-- **Tell him where.** *He comes on his own, two nights later.*
-- **Leave him** (or never knock). *He still finds his way to his own store. Eddie tells you how it looked.*
+- **Bring him.** *He walks back with you. In the store he has a few words for you every day, until the night of Chapter 9.*
+- **Tell him where.** *He goes back in for his things, and comes on his own, two nights later.*
+- **Leave him.** *He goes back in. He still finds his way to his own store. Eddie tells you how it looked.*
 
 > **MARCUS:** You're back.  
 > **YOU:** We found some supplies.  
@@ -321,6 +344,29 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** Not yet.  
 > **MARCUS:** Okay.  
 > **MARCUS:** Then we keep looking.  
+
+
+*If you brought David:*
+
+> **MARCUS:** You brought someone back.  
+> **YOU:** They needed somewhere safe.  
+> **MARCUS:** Then we'll make room.  
+
+
+*If you told him the way:*
+
+> **YOU:** There was a man next door. David. He works here. I told him we're open.  
+> **MARCUS:** You let him walk it alone?  
+> **YOU:** He said he knows the way.  
+> **MARCUS:** Then we listen for the door.  
+
+
+*If you left him:*
+
+> **EDDIE:** There was a guy next door. David. We left him there.  
+> **MARCUS:** On his own?  
+> **YOU:** We had to go.  
+> **MARCUS:** I hope nobody ever says that about Noah.  
 
 
 ## Chapter 7. Voices in the Mist

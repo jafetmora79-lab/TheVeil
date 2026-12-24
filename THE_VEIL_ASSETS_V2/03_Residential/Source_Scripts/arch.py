@@ -243,19 +243,38 @@ def shutters(mb, M, u0, u1, v0, v1, z):
 
 # ---------------------------------------------------------------- stairs
 def stair(mb, col, origin, yaw, width, n, rise=RISE, tread=TREAD, mat_tread=WOOD_D, mat_side=WOOD_P,
-          rail=True, open_sides=("r",)):
+          rail=True, open_sides=("r",), mat_wall=None, head=None, to_wall=0.0):
     """Straight stair. Local: base at origin, climbing along +Z, x across 0..width.
+    The space under it is walled in (mat_wall, up to `head` at the tall end; `to_wall` = the bit left to the wall behind it).
     Collision is a single walkable ramp (~33 deg) instead of steps."""
     loc, lc = MB(), MB()
     for k in range(n):
         y = (k + 1) * rise
         z0, z1 = k * tread, (k + 1) * tread
-        loc.box(mat_tread, (0.003, y - 0.04, z0 - 0.02), (width - 0.003, y, z1), skip=("-y",))     # tread with nosing (ends just inside the stringers)
+        loc.box(mat_tread, (0.003, y - 0.04, z0 - 0.02), (width - 0.003, y, z1), skip=())     # tread with nosing (ends just inside the stringers)
         loc.quad(mat_side, [width, y - rise, z0], [0, y - rise, z0], [0, y - 0.04, z0], [width, y - 0.04, z0], n=(0, 0, -1))
     L = n * tread
     H = n * rise
     for xs, nx in ((0.0, -1), (width, 1)):       # sloped stringer boards on both sides
-        loc.quad(mat_side, [xs, 0.0, 0.0], [xs, H - 0.2, L], [xs, H + 0.05, L], [xs, 0.25, 0.0], n=(nx, 0, 0))
+        a, b, c, d = [xs, 0.0, 0.0], [xs, H - 0.2, L], [xs, H + 0.05, L], [xs, 0.25, 0.0]
+        q = [[v[0] - nx * 0.025, v[1], v[2]] for v in (a, b, c, d)]        # (a board, not a sheet: seen from both sides)
+        loc.quad(mat_side, a, b, c, d, n=(nx, 0, 0))
+        loc.quad(mat_side, *q, n=(-nx, 0, 0))
+        loc.quad(mat_side, d, c, q[2], q[3], n=(0, L / math.hypot(L, H), -H / math.hypot(L, H)))
+        loc.quad(mat_side, a, b, q[1], q[0], n=(0, -1, 0))
+    if mat_wall is not None:                     # the cupboard under the stairs: closed on every side one can look at
+        hd = head if head is not None else H - 0.2
+        e = L + to_wall
+        for side in open_sides:
+            nx = 1 if side == "r" else -1
+            xs = width - 0.006 if side == "r" else 0.006
+            loc.tri(mat_wall, [xs, 0, 0], [xs, 0, L], [xs, H - 0.1, L], n=(nx, 0, 0))
+            lc.quad(COL_KEY, [xs, 0, 0.6], [xs, 0, e], [xs, hd, e], [xs, 0.6 * H / L, 0.6], n=(nx, 0, 0))
+            if to_wall > 0.0:
+                loc.quad(mat_wall, [xs, 0, L], [xs, 0, e], [xs, hd, e], [xs, hd, L], n=(nx, 0, 0))
+        # its back: always, also right at the wall behind it (that wall may have an archway: one looked in under the stairs)
+        loc.quad(mat_wall, [0.006, 0, e], [width + 0.08, 0, e], [width + 0.08, hd, e], [0.006, hd, e], n=(0, 0, 1))
+        lc.quad(COL_KEY, [0, 0, e], [width, 0, e], [width, hd, e], [0, hd, e], n=(0, 0, 1))
     if rail:
         for side in open_sides:
             xr = width - 0.05 if side == "r" else 0.05

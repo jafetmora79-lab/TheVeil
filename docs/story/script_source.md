@@ -164,16 +164,44 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{c5_window_after}}
 
-*Next door, optional, a man in a green store apron:*
+*They leave. Behind them the kitchen window goes: it is in the house now. Eddie:*
+
+{{c5_house_taken}}
+
+**DANGER:** *whoever goes back into that house does not come out again. (Eddie shouts a warning at the steps first.)*
+
+*Next door a front door opens. A man in a green store apron, on the porch:*
+
+{{c5_david_calls}}
+
+*You go over to him:*
 
 {{c5_survivor}}
 
+*Or you walk off home, and he comes running after you:*
+
+{{c5_david_runs}}
+
+{{c5_survivor_street}}
+
 **CHOICE:**
-- **Bring him.** *He walks back with you.*
-- **Tell him where.** *He comes on his own, two nights later.*
-- **Leave him** (or never knock). *He still finds his way to his own store. Eddie tells you how it looked.*
+- **Bring him.** *He walks back with you. In the store he has a few words for you every day, until the night of Chapter 9.*
+- **Tell him where.** *He goes back in for his things, and comes on his own, two nights later.*
+- **Leave him.** *He goes back in. He still finds his way to his own store. Eddie tells you how it looked.*
 
 {{c5_report}}
+
+*If you brought David:*
+
+{{c5_report_survivor}}
+
+*If you told him the way:*
+
+{{c5_report_david_told}}
+
+*If you left him:*
+
+{{c5_report_david_left}}
 
 ## Chapter 7. Voices in the Mist
 **The next day. The bungalow two lots further on.**

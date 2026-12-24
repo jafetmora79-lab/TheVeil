@@ -3800,7 +3800,7 @@ const STOCK_DOOR_OUT := Vector3(-2.0, 0.04, 7.55)
 const STOCK_IN := Vector3(-2.0, 0.04, 9.45)
 const SEAT_BOX := Vector3(-0.6, 0.04, 9.3)
 const SEAT_DOCS := Vector3(-3.95, 0.04, 9.6)          ## Marcus's chair, facing the room (it was against the boxes, and only put there as he sat down)
-const SEAT_DOCS_H := 0.46
+const SEAT_DOCS_H := 0.45
 const SEAT_CHAIR := "res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_DiningChair_Wood.glb"
 const STOCK_CIRCLE := Vector3(-2.7, 0.04, 9.6)
 const DOOR_MID_OUT := Vector3(-1.98, 0.04, 7.75)       ## the two points a walker goes through the doorway by: straight through its middle, so no shoulder meets the wall beside it
@@ -4148,6 +4148,7 @@ func _stock_chair() -> void:
 	game_shop.add_child(chair)
 	chair.position = SEAT_DOCS
 	chair.rotation.y = PI * 0.5                    # facing the room
+	chair.scale.y = 0.9                             # (the seat as high as their knees)
 	var body := StaticBody3D.new()
 	body.collision_layer = 512                     # PLAYER_ONLY (player.gd)
 	body.collision_mask = 0
@@ -4190,6 +4191,7 @@ func sit_down(speaker: String, seat: Vector3, height: float, toward: Vector3, sp
 	a.root.set("_placement_valid", true)
 	var tw: Tween = a.root.create_tween()
 	tw.tween_property(a.root, "global_position", X * seat, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	a.root.create_tween().tween_property(a.root, "rotation:y", a.root.rotation.y + a.world_forward().signed_angle_to((X.basis * out).normalized(), Vector3.UP), 0.5)      # (square on the seat)
 
 
 ## Sit a character on an existing seat (shop-local), facing `toward`.

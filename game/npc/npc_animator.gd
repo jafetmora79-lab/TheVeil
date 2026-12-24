@@ -236,10 +236,34 @@ var seated := false
 var hold_facing := false               ## riding in the car: the body keeps facing the way it was placed
 var seat_y := 0.48
 var _sit := 0.0
-var _hip_h := -1.0
 const FINGER_FLIP := 1.0              ## 1 / -1: flips every curl if the measured palm side proved wrong on a rig
-const SIT_THIGH := 86.0
-const SIT_KNEE := 88.0
+const LAP := 0.075                       ## half a thigh: the joint of the hip is this far above what is sat on (it was the pelvis: the legs went through the seat)
+var _legs := Vector3.ZERO               ## hip joint over the floor, thigh, knee over the floor (standing at rest, metres)
+
+
+## Sitting: how far the thigh comes up from hanging, so that the soles are on the floor whatever the height of the seat (a high seat: the knees lower than the hips).
+func _thigh_deg() -> float:
+	if _legs == Vector3.ZERO:
+		var k: float = skel.global_basis.get_scale().y
+		var hip := skel.get_bone_global_rest(bone("LeftUpperLeg")).origin * k if bone("LeftUpperLeg") >= 0 else Vector3(0, 0.88, 0)
+		var knee := skel.get_bone_global_rest(bone("LeftLowerLeg")).origin * k if bone("LeftLowerLeg") >= 0 else Vector3(0, 0.45, 0)
+		_legs = Vector3(hip.y, maxf(hip.distance_to(knee), 0.2), knee.y)
+	return 90.0 - rad_to_deg(asin(clampf((seat_y + LAP - _legs.z) / _legs.y, -0.1, 0.62)))
+
+
+## Where the hand lies on its own thigh, in the measure of _arm_to.
+func _on_the_thigh(side: String) -> Vector3:
+	var s0 := _gp("LeftUpperArm").origin
+	var s1 := _gp("RightUpperArm").origin
+	var mid := (s0 + s1) * 0.5
+	var out := _gp(side + "UpperArm").origin - mid
+	var hw := out.length()
+	out = (out - U * out.dot(U)).normalized()
+	var fwd := (F - out * F.dot(out)).normalized()
+	var reach := _gp(side + "UpperArm").origin.distance_to(_gp(side + "LowerArm").origin) + _gp(side + "LowerArm").origin.distance_to(_gp(side + "Hand").origin)
+	var k: float = 1.0 / skel.global_basis.get_scale().y
+	var d := _gp(side + "UpperLeg").origin.lerp(_gp(side + "LowerLeg").origin, 0.62) + U * 0.1 * k + out * 0.02 * k - mid
+	return Vector3(d.dot(out) / hw, d.dot(U) / reach, d.dot(fwd) / reach)
 
 
 func set_seated(on: bool, seat_height := 0.48) -> void:
@@ -1217,18 +1241,20 @@ func _pose() -> void:
 		_pose_bone(side + "UpperArm", _q(R, swing + idle + s * 14.0 * mv - 40.0 * cr + 125.0 * air + pu) * _q(F, -out * (s * 4.0 * mv + _pond * (-8.0 if side == "Right" else 14.0))))
 		_pose_bone(side + "LowerArm", _q(R, s * 34.0 * mv + maxf(swing, 0.0) * 0.6 + 4.0 * w + 88.0 * _run * w + 25.0 * air - 10.0 * cr + pl))
 	# --- legs: walk cycle (thigh swing, knee bend on the back swing)
+	var thigh := _thigh_deg() if _sit > 0.0 else 0.0
 	for side in ["Left", "Right"]:
 		var sg := 1.0 if side == "Left" else -1.0
 		var c := sin(ph) * sg
 		var sit_out := (-1.0 if side == "Left" else 1.0) * 6.0 * _sit          # knees slightly apart
 		var free := maxf(_shift * sg, 0.0) * still                         # the leg that carries nothing: the knee gives
-		_pose_bone(side + "UpperLeg", _q(R, c * (24.0 + 22.0 * _run) * w + maxf(c, 0.0) * 16.0 * _run * w + 48.0 * cr + (46.0 if side == "Left" else 22.0) * air + s * 2.0 + SIT_THIGH * _sit + free * 9.0) * _q(F, sit_out - tip))
-		_pose_bone(side + "LowerLeg", _q(R, -maxf(-cos(ph) * sg, 0.0) * (38.0 + 60.0 * _run) * w - 80.0 * cr - 70.0 * air - maxf(c, 0.0) * 8.0 * w - s * 3.0 - SIT_KNEE * _sit - free * 17.0))
+		_pose_bone(side + "UpperLeg", _q(R, c * (24.0 + 22.0 * _run) * w + maxf(c, 0.0) * 16.0 * _run * w + 48.0 * cr + (46.0 if side == "Left" else 22.0) * air + s * 2.0 + thigh * _sit + free * 9.0) * _q(F, sit_out - tip))
+		_pose_bone(side + "LowerLeg", _q(R, -maxf(-cos(ph) * sg, 0.0) * (38.0 + 60.0 * _run) * w - 80.0 * cr - 70.0 * air - maxf(c, 0.0) * 8.0 * w - s * 3.0 - (thigh + 2.0) * _sit - free * 17.0))
 		_pose_bone(side + "Foot", _q(R, -c * 10.0 * w + 12.0 * cr + 18.0 * air + free * 8.0))
 	# fingers: relaxed in a loose curl while moving (more at a run), open for the raised hand of a reaction
 	var hw := (1.0 - _gw) * (1.0 - _pond) * (1.0 - _react_w) * (1.0 if _jump_t < 0.0 else 0.0)
-	_arm_to("Right", _hand["r"], hw)
-	_arm_to("Left", _hand["l"], hw)
+	var lap := smoothstep(0.7, 1.0, _sit)
+	_arm_to("Right", (_hand["r"] as Vector3).lerp(_on_the_thigh("Right"), lap * (1.0 - _gest["ra"])) if lap > 0.0 else _hand["r"], hw)
+	_arm_to("Left", (_hand["l"] as Vector3).lerp(_on_the_thigh("Left"), lap * (1.0 - _gest["la"])) if lap > 0.0 else _hand["l"], hw)
 	var curl := maxf(_gw * (0.25 + 0.30 * _run), 0.42) * (1.0 - _react_w)
 	if curl > 0.001:
 		for side in _finger_axis:
@@ -1238,10 +1264,7 @@ func _pose() -> void:
 				_pose_bone(side + f + "Intermediate", Quaternion(ax, deg_to_rad(55.0 * curl)))
 				_pose_bone(side + f + "Distal", Quaternion(ax, deg_to_rad(30.0 * curl)))
 	# a small bounce while walking (on the skeleton node, not the character root); seated: pelvis down to the seat
-	if _hip_h < 0.0:
-		var hi := bone("Hips")
-		_hip_h = (skel.get_bone_global_rest(hi).origin * skel.global_transform.basis.get_scale()).y if hi >= 0 else 0.95
-	skel.position.y = absf(sin(ph)) * (0.025 + 0.06 * _run) * w - 0.03 * _run * w + lift - 0.16 * cr - maxf(_hip_h - seat_y - 0.06, 0.0) * _sit
+	skel.position.y = absf(sin(ph)) * (0.025 + 0.06 * _run) * w - 0.03 * _run * w + lift - 0.16 * cr - maxf(_legs.x - seat_y - LAP, 0.0) * _sit
 	if _gait_on > 0.0:
 		skel.position.y = lerpf(skel.position.y, float(_gait["_y"]), _gait_on)
 

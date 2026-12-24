@@ -186,6 +186,20 @@
    "text": "Investigate the radio"
   },
   {
+   "id": "c5_out",
+   "away": true,
+   "flag": "c5_david_called",
+   "goal": "act2_search",
+   "text": "Get out of the house"
+  },
+  {
+   "id": "c5_david",
+   "away": true,
+   "flag": "c5_david_met",
+   "goal": "act2_search",
+   "text": "See who is calling from the house next door"
+  },
+  {
    "id": "c5_return",
    "flag": "c5_returned",
    "goal": "act2_search",

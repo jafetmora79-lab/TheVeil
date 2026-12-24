@@ -35,6 +35,10 @@ const LOOT_PIECES := ["RES_Counter_Sink", "RES_Counter_Base_1.2", "RES_Counter_B
 	"RES_SideTable_Drawer", "RES_Desk", "RES_Wardrobe"]
 
 
+## Where a find stands in an appliance (the piece's own frame): on the shelf one sees when the door opens.
+const SHELF := {"INT_ApplianceDoor_Fridge": Vector3(-0.17, 0.785, 0.06), "INT_ApplianceDoor_Freezer": Vector3(-0.05, 1.185, 0.04)}
+
+
 static func load_specs() -> Dictionary:
 	var f := FileAccess.open("res://game/data/scavenge_houses.json", FileAccess.READ)
 	return JSON.parse_string(f.get_as_text()) if f else {}
@@ -172,7 +176,9 @@ func _furnish() -> void:
 		var pos: Array = p["pos"]
 		n.transform = Transform3D(Basis(Vector3.UP, float(p.get("yaw", 0.0))), Vector3(pos[0], pos[1], pos[2]))
 		if model == "RES_Fridge_Retro":
-			_dress_fridge(n)
+			_dress_fridge(n, true)
+		elif model == "RES_Fridge_TopFreezer":
+			_dress_fridge(n, false)
 		elif model == "RES_Toilet":
 			_dress_toilet(n)
 		var mv: Dictionary = moving.get(model, {})
@@ -192,34 +198,64 @@ func _furnish() -> void:
 				_:
 					continue
 			var it := Interactable.attach(node, cfg)
+			if cfg["kind"] == "slide" and model in LINEN:
+				_fold_linen(n, node)
 			if model in LOOT_PIECES and String(e.get("veil_interact", "")) != "lift":
-				_containers.append({"it": it, "model": model, "room": String(p.get("room", ""))})
+				_containers.append({"it": it, "model": model, "room": String(p.get("room", "")), "drawer": String(e.get("veil_interact", "")) == "slide", "part": part})
 			parts["%s#%d/%s" % [model, counts[model], part]] = it
 			if counts[model] == 1:
 				parts["%s/%s" % [model, part]] = it
 
 
-## What is INSIDE a fridge and a toilet (review note #47: "give them inside texture"): the fridge's shelves hold jars, cartons, a tray of eggs and a wilted head of lettuce, all gone off; the toilet has
-## water in the bowl. Built from simple primitives in the piece's own frame (front +Z); the pack's hollow body already has the shelves at y 0.76 and 1.16.
-func _dress_fridge(n: Node3D) -> void:
+## What is INSIDE a fridge and a toilet (review note #47): the fridge's two shelves hold a few of the supermarket's own products, standing on them (the left half of the middle shelf stays free:
+## a find stands there, SHELF); the toilet has water in the bowl. In the piece's own frame (front +Z); the shelves are at y 0.78 and 1.18.
+const STOCK := [["eggs_large", Vector3(0.13, 0.78, -0.12), 0.0], ["tub_cottage", Vector3(0.1, 0.78, 0.06), 20.0], ["btl_ketchup", Vector3(0.23, 0.78, 0.07), -15.0], ["butter_salted", Vector3(-0.2, 0.78, -0.2), 8.0]]
+const STOCK_TOP := [["milk_two", Vector3(-0.2, 1.18, -0.1), 12.0], ["juice_orange", Vector3(-0.03, 1.18, -0.12), 0.0], ["jar_pickle", Vector3(0.12, 1.18, 0.0), 30.0], ["jar_jam_a", Vector3(-0.08, 1.18, 0.06), -20.0]]
+
+
+func _dress_fridge(n: Node3D, top: bool) -> void:
 	var root := Node3D.new()
 	root.name = "FridgeStock"
 	n.add_child(root)
-	var cols := [Color(0.75, 0.72, 0.6), Color(0.5, 0.2, 0.12), Color(0.2, 0.4, 0.2), Color(0.85, 0.85, 0.8), Color(0.55, 0.4, 0.15), Color(0.3, 0.3, 0.45)]
-	var items := [[Vector3(-0.22, 0.2, 0.0), Vector3(0.1, 0.22, 0.08)], [Vector3(-0.05, 0.84, -0.05), Vector3(0.09, 0.2, 0.09)], [Vector3(0.12, 0.86, -0.02), Vector3(0.12, 0.16, 0.12)],
-		[Vector3(0.24, 0.83, 0.05), Vector3(0.08, 0.22, 0.08)], [Vector3(-0.2, 0.85, 0.0), Vector3(0.14, 0.18, 0.14)], [Vector3(-0.15, 1.25, -0.05), Vector3(0.28, 0.07, 0.18)],
-		[Vector3(0.12, 1.3, 0.0), Vector3(0.12, 0.2, 0.12)], [Vector3(0.0, 0.28, -0.05), Vector3(0.18, 0.12, 0.18)], [Vector3(0.22, 1.28, -0.08), Vector3(0.1, 0.16, 0.1)]]
-	for i in items.size():
+	var lib: Dictionary = load("res://game/world/store_merch.gd")._library()
+	for e in (STOCK + STOCK_TOP if top else STOCK):
+		if not lib.has(e[0]):
+			continue
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = items[i][1]
-		var m := StandardMaterial3D.new()
-		m.albedo_color = cols[i % cols.size()]
-		m.roughness = 0.9
-		bm.material = m
-		mi.mesh = bm
-		mi.position = items[i][0] + Vector3(0, items[i][1].y * 0.5 - 0.02, 0)
+		mi.mesh = lib[e[0]]
+		mi.position = e[1]
+		mi.rotation_degrees.y = e[2]
 		root.add_child(mi)
+
+
+## Folded clothes and linen in the bedroom drawers: two folds, up to a hand's breadth under the rim.
+const LINEN := ["RES_Nightstand", "RES_Dresser", "RES_Dresser_Mirror", "RES_SideTable_Drawer"]
+const LINEN_COLOURS := [Color(0.62, 0.58, 0.5), Color(0.34, 0.4, 0.5), Color(0.5, 0.3, 0.28), Color(0.42, 0.46, 0.36), Color(0.7, 0.68, 0.64)]
+
+
+static func _linen_top(piece: Node, a: AABB) -> float:
+	var model := String(piece.name)
+	return a.size.y * 0.75 - 0.075 if a.size.y > 0.12 and LINEN.any(func(m): return model.begins_with(String(m).trim_prefix("RES_").replace(".", "_"))) else 0.0
+
+
+func _fold_linen(piece: Node3D, drawer: Node3D) -> void:
+	var a := Interactable.aabb_of(drawer)
+	var top := _linen_top(piece, a)
+	if top < 0.03:
+		return
+	var seed_n := absi((String(piece.name) + String(drawer.name) + String(house.name)).hash())
+	for i in 2:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(a.size.x - 0.09 - 0.02 * i, top * 0.5 - 0.004, a.size.z * 0.8 - 0.03 * i)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = LINEN_COLOURS[(seed_n + i * 2) % LINEN_COLOURS.size()]
+		m.roughness = 1.0
+		bm.material = m
+		var mi := MeshInstance3D.new()
+		mi.name = "Linen%d" % i
+		mi.mesh = bm
+		mi.position = Vector3(a.get_center().x, a.position.y + 0.012 + top * (0.25 + 0.5 * i), a.get_center().z - 0.01)
+		drawer.add_child(mi)
 
 
 func _dress_toilet(n: Node3D) -> void:
@@ -293,12 +329,13 @@ func _pick_container(item: String, seed_text: String, used: Array) -> Interactab
 		var c: Interactable = e["it"]
 		if c in used or not is_instance_valid(c):
 			continue
-		var room := String(e["room"])
 		var model := String(e["model"])
 		var ok_here := false
 		match res:
-			"food", "water":
-				ok_here = room == "KIT" or model.begins_with("RES_Fridge") or model.begins_with("RES_Counter") or model.begins_with("RES_WallCabinet")
+			"food":                                      # cans and snacks: the kitchen cupboards and drawers
+				ok_here = model.begins_with("RES_Counter") or model.begins_with("RES_WallCabinet")
+			"water":                                     # a bottle: standing in a cupboard or the fridge (it is taller than a drawer)
+				ok_here = not e["drawer"] and String(e["part"]) != "INT_ApplianceDoor_Freezer" and (model.begins_with("RES_Fridge") or model.begins_with("RES_Counter") or model.begins_with("RES_WallCabinet"))
 			"medical":
 				ok_here = model == "RES_MedicineCabinet" or model == "RES_BathSink_Vanity" or model == "RES_Nightstand"
 			_:
@@ -323,7 +360,8 @@ func _place_loot() -> void:
 		if c.kind == "slide":
 			# drawer: the item rides in the drawer box, on its floor
 			part.add_child(item)
-			item.position = Vector3(a.get_center().x, a.position.y + 0.02, a.get_center().z)
+			# (in the part that comes out, on the linen of a bedroom drawer: on the floor of a deep one it lies hidden behind the front)
+			item.position = Vector3(a.get_center().x, a.position.y + maxf(0.02, _linen_top(piece, a)), maxf(a.get_center().z, a.end.z - 0.19))
 		else:
 			# hinged door: the item stands on the cabinet floor / shelf behind the closed door, set back from it
 			piece.add_child(item)
@@ -333,6 +371,8 @@ func _place_loot() -> void:
 			item.position = Vector3(closed.get_center().x, closed.position.y + 0.03, closed.position.z - back)
 			if cab:
 				item.position.z = maxf(closed.position.z - back, 0.02)
+			if SHELF.has(String(part.name)):                 # (a fridge: on its shelf, not on the floor behind the crisper)
+				item.position = SHELF[String(part.name)]
 		var key := String(e["key"])
 		_items.append(item)
 		var it := Interactable.attach(item, {"kind": "pickup", "label": String(l.get("label", id)), "item_id": String(l["item"]),

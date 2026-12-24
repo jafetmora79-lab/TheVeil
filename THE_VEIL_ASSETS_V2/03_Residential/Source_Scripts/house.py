@@ -180,10 +180,13 @@ class House:
         for st in self.p.get("stairs", []):      # stairs first: they define the floor/ceiling voids
             self.build_stair(st)
         self.build_floors()
+        self.paper_siding_inside()
+        had = {k: len(g["i"]) for k, g in self.ext.parts.items()}
         for po in self.p.get("porches", []):
             self.build_porch(po)
         for rf in self.p.get("roofs", []):
             self.build_roof(rf)
+        self.clip_roofs_inside(had)
         for ch in self.p.get("chimneys", []):
             arch.chimney(self.ext, self.col, *ch[:5], mat=mat_of(self.cw.get("chimney", "Arch_BrickRed")))
         self.clip_gutters_inside()
@@ -193,6 +196,111 @@ class House:
             extra(self)
         self.add_lights()
         return self
+
+    def room_boxes(self):
+        """What is inside: every room from its floor to its ceiling (not the attic, whose ceiling the roof is)."""
+        return [(r["id"], np.array([r["rect"][0], self.floor_y(r) + 0.02, r["rect"][1]]), np.array([r["rect"][2], self.ceil_y(r), r["rect"][3]]))
+                for r in self.p["rooms"] if r.get("type") != "attic"]
+
+    def paper_siding_inside(self):
+        """Split levels: the outside wall of the higher half stands inside the rooms of the lower one from its floor up to their ceiling. That band gets the wall finish of the room it is seen from."""
+        n = 0
+        for key in {mat_of(r.get("siding", self.cw["siding"])) for r in self.p["rooms"]}:
+            g = self.ext.parts.get(key)
+            if g is None:
+                continue
+            keep, I = [], list(g["i"])
+            for t in range(0, len(I), 3):
+                tri = I[t:t + 3]
+                P = np.array([g["p"][v] for v in tri], float)
+                polys = [np.hstack([P, np.array([g["n"][v] for v in tri], float), np.array([g["uv"][v] for v in tri], float)])]
+                changed = False
+                for rid, lo, hi in self.room_boxes():
+                    if not (np.all(P.min(0) < hi - 0.03) and np.all(P.max(0) > lo + 0.03)):
+                        continue
+                    out = []
+                    for poly in polys:
+                        rest, parts = poly, []
+                        for ax in range(3):
+                            for lim, sg in ((lo[ax] - 0.02, -1.0), (hi[ax] + (0.0 if ax != 1 else 0.02), 1.0)):
+                                if rest is not None:
+                                    o, rest = _split(rest, ax, lim, sg)
+                                    if o is not None:
+                                        parts.append(o)
+                        if rest is None:
+                            out.append(poly)
+                            continue
+                        out += parts
+                        changed = True
+                        n += 1
+                        for k in range(1, len(rest) - 1):
+                            q = rest[[0, k, k + 1]]
+                            self.inner.tri(mat_of(self.rooms[rid]["wall"]), *[list(v[:3]) for v in q], n=tuple(q[0][3:6]), uv=[tuple(v[6:8]) for v in q])
+                    polys = out
+                if not changed:
+                    keep += tri
+                    continue
+                for poly in polys:
+                    base = len(g["p"])
+                    for v in poly:
+                        g["p"].append(tuple(v[:3])); g["n"].append(tuple(v[3:6])); g["uv"].append(tuple(v[6:8]))
+                    for k in range(1, len(poly) - 1):
+                        keep += [base, base + k, base + k + 1]
+            g["i"][:] = keep
+        self.meta["siding_papered"] = n
+
+    def clip_roofs_inside(self, had):
+        """A porch roof or a gable overhangs its own rectangle (rake, eaves). Where it leans against the house those boards, soffits and shingles went through the wall and hung in the room
+        behind it. Every triangle made since `had` is cut off at the walls and the ceiling of every room it runs into."""
+        boxes = self.room_boxes()
+        cut = 0
+        for key, g in self.ext.parts.items():
+            n0 = had.get(key, 0)
+            I = list(g["i"])
+            if len(I) <= n0:
+                continue
+            keep = I[:n0]
+            for t in range(n0, len(I), 3):
+                tri = I[t:t + 3]
+                P = np.array([g["p"][v] for v in tri], float)
+                mn, mx = P.min(0), P.max(0)
+                hit = [b for b in boxes if np.all(mn < b[2] - 1e-6) and np.all(mx > b[1] + 1e-6)]
+                if not hit:
+                    keep += tri
+                    continue
+                polys = [np.hstack([P, np.array([g["n"][v] for v in tri], float), np.array([g["uv"][v] for v in tri], float)])]
+                changed = False
+                for _id, lo, hi in hit:
+                    out = []
+                    for poly in polys:
+                        rest, parts = poly, []
+                        for ax in range(3):
+                            for lim, sg in ((lo[ax], -1.0), (hi[ax], 1.0)):
+                                if rest is None:
+                                    break
+                                o, rest = _split(rest, ax, lim, sg)
+                                if o is not None:
+                                    parts.append(o)
+                        if rest is None:
+                            out.append(poly)                          # (only its box touched the room)
+                        else:
+                            out += parts
+                            changed = True
+                    polys = out
+                if not changed:
+                    keep += tri
+                    continue
+                cut += 1
+                for poly in polys:
+                    base = len(g["p"])
+                    for v in poly:
+                        g["p"].append(tuple(v[:3]))
+                        g["n"].append(tuple(v[3:6]))
+                        g["uv"].append(tuple(v[6:8]))
+                    for k in range(1, len(poly) - 1):
+                        keep += [base, base + k, base + k + 1]
+            g["i"][:] = keep
+        self.meta["roof_pieces_clipped"] = cut
 
     def clip_gutters_inside(self):
         """Gutters and downspouts are generated per roof eave. Where a roof's eave runs over another part of the
@@ -576,7 +684,11 @@ class House:
             void = (x1 - run, z0, x1 - run + min(run, st.get("void_len", run)), z1)
         st["void"] = tuple(round(v, 4) for v in void)
         self._close_void_edges(st, y_b)
-        arch.stair(self.inner, self.col, origin, yaw, width, n, rise, tread, open_sides=st.get("open", ("r",)))
+        low = next(q for q in self.p["rooms"] if q["lvl"] == lvl_from and self._overlap(q["rect"], st["rect"]))
+        rr = low["rect"]
+        gap = {"+z": rr[3] - z0 - run, "-z": z1 - run - rr[1], "+x": rr[2] - x0 - run, "-x": x1 - run - rr[0]}[dirn]
+        arch.stair(self.inner, self.col, origin, yaw, width, n, rise, tread, open_sides=st.get("open", ("r",)),
+                   mat_wall=mat_of(low["wall"]), head=self.ceil_y(low) - y_a, to_wall=gap if 0.0 < gap < 0.3 else 0.0)
         # guard rails on every void edge except the arrival edge and edges that run along a wall
         vx0, vz0, vx1, vz1 = st["void"]
         edges = {"z0": ((vx0, vz0), (vx1, vz0)), "z1": ((vx1, vz1), (vx0, vz1)),
@@ -691,3 +803,21 @@ def _drect(key):
     from res_textures import DETAIL_RECTS
     x, y, w, h = DETAIL_RECTS[key]
     return (x / 256, y / 256, (x + w) / 256, (y + h) / 256)
+
+
+def _split(poly, ax, lim, sg):
+    """A convex polygon cut at a plane: (the part beyond it in the direction sg, the rest); None for a part that is not there."""
+    d = (poly[:, ax] - lim) * sg
+    if d.max() <= 1e-6:
+        return None, poly
+    if d.min() >= -1e-6:
+        return poly, None
+    o, r = [], []
+    for i in range(len(poly)):
+        j = (i + 1) % len(poly)
+        (o if d[i] >= 0 else r).append(poly[i])
+        if d[i] * d[j] < 0:
+            m = poly[i] + (poly[j] - poly[i]) * (d[i] / (d[i] - d[j]))
+            o.append(m)
+            r.append(m)
+    return (np.array(o) if len(o) > 2 else None), (np.array(r) if len(r) > 2 else None)

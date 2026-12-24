@@ -6,7 +6,7 @@ class_name VeilChapter5
 ##
 ## Morning in the supermarket (talk to Eddie + Marcus) -> check the supplies, confirm at the doors -> Eddie
 ## follows (VeilCompanionFollow) round the store to the cottage behind it (HOUSE_04) -> search kitchen /
-## nightstand / bathroom cabinet (real pickups) -> the radio -> optional survivor next door (HOUSE_05, three
+## nightstand / bathroom cabinet (real pickups) -> the radio -> David next door (HOUSE_05, three
 ## choices) -> back inside -> report to Marcus -> "CHAPTER 5 COMPLETE". Chapter 6 is not started.
 ## Dialogue is the approved Chapter 5 script (game/data/dialogue.json, ids c5_*).
 
@@ -56,7 +56,6 @@ var _static: AudioStreamPlayer3D
 var _streams := {}
 var _doors_open := false
 var _door_tweens: Array = []
-var _yard: Area3D
 var _surv_lamp: OmniLight3D
 var _surv_sound: AudioStreamPlayer3D
 var _busy := {}
@@ -90,6 +89,10 @@ func begin(w: Node, phase4: Node, restoring: bool) -> void:
 		world._atmo().set_state(3)                  # morning: the daytime Veil (Pack 09 VEIL_ACTIVE preset)
 	else:
 		world._atmo().set_state(3, true)
+		if Game.has_flag("c5_returned") or _survivor_met():
+			for f in ["c5_david_called", "c5_david_met"]:          # (saves made before these steps existed)
+				if not Game.has_flag(f):
+					Game.set_flag(f)
 		if Game.has_flag("c5_radio_used") and not Game.has_flag("c5_radio_done"):
 			Game.set_flag("c5_radio_done")          # a load mid-broadcast never replays it
 	_apply()
@@ -281,10 +284,9 @@ func _setup_survivor() -> void:
 	survivor_follow.gap = 4.2
 	survivor.add_child(survivor_follow)
 	survivor_follow.setup(survivor, player)
-	# the whole front yard, from the fence-row gap (house-local z -6) to the porch
-	var yard: Area3D = world._area("C5_SurvivorYard", shouse.global_transform * Vector3(-0.4, 1.5, -1.6), Vector3(9.0, 3.0, 9.6), 2,
-		func(b): if b == player: _survivor_encounter(), shouse.global_transform.basis)
-	_yard = yard
+	var it := Interactable.attach(survivor, {"kind": "custom", "label": "David", "prompt_text": ""})      # in the shelter he can be talked to, once a day
+	it.used.connect(_talk_david)
+	its["npc_David"] = it
 	# someone is inside: a lamp behind the front windows and muffled movement, audible from the street
 	_surv_lamp = OmniLight3D.new()
 	_surv_lamp.name = "C5_SurvivorLamp"
@@ -345,11 +347,12 @@ func _apply() -> void:
 			survivor.visible = true
 		_:
 			survivor.visible = _survivor_met() and not Game.has_flag("c5_survivor_helped")
+			if Game.has_flag("c5_david_called") and not Game.has_flag("c5_david_met"):
+				_david_out(true)                          # (a load: he is on his porch, calling)
 	_refresh_prompts()
 	if Game.has_flag("c5_prepared") and not Game.has_flag("c5_house_reached"):
 		world._beacon("c5", hl(Vector3(-1.6, 2.8, 3.0)), Color(0.8, 0.9, 1.0))
-	if Game.has_flag("c5_radio_done") and not Game.has_flag("c5_returned"):
-		world._beacon("c5", ml(Vector3(0, 3.0, -1.5)), Color(0.8, 0.9, 1.0))
+	_point_the_way()
 	if not Game.has_flag("c5_radio_used"):
 		_static.play()
 	if done and p4.rest:
@@ -411,6 +414,12 @@ func _update_marker() -> void:
 	elif not Game.has_flag("c5_radio_used"):
 		t = radio
 		label = "RADIO"
+	elif not Game.has_flag("c5_david_called"):
+		t = hl(Vector3(-1.6, 1.6, 3.0))
+		label = "EXIT"
+	elif not Game.has_flag("c5_david_met"):
+		t = survivor.global_position + Vector3(0, 1.2, 0)
+		label = "NEXT DOOR" if not _david_running else "DAVID"
 	elif not Game.has_flag("c5_returned"):
 		t = ml(Vector3(0, 1.4, -1.5)) if not _in_store(market.to_local(player.global_position)) else ml(Vector3(0, 1.4, 5.0))
 		label = "SUPERMARKET"
@@ -473,6 +482,24 @@ func _talk_marcus(_b: Node) -> void:
 	Game.set_flag("c5_marcus_talked")
 	_busy["talk"] = false
 	_after_talk()
+
+
+## David in the shelter (when he was brought along): a few words a day, until the night of Chapter 9 (chapter8.gd).
+func _david_line() -> String:
+	if String(st().get("survivor", "")) != "shelter" or Game.has_flag("ch8_started"):
+		return ""
+	var id := "c7_david_home" if Game.has_flag("ch7_started") else ("c6_david_home" if Game.has_flag("ch6_started") else ("c5_david_home" if Game.has_flag("c5_reported") else ""))
+	return "" if id == "" or Game.has_flag("said_" + id) else id
+
+
+func _talk_david(_b: Node) -> void:
+	var id := _david_line()
+	if id == "" or _busy.get("talk", false) or world.in_talk():
+		return
+	_busy["talk"] = true
+	Game.set_flag("said_" + id)
+	await _talk(id, survivor)
+	_busy["talk"] = false
 
 
 func _after_talk() -> void:
@@ -579,9 +606,6 @@ func _use_radio(_b: Node) -> void:
 	Sfx.play_music("res://game/audio/library/music_creature_searching_LOOP.wav", true, -10.0, 2.0)      # until they are back
 	await _say_wait("c5_window_after")
 	Game.set_flag("c5_radio_done")
-	hud.set_hint("Someone was on the radio. Check the houses nearby for survivors.")
-	get_tree().create_timer(9.0, false).timeout.connect(func(): if is_instance_valid(hud) and hud.hint.text.begins_with("Someone was on the radio"): hud.set_hint(""))
-	world._beacon("c5", ml(Vector3(0, 3.0, -1.5)), Color(0.8, 0.9, 1.0))
 	_refresh_prompts()
 
 
@@ -590,47 +614,142 @@ func _on_line(speaker: String, text: String, _d: float) -> void:
 		_play("static_burst" if text == "[STATIC]" else "radio_voice", radio.global_position, -6.0 if text == "[STATIC]" else -14.0)
 
 
-# ------------------------------------------------------------------ scene 6: optional survivor
-## While the survivor can still be found: lamp on, movement sounds. Also re-checks the yard, so standing in it
-## after the house was reached (or after a load) starts the encounter.
-func _survivor_cues() -> void:
-	# review note #49: the survivor's door is not the player's to open: it stays shut until the survivor opens it in the scene (a diamond on it, after the radio, says where to look)
-	var sdoor: Interactable = its.get("c5/%s/INT_Door_Front" % SURVIVOR_HOUSE)
-	if sdoor != null and is_instance_valid(sdoor):
-		sdoor.collision_layer = 8 if (_survivor_met() or sdoor.is_open or Game.has_flag("c5_returned")) else 0
-		var look := Game.has_flag("c5_radio_done") and not Game.has_flag("c5_house_reached") and not _survivor_met() and not Game.has_flag("c5_returned")
-		hud.world_diamond("c5_surv_house", sdoor if look else null)
-	var findable := Game.has_flag("c5_house_reached") and not Game.has_flag("c5_returned") and not _survivor_met()
-	_surv_lamp.light_energy = 0.9 if findable or (_survivor_met() and not Game.has_flag("c5_survivor_helped")) else 0.0
-	if findable and not _surv_sound.playing:
-		_surv_sound.play()
-	elif not findable and _surv_sound.playing:
-		_surv_sound.stop()
-	if findable and _yard.overlaps_body(player):
-		_survivor_encounter()
+# ------------------------------------------------------------------ scene 6: David, and the house behind them
+## Nobody misses him any more: once they are out of the cottage he calls from his porch next door (the objective, the marker and the diamond say so), and when they walk off without him he comes running and the talk
+## happens in the street. What is said to him is still the player's choice, and what follows from it (the report to Marcus, the shelter talks, who came in at night in Chapter 9) goes by it.
+const PORCH := Vector3(-0.3, 0.58, 2.8)               ## where he stands and calls (shouse-local; the railing opens at the west steps)
+const PORCH_WAY := [Vector3(-3.0, 0.58, 2.8), Vector3(-3.0, 0.58, 2.1), Vector3(-3.0, 0.0, 0.8)]
+const WALKED_OFF := -12.0                             ## shouse-local z: the player is past the yards, on the way home
+var _david_running := false
+var _run_t := 0.0
+var _call_t := 0.0
+var _calls := 0
+var _was_out := false                                 ## the player has been out of the cottage since the radio (only then is the way back in deadly)
+var _house_said := false
+var house_report := {}                                ## tests
 
 
 func _survivor_met() -> bool:
 	return Game.has_flag("c5_survivor_helped") or Game.has_flag("c5_survivor_informed") or Game.has_flag("c5_survivor_left")
 
 
-func _survivor_encounter() -> void:
-	if not Game.has_flag("c5_house_reached") or Game.has_flag("c5_returned") or _survivor_met() or _busy.get("survivor", false):
+func _david_wanted() -> bool:
+	return Game.has_flag("c5_radio_done") and not Game.has_flag("c5_david_met") and not Game.has_flag("c5_returned")
+
+
+func _david_door() -> Interactable:
+	return its.get("c5/%s/INT_Door_Front" % SURVIVOR_HOUSE)
+
+
+## The diamond: over his porch until he has been spoken to, then over the supermarket.
+func _point_the_way() -> void:
+	if not Game.has_flag("c5_radio_done") or Game.has_flag("c5_returned"):
 		return
-	_busy["survivor"] = true                       # runtime only: a load before the choice offers it again
-	if Dialogue.is_busy():
-		await _wait_for(func(): return not Dialogue.is_busy(), 20.0)
-	Sfx.play("door_close", shouse.global_transform * Vector3(-0.3, 1.2, 5.0), -10.0, 0.6)   # someone moves inside
-	await get_tree().create_timer(1.2, false).timeout
-	var door: Interactable = its.get("c5/%s/INT_Door_Front" % SURVIVOR_HOUSE)
+	if Game.has_flag("c5_david_met"):
+		world._beacon("c5", ml(Vector3(0, 3.0, -1.5)), Color(0.8, 0.9, 1.0))
+	elif Game.has_flag("c5_david_called"):
+		world._beacon("c5", shouse.global_transform * (PORCH + Vector3(0, 2.3, 0)), Color(0.8, 0.9, 1.0))
+
+
+## Lamp on, somebody moving about: his house is lived in while he can still be found. His door is not the player's to open until he has opened it.
+func _survivor_cues() -> void:
+	var sdoor := _david_door()
+	if sdoor != null and is_instance_valid(sdoor):
+		sdoor.collision_layer = 8 if (_survivor_met() or sdoor.is_open or Game.has_flag("c5_returned")) else 0
+	var findable := _david_wanted()
+	_surv_lamp.light_energy = 0.9 if findable or (_survivor_met() and not Game.has_flag("c5_survivor_helped")) else 0.0
+	if findable and not _surv_sound.playing:
+		_surv_sound.play()
+	elif not findable and _surv_sound.playing:
+		_surv_sound.stop()
+
+
+## Out through his own front door on to the porch.
+func _david_out(at_once := false) -> void:
 	survivor.visible = true
+	var door := _david_door()
 	if door and not door.is_open:
 		door.set_open(true)
-	_talk_start("c5_survivor", survivor)
+	if at_once:
+		(survivor as VeilSurvivorBody).place_at(shouse.global_transform * PORCH)
+	else:
+		var a: Node = world.animators["Survivor"]
+		a.walk_to([Vector3(-0.3, 0.6, 4.0), PORCH], 2.6)
+
+
+func _david(dt: float) -> void:
+	if not _david_wanted():
+		return
+	var pl := shouse.to_local(player.global_position)
+	var talking: bool = Dialogue.is_busy() or world.player_held()
+	if not Game.has_flag("c5_david_called"):
+		# out of the cottage, and what came in after them has been heard
+		if _was_out and _house_said and not talking and player.global_position.distance_to(hl(Vector3(-1.6, 0.6, 3.4))) > 4.0:
+			Sfx.play("door_close", shouse.global_transform * Vector3(-0.3, 1.2, 3.4), 2.0, 0.8)
+			_david_out()
+			Game.set_flag("c5_david_called")
+			Dialogue.say("c5_david_calls", false, true)
+			_point_the_way()
+			_refresh_prompts()
+		return
+	if _busy.get("survivor", false):
+		return
+	var a: Node = world.animators["Survivor"]
+	var gap := ((survivor.global_position - player.global_position) * Vector3(1, 0, 1)).length()
+	if _david_running:
+		_run_t += dt
+		if gap < 3.4 and absf(survivor.global_position.y - player.global_position.y) < 1.5 and not talking:
+			_survivor_encounter("c5_survivor_street")
+		elif _run_t > 60.0 and gap > 12.0 and not world.on_screen(survivor.global_position):
+			_david_lost()                                # (something holds him up for good: the way home is never barred by it; he turns up in Chapter 9 on his own)
+		return
+	if not a.is_walking():
+		a.face_towards(player.global_position)
+	if gap < 5.2 and pl.z > -8.0 and not _in_house(player.global_position):
+		_survivor_encounter("c5_survivor")
+	elif pl.z < WALKED_OFF:
+		_david_running = true
+		_run_t = 0.0
+		if not talking:
+			Dialogue.say("c5_david_runs", false, true)
+		_reparent(survivor, world)
+		survivor_follow.gap = 1.7
+		survivor_follow.start(PORCH_WAY.map(func(q): return shouse.global_transform * (q as Vector3)))
+	else:
+		_call_t += dt
+		if _call_t > 13.0 and _calls < 3 and not talking:
+			_call_t = 0.0
+			_calls += 1
+			Dialogue.say("c5_david_again", false, true)
+
+
+func _david_lost() -> void:
+	_david_running = false
+	survivor_follow.stop()
+	_reparent(survivor, shouse)
+	survivor.visible = false
+	Game.set_flag("c5_david_met")
+	_point_the_way()
+	_refresh_prompts()
+
+
+func _survivor_encounter(id := "c5_survivor") -> void:
+	if not _david_wanted() or _survivor_met() or _busy.get("survivor", false):
+		return
+	_busy["survivor"] = true                       # runtime only: a load before the choice offers it again
+	_busy["in_street"] = _david_running
+	if _david_running:
+		survivor_follow.stop()
+	if Dialogue.is_busy():
+		await _wait_for(func(): return not Dialogue.is_busy(), 20.0)
+	var a: Node = world.animators["Survivor"]
+	await _wait_for(func(): return not a.is_walking(), 3.0)
+	a.face_towards(player.global_position)
+	_talk_start(id, survivor)
 
 
 func _on_choices(id: String, choices: Array) -> void:
-	if id != "c5_survivor" or _survivor_met():
+	if not id in ["c5_survivor", "c5_survivor_street"] or _survivor_met():
 		return
 	var texts: Array = []
 	for c in choices:
@@ -639,22 +758,69 @@ func _on_choices(id: String, choices: Array) -> void:
 	var c: Dictionary = choices[clampi(i, 0, choices.size() - 1)]
 	Game.set_flag(c["flag"])
 	await _say_wait(c["next"])
-	var door: Interactable = its.get("c5/%s/INT_Door_Front" % SURVIVOR_HOUSE)
+	var street: bool = _busy.get("in_street", false)
+	_david_running = false
 	if c["flag"] == "c5_survivor_helped":
 		st()["survivor"] = "following"
 		_reparent(survivor, world)
-		# The porch railing opens at the west steps. Join through the door and stairs in order.
-		survivor_follow.start([
-			shouse.to_global(Vector3(-0.3, 0.6, 4.0)),
-			shouse.to_global(Vector3(-0.3, 0.58, 2.8)),
-			shouse.to_global(Vector3(-3.0, 0.58, 2.8)),
-			shouse.to_global(Vector3(-3.0, 0.58, 2.1)),
-			shouse.to_global(Vector3(-3.0, 0.0, 0.8)),
-		])
+		survivor_follow.gap = 4.2
+		survivor_follow.start([] if street else PORCH_WAY.map(func(q): return shouse.global_transform * (q as Vector3)))
 		Game.set_flag("c5_survivor_following")
-	elif door and door.is_open:
-		await get_tree().create_timer(1.0, false).timeout
+	else:
+		_david_home()
+	Game.set_flag("c5_david_met")
+	_point_the_way()
+	_refresh_prompts()
+
+
+## Not brought along: he goes back in, on his own feet, and shuts his door.
+func _david_home() -> void:
+	_reparent(survivor, shouse)
+	world.place_survivor(survivor, SURVIVOR_POS)
+	var a: Node = world.animators["Survivor"]
+	await _wait_for(func(): return not a.is_walking(), 40.0)
+	await get_tree().create_timer(0.6, false).timeout
+	var door := _david_door()
+	if door and door.is_open and not Game.has_flag("c5_returned") and shouse.to_local(player.global_position).z < 2.0:
 		door.set_open(false)
+
+
+## The cottage after the radio: it came in through the window as they went out. It is heard from outside, Eddie says so twice, and whoever goes back in all the same does not come out.
+func _house_tick() -> void:
+	if not Game.has_flag("c5_radio_done") or Game.has_flag("c5_returned") or _busy.get("house", false):
+		return
+	var pl := house.to_local(player.global_position)
+	var from_door := Vector2(pl.x + 1.6, pl.z - 3.4).length()
+	if not _in_house(player.global_position):
+		if from_door > 2.2 and not _was_out:
+			_was_out = true
+			VeilCarSounds.play("glass", hl(Vector3(-3.0, 1.8, 11.2)), 4.0)
+			Sfx.play("impact", hl(Vector3(-2.6, 1.0, 9.6)), 4.0)
+			Sfx.bank_at("sk_fury", hl(Vector3(-2.6, 1.0, 8.6)), 2.0, 8.0)
+		if _was_out and not _house_said and not Dialogue.is_busy() and not world.player_held():
+			_house_said = true
+			if not Game.has_flag("c5_david_called"):
+				Dialogue.say("c5_house_taken", false, true)
+		_near_t -= 0.2
+		if _was_out and _house_said and from_door < 3.6 and pl.z < 3.4 and _near_t <= 0.0 and not Dialogue.is_busy():
+			_near_t = 14.0                                # at the foot of the steps again
+			Sfx.bank_at("sk_stalk", hl(Vector3(-1.6, 2.4, 5.0)), 2.0, 5.0)
+			Dialogue.say("c5_house_near", false, true)
+		return
+	if _was_out and pl.z > 4.3 and not world.in_talk() and player.get("health") > 0.0:
+		_busy["house"] = true
+		house_report["taken"] = true
+		Dialogue.clear()
+		var fd: Interactable = its.get("c5/%s/INT_Door_Front" % HOUSE)
+		if fd and fd.is_open:
+			fd.set_open(false)
+		var mo := VeilMoments.of(world)
+		await mo.taken(house.global_transform.origin.y + 3.1)
+		house_report["deg"] = mo.report.get("taken_deg", -1.0)
+		_busy["house"] = false
+
+
+var _near_t := 0.0
 
 
 # ------------------------------------------------------------------ scenes 7-8: return and report
@@ -664,8 +830,12 @@ func _process(delta: float) -> void:
 		return
 	_tick = 0.2
 	_survivor_cues()
+	its["npc_David"].prompt_text = Interactable.key_hint() + "TALK TO DAVID" if _david_line() != "" else ""
+	its["npc_David"].collision_layer = 8 if its["npc_David"].prompt_text != "" else 0
 	if not Game.has_flag("c5_prepared"):
 		return
+	_house_tick()
+	_david(0.2)
 	var pl := market.to_local(player.global_position)
 	var el := market.to_local(eddie.global_position)
 	var following := String(st().get("eddie", "")) == "following"
@@ -687,16 +857,17 @@ func _process(delta: float) -> void:
 	if following and not Game.has_flag("c5_street_said") and _away_from_store(pl, 10.0) and not Dialogue.is_busy():
 		Game.set_flag("c5_street_said")
 		Dialogue.say("c5_street", false, true)
-	if Game.has_flag("c5_radio_done") and not Game.has_flag("c5_return_said") and not _in_house(player.global_position) \
-			and player.global_position.distance_to(hl(Vector3(-1.6, 0.6, 3.4))) > 5.0 and not Dialogue.is_busy():
+	if Game.has_flag("c5_david_met") and not Game.has_flag("c5_returned") and not Game.has_flag("c5_return_said") and not _in_house(player.global_position) \
+			and shouse.to_local(player.global_position).z < WALKED_OFF + 2.0 and not Dialogue.is_busy() and not world.player_held():
 		Game.set_flag("c5_return_said")
 		Dialogue.say("c5_return", false, true)
-	if Game.has_flag("c5_radio_done") and not Game.has_flag("c5_returned"):
+	if Game.has_flag("c5_david_met") and not Game.has_flag("c5_returned"):
 		var surv_following := String(st().get("survivor", "")) == "following"
 		var player_in := _in_store(pl)
 		# once the player is in the sales hall the companions close up, so nobody stops in the vestibule
 		eddie_follow.gap = 1.0 if player_in else 2.4
-		survivor_follow.gap = 1.6 if player_in else 4.2
+		if surv_following:
+			survivor_follow.gap = 1.6 if player_in else 4.2
 		var surv_ok := not surv_following or _in_store(market.to_local(survivor.global_position), 0.1)
 		if player_in and _in_store(el, 0.1) and surv_ok:
 			_returned()
@@ -756,6 +927,8 @@ func _report() -> void:
 	await _talk("c5_report", marcus)
 	if Game.has_flag("c5_survivor_helped"):
 		await _say_wait("c5_report_survivor")
+	elif _survivor_met():
+		await _say_wait("c5_report_david_told" if Game.has_flag("c5_survivor_informed") else "c5_report_david_left")
 	Game.set_flag("c5_reported")
 	_busy["report"] = false
 	_complete()

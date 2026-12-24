@@ -133,7 +133,7 @@ const BEFORE := {          # from this chapter on: the flags of what has been se
 	5: ["lt_police_done"],
 	6: ["phase2_done", "p3_mist", "p3_market_doors_dead", "p3_two_hours_later", "p3_fled_together", "p4_garage_done", "p4_hound_charged",
 		"said_p4_back_ajar", "said_p4_loading_gap", "said_p4_staff_door", "p4_choice_noah"],
-	7: ["map_acquired", "map_tutorial_done", "map_first_loot", "scav_container_tip"],
+	7: ["map_acquired", "map_tutorial_done", "map_first_loot", "scav_container_tip", "c5_david_called", "c5_david_met"],
 	8: ["ch6_voice_choice_made"],
 	9: ["ch7_skitters_seen", "ch7_skitters_gone", "ch7_pack_chase", "ch7_birds_1", "ch7_birds_2"],
 	12: ["ch10_skitter_seen", "ch10_ground_started", "ch10_ground_done"],

@@ -7,7 +7,7 @@ extends SceneTree
 const DEV5 := preload("res://game/chapters/setups/dev_chapter5.gd")
 const C5_FLAGS := ["c5_started", "c5_eddie_talked", "c5_marcus_talked", "c5_talked_both", "c5_supplies_checked", "c5_prepared",
 	"c5_house_reached", "c5_got_food", "c5_got_batteries", "c5_got_medical", "c5_supplies_done", "c5_found_said", "c5_street_said",
-	"c5_radio_used", "c5_radio_done", "c5_return_said", "c5_survivor_left", "c5_returned", "c5_reported", "c5_complete", "c5_rested"]
+	"c5_radio_used", "c5_radio_done", "c5_return_said", "c5_david_called", "c5_david_met", "c5_survivor_left", "c5_returned", "c5_reported", "c5_complete", "c5_rested"]
 
 
 static func prepare(game: Node) -> void:
