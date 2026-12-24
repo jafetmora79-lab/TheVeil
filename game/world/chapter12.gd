@@ -48,9 +48,10 @@ const RECORDS := Vector3(20.0, -6.0, 56.0)
 const VENT := Vector3(24.0, -5.5, 64.7)
 const SKITTER_DEN := Vector3(25.9, -6.0, 64.7)
 const MARKS := Vector3(8.0, -4.6, 59.95)
-const CHASE := [Vector3(23.0, -6.0, 64.2), Vector3(19.0, -6.0, 61.0), Vector3(15.0, -6.0, 61.0), Vector3(0.0, -6.0, 61.0),
-	Vector3(0.0, -6.0, 40.5), Vector3(0.0, 0.0, 28.4), Vector3(0.0, 0.0, 26.0)]
-const EDDIE_RUN := [Vector3(17.0, -6.0, 61.0), Vector3(0.0, -6.0, 61.0), Vector3(0.0, -6.0, 40.5), Vector3(0.0, 0.0, 28.0),
+const CHASE := [Vector3(22.6, -6.0, 64.4), Vector3(19.0, -6.0, 61.4), Vector3(16.0, -6.0, 61.0), Vector3(0.0, -6.0, 61.0),
+	Vector3(0.0, -6.0, 40.2), Vector3(0.0, 0.0, 28.5), Vector3(0.0, 0.0, 26.0)]
+const RECORDS_STAND := Vector3(20.0, -5.95, 57.7)      # where the player took the records: a retry of the chase begins here
+const EDDIE_RUN := [Vector3(16.6, -6.0, 61.0), Vector3(0.0, -6.0, 61.0), Vector3(0.0, -6.0, 40.5), Vector3(0.0, 0.0, 28.0),
 	Vector3(-1.6, 0.0, 24.0)]
 const CLUES := {"radio": [Vector3(2.7, 1.15, 2.2), "Examine the Radio"], "report": [Vector3(2.7, 1.1, 3.8), "Read the Inspection Report"],
 	"log": [Vector3(-6.3, 1.0, 14.3), "Read the Maintenance Log"], "map": [Vector3(4.0, 1.0, 14.3), "Examine the Old Map"],
@@ -75,21 +76,22 @@ var seal_door: Node3D
 var grate: Node3D
 var records_prop: Node3D
 var map_prop: Node3D
-var skitter: Node3D
+var skitter: Node3D                         ## the first of the pack (skitter_pack.gd)
+var pack: Node
 var hound: Node3D
 var street_lamps: Array = []
 var report := {"chase_runs": 0, "hits": 0, "below_runs": 0, "ending_runs": 0, "skitter_max_step": 0.0, "power_runs": 0}
 var _busy := {}
 var _tick := 0.0
 var _route_i := 0
-var _chase_i := 0
-var _hit_cd := 0.0
 var _noise_t := 8.0
 var _drip_t := 3.0
 var _flicker_t := 0.0
 var _streams := {}
 var _mats := {}
 var noah: Node                              ## the Noah rescue (13.0)
+const SPREAD_MAP := preload("res://game/world/spread_map.gd")
+const PACK := preload("res://game/enemies/skitter_pack.gd")
 const NOAH := preload("res://game/world/chapter12_noah.gd")
 
 
@@ -669,11 +671,12 @@ func _apply() -> void:
 		for other in group():
 			if other != k:
 				_stay_inside(other)
-		_rejoin.call_deferred(k)
+		if not (Game.has_flag("ch12_chase_started") and not Game.has_flag("ch12_door_secured")):
+			_rejoin.call_deferred(k)
 	else:
 		c10._place_inside()
 	if Game.has_flag("ch12_chase_started") and not Game.has_flag("ch12_door_secured"):
-		_start_chase(true)                             # a load mid-escape: it is back down the tunnel
+		_start_chase(true)                             # a load or a retry mid-escape: from the moment they came out
 	if Game.has_flag("ch12_supplies_taken") and Game.has_flag("ch12_left_station") and not Game.has_flag("ch12_returned"):
 		_spawn_prowler()
 	if Game.has_flag("chapter_12_complete"):
@@ -773,8 +776,8 @@ func _refresh_prompts() -> void:
 	if Game.has_flag("ch12_station_reached") and not Game.has_flag("ch12_access_open"):
 		acc = "[E] Push the Door Button"
 	elif Game.has_flag("ch12_chase_started") and not Game.has_flag("ch12_door_secured"):
-		acc = "[E] SHUT THE ACCESS DOOR"
-	_set_prompt("access", acc)
+		acc = "[E] HIT THE BUTTON - SHUT THE DOOR"
+	_set_prompt("access", acc if not Game.has_flag("ch12_access_open") else "")
 	_set_prompt("access_btn", acc)
 	_set_prompt("low_locker", "[E] Search the Locker" if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_low_locker") else "")
 	_set_prompt("seal", "[E] Pull the Rusted Doors Apart" if Game.has_flag("ch12_descended") and not Game.has_flag("ch12_chamber_open") else "")
@@ -824,8 +827,9 @@ func _guide() -> void:
 		t = L(RECORDS + Vector3(0, 0.8, 0))
 		label = "RECORDS"
 	elif not Game.has_flag("ch12_door_secured"):
-		t = L(ACCESS) if not _busy.get("records", false) else null
-		label = "GET OUT - SHUT THE DOOR"
+		var at_door := (p - FAC).y > -0.6 and (p - FAC).z < 28.6
+		t = (L(DOOR_BUTTON + Vector3(0, 0.1, 0)) if at_door else L(ACCESS)) if not _busy.get("records", false) else null
+		label = "HIT THE BUTTON" if at_door else "GET OUT"
 	elif not Game.has_flag("ch12_left_station"):
 		t = L(EXIT_DOOR) if Game.has_flag("ch12_supply_choice") else null
 		label = "EXIT"
@@ -1233,6 +1237,7 @@ func _take_records(_b: Node) -> void:
 	await c8._turn_to(L(VENT), 1.0)
 	_shake_grate()
 	await c9._talk_group("c12_not_yet", [_comp()])
+	_hold(true)                                      # (a talk gives the controls back)
 	await c8._turn_to(L(RECORDS + Vector3(0, 0.6, 0)), 0.6)
 	if not Game.has_item("underground_records"):
 		Game.add_item("underground_records")
@@ -1243,7 +1248,6 @@ func _take_records(_b: Node) -> void:
 	# the nest comes out of the vent (a cinematic: the grate tears off, the Skitters pour out and scatter), then the one that hunts: the companion shouts, control is back
 	await _vent_cinematic()
 	_start_chase(false)
-	await get_tree().create_timer(0.5).timeout
 	Dialogue.say("c12_move", false, true)
 	_hold(false)
 	_busy["records"] = false
@@ -1263,94 +1267,112 @@ func _shake_grate() -> void:
 var _grate_burst := false
 
 
-func _spawn_skitter(n: String, at: Vector3) -> Node3D:
-	var ps := load(VeilMeshyNpcs.monster_scene(SKITTER_PATH)) as PackedScene
-	var sk := ps.instantiate() as Node3D
-	sk.name = n
-	world.add_child(sk)
-	if sk is CollisionObject3D:
-		(sk as CollisionObject3D).collision_layer = 0
-		(sk as CollisionObject3D).collision_mask = 0
-	sk.set_physics_process(false)
-	sk.global_position = at
-	VeilCreatureLook.apply_skitter(sk, at.y)
-	VeilCreatureLook.skitter_anim(sk, "scuttle", 3.6)
-	return sk
-
-
-## The Skitters in the vent: legs and eyes behind the grate, the grate rattling; it tears off and the nest pours out of the duct, across the chamber,
-## and off down the tunnels. The camera is taken for it (first person afterwards, the way out already clear for the one that hunts).
+## The Skitters in the vent, in three shots: the eyes go to the rattling grate and creep towards it, straight on; a beat of nothing; then from the floor of the chamber, wide, as it is torn off and
+## three of them come out and turn; then through the player's own eyes, facing them, and round to the way out. The three that are seen are the three that hunt: nothing appears or goes.
 func _vent_cinematic() -> void:
+	var vent := L(Vector3(24.0, -5.45, 64.7))
+	_make_pack()
+	for i in 3:
+		pack.add(L(Vector3(24.9 + 0.75 * i, -5.98, [64.7, 64.35, 65.05][i])), -PI * 0.5)
+	skitter = pack.lead()
 	var cam := Camera3D.new()
 	cam.name = "VentCam"
 	world.add_child(cam)
-	cam.fov = 58.0
-	cam.global_transform = player.camera.global_transform
+	cam.fov = player.camera.fov
+	cam.near = 0.03
+	var from: Transform3D = player.camera.global_transform
+	cam.global_transform = from
 	cam.current = true
-	var vent := L(Vector3(24.0, -5.5, 64.7))
-	var c0 := L(Vector3(18.5, -4.7, 62.6))
-	var c1 := L(Vector3(20.6, -5.0, 63.9))
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(cam, "global_position", c0, 0.7).set_trans(Tween.TRANS_SINE)
-	tw.tween_method(func(k: float): cam.global_basis = Basis(cam.global_basis.get_rotation_quaternion().slerp(Transform3D(Basis(), cam.global_position).looking_at(vent, Vector3.UP).basis.get_rotation_quaternion(), k)), 0.0, 1.0, 0.7)
-	await tw.finished
-	# shot 1: the grate trembling, a shape behind it
-	var inside: Array[Node3D] = []
-	for i in 3:
-		inside.append(_spawn_skitter("C12_Nest%d" % i, L(Vector3(25.4 + 0.5 * i, -5.7, 64.4 + 0.35 * i))))
-	_play("scratch", vent, 4.0)
+	# shot 1: a slow, level push from the player's eyes to in front of the grate
+	var end := L(Vector3(21.7, -5.0, 64.0))
+	var via := Vector3(end.x, from.origin.y, from.origin.z).lerp(from.origin, 0.35)
+	var fov0 := cam.fov
+	var q0 := from.basis.get_rotation_quaternion()
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		var at := from.origin.lerp(via, k).lerp(via.lerp(end, k), k)
+		var look := Transform3D(Basis(), at).looking_at(vent, Vector3.UP).basis.get_rotation_quaternion()
+		cam.global_transform = Transform3D(Basis(q0.slerp(look, smoothstep(0.0, 0.35, k))), at)
+		cam.fov = lerpf(fov0, 48.0, k), 0.0, 1.0, 2.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_play("scratch", vent, 3.0)
+	await get_tree().create_timer(0.9).timeout
 	_shake_grate()
-	var push := create_tween().set_parallel(true)
-	push.tween_property(cam, "global_position", c1, 2.4).set_trans(Tween.TRANS_SINE)
-	push.tween_property(cam, "fov", 46.0, 2.4)
+	Sfx.bank_at("sk_stalk", vent, 2.0)
 	await get_tree().create_timer(1.1).timeout
 	_play("scratch", vent, 6.0)
 	_shake_grate()
-	await get_tree().create_timer(1.0).timeout
-	_play("clank", vent, 6.0)
-	_shake_grate()
-	await get_tree().create_timer(0.6).timeout
-	# shot 2: it tears off its hinge; the nest pours out
+	if tw.is_running():
+		await tw.finished
+	await get_tree().create_timer(0.75).timeout           # ...and nothing
+	# shot 2 (cut): low in the chamber, wide: the grate goes, they pour out side by side and find the player
+	var c2 := L(Vector3(17.6, -4.95, 62.9))
+	var mid := L(Vector3(23.2, -5.35, 64.2))
+	cam.fov = 60.0
+	cam.global_transform = Transform3D(Basis(), c2).looking_at(mid, Vector3.UP)
 	_grate_burst = true
 	if is_instance_valid(grate):
 		var g := create_tween().set_parallel(true)
-		g.tween_property(grate, "rotation:x", deg_to_rad(-100.0), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		g.tween_property(grate, "position:y", grate.position.y - 0.25, 0.4)
+		g.tween_property(grate, "rotation:x", deg_to_rad(-100.0), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		g.tween_property(grate, "position:y", grate.position.y - 0.25, 0.35)
+	Sfx.jumpscare("burst")
 	Sfx.play("door_close", vent, 8.0, 1.3)
 	_play("clank", vent, 8.0)
 	_dust_at(vent + Vector3(-0.6, 0.0, 0.0))
-	_shake_cam(cam, 0.9, 0.05)
-	var exits := [[L(Vector3(19.0, -6.0, 56.5)), L(Vector3(15.0, -6.0, 56.2))], [L(Vector3(19.5, -6.0, 66.0)), L(Vector3(17.0, -6.0, 66.6))], [L(Vector3(21.5, -6.0, 56.2)), L(Vector3(23.5, -6.0, 55.4))]]
-	for i in inside.size():
-		var sk := inside[i]
-		var e: Array = exits[i]
-		var pts: Array = [L(Vector3(23.0, -6.0, 64.7 + (i - 1) * 0.5)), L(Vector3(21.2, -6.0, 64.2 + (i - 1) * 1.1)), e[0], e[1]]
-		_run_skitter(sk, pts, 5.0 + 0.6 * i, 0.25 * i)
-	await get_tree().create_timer(1.1).timeout
-	# shot 3: the camera swings to the chamber's mouth where the others scatter, then back to the player
-	var back: Transform3D = player.camera.global_transform
-	var tb := create_tween().set_parallel(true)
-	tb.tween_property(cam, "global_transform", back, 0.8).set_trans(Tween.TRANS_SINE)
-	tb.tween_property(cam, "fov", player.camera.fov, 0.8)
-	await tb.finished
+	_shake_cam(cam, 0.7, 0.05)
+	var pl := player.global_position
+	var out := [[Vector3(23.2, -6.0, 64.7), Vector3(21.7, -6.0, 64.3)], [Vector3(23.2, -6.0, 64.5), Vector3(22.4, -6.0, 62.8)], [Vector3(23.2, -6.0, 64.9), Vector3(21.9, -6.0, 65.7)]]
+	for i in 3:
+		_run_out(pack.members[i]["n"], out[i].map(func(p): return L(p)), 4.6 - 0.5 * i, 0.12 + 0.3 * i, pl)
+	Sfx.bank_at("sk_fury", vent, 6.0, 12.0)
+	var push := create_tween()
+	push.tween_property(cam, "global_position", c2 + Vector3(-0.35, 0.06, -0.1), 1.9)
+	await get_tree().create_timer(1.95).timeout
+	# shot 3 (cut): the player's own eyes, already on them; then round to the only way out
+	var l: Vector3 = (skitter.global_position + Vector3(0, 0.5, 0) - player.camera.global_position).normalized()
+	player.set_yaw_pitch(atan2(-l.x, -l.z), clampf(asin(l.y), -0.7, 0.5))
 	player.camera.current = true
 	cam.queue_free()
+	Sfx.bank_at("ss_hiss", skitter.global_position, 4.0)
+	await get_tree().create_timer(0.6).timeout
+	await c8._turn_to(L(Vector3(15.0, -4.6, 61.0)), 0.45)
 
 
-## One Skitter runs a path (it faces its way, scuttles) and is gone into the dark at the end of it.
-func _run_skitter(sk: Node3D, pts: Array, speed: float, delay: float) -> void:
+## One Skitter leaves the duct by these points and stops, turned to the one it has found.
+func _run_out(sk: Node3D, pts: Array, speed: float, delay: float, prey: Vector3) -> void:
 	await get_tree().create_timer(delay).timeout
 	for p in pts:
 		if not is_instance_valid(sk):
 			return
-		var d: Vector3 = (p as Vector3) - sk.global_position
+		VeilCreatureLook.skitter_anim(sk, "scuttle", speed)
+		var from := sk.global_position
+		var d: Vector3 = (p as Vector3) - from
 		var secs := maxf(d.length() / speed, 0.05)
-		sk.rotation.y = atan2(d.x, d.z)
-		var t := create_tween()
-		t.tween_property(sk, "global_position", p, secs)
-		await t.finished
-	if is_instance_valid(sk):
-		sk.queue_free()
+		var yaw := atan2(d.x, d.z)
+		var y0 := sk.rotation.y
+		var t := 0.0
+		while t < secs:
+			await get_tree().process_frame
+			if not is_instance_valid(sk):
+				return
+			t += get_process_delta_time()
+			sk.global_position = from.lerp(p, minf(t / secs, 1.0))
+			sk.rotation.y = lerp_angle(y0, yaw, minf(t / 0.18, 1.0))
+	VeilCreatureLook.skitter_anim(sk, "idle")
+	var y1 := sk.rotation.y
+	var to := prey - sk.global_position
+	var t2 := create_tween()
+	t2.tween_method(func(k: float): sk.rotation.y = lerp_angle(y1, atan2(to.x, to.z), k), 0.0, 1.0, 0.3)
+
+
+func _make_pack() -> void:
+	pack = PACK.new()
+	pack.name = "C12_Pack"
+	world.add_child(pack)
+	pack.setup(world, CHASE.map(func(p): return L(p)))
+	pack.room = AABB(L(Vector3(16.5, -7.0, 55.5)), Vector3(7.0, 4.0, 11.0))
+	pack.slow_from = pack.project(L(Vector3(0.0, -6.0, 41.2)))
+	pack.cap = pack.project(L(Vector3(0.0, 0.0, 28.75)))
+	pack.reached.connect(_pack_through)
 
 
 func _shake_cam(cam: Camera3D, seconds: float, amp: float) -> void:
@@ -1396,87 +1418,103 @@ func _dust_at(at: Vector3) -> void:
 	get_tree().create_timer(3.5).timeout.connect(p.queue_free)
 
 
+## The three hunt. `restoring`: a load or a retry in the middle of it: always the same fair beginning, the records just taken, the way out ahead.
 func _start_chase(restoring: bool) -> void:
-	if skitter != null:
+	if pack != null and pack.active:
 		return
 	report["chase_runs"] += 1
 	Game.set_flag("ch12_chase_started")
-	var ps := load(VeilMeshyNpcs.monster_scene(SKITTER_PATH)) as PackedScene
-	skitter = ps.instantiate() as Node3D
-	skitter.name = "C12_Skitter"
-	world.add_child(skitter)
-	if skitter is CollisionObject3D:
-		(skitter as CollisionObject3D).collision_layer = 0
-		(skitter as CollisionObject3D).collision_mask = 0
-	skitter.set_physics_process(false)
-	var start: Vector3 = L(SKITTER_DEN) if not restoring else L(CHASE[2])
-	skitter.global_position = start
-	VeilCreatureLook.apply_skitter(skitter, start.y)
-	_chase_i = 0 if not restoring else 2
-	_skitter_prev = start
-	VeilCreatureLook.skitter_anim(skitter, "scuttle", 3.7)
-	if not restoring:
-		_emerging = 0.6                              # out through the vent (the cinematic has already torn the grate off)
-		if is_instance_valid(grate) and not _grate_burst:
-			var tw := create_tween()
-			tw.tween_property(grate, "rotation:x", deg_to_rad(-100.0), 0.3)
-			Sfx.play("door_close", L(VENT), 2.0, 1.4)
-		_grate_burst = true
-	# the companion runs for the stairs (ahead of the player)
 	var k := companion()
-	(c9.follows[k] as VeilCompanionFollow).stop()
-	var an = world.animators.get(k)
-	if an and not restoring:
-		an.walk_to(EDDIE_RUN.map(func(p): return L(p)), 4.6)
-	elif restoring:
-		c9._start_follow(k)
+	if restoring:
+		_make_pack()
+		for i in 3:
+			pack.add(L([Vector3(21.7, -6.0, 64.3), Vector3(22.4, -6.0, 62.8), Vector3(21.9, -6.0, 65.7)][i]), PI)
+		skitter = pack.lead()
+		_grate_burst = true
+		_restart_chase(k)
+	else:
+		pack.start(0.55)
+		_companion_runs(k)
 	_refresh_prompts()
 
 
-var _emerging := 0.0
-var _skitter_prev := Vector3.ZERO
+func _companion_runs(k: String) -> void:
+	(c9.follows[k] as VeilCompanionFollow).stop()
+	var an = world.animators.get(k)
+	if an:
+		var n := _node(k)
+		var pts: Array = EDDIE_RUN.map(func(p): return L(p))
+		var f := n.get_parent_node_3d()
+		an.walk_to(pts.map(func(p): return f.to_local(p)) if f else pts, 5.0)
+
+
+func _restart_chase(k: String) -> void:
+	_hold(true)
+	for i in 3:                                      # after the world has put the player back where the save says
+		await get_tree().physics_frame
+	player.global_position = L(RECORDS_STAND)
+	player.velocity = Vector3.ZERO
+	player.health = maxf(player.health, 60.0)
+	player.health_changed.emit(player.health, player.MAX_HEALTH)
+	var d := L(Vector3(15.0, -6.0, 61.0)) - player.global_position
+	player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
+	(c9.follows[k] as VeilCompanionFollow).stop()
+	world.place_survivor(_node(k), L(Vector3(17.8, -6.0, 60.2)))
+	await get_tree().create_timer(1.6).timeout       # (the picture comes back)
+	_hold(false)
+	Dialogue.say("c12_move", false, true)
+	_companion_runs(k)
+	pack.start(0.9)
+
+
+var _late_t := 0.0
+var _called_button := false
 
 
 func _chase_tick(delta: float) -> void:
-	if skitter == null or not is_instance_valid(skitter) or world.player_held():
+	if pack == null or not is_instance_valid(pack) or not pack.active:
 		return
-	if _emerging > 0.0:
-		_emerging -= delta
+	report["hits"] = pack.report["hits"]
+	report["skitter_max_step"] = pack.report["max_step"]
+	var z := (player.global_position - FAC).z
+	var up := (player.global_position - FAC).y > -0.6
+	# nobody dies because the companion was slow: the pack is held on the ramp until they are both through, and a companion who is stuck is brought up
+	var c := _comp()
+	var through := (c.global_position - FAC).z < 27.6 and (c.global_position - FAC).y > -0.6
+	pack.hold_at = INF if through else pack.cap - 4.5
+	if up and z < 27.6 and not through:
+		_late_t += delta
+		if _late_t > 2.5:
+			_late_t = 0.0
+			world.place_survivor(c, L(Vector3(-0.6, 0.0, 23.6)))
+	if up and z < 28.4 and not _called_button:
+		_called_button = true
+		Dialogue.say("c12_button", false, true)
+
+
+## The first of them is through the open door: the player was too late.
+func _pack_through() -> void:
+	if Game.has_flag("ch12_door_secured") or _busy.get("secure", false) or _busy.get("caught", false):
 		return
-	_hit_cd -= delta
-	var pp := player.global_position
-	var sp := skitter.global_position
-	var speed := 3.7 if _hit_cd <= 0.0 else 0.6
-	var target: Vector3
-	# along the tunnel chain until it shares the player's stretch, then straight at them
-	var see := sp.distance_to(pp) < 7.0 and absf(sp.y - pp.y) < 1.5 and _clear(sp, pp)
-	if see or _chase_i >= CHASE.size():
-		target = pp
-	else:
-		target = L(CHASE[_chase_i])
-		if Vector2(sp.x - target.x, sp.z - target.z).length() < 0.4:
-			_chase_i += 1
-			return
-	var d := target - sp
-	var step := minf(speed * delta, d.length())
-	var nxt := sp + d.normalized() * step
-	if not see:
-		nxt.y = sp.y + (target.y - sp.y) * (step / maxf(d.length(), 0.001))
-	else:
-		nxt.y = _floor_below(nxt, sp.y)
-	skitter.global_position = nxt
-	if d.length() > 0.05:
-		skitter.rotation.y = atan2(d.x, d.z)
-	report["skitter_max_step"] = maxf(float(report["skitter_max_step"]), nxt.distance_to(_skitter_prev) / maxf(delta * 60.0, 1.0))
-	_skitter_prev = nxt
-	# the chain point it has already passed (while chasing in plain view) is not walked back to
-	while _chase_i < CHASE.size() - 1 and (L(CHASE[_chase_i]).distance_to(nxt) < 1.0
-			or L(CHASE[_chase_i + 1]).distance_to(nxt) < L(CHASE[_chase_i]).distance_to(L(CHASE[_chase_i + 1]))):
-		_chase_i += 1
-	if sp.distance_to(pp) < 1.3 and _hit_cd <= 0.0:
-		_hit_cd = 1.6
-		report["hits"] += 1
-		player.damage(12.0, sp)
+	_busy["caught"] = true
+	report["caught"] = int(report.get("caught", 0)) + 1
+	_hold(true)
+	var l: Node3D = pack.lead()
+	VeilCreatureLook.skitter_anim(l, "attack")
+	Sfx.jumpscare("skitter")
+	var eye: Vector3 = player.camera.global_position
+	c8._turn_to(l.global_position + Vector3(0, 0.6, 0), 0.22)
+	var from := l.global_position
+	var to := eye + (from - eye).normalized() * 0.75 - Vector3(0, 0.75, 0)
+	var t := 0.0
+	while t < 0.42:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var k := minf(t / 0.42, 1.0)
+		l.global_position = from.lerp(to, k * k) + Vector3(0, sin(k * PI) * 0.35, 0)
+		var d := eye - l.global_position
+		l.rotation = Vector3(0, atan2(d.x, d.z), 0)
+	player.damage(9999.0, l.global_position)          # YOU DIED; RETRY starts the chase again (_restart_chase)
 
 
 func _clear(a: Vector3, b: Vector3) -> bool:
@@ -1485,14 +1523,9 @@ func _clear(a: Vector3, b: Vector3) -> bool:
 	return space.intersect_ray(q).is_empty()
 
 
-func _floor_below(p: Vector3, fallback: float) -> float:
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p - Vector3(0, 2.0, 0), 1))
-	return (hit["position"] as Vector3).y if hit else fallback
-
-
+## The yellow button: the only thing that shuts it. The pack is on the other side of the steel, or this is never reached.
 func _secure_door() -> void:
-	if Game.has_flag("ch12_door_secured") or _busy.get("secure", false):
+	if Game.has_flag("ch12_door_secured") or _busy.get("secure", false) or _busy.get("caught", false):
 		return
 	var lp := player.global_position - FAC
 	if lp.z > 27.6 or lp.y < -0.5:
@@ -1504,15 +1537,33 @@ func _secure_door() -> void:
 		return
 	_busy["secure"] = true
 	_push_button()
-	await _slide(access_door, false, 0.55)
+	var pk := pack
+	if pk != null and is_instance_valid(pk):
+		pk.shut_out()                                # they run at it, and it is shut on them
+		pk.on_blow = _door_blow
+	await _slide(access_door, false, 0.5)
 	Sfx.play("door_close", L(ACCESS), 6.0, 0.6)
 	Game.set_flag("ch12_door_secured")
-	if skitter and is_instance_valid(skitter):
-		skitter.queue_free()                         # behind the shut steel door, out of sight
 	skitter = null
-	_busy["secure"] = false
+	pack = null
 	_refresh_prompts()
+	await c8._turn_to(L(ACCESS), 0.5)
+	await get_tree().create_timer(4.2 if pk != null else 0.3).timeout
+	_busy["secure"] = false
 	_sound_below()
+
+
+## One of them throws itself at the shut door: it jumps in its frame, dust comes down.
+func _door_blow(i: int) -> void:
+	Sfx.play("door_close", L(ACCESS), 9.0, 0.42 + 0.05 * i)
+	_play("clank", L(ACCESS), 2.0)
+	Sfx.bank_at("sk_fury", L(ACCESS + Vector3(0, -0.6, 0.8)), -2.0)
+	_dust_at(L(ACCESS + Vector3(0, 1.5, -0.3)))
+	_shake(0.3, 0.03)
+	var z := access_door.position.z
+	var tw := create_tween()
+	tw.tween_property(access_door, "position:z", z - 0.05, 0.04)
+	tw.tween_property(access_door, "position:z", z, 0.16)
 
 
 ## The quiet, then something enormous moves far below (first person; nothing is shown).
@@ -1652,31 +1703,14 @@ func _return_tick() -> void:
 func _place_map() -> void:
 	if map_prop != null:
 		return
-	map_prop = MeshInstance3D.new()
-	var q := PlaneMesh.new()
-	q.size = Vector2(0.9, 0.7)
-	(map_prop as MeshInstance3D).mesh = q
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = ImageTexture.create_from_image(_map_image())
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	(map_prop as MeshInstance3D).material_override = m
+	map_prop = SPREAD_MAP.new()
+	map_prop.name = "C12_Map"
 	world.add_child(map_prop)
-	map_prop.global_transform = Transform3D(c10.house.global_transform.basis, c10.hl(MAP_SPOT) + Vector3(0, 0.015, 0))
-
-
-## The recovered underground map: tunnels converging on a district that is not on modern maps.
-func _map_image() -> Image:
-	var img := Image.create(96, 76, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.76, 0.72, 0.6))
-	var c := Vector2(70, 22)
-	for s in [Vector2(4, 70), Vector2(10, 8), Vector2(40, 74), Vector2(92, 70), Vector2(4, 36)]:
-		for t in 60:
-			var p: Vector2 = s.lerp(c, t / 60.0)
-			img.set_pixel(int(p.x), int(p.y), Color(0.25, 0.18, 0.12))
-			img.set_pixel(mini(int(p.x) + 1, 95), int(p.y), Color(0.25, 0.18, 0.12))
-	var sym := symbol_image(16, Color(0.55, 0.08, 0.06), Color(0, 0, 0, 0))
-	img.blend_rect(sym, Rect2i(0, 0, 16, 16), Vector2i(int(c.x) - 8, int(c.y) - 8))
-	return img
+	# its foot towards whoever looks at it, squared to the room; the same way round after a load
+	if not st().has("map_turn"):
+		var d: Vector3 = c10.house.to_local(player.global_position) - MAP_SPOT
+		st()["map_turn"] = snappedf(atan2(d.x, d.z), PI * 0.5) if Game.has_flag("ch12_returned") and Vector2(d.x, d.z).length() < 6.0 else 0.0
+	map_prop.global_transform = Transform3D(c10.house.global_transform.basis * Basis(Vector3.UP, float(st()["map_turn"]) + 0.06), c10.hl(MAP_SPOT))
 
 
 func _ending() -> void:
@@ -1684,11 +1718,13 @@ func _ending() -> void:
 		return
 	_busy["ending"] = true
 	report["ending_runs"] += 1
-	_place_map()
 	_hold(true)
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
-	await c8._turn_to(map_prop.global_position, 1.4)
+	await c8._turn_to(c10.hl(MAP_SPOT), 1.0)
+	if map_prop == null:                             # spread out on the floor under their eyes, not simply there
+		_place_map()
+		await map_prop.unfold()
 	var tz := create_tween()
 	tz.tween_property(cam, "fov", fov0 * 0.7, 1.4).set_trans(Tween.TRANS_SINE)
 	await tz.finished

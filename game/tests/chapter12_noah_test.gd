@@ -78,6 +78,26 @@ func place(at: Vector3) -> void:
 	await frames(4)
 
 
+## The player walks (runs) there on the keys.
+func go(pts: Array, stop := Callable()) -> bool:
+	for p in pts:
+		var k := 60 * 20
+		while Vector2(world.player.global_position.x - p.x, world.player.global_position.z - p.z).length() > 0.5:
+			k -= 1
+			if k <= 0 or stop.is_valid() and stop.call():
+				Input.action_release("move_forward")
+				Input.action_release("sprint")
+				return k > 0
+			var d: Vector3 = p - world.player.global_position
+			world.player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
+			Input.action_press("move_forward")
+			Input.action_press("sprint")
+			await physics_frame
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	return true
+
+
 func through_rescue(lost: bool) -> void:
 	var tag := "lost" if lost else "alive"
 	ok("n_open_" + tag, n.rescue_open() and not n.active() and game.current_step().get("id", "") == "c12_talk", game.current_step().get("id", ""))
@@ -130,16 +150,25 @@ func through_rescue(lost: bool) -> void:
 	ok("n_hound_called_away_" + tag, n.report["hound_left"] and (not is_instance_valid(beast) or beast.get_node("AI").leaving))
 	ok("n_wrong_" + tag, await wait_talk(func(): return n.report["test_wrong"] == 1 and p4.choice.is_open(), 30.0) and said.has("Nope."))
 	p4.choice.pick(3)                                              # the keychain
+	# he lets them in: the player is free, stands where they stood, and walks in by themselves
+	ok("n_door_opens_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_door") and world.player.controls_enabled, 30.0) and game.current_step().get("id", "") == "c12n_inside")
+	ok("n_not_moved_" + tag, world.player.global_position.distance_to(here) < 1.0, "%.2f" % world.player.global_position.distance_to(here))
+	ok("n_unhurt_" + tag, world.player.health >= hp0)
+	await frames(90)
+	ok("n_no_talk_outside_" + tag, not world.conversing and not said.has("He never told me his name."))
+	ok("n_walks_in_" + tag, await go([n._hin(Vector3(4.0, 0.6, 1.9)), n._hin(Vector3(4.0, 0.6, 4.6))]), str(c11.far_farm.to_local(world.player.global_position)))
+	var stood: Vector3 = world.player.global_position
+	ok("n_talk_inside_" + tag, await wait_talk(func(): return n._busy.get("inside", false), 40.0) and n._in_house(n.noah) and n._in_house(c12._node("Eddie")), str(c11.far_farm.to_local(n.noah.global_position)))
 	if lost:
 		ok("n_bereave_" + tag, await wait_talk(func(): return said.has("Where's my dad?") and p4.choice.is_open(), 60.0))
 		p4.choice.pick(2)                                          # hand him the backpack
 	ok("n_found_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_found") and world.player.controls_enabled, 120.0))
-	ok("n_unhurt_" + tag, world.player.health >= hp0 and world.player.global_position.distance_to(here) < 1.5, "%.0f/%.0f moved %.2f" % [world.player.health, hp0, world.player.global_position.distance_to(here)])
+	ok("n_talk_does_not_move_him_" + tag, world.player.global_position.distance_to(stood) < 0.6, "%.2f" % world.player.global_position.distance_to(stood))
 	ok("n_hound_is_gone_" + tag, not is_instance_valid(beast) or beast.global_position.distance_to(world.player.global_position) > 30.0, "gone" if not is_instance_valid(beast) else str(beast.global_position.distance_to(world.player.global_position)))
 	ok("n_nobody_blinks_" + tag, float(watch["Noah"]) < 0.6 and (lost or float(watch["Marcus"]) < 0.6), str(watch))
-	ok("n_noah_at_his_door_" + tag, n.noah.global_position.distance_to(porch) < 3.2, "%.2f" % n.noah.global_position.distance_to(porch))
 	if not lost:
-		ok("n_marcus_ran_up", n.report.get("marcus_ran_up", false), "%.2f" % c12._node("Marcus").global_position.distance_to(porch))
+		ok("n_marcus_ran_in", n.report.get("marcus_ran_up", false), str(c11.far_farm.to_local(c12._node("Marcus").global_position)))
+	ok("n_roof_" + tag, said.has("That's not the one from the field. That's on the roof."))
 	watch = {}
 	ok("n_found_state_" + tag, game.has_item("farmers_journal") and String(game.world_state["noah"]["status"]) == "found" and n.noah != null and n.noah.visible)
 	ok("n_checkpoint_" + tag, FileAccess.file_exists(game.checkpoint_path("chapter12_noah")))
@@ -150,11 +179,29 @@ func through_rescue(lost: bool) -> void:
 		ok("n_reunion_alive", said.has("It's light. It's light, bud.") and said.has("You smell terrible."))
 	ok("n_noah_follows_" + tag, n.noah_follow != null and n.noah_follow.active)
 	ok("n_step_home_" + tag, game.current_step().get("id", "") == "c12n_home", game.current_step().get("id", ""))
-	# home
+	# the run home, really run: out of the door, across to the open ground, under the claws (every one answered, or none), and to the mill house
+	n.auto_claws = "none" if lost else "good"
+	n.door_it.set_open(true)
+	await frames(60)
+	ok("n_goes_out_" + tag, await go([n._hin(Vector3(4.0, 0.6, 3.6)), n._hin(Vector3(4.0, 0.6, 1.6)), n._hin(Vector3(4.0, 0.2, -1.0))]), str(c11.far_farm.to_local(world.player.global_position)))
+	ok("n_birds_up_" + tag, await wait_until(func(): return n._flock.size() == 5, 60) and said.has("Up there! Don't stop!"))
+	watch = {"Noah": 0.0, "Marcus": 0.0, "player": 0.0}
+	await go([Vector3(-88.5, 0.2, -113.0), Vector3(-93.0, 0.2, -104.0), Vector3(-95.0, 0.2, -98.0)], func(): return n._busy.get("run", false))
+	ok("n_sprint_begins_" + tag, n._busy.get("run", false), str(world.player.global_position))
+	var ended: bool = await wait_until(func(): return n._busy.get("ran", false) or world.player.health <= 0.0, 60 * 70)
+	var cr: Dictionary = n.report.get("claws", {})
+	if lost:
+		ok("n_claws_kill", ended and world.player.health <= 0.0 and world.death != null and int(cr.get("hits", 0)) >= 4, str(cr))
+		print("NOTE claws lost ", cr, " grab ", n.report.get("grab_won"))
+		return
+	ok("n_run_done", ended and int(cr.get("dives", 0)) == 7 and int(cr.get("dodged", 0)) == 7 and int(cr.get("hits", 0)) == 0, str(cr))
+	ok("n_grabbed_and_held", int(n.report.get("grabs", 0)) == 1 and n.report.get("grab_won", false) and said.has("LET GO OF ME!") and said.has("You don't get him! You hear me? You don't get him!"))
+	ok("n_run_smooth", float(cr.get("max_step", 9.0)) < 0.3 and float(watch["Noah"]) < 0.6 and float(watch["Marcus"]) < 0.6, "%s %s" % [cr.get("max_step"), watch])
+	ok("n_all_together", n.noah.global_position.distance_to(world.player.global_position) < 6.0 and c12._node("Marcus").global_position.distance_to(world.player.global_position) < 6.0 and absf(n.noah.global_position.y - world.player.global_position.y) < 0.5)
+	watch = {}
+	ok("n_controls_after_run", world.player.controls_enabled and world.player.is_physics_processing())
 	var mill: Vector3 = c10.hl(c10.PORCH)
-	await place(mill + Vector3(0, 0.3, 0.5))
-	n.noah.global_position = mill + Vector3(1.5, 0.0, 1.5)
-	c12._node("Eddie").global_position = mill + Vector3(-1.5, 0.0, 1.5)
+	await go([mill], func(): return n._busy.get("arrive", false))
 	ok("n_home_" + tag, await wait_talk(func(): return game.has_flag("ch12_noah_home") and game.has_flag("ch12_below_explained") and world.player.controls_enabled, 120.0))
 	ok("n_home_in_the_house_" + tag, c10.inside_room(n.noah) and not n.noah_follow.active)
 	ok("n_below_lines_" + tag, said.has("That's not a fog. That's a tide.") and said.has("Under. Of course it's under."))
@@ -173,7 +220,7 @@ func _process(_d: float) -> bool:
 		if b == null or not is_instance_valid(b) or not b.visible:
 			continue
 		if _was.has(k):
-			watch[k] = maxf(watch[k], b.global_position.distance_to(_was[k]))
+			watch[k] = maxf(watch[k], b.global_position.distance_to(_was[k]) / maxf(Engine.time_scale, 1.0))
 		_was[k] = b.global_position
 	return false
 
@@ -217,6 +264,14 @@ func _run() -> void:
 	said.clear()
 	await start_world(true)
 	await through_rescue(true)
-	ok("n_never_lost", game.has_flag("ch12_noah_found") and not game.has_flag("ch12_noah_na") and String(game.world_state["noah"]["status"]) in ["found", "home"])
+	ok("n_retry_is_in_the_house", FileAccess.file_exists(game.checkpoint_path("chapter12_noah")) and game.load_game() and game.has_flag("ch12_noah_found") and not game.has_flag("ch12_noah_home"))
+	game.load_requested = true
+	world.free()
+	world = ps.instantiate()
+	root.add_child(world)
+	await frames(90)
+	_bind()
+	ok("n_retry_state", n._in_house(world.player) and n._in_house(n.noah) and n._flock.is_empty() and world.player.health >= 60.0, "%s hp %.0f" % [c11.far_farm.to_local(world.player.global_position), world.player.health])
+	ok("n_never_lost", game.has_flag("ch12_noah_found") and not game.has_flag("ch12_noah_na") and String(game.world_state["noah"]["status"]) in ["found", "home"], "%s %s" % [game.world_state.get("noah"), game.has_flag("ch12_noah_na")])
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

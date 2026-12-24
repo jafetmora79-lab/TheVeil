@@ -586,6 +586,13 @@
    "text": "Cross the field to the farmhouse with the light"
   },
   {
+   "id": "c12n_inside",
+   "flag": "ch12_noah_found",
+   "when": "ch12_noah_door",
+   "goal": "act5_truth",
+   "text": "Go inside and talk to Noah"
+  },
+  {
    "id": "c12n_knock",
    "flag": "ch12_noah_found",
    "when": "ch12_rescue_started",
@@ -597,7 +604,7 @@
    "flag": "ch12_noah_home",
    "when": "ch12_rescue_started",
    "goal": "act5_truth",
-   "text": "Bring Noah back to the mill house"
+   "text": "Run for the mill house with Noah"
   },
   {
    "id": "c12_talk",

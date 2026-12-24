@@ -234,6 +234,13 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Noah's rescue** (`chapter12_noah.gd`): the knock is refused while hunted, the Hound is called away by it for good, Marcus waits at the last post and runs up. Tests: `chapter12_noah_test`, `noah_late_test`.
 - **Hands** (`game/prototypes/hands/hands.glb`, made by `game/tools/blender/make_hands.py`; shown by `game/world/view_hands.gd`): one pose per thing held (gun, support, torch, bottle, bar, pack, can), fingers fitted to the object itself.
 
+## Chapter 13's map, spiders and run home (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **The map** on the mill-house floor: `game/world/spread_map.gd` (creased sheet, `unfold()`), art by `game/tools/blender/make_tunnel_map.py` (`game/prototypes/ch16/tex/tunnels_<lang>.png`; words in its table).
+- **The Skitters from the vent**: `game/enemies/skitter_pack.gd`: three that keep to a path (`chapter12.gd::CHASE`), slower from `slow_from` (the ramp). They reach the open door: `_pack_through` kills; a retry always begins at the records
+  (`_restart_chase`). Only the yellow button shuts the door; `shut_out()` has them hit it and leave out of sight. The three of the cinematic are the pack: never spawn or free one in view.
+- **Noah's house**: flag `ch12_noah_door` (door open, the player walks in) > talk in the living room > `ch12_noah_found` (saved there) > the run home (`chapter12_noah.gd::_run_tick`): birds circle, then `game/encounters/claw_run.gd` along `RUN_WAY`
+  (LEFT / RIGHT / DOWN; difficulty: `HIT` and the windows in `_start_dive`), `_grab_noah` half way. Tests: `skitter_chase_test`, `chapter12_noah_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

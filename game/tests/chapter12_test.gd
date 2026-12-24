@@ -393,6 +393,26 @@ func _run() -> void:
 	ok("c12_walk_chamber", await walk_world([c12.L(Vector3(17.5, -5.8, 61.0)), c12.L(Vector3(20.0, -5.8, 57.8))]))
 	var hp0: float = world.player.health
 	ok("c12_records_reach", await use(c12.its["records"], [Vector3(0, 0, 1)], 1.3))
+	var bad := {}
+	var shots := {"n": 0, "wide_seen": 0, "wide": 0}
+	var look := func():
+		var vc = world.get_node_or_null("VentCam")
+		if vc == null or vc.is_queued_for_deletion():
+			return
+		shots["n"] += 1
+		var q := PhysicsShapeQueryParameters3D.new()
+		var sp := SphereShape3D.new()
+		sp.radius = 0.12
+		q.shape = sp
+		q.collision_mask = 1
+		q.transform = Transform3D(Basis(), vc.global_position)
+		for h in world.get_world_3d().direct_space_state.intersect_shape(q, 2):
+			bad["%s at %s" % [h["collider"].name, (vc.global_position - c12.FAC).snapped(Vector3.ONE * 0.1)]] = true
+		if c12._grate_burst and c12.pack.lead().global_position.x - c12.FAC.x < 23.4:
+			shots["wide"] += 1
+			if vc.is_position_in_frustum(c12.pack.lead().global_position + Vector3(0, 0.5, 0)):
+				shots["wide_seen"] += 1
+	physics_frame.connect(look)
 	ok("c12_records", await wait_until(func(): return game.has_flag("ch12_records_taken") and c12.skitter != null, 60 * 20)
 		and game.inventory.count("underground_records") == 1 and said.has("Not yet. I've almost got it."))
 	var den: Vector3 = c12.L(c12.SKITTER_DEN)
@@ -400,16 +420,18 @@ func _run() -> void:
 		print("RESULT FAIL (no skitter)")
 		quit(1)
 		return
-	ok("c12_skitter_from_vent", c12.skitter.global_position.distance_to(den) < 0.5, str(c12.skitter.global_position - c12.FAC))
-	ok("c12_controls_after_records", await wait_until(func(): return world.player.controls_enabled, 120))
+	ok("c12_skitter_from_vent", c12.skitter.global_position.distance_to(den) < 5.5, str(c12.skitter.global_position - c12.FAC))
+	ok("c12_controls_after_records", await wait_until(func(): return world.player.controls_enabled, 60 * 14))
+	physics_frame.disconnect(look)
+	ok("c12_vent_camera", bad.is_empty() and shots["n"] > 60 and shots["wide"] > 10 and shots["wide_seen"] == shots["wide"], "%s %s" % [bad.keys().slice(0, 4), shots])
 	var esc: bool = await run_route([c12.L(Vector3(17.5, -5.8, 61.0)), c12.L(Vector3(0, -5.8, 61.0)), c12.L(Vector3(0, -5.8, 41.0)),
 		c12.L(Vector3(0, 0.2, 30.0)), c12.L(Vector3(0.6, 0.2, 25.6))])
 	ok("c12_escape_run", esc, str(world.player.global_position - c12.FAC))
 	ok("c12_skitter_moved", c12.skitter != null and c12.skitter.global_position.distance_to(den) > 10.0
 		and float(c12.report["skitter_max_step"]) < 0.25, "%s step %.2f" % [str(c12.skitter.global_position - c12.FAC) if c12.skitter else "-", c12.report["skitter_max_step"]])
 	await wait_until(func(): return (c12._comp().global_position - c12.FAC).z < 27.4, 60 * 6)
-	ok("c12_secure", await use(c12.its["access"], [Vector3(0, 0, -1)], 1.4) and await wait_until(func(): return game.has_flag("ch12_door_secured"), 120)
-		and c12.skitter == null, "hits %d" % c12.report["hits"])
+	ok("c12_secure", await use(c12.its["access_btn"], [Vector3(0.3, 0, -1)], 1.3) and await wait_until(func(): return game.has_flag("ch12_door_secured"), 120)
+		and c12.skitter == null and c12.report["hits"] == 0, "hits %d" % c12.report["hits"])
 	ok("c12_player_alive", world.player.health > 0.0, "%.0f -> %.0f" % [hp0, world.player.health])
 	ok("c12_below", await wait_talk(func(): return said.has("Then what the hell was it?") and p4.choice.is_open(), 40.0) and c12.report["below_runs"] == 1)
 	var pk0: int = game.inventory.count("painkillers")

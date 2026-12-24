@@ -4483,6 +4483,16 @@
    }
   ]
  },
+ "c12_button": {
+  "source": "Chapter 13 (The Truth Beneath Greyhaven) implementation prompt (approved script)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "THE BUTTON! HIT THE BUTTON!",
+    "time": 1.6
+   }
+  ]
+ },
  "c12_below": {
   "source": "Chapter 13 (The Truth Beneath Greyhaven) implementation prompt (approved script)",
   "lines": [
@@ -7912,6 +7922,86 @@
     "speaker": "Noah",
     "text": "...Okay. Okay. Give me a second.",
     "time": 2.7
+   }
+  ]
+ },
+ "c12_noah_in": {
+  "source": "Owner note 2026-12-24 (Noah lets them in; the run home)",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "Inside. Quick, before it comes back.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c12_noah_roof": {
+  "source": "Owner note 2026-12-24 (Noah lets them in; the run home)",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "...Shh.",
+    "time": 1.6
+   },
+   {
+    "speaker": "Noah",
+    "text": "That's not the one from the field. That's on the roof.",
+    "time": 3.2
+   },
+   {
+    "speaker": "",
+    "text": "How many?",
+    "time": 1.6
+   },
+   {
+    "speaker": "Noah",
+    "text": "The old man said if you have time to count them, run.",
+    "time": 3.2
+   },
+   {
+    "speaker": "",
+    "text": "Then we run. Straight to the mill house. Stay right next to me.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c12_run": {
+  "source": "Owner note 2026-12-24 (Noah lets them in; the run home)",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "Up there! Don't stop!",
+    "time": 2.2
+   }
+  ]
+ },
+ "c12_noah_caught": {
+  "source": "Owner note 2026-12-24 (Noah lets them in; the run home)",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "LET GO OF ME!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c12_noah_free": {
+  "source": "Owner note 2026-12-24 (Noah lets them in; the run home)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "You don't get him! You hear me? You don't get him!",
+    "time": 2.8
+   }
+  ]
+ },
+ "c12_noah_free_lost": {
+  "source": "Owner note 2026-12-24 (Noah lets them in; the run home)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I've got you. Run!",
+    "time": 1.8
    }
   ]
  },

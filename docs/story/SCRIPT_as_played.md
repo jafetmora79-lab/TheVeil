@@ -595,11 +595,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 > **NOAH:** ...Okay. Okay. Give me a second.  
 
-*The door opens. Marcus comes running from the post. Noah walks to the threshold.*
+*The door opens. He steps back into the room.*
 
-> **NOAH:** He found me at the bus stop on the pump road when the fog came. He said stay low and walk.  
-> **NOAH:** I left the bag and the note in a car on the way, so Dad could find it. He said that's how you leave a sign.  
-> **NOAH:** He never told me his name.  
+> **NOAH:** Inside. Quick, before it comes back.  
+
+*You walk in by yourself. Marcus comes running from the post, up the steps and in. Noah shuts the door; you talk in his living room.*
 
 > **MARCUS:** ...Noah.  
 > **NOAH:** Dad. You came after dark. I said light.  
@@ -607,11 +607,37 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **NOAH:** You smell terrible.  
 > **MARCUS:** I know.  
 
+> **NOAH:** The old man took me to his brother's place for fuel. I heard something at night. We went back.  
+
+> **NOAH:** He found me at the bus stop on the pump road when the fog came. He said stay low and walk.  
+> **NOAH:** I left the bag and the note in a car on the way, so Dad could find it. He said that's how you leave a sign.  
+> **NOAH:** He never told me his name.  
+
 *Without Marcus, Noah asks where his father is, and you choose what to tell him:*
 
 > **NOAH:** Where's my dad?  
 
 *He gives you the farmer's journal: the fog has come before, the old men had a mark, "they never went down, they went across". The farmer left for fuel and never came back.*
+
+*Weight on the roof, over your heads. Then again, further along.*
+
+> **NOAH:** ...Shh.  
+> **NOAH:** That's not the one from the field. That's on the roof.  
+> **YOU:** How many?  
+> **NOAH:** The old man said if you have time to count them, run.  
+> **YOU:** Then we run. Straight to the mill house. Stay right next to me.  
+
+*You open the door yourself. Five of them circle over the house.*
+
+> **NOAH:** Up there! Don't stop!  
+
+**DANGER - the run home:** on the open ground you all sprint, and they stoop on you one after another: LEFT, RIGHT or DOWN, in time, or their claws have you. Half way one takes Noah by the shoulders and you hold on to him.
+
+> **NOAH:** LET GO OF ME!  
+
+> **MARCUS:** You don't get him! You hear me? You don't get him!  
+
+*Too many wounds and you begin again in Noah's house. Noah himself is never taken.*
 
 > **EDDIE:** Everybody - this is Noah. Noah, this is everybody. Please don't be weird.  
 > **RUTH:** Eat first. Questions later.  

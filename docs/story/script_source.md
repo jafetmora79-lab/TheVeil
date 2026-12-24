@@ -278,14 +278,30 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{c12_noah_keychain}}
 {{c12_noah_open}}
-*The door opens. Marcus comes running from the post. Noah walks to the threshold.*
+*The door opens. He steps back into the room.*
 
-{{c12_noah_account}}
+{{c12_noah_in}}
+*You walk in by yourself. Marcus comes running from the post, up the steps and in. Noah shuts the door; you talk in his living room.*
+
 {{c12_reunion_alive}}
+{{c12_noah_why}}
+{{c12_noah_account}}
 *Without Marcus, Noah asks where his father is, and you choose what to tell him:*
 
 {{c12_bereave}}
 *He gives you the farmer's journal: the fog has come before, the old men had a mark, "they never went down, they went across". The farmer left for fuel and never came back.*
+
+*Weight on the roof, over your heads. Then again, further along.*
+
+{{c12_noah_roof}}
+*You open the door yourself. Five of them circle over the house.*
+
+{{c12_run}}
+**DANGER - the run home:** on the open ground you all sprint, and they stoop on you one after another: LEFT, RIGHT or DOWN, in time, or their claws have you. Half way one takes Noah by the shoulders and you hold on to him.
+
+{{c12_noah_caught}}
+{{c12_noah_free}}
+*Too many wounds and you begin again in Noah's house. Noah himself is never taken.*
 
 {{c12_arrive_alive}}
 {{c12_below_why}}
