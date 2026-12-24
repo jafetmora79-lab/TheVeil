@@ -238,6 +238,8 @@ func menu_options() -> Dictionary:
 	var ids: Array = []
 	var sd := story_door()
 	var blocked := sd != null and String(sd.own_prompt()).begins_with("NOT YET")
+	if sd == null and not _story_is_out():
+		blocked = true
 	var step := String(Game.current_step().get("text", ""))
 	labels.append("Continue Story" + (" - " + step if step != "" else "") + (" (not yet)" if blocked else ""))
 	ids.append("story")
@@ -330,6 +332,9 @@ func continue_story() -> void:
 		_story_out = false
 		sd.used.emit(_player())
 		return
+	if not _story_is_out():                             # what comes next is in here: the doors stay shut (nobody wanders off in the middle of the story)
+		_hint("Not yet. First: " + String(Game.current_step().get("text", "")))
+		return
 	story_departure = true
 	_story_wait = 0.0
 	_story_out = false
@@ -337,6 +342,13 @@ func continue_story() -> void:
 	if c5d:
 		c5d._set_doors(true)
 	_hint("Objective: " + String(Game.current_step().get("text", "")))
+
+
+## Does the story's next step lead out of the shelter? (objectives.json: "away")
+func _story_is_out() -> bool:
+	return Game.current_step().get("away", false) == true
+
+
 var _quiet_t := 0.0                         ## active time outside with nothing about
 var story_departure := false            ## "Continue Story" was chosen: the doors may open until the player is back in
 var _story_out := false

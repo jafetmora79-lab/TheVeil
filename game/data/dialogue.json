@@ -9414,5 +9414,15 @@
     "time": 1.9
    }
   ]
+ },
+ "house_stay": {
+  "source": "Any shelter: its door while the story is still inside",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Not yet. There's something to do in here first.",
+    "time": 2.6
+   }
+  ]
  }
 }

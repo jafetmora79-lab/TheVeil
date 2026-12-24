@@ -266,6 +266,12 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - `Sfx.play` with an unknown id is silent, with no error: check the id exists (`impact` was missing until now).
 - Test: `long_walks_test` (`-- birds` / `ground` / `home`).
 
+## Shelter doors, the spider on you (2026-12-24) - on branch `claude/confident-archimedes-l9gzf1`
+- **Shelter doors are always shut and the only way out is to go on with the story.** Houses: `game/world/door_keeper.gd` (`VeilDoorKeeper.keep`: shuts the door behind everybody, answers from the inside, opens from the outside). Mill house: a new indoor
+  step goes in `chapter10.gd::INDOOR_STEPS`. Supermarket: "Continue Story" opens the doors only when the next step has `"away": true` in `objectives.json`; the supply trips of the exit menu stay. Test: `shelter_doors_test -- N` (N = 5 - 14).
+- **The grass spider** (`chapter12_noah.gd::_spider_on_you`): it lands on the chest and is clicked off (`VeilStruggle.rescue`). Tests: `auto_spider`.
+- Jumpscare sounds: `game/tools/make_scare_audio.py`. No falling low tones or slow wobble in them (they sound like a rubber ball).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

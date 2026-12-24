@@ -387,6 +387,8 @@ func _setup_rv_house() -> void:
 	var inside := rv_house.to_global(Vector3(dl.x, 1.4, dl.z + 1.8))
 	var deg: float = world._toward_deg(fd, 95.0, inside)
 	rv_door = Interactable.attach(fd, {"kind": "hinge", "label": "Front Door", "open_deg": deg, "hinge_axis": Vector3.UP, "state_key": "ch9/%s/INT_Door_Front" % RV_HOUSE})
+	VeilDoorKeeper.keep(world, rv_door, rv_house, dl.z, func() -> String: return "house_stay" if Game.current_step().get("id", "") in ["c9_complete", "c10_eddie"] else "",
+		func() -> Array: return [marcus, eddie, ruth, sarah])      # the plan is made before anybody goes out again (Chapter 11)
 	_rv_area = world._area("C9_Rendezvous", rv_house.to_global(Vector3(dl.x, 1.2, dl.z + 2.0)), Vector3(2.6, 2.4, 2.6), 2, func(_b): pass, rv_house.global_transform.basis)
 
 

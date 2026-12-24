@@ -289,6 +289,10 @@ func _setup_farmhouse() -> void:
 		its[pair[0]] = it
 		it.used.connect(func(_b): _door_collision.call_deferred(it))
 		_door_collision.call_deferred(it)
+		if pair[0] == "INT_Door_Front":                       # the group stays in while the house is searched
+			VeilDoorKeeper.keep(world, it, farm, farm.to_local(d.global_position).z,
+				func() -> String: return "house_stay" if Game.current_step().get("id", "") in ["c11_search", "c11_read", "c11_regroup"] and not Game.has_flag("ch11_attack_started") else "",
+				c10.household).after = _door_collision
 	for k in AREAS:
 		areas[k] = AREAS[k]
 	its["rear"] = _spot("C11_BackDoor", fl(REAR_SPOT[0]), REAR_SPOT[1], _inspect.bind("rear"), farm.global_transform.basis)

@@ -280,24 +280,38 @@ func _setup_house() -> void:
 			"state_key": "ch10/%s/INT_Door_Front" % HOUSE})
 		dit.used.connect(func(_b): _door_used())
 		its["door"] = dit
-		dit.lock_check = story_lock
+		VeilDoorKeeper.keep(world, dit, house, hl_in(fd.global_position).z, story_lock, household)
 	_room = world._area("C10_MainRoom", hl(ROOM[0]), ROOM[1], 2, func(_b): pass, house.global_transform.basis)
 	its["rest"] = _spot("C10_Rest", hl(REST_SPOT[0]), REST_SPOT[1], _rest, house.global_transform.basis)
 
 
-## The house keeps its people in while the story is in it (owner's notes #139, #150): from Noah's return until who goes along is settled (Chapter 13), and the same in Chapter 14. Only from the inside:
-## whoever is out there can always come in. The id is what the player says to themselves.
+## The mill house keeps its people in while the story is in it (owner's notes #139, #150, and "doors closed always"): on every step that is done indoors, from the group's arrival (Chapter 11) to the siege.
+## The door is pulled shut behind everybody and the only way out is to go on with the story (VeilDoorKeeper). **A new step inside the mill house goes in this list.**
+const INDOOR_STEPS := ["c10_gather", "c10_rest", "c10_complete", "c11_talk", "c12n_ribbon", "c12_talk", "c12_setout", "c12_map", "c12_complete", "c13_talk", "c13_setout", "c13_night", "c13_complete",
+	"c14_window", "c14_meeting", "c14_prepare", "c14_watch"]
+const WHO_FIRST := ["c12n_ribbon", "c12_setout", "c13_setout"]
+
+
 func story_lock() -> String:
-	if hl_in(player.global_position).z < 3.0:
+	var id := String(Game.current_step().get("id", ""))
+	if id == "c12n_go" and not Game.has_flag("ch12_rescue_started"):
+		return "mill_who_first"                               # the ribbon is read, but nobody has said who goes
+	if not INDOOR_STEPS.has(id):
 		return ""
-	if Game.has_flag("ch14_started"):
-		return ""
-	if Game.has_flag("ch13_started"):
-		return "" if Game.has_flag("ch13_set_out") else "mill_who_first"
-	if Game.has_flag("ch12_started") and not Game.has_flag("ch12_set_out") and not Game.has_flag("chapter_12_complete"):
-		if Game.has_flag("ch12_noah_home") or not Game.has_flag("ch12_rescue_started"):
-			return "mill_who_first"
-	return ""
+	if Game.has_flag("ch12_rescue_started") and not Game.has_flag("ch12_noah_home") and not Game.has_flag("chapter_12_complete"):
+		return ""                                             # out for Noah
+	if Game.has_flag("ch14_run_started") and not Game.has_flag("ch14_run_done") or Game.has_flag("ch14_siege_started"):
+		return ""                                             # the quick supply run; the siege, which has its own way with the doors
+	return "mill_who_first" if WHO_FIRST.has(id) else "house_stay"
+
+
+## Everybody who lives here, wherever they are (the door waits for whoever is still on the way in).
+func household() -> Array:
+	var out := []
+	for k in group() + ["Noah"]:
+		var a = world.animators.get(k)
+		out.append(a.root if a != null and is_instance_valid(a) else null)
+	return out
 
 
 func hl_in(p: Vector3) -> Vector3:

@@ -220,6 +220,8 @@ func _setup() -> void:
 			it.used.connect(func(_b): _door_collision.call_deferred(it))
 			_door_collision.call_deferred(it)
 			its[n] = it
+			if n == "INT_Door_Back":                      # the back way is held like the front one, until it is needed
+				VeilDoorKeeper.keep(world, it, house, house.to_local(d.global_position).z, c10.story_lock, c10.household, 1.0).after = _door_collision
 	lamp = c12._light(hl(SAFE_LIGHT), 0.6, 7.0, Color(1.0, 0.78, 0.5))
 	_dress_house()
 	props["pickup"] = c13._solid("05_Vehicles/Abandoned_Variants/VEH_Pickup_Abandoned.glb", "C14_Pickup", PICKUP_POS, 0.4)
@@ -721,7 +723,7 @@ func _check_supplies(_b: Node) -> void:
 				acts.append(["treat", k])
 		opts.append("Pack emergency provisions")
 		acts.append(["pack", ""])
-		if not Game.has_flag("ch14_run_started"):
+		if not Game.has_flag("ch14_run_started") and not st().get("defenses", {}).has("front"):      # (not through a barricade)
 			opts.append("Go out for emergency supplies (the mist is close)")
 			acts.append(["run", ""])
 		opts.append("Done")
