@@ -159,6 +159,7 @@
   },
   {
    "id": "c5_leave",
+   "trip": true,
    "away": true,
    "flag": "c5_left_store",
    "goal": "act2_search",
@@ -213,6 +214,7 @@
   },
   {
    "id": "c5_complete",
+   "trip": true,
    "flag": "ch6_started",
    "goal": "act2_search",
    "text": "Get some sleep on the couch in the back office"
@@ -237,6 +239,7 @@
   },
   {
    "id": "c6_leave",
+   "trip": true,
    "away": true,
    "flag": "ch6_left_supermarket",
    "goal": "act2_voices",
@@ -284,6 +287,7 @@
   },
   {
    "id": "c6_complete",
+   "trip": true,
    "flag": "ch7_started",
    "goal": "act2_voices",
    "text": "Get some sleep on the couch in the back office"
@@ -302,6 +306,7 @@
   },
   {
    "id": "c7_leave",
+   "trip": true,
    "away": true,
    "flag": "ch7_departure_complete",
    "goal": "act2_trace",
@@ -349,6 +354,7 @@
   },
   {
    "id": "c7_complete",
+   "trip": true,
    "flag": "ch8_started",
    "goal": "act2_trace",
    "text": "Get some sleep on the couch in the back office"
@@ -367,6 +373,7 @@
   },
   {
    "id": "c8_materials",
+   "trip": true,
    "flag": "ch8_materials_collected",
    "goal": "act3_doors",
    "text": "Find materials to reinforce the entrance"
@@ -421,6 +428,7 @@
   },
   {
    "id": "c9_gather",
+   "trip": true,
    "flag": "ch9_prepared",
    "goal": "act3_fall",
    "text": "Gather essential supplies"

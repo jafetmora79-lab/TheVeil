@@ -72,6 +72,7 @@ func setup(w: Node) -> void:
 	hunt.setup(w, self)
 	VeilRestPoint.supply_gate = sleep_gate
 	VeilRestPoint.may_go_out = scavenge_available
+	world.hud.objective_override = trip_words
 	HOUND_AI.chase_gate = _may_chase                 # one hunter at a time, at the moment a chase would start
 	# between story nights the shelter can wait out a day (supermarket era): supplies eaten, a new day in town
 	VeilRestPoint.extra_night = _extra_night_ok
@@ -191,9 +192,9 @@ func _use_exit(_b: Node) -> void:
 		await sa.handover(p4.choice)
 		_busy_menu = false
 		return
-	var sd0 := story_door()
-	if sd0 != null and String(sd0.own_prompt()).begins_with("NOT YET - TALK"):
-		_hint("Talk to the others first.")          # the story needs a conversation before anyone goes out: no menu, no trip, nothing half-started
+	var first := story_first()
+	if first != "" and not _story_is_out():
+		_hint("First: %s. Then you can go out." % first)          # the story needs something in here before anyone goes out: no menu, no trip, nothing half-started
 		return
 	_busy_menu = true
 	var m := menu_options()
@@ -220,7 +221,9 @@ func _use_exit(_b: Node) -> void:
 			var rest = p4.get("rest") if p4 else null
 			if rest:
 				rest.request()
-		"scavenge":
+		"scavenge", "car_fetch":
+			if pick == "car_fetch":
+				Game.world_state["map_dest"] = CAR_LEAD          # the marker leads to where it was left
 			var who := ""
 			if world.survivors:
 				_busy_menu = true
@@ -259,8 +262,8 @@ func menu_options() -> Dictionary:
 		labels.append("Go Scavenging")
 		ids.append("scavenge")
 		if Game.has_flag("vehicle_repaired"):
-			labels.append("Use the Car")
-			ids.append("car")
+			labels.append(car_words())
+			ids.append("car_fetch" if car_away() else "car")
 	if sleep_available():
 		labels.append("Sleep / End Day")
 		ids.append("sleep")
@@ -271,10 +274,63 @@ func menu_options() -> Dictionary:
 
 ## One supply run per in-game day (a day = one shelter night; saved in the trip state).
 func scavenge_available() -> bool:
+	return story_first() == "" and can_scavenge() and int(st().get("scavenged_day", -1)) != _today()
+
+
+## THE RULE between the story and supply runs: what the story still wants in here comes first. "" = a run may begin; otherwise the words of the step that waits.
+## A run may begin only where the story itself stands at the doors (its own door prompt is ready) or rests: a step with "trip": true in objectives.json (a new indoor step has none,
+## so it holds the doors by itself). Nor while somebody already follows the player for the story.
+func story_first() -> String:
+	var step := Game.current_step()
+	var words := String(step.get("text", ""))
+	if not String(step.get("id", "")).ends_with("_complete"):
+		for f in _followers():
+			if not f.has_meta("sv_companion"):
+				return words
+	if step.get("trip", false) == true:
+		return ""
 	var sd := story_door()
-	if sd != null and String(sd.own_prompt()).begins_with("NOT YET - TALK"):
-		return false                                 # the story's conversations come first
-	return can_scavenge() and int(st().get("scavenged_day", -1)) != _today()
+	if sd != null and not String(sd.own_prompt()).begins_with("NOT YET") and not _story_is_out():
+		return ""
+	return words
+
+
+## What the HUD says while the player is out for themselves; [] otherwise.
+func trip_words() -> Array:
+	if not active():
+		return []
+	var car: bool = String(Game.world_state.get("map_dest", "")) == CAR_LEAD
+	if car and car_away():
+		return ["Supply run", "Get to your car, %s" % car_place()]
+	var need := supply_need()
+	var f := maxi(int(need["need"]) - int(need["food"]) - Game.inventory.count("canned_food"), 0)
+	var w := maxi(int(need["need"]) - int(need["water"]) - Game.inventory.count("water_bottle"), 0)
+	if f + w == 0:
+		return ["Supply run", "Get back to the supermarket and secure the doors"]
+	return ["Supply run", "Find food (%d) and water (%d), then get back to the supermarket" % [f, w]]
+
+
+# ------------------------------------------------------------------ where the car was left (it stays there, over nights and loads: Game.vehicle_state)
+const CAR_LEAD := "part:own_car"
+const CAR_NEAR := 45.0
+
+
+## It stands somewhere out in town, not at the supermarket.
+func car_away() -> bool:
+	return Game.has_flag("vehicle_repaired") and shelter() == "supermarket" and not world.in_car and world.sedan != null and world.sedan.visible \
+		and Vector2(world.sedan.global_position.x - shelter_spot().x, world.sedan.global_position.z - shelter_spot().z).length() > CAR_NEAR
+
+
+func car_place() -> String:
+	return "%d m from the store" % (int(world.sedan.global_position.distance_to(shelter_spot()) / 10.0) * 10)
+
+
+func car_words() -> String:
+	if car_away():
+		return "Fetch the Car (left " + car_place() + ")"
+	if world.sedan.fuel <= 0.0:
+		return "Use the Car (the tank is empty)"
+	return "Use the Car" if world.sedan.drivable() else "Use the Car (it needs patching up)"
 
 
 ## The office bed, offered from the exit too: a story night (the chapter's own rest prompt is up) or a survival
@@ -487,10 +543,11 @@ func secure() -> void:
 	world.hud.location_caption("TRIP OVER  -  " + (", ".join(parts) if not parts.is_empty() else "nothing found"), 3.0)
 	Dialogue.say("exp_secured", false, true)
 	var need := supply_need()
-	_hint("Put what you found on the shelter supplies.")
+	_hint("Put what you found on the shelter supplies." + (" The car is still out there, %s: \"Fetch the Car\" at the doors." % car_place() if car_away() else ""))
 	world.save()
 	_refresh()
-	_trip_summary.call_deferred(got)
+	if bool(s.get("went_out", false)) or not got.is_empty():       # (nobody went anywhere: nothing to sum up)
+		_trip_summary.call_deferred(got)
 
 
 func _use_outside(_b: Node) -> void:
@@ -769,6 +826,8 @@ const LEAD_NAMES := {"car_battery": "POSSIBLE CAR BATTERY", "fuel_can": "POSSIBL
 
 func car_leads() -> Array:
 	var out: Array = []
+	if car_away():
+		out.append([CAR_LEAD, "YOUR CAR", world.sedan.global_position])
 	if not Game.has_flag("vehicle_found") or shelter() == "":
 		return out
 	if not Game.has_flag("vehicle_repaired"):
@@ -977,6 +1036,7 @@ func _part_markers() -> void:
 			and is_instance_valid(it) and not it.taken and not installed(String(c["item"])) and seen(String(c["id"]))
 		world.hud.world_diamond("car_part_" + String(c["id"]), it if on else null)
 	var look: bool = active() and shelter() == "supermarket" and Game.has_flag("said_cq_eddie_idea") and not Game.has_flag("vehicle_found")
+	look = look or active() and Game.has_flag("vehicle_repaired") and not world.in_car
 	world.hud.world_diamond("own_car", world.sedan.entry_area if look else null)
 
 
@@ -2042,6 +2102,10 @@ func _process(delta: float) -> void:
 		var inside := in_store()
 		if not inside and c5 != null and c5._away_from_store(world.market.to_local(_player().global_position), 6.0):
 			_truly_out = true                       # properly away from the doors (not just the vestibule): only then does coming back ask the question
+		if inside and not _end_asking and _menu_allowed() and story_first() != "":
+			_truly_out = false
+			secure()                               # the story wants something in here (an older save, or it moved on meanwhile): the run ends by itself, nobody is left between the two
+			return
 		if inside and _truly_out and not _end_asking and _menu_allowed():
 			_truly_out = false
 			_ask_end_hunt()                        # review note #105: the hunt ends when you come back in, by your answer
@@ -2089,7 +2153,14 @@ func _trip_summary(got: Dictionary) -> void:
 			rest.request()
 
 
+var _words: Array = []
+
+
 func _refresh() -> void:
+	var tw := trip_words()
+	if tw != _words:                                 # the trip begins, ends (the story's own step comes back) or what is still needed has changed
+		_words = tw
+		Game.refresh_objective()
 	_discover_parts()
 	_part_markers()
 	if world.sedan and world.sedan.get("entry_area"):

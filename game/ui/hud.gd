@@ -397,7 +397,15 @@ var _obj_pending: Array = []          ## [goal, step] waiting for the scene to e
 var _obj_shown: Array = ["", ""]
 
 
+## [goal, step] while the player is on a supply run of their own (expedition.trip_words), else []: the story's step waits until they are back, whoever sends it here.
+var objective_override: Callable
+
+
 func set_objective(goal: String, step: String) -> void:
+	var own: Array = objective_override.call() if objective_override.is_valid() else []
+	if not own.is_empty():
+		goal = own[0]
+		step = own[1]
 	if [goal, step] == _obj_shown and _obj_pending.is_empty():
 		return
 	_obj_pending = [goal, step]
@@ -777,13 +785,14 @@ func _update_marker() -> void:
 	# the map's search destination: [world point, name, takes priority (out scavenging)] - one diamond only: it shows
 	# when there is no story destination or while out on a supply run; otherwise it waits and comes back after
 	var ov: Array = marker_override.call() if marker_override.is_valid() else []
-	var story: bool = (_mk_target is Node3D and is_instance_valid(_mk_target)) or _mk_target is Vector3
+	var trip: bool = objective_override.is_valid() and not (objective_override.call() as Array).is_empty()     # (out on a supply run: the story's marker waits, too)
+	var story: bool = not trip and ((_mk_target is Node3D and is_instance_valid(_mk_target)) or _mk_target is Vector3)
 	if not ov.is_empty() and (bool(ov[2]) or not story):
 		pos = ov[0]
 		name = ov[1]
-	elif _mk_target is Node3D and is_instance_valid(_mk_target):
+	elif story and _mk_target is Node3D:
 		pos = marker_point(_mk_target as Node3D)
-	elif _mk_target is Vector3:
+	elif story:
 		pos = _mk_target
 	elif marker_fallback.is_valid():
 		var fb: Array = marker_fallback.call()

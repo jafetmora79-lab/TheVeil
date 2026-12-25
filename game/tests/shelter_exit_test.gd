@@ -66,6 +66,8 @@ func _run() -> void:
 	game.flags["fridge_checked"] = true
 	game.world_state["shelter_stock"] = {"food": 8, "water": 8, "medical": 0, "batteries": 0}
 	game.world_state["supply_grace"] = true
+	for f in ["ch7_marcus_briefing_complete", "ch7_eddie_warning_complete"]:        # (the talks of Chapter 8 come before any supply run: trip_story_test)
+		game.flags[f] = true
 	game.save_game()
 	game.load_game()
 	world = load("res://game/scenes/World.tscn").instantiate()

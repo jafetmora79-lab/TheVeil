@@ -257,6 +257,9 @@ func _run() -> void:
 	root.get_node("Dialogue").auto_confirm = true
 	root.get_node("Dialogue").line_started.connect(func(_s, t, _d): said.append(t))
 	DEV.prepare(game)
+	for f in ["ch7_marcus_briefing_complete", "ch7_eddie_warning_complete"]:        # (the talks come before any supply run)
+		game.flags[f] = true
+	game.inventory.append("handgun")
 	if not "car_keys" in game.inventory:
 		game.inventory.append("car_keys")                # the protagonist's own keys (Chapter 1)
 	game.flags["fridge_checked"] = true
@@ -275,6 +278,8 @@ func _run() -> void:
 	var story0 := story_flags()
 	var step0: String = game.current_step().get("id", "")
 	ok("exp_controller", ex != null and ex.shelter() == "supermarket" and not ex.active() and ex.can_scavenge())
+	await wait_until(func(): return ex.its["exit"].prompt_text != "" and world.player.controls_enabled and not world.hud.presenting, 60 * 25)     # (the card of the chapter)
+	await frames(60)
 	ok("exp_exit_prompt", ex.its["exit"].prompt_text == "[E] Leave Shelter")
 	# the handgun is handed over before the first trip out (Chapter 8); the menu itself follows on the next press
 	var sa0 = world.sidearm
@@ -292,8 +297,8 @@ func _run() -> void:
 	for b in p4.choice._box.get_children():
 		if b is Button:
 			labels.append(String((b as Button).text).get_slice(".  ", 1) if String((b as Button).text).contains(".  ") else (b as Button).text)
-	ok("exp_menu_options", labels.size() == 3 and String(labels[0]).begins_with("Continue Story") and labels[1] == "Go Scavenging"
-		and labels[2] == "Stay Inside", str(labels))
+	ok("exp_menu_options", labels.size() >= 3 and String(labels[0]).begins_with("Continue Story") and labels[1] == "Go Scavenging"
+		and labels[-1] == "Stay Inside", str(labels))
 	p4.choice.pick(1)
 	await frames(5)
 	if p4.choice.is_open():

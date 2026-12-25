@@ -630,7 +630,7 @@ func _draw_map() -> void:
 		if v.has_point(Vector2(lp.x, lp.z)):
 			var lm := _to_map(r, Vector2(lp.x, lp.z))
 			panel.draw_circle(lm, 7.0, AMBER if String(l[0]) == selected or String(Game.world_state.get("map_dest", "")) == String(l[0]) else AMBER.darkened(0.35))
-			panel.draw_string(font, lm + Vector2(-4, 5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+			panel.draw_string(font, lm + Vector2(-4, 5), "C" if String(l[0]) == "part:own_car" else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
 			_label(font, labels, String(l[1]), lm + Vector2(0, -10), AMBER if aerial else AMBER.darkened(0.5), 11)
 	# landmarks found so far
 	for pl in places():

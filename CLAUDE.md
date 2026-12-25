@@ -473,6 +473,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Boards: item `barricade_boards`, stock `boards`, six places in `expedition.json`. In code David is "Survivor": show him by `VeilNights.called(n)`. Test: `nights_test -- quiet | hold | lose | nail | story | last | places`.
 - Not built yet (step 2): what one can carry, requests, what each companion is good at, going out late, Skitters above doorways, bite strength by Scare intensity.
 
+## Story, supply runs and the car (2026-12-25, build 39) - on branch `claude/confident-archimedes-l9gzf1`
+- **The story and a supply run never overlap.** `expedition.gd::story_first()` is the one question: "" = a run may begin, else the words of the step that waits ("First: Talk to Marcus. Then you can go out."). Runs begin only where the story rests or stands at
+  the doors: steps with `"trip": true` in `objectives.json`, or the story's own door prompt is ready. **A new indoor step holds the doors by itself; give `"trip": true` only to a step the player may put off.** Nobody follows for the story meanwhile.
+- While out, the run is the objective (`trip_words`, through `hud.objective_override`): the story's words and marker wait. A run caught between the two (older save, story moved on) ends by itself as soon as the player is inside. A chapter's tick that starts
+  something because the player is outside asks `expedition.active()` first.
+- **The car stays where it is left** (over nights and loads). More than `CAR_NEAR` from the doors: the menu says "Fetch the Car (left N m from the store)": a run on foot with the marker on it (`map_dest` = `CAR_LEAD`); "C" on the map; said again on coming back.
+  Chapter 11: Eddie pushes it to the house wherever it was. Test: `trip_story_test` (every step of Chapters 6 - 10), `shelter_exit_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.
