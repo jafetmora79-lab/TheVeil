@@ -44,6 +44,9 @@ func put(at: Vector3) -> void:
 	p.velocity = Vector3.ZERO
 
 
+var arts_done := false
+
+
 func hunter(kind: String, at: Vector3) -> Node:
 	for c in ex.creatures:
 		if is_instance_valid(c["node"]):
@@ -107,7 +110,9 @@ func _run() -> void:
 			if i % 3 == k:
 				await _walk(houses[i])
 	elif "arts" in args:
+		arts_done = false
 		await _arts(houses)
+		ok("ran_to_the_end", arts_done)
 	elif "roofs" in args:
 		for s in houses:
 			await _roofs(s)
@@ -471,6 +476,43 @@ func _arts(houses: Array) -> void:
 	ok("mic_goes_quiet", mic.level == 0.0)
 	mic.fake = -1.0
 	game.settings["microphone"] = was_mic
+	# ---- the breath with a microphone: nothing to press, only to keep quiet; pulled out in the middle: [SPACE]
+	game.settings["microphone"] = true
+	hr.auto_breath = ""
+	mic.fake_alive = true
+	for how in ["quiet", "loud", "unplugged"]:
+		for c in ex.creatures:
+			if is_instance_valid(c["node"]):
+				c["node"].queue_free()
+		ex.creatures = []
+		mic.fake = 0.05
+		mic.fake_alive = true
+		p.health = 100.0
+		hu.report["dragged"] = 0
+		put(ward.front())
+		await frames(10)
+		ward.doors[0].set_open(true, true)
+		hu.hide_in(ward)
+		await until(func(): return p.hiding and not hu._busy, 3.0)
+		ai = hunter("hound", ward.front())
+		await frames(2)
+		ai.begin_search(ai.body.global_position)
+		hu._nose(ai)
+		ok("breath_by_mic_" + how, hu.report["breath_by"] == "microphone")
+		await frames(90)
+		if how == "loud":
+			mic.fake = 0.3
+		elif how == "unplugged":
+			mic.fake_alive = false
+		t = await until(func(): return hu.breath.is_empty(), 9.0)
+		await until(func(): return not hu._busy, 3.0)
+		ok("mic_" + how, t >= 0.0 and (hu.report["dragged"] == 0) == (how == "quiet"), "%.1f s, dragged %d" % [t, hu.report["dragged"]])
+		if p.hiding:
+			hu.come_out()
+		await until(func(): return not p.hiding, 3.0)
+	mic.fake = -1.0
+	mic.fake_alive = false
+	game.settings["microphone"] = was_mic
 	# ---- they cry out, each in their own voice
 	var yl = load("res://game/audio/yells.gd")
 	yl.cried.clear()
@@ -502,4 +544,5 @@ func _arts(houses: Array) -> void:
 	var panel = load("res://game/ui/settings_panel.gd").new()
 	root.add_child(panel)
 	var btn = panel.find_child("Scare", true, false)
+	arts_done = true
 	ok("setting_there", btn != null and "Normal" in btn.text)

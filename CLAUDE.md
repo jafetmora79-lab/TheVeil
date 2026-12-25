@@ -458,7 +458,7 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   less the more often they have worked; one forgotten a night.
 - **Settings > Scare intensity** (`Game.settings["scare"]` 0 / 1 / 2): fear director (`often()`), cooldowns (`expedition._lvv`), sight, hearing, smell, breath, how loud a jumpscare is. The story's own scenes stay.
 - **Settings > Microphone** (`game/audio/mic.gd`, OFF until the player turns it on): out scavenging and in a hiding place what is said aloud is heard (`hunt._microphone`). Only the loudness is measured; nothing is recorded, kept or sent: keep it so.
-  Tests: `VeilMic.fake`.
+  Tests: `VeilMic.fake`, `fake_alive`. With a working microphone (`VeilMic.works()`) the breath in a hiding place is really keeping quiet ("DON'T MAKE A SOUND"); without one it is [SPACE]. The menu asks once (`main_menu.gd::_ask_microphone`).
 - **Yells** (`game/audio/yells.gd`, `game/audio/yells/`): everybody cries out in the voice they talk with (made by `game/tools/make_yells.py`, WORLD vocoder). `Sfx.play("hurt", at)` finds by itself who stands there; fear: `VeilYells.cry(body)`,
   `.player()`, `.companion()`. **A new voice: run the tool for it.**
 - **Eyebrows** are painted anew by `make_face_maps.py` (`brows`) as a layer of their own (`<slug>_brow.png`) that moves in one piece; the patch of `living_face.gd` is therefore always drawn (up to `FAR`).

@@ -230,6 +230,7 @@ func _start_chapter() -> void:
 	if Game.has_save() and Game.load_game():
 		pass                                               # (keeps the player's name for the new run)
 	chapters.visible = false
+	await _ask_microphone()
 	loading.visible = true
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -250,8 +251,32 @@ func _continue() -> void:
 		_start()
 
 
+## Asked once, before the first game: may the creatures hear the player? (Later: Settings > Microphone.) Nothing listens unless the answer is yes.
+func _ask_microphone() -> void:
+	if bool(Game.settings.get("microphone_asked", false)) or bool(Game.settings.get("microphone", false)) or DisplayServer.get_name() == "headless" or OS.has_feature("web"):
+		return
+	var d := ConfirmationDialog.new()
+	d.title = "Microphone"
+	d.dialog_text = "Let the creatures hear you?\n\nWhen you hide, you really have to keep quiet, and they hear you\ntalk while you are out for supplies. Only how loud you are is\nmeasured. Nothing is recorded, kept or sent.\n\nWithout it you hold [SPACE] instead. You can change this in Settings."
+	d.ok_button_text = "Use Microphone"
+	d.cancel_button_text = "No, Use [SPACE]"
+	_style_dialog(d)
+	add_child(d)
+	var answer := [-1]
+	d.confirmed.connect(func(): answer[0] = 1)
+	d.canceled.connect(func(): answer[0] = maxi(answer[0], 0))
+	d.popup_centered(Vector2i(560, 240))
+	while answer[0] < 0:
+		await get_tree().process_frame
+	Game.settings["microphone_asked"] = true
+	Game.settings["microphone"] = answer[0] == 1
+	Game.save_settings()
+	d.queue_free()
+
+
 func _start() -> void:
 	menu.visible = false
+	await _ask_microphone()
 	loading.visible = true
 	await get_tree().process_frame
 	await get_tree().process_frame

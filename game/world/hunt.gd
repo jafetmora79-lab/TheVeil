@@ -758,7 +758,11 @@ var breath := {}                     ## {left, all, down} while something has it
 func _nose(ai: Node) -> void:
 	report["nosed"] = int(report.get("nosed", 0)) + 1
 	var secs := _hard(BREATH)
-	breath = {"left": secs, "all": secs, "down": false}
+	var by_mic := auto_breath == "" and VeilMic.works()          # with a microphone they really have to keep quiet; without one (off, unplugged, forbidden) it is [SPACE]
+	if by_mic:
+		secs *= 1.6                                          # (nothing to press: longer)
+	report["breath_by"] = "microphone" if by_mic else "space"
+	breath = {"left": secs, "all": secs, "down": false, "loud": 0.0, "mic": by_mic}
 	ai.stay_put(secs + 2.0)
 	Sfx.hush(secs + 2.0)
 	Sfx.bank_at("hound_search" if ai.sound_kind == "hound" else "sk_stalk", front + Vector3(0, 0.6, 0), 2.0, 5.0)
@@ -766,7 +770,11 @@ func _nose(ai: Node) -> void:
 	add_child(host)
 	var c := VeilMiniUI.sheet(host, func() -> void: pass)
 	c.draw.connect(func() -> void:
-		if not breath.is_empty():
+		if breath.is_empty():
+			return
+		if breath["mic"]:
+			VeilMiniUI.foot(c, {"title": "DON'T MAKE A SOUND", "bars": [[1.0 - breath["left"] / breath["all"], VeilMiniUI.BRASS, "TIME"], [clampf(breath["loud"] / VeilMic.LOUD, 0.0, 1.0), VeilMiniUI.RED if breath["loud"] > VeilMic.QUIET else VeilMiniUI.BRASS_LO, "YOU"]], "key": "MIC", "verb": "IT LISTENS", "stop": ""})
+		else:
 			VeilMiniUI.foot(c, {"title": "DON'T BREATHE", "bars": [[1.0 - breath["left"] / breath["all"], VeilMiniUI.BRASS]], "key": "SPACE", "key_down": breath["down"], "verb": "HOLD", "stop": ""}))
 	var grace := 1.4
 	var slip := 0.0
@@ -776,8 +784,21 @@ func _nose(ai: Node) -> void:
 		var dt := minf(get_process_delta_time(), 0.05)
 		var down := auto_breath == "good" or (auto_breath == "" and Input.is_action_pressed("jump"))
 		breath["down"] = down
+		breath["loud"] = VeilMic.level
 		c.queue_redraw()
-		if down:
+		if breath["mic"] and not VeilMic.works():             # (pulled out in the middle of it: [SPACE] from here on)
+			breath["mic"] = false
+			grace = 1.4
+		if breath["mic"]:
+			grace -= dt
+			breath["left"] -= dt
+			if breath["left"] <= 0.0:
+				break
+			if grace < 0.6 and VeilMic.level > VeilMic.QUIET:    # (a moment to fall silent)
+				slip += dt * (2.0 if VeilMic.level > VeilMic.LOUD else 1.0)
+			else:
+				slip = maxf(slip - dt * 0.5, 0.0)
+		elif down:
 			breath["left"] -= dt
 			if breath["left"] <= 0.0:
 				break
@@ -785,7 +806,7 @@ func _nose(ai: Node) -> void:
 			grace -= dt
 		else:
 			slip += dt
-		if VeilMic.level > VeilMic.LOUD:                      # they have made a sound of their own, into the microphone
+		if not breath["mic"] and VeilMic.level > VeilMic.LOUD:   # they have made a sound of their own, into the microphone
 			slip += dt * 3.0
 		if slip > 0.3:
 			found = true

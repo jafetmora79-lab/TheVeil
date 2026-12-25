@@ -4,10 +4,13 @@ extends Node
 ## quiet of the room, which it learns by itself. Nothing is recorded, kept or sent anywhere, and nobody hears themselves (its bus is muted). Who makes use of it: hunt.gd (`_microphone`, `_nose`).
 ## A game with the sound on the loudspeakers would hear itself, so its own noise is taken off (`_own`).
 
+const QUIET := 0.2                 ## more than that is heard by something that has its ear at the door
 const LOUD := 0.35                 ## from here on it is a voice; 1 = a shout
 static var level := 0.0
 static var fake := -1.0            ## tests: this is the level
+static var fake_alive := false     ## tests: a microphone is there
 static var _it: VeilMic
+static var _sound_at := -9.0       ## when something last came in at all (a missing, muted or forbidden microphone gives nothing but zeros)
 var _mic: AudioStreamPlayer
 var _capture: AudioEffectCapture
 var _floor := -50.0
@@ -16,6 +19,13 @@ var _t := 0.0
 
 static func wanted() -> bool:
 	return bool(Game.settings.get("microphone", false))
+
+
+## There is a microphone and it hears something: switched on, plugged in and allowed.
+static func works() -> bool:
+	if fake >= 0.0:
+		return fake_alive and wanted()
+	return wanted() and is_instance_valid(_it) and Time.get_ticks_msec() * 0.001 - _sound_at < 1.0
 
 
 ## Listen (or stop listening); called again and again by whoever needs it.
@@ -73,6 +83,8 @@ func _process(delta: float) -> void:
 		var x := (buf[i].x + buf[i].y) * 0.5
 		sum += (x - before) * (x - before) * 0.5 + x * x * 0.1          # (less of the hum of a room or a fan)
 		before = x
+	if sum > 0.0:
+		_sound_at = Time.get_ticks_msec() * 0.001
 	var db := linear_to_db(sqrt(sum / (buf.size() * 0.5)) + 0.00001)
 	_floor = lerpf(_floor, db, 0.4) if _t < 0.4 else (lerpf(_floor, db, 0.2) if db < _floor else move_toward(_floor, db, delta * 1.5))
 	_floor = clampf(_floor, -75.0, -32.0)
