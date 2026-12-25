@@ -481,6 +481,10 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **The car stays where it is left** (over nights and loads). More than `CAR_NEAR` from the doors: the menu says "Fetch the Car (left N m from the store)": a run on foot with the marker on it (`map_dest` = `CAR_LEAD`); "C" on the map; said again on coming back.
   Chapter 11: Eddie pushes it to the house wherever it was. Test: `trip_story_test` (every step of Chapters 6 - 10), `shelter_exit_test`.
 
+## Mist in the cabin (2026-12-25, build 40) - on branch `claude/confident-archimedes-l9gzf1`
+- Godot's HEIGHT fog (`fog_height_density`) lays the same grey over everything below its line however near it is (21 % on the dashboard under the Veil). `game/world/fog_zones.gd::_cabin` turns it off while the eyes are inside the player's car and keeps the
+  mist cards out; outside nothing changes past a few metres (the thicker of the two fogs is drawn). Anything looked at from close by under the Veil needs the same (`hand_task.gd` does it for itself). Instruments glow: `car_dash.gd::_glow`. Test: `car_dash_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

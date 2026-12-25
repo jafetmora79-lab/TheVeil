@@ -4,6 +4,9 @@ extends Node
 ##     below its 3 m line and swallowed the tunnels whole - is off and the distance fog is lighter, so nearby walls
 ##     read clearly, mid-distance passages are navigable and only the far ones fade;
 ##   * by the maintenance station the fog is lighter so its entrance and equipment read.
+##   * inside the player's car the height fog is off: it lays the same grey over everything lower than its line, however near, so the dashboard, the wheel and the
+##     people in the seats stood in thick mist (outside nothing changes: past a few metres the distance fog is the stronger one, and the thicker of the two is what is
+##     drawn); the drifting cards of mist fade before they reach the glass.
 ## Chapters keep setting fog_density at their story moments: whatever they last set is the base this scales.
 ## Settings follow the camera every 0.1 s, so leaving, entering and loading all restore the right values.
 
@@ -20,6 +23,7 @@ var _base_h := -1.0
 var _wrote_d := -1.0
 var _wrote_h := -1.0
 var mode := ""                          ## tests: "", "under", "station"
+var cabin := false                      ## the eyes are inside the player's car
 
 
 func setup(w: Node) -> void:
@@ -38,6 +42,7 @@ func _process(delta: float) -> void:
 	if world == null or _t > 0.0:
 		return
 	_t = 0.1
+	_cabin()
 	var env := _env()
 	var cam := get_viewport().get_camera_3d()
 	if env == null or cam == null or env.has_meta("at_work"):              # (hand_task.gd: the air between the eyes and the hands is its own for a moment)
@@ -50,11 +55,27 @@ func _process(delta: float) -> void:
 	var p := cam.global_position
 	mode = "under" if p.y < UNDER_Y else ("station" if Vector2(p.x - STATION.x, p.z - STATION.z).length() < STATION_R else "")
 	var d := _base_d * (UNDER_MULT if mode == "under" else (STATION_MULT if mode == "station" else 1.0))
-	var h := 0.0 if mode == "under" else _base_h
+	var h := 0.0 if mode == "under" or cabin else _base_h
 	env.fog_density = d
 	env.fog_height_density = h
 	_wrote_d = env.fog_density
 	_wrote_h = env.fog_height_density
+
+
+func _cabin() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var car = world.get("sedan")
+	var now := false
+	if cam != null and car != null and is_instance_valid(car):
+		var l: Vector3 = car.to_local(cam.global_position)
+		now = absf(l.x) < 0.8 and l.y > 0.5 and l.y < 1.5 and l.z > -1.0 and l.z < 1.6
+	if now == cabin:
+		return
+	cabin = now
+	var c := world.get_node_or_null("VeilAtmosphere/Mist/FogCards") as CPUParticles3D
+	if c != null and c.mesh != null and c.mesh.material is StandardMaterial3D:
+		(c.mesh.material as StandardMaterial3D).distance_fade_max_distance = 9.0 if now else 0.02
+		(c.mesh.material as StandardMaterial3D).distance_fade_min_distance = 3.0 if now else 0.01
 
 
 ## The fog density as the story set it (before the local scaling): what chapters treat as "normal".

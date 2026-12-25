@@ -44,6 +44,7 @@ var _near_t := 0.0
 var _miles := 48213.4
 var _flick := 1.0
 var _key: Node3D
+var _glow: OmniLight3D
 
 
 func setup(sedan: Node3D) -> void:
@@ -61,6 +62,14 @@ func setup(sedan: Node3D) -> void:
 		_parts[id] = m
 	_key = ins.key(car)
 	_key.visible = false
+	_glow = OmniLight3D.new()                               # what the instruments throw on the wheel and the dash
+	_glow.light_color = Color(1.0, 0.82, 0.6)
+	_glow.light_energy = 0.35
+	_glow.omni_range = 1.1
+	_glow.shadow_enabled = false
+	_glow.position = Vector3(-0.3, 1.12, -0.3)
+	_glow.visible = false
+	add_child(_glow)
 	_fuel = float(car.gauge_fuel())
 	_turn_knobs()
 
@@ -98,6 +107,7 @@ func driven(on: bool) -> void:
 	for v in _views:
 		(v as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_ONCE
 	_key.visible = on
+	_glow.visible = on
 	if not on:
 		close()
 		_stop_crank()

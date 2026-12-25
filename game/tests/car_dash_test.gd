@@ -166,7 +166,21 @@ func _run() -> void:
 	await _click("up")
 	await secs(4.0)
 	ok("search_gives_up", car.dash._seek == 0.0 and car.radio_label() == "NO SIGNAL")
+	# the air in the cabin: no mist between the eyes and the dashboard, and the mist outside comes back when one gets out
+	var env: Environment = w.fog_zones._env()
+	env.fog_density = 0.055
+	env.fog_height = 4.0
+	env.fog_height_density = 0.08
+	await secs(0.4)
+	ok("no_mist_in_the_cabin", w.fog_zones.cabin and env.fog_height_density == 0.0 and env.fog_density > 0.05, "height %.2f distance %.3f" % [env.fog_height_density, env.fog_density])
+	var cards: BaseMaterial3D = w.get_node("VeilAtmosphere/Mist/FogCards").mesh.material
+	ok("no_sheet_of_mist_in_the_cabin", cards.distance_fade_min_distance >= 2.5)
+	ok("the_dash_glows", car.dash._glow.visible)
 	car.set_driven(false)
+	w.player.camera.current = true
+	w.player.global_position = car.to_global(Vector3(-3.0, 0.1, 0))
+	await secs(0.4)
+	ok("the_mist_outside_is_back", not w.fog_zones.cabin and absf(env.fog_height_density - 0.08) < 0.001 and cards.distance_fade_min_distance < 0.1 and not car.dash._glow.visible, "%.3f" % env.fog_height_density)
 	await secs(0.4)
 	ok("all_off", not car.dash.open and car.radio_playing_path() == "" and not _music().stream_paused and not car.dash._key.visible)
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])

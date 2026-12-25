@@ -832,6 +832,9 @@ func _update_marker() -> void:
 		_mk_arrow.rotation = d2.angle()
 	_mk.position = sp + Vector2(0, sin(Time.get_ticks_msec() * 0.004) * 2.5 if not off else 0.0)     # a gentle bob
 	_mk_label.text = ("%s — %d m" % [name, roundi(dist)]) if name != "" else "%d m" % roundi(dist)
+	var wide := _mk_label.get_minimum_size().x                       # at the edge of the screen the words move in, so all of them can be read
+	_mk_label.size.x = maxf(wide, 120.0)
+	_mk_label.position.x = -_mk_label.size.x * 0.5 + clampf(0.0, wide * 0.5 + 12.0 - sp.x, vs.x - wide * 0.5 - 12.0 - sp.x)
 	_mk.visible = true
 	marker_visible = true
 

@@ -51,6 +51,9 @@ albedo_texture = ExtResource("3_T_Veil_FogCard")
 texture_filter = 0
 billboard_mode = 3
 billboard_keep_scale = true
+distance_fade_mode = 1
+distance_fade_min_distance = 0.01
+distance_fade_max_distance = 0.02
 disable_receive_shadows = true
 
 [sub_resource type="QuadMesh" id="QuadMesh_9"]
