@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
 			if v.length() > 0.2:
 				v = v.normalized()
 				var yaw1 := atan2(-v.x, -v.z)
-				var pitch1 := clampf(asin(clampf(v.y, -1.0, 1.0)), -0.6, 0.45)
+				var pitch1 := clampf(asin(clampf(v.y, -1.0, 1.0)), -0.85, 0.45)
 				var k := 1.0 - exp(-_look_rate * delta)
 				var turn := angle_difference(player.rotation.y, yaw1)
 				_turn_v = move_toward(_turn_v, clampf(turn * k / maxf(delta, 0.001), -4.2, 4.2), 22.0 * delta)      # it starts and ends softly, and never whips round

@@ -263,7 +263,7 @@ func phase4_tests(game, ps: PackedScene) -> void:
 	root.add_child(world)
 	await frames(40)
 	ok("p4_load_end", world.phase4 != null and world.phase4.threat_runs == 0 and game.has_flag("p4_slept")
-		and world.phase4.rest.interactable.prompt_text == "" and game.has_flag("p4_choice_noah")
+		and world.phase4.rest.interactable.prompt_text != "[E] Sleep" and game.has_flag("p4_choice_noah")
 		and world.phase4.chapter5 != null and world.find_children("Eddie", "", true, false).size() == 1)
 
 

@@ -31,6 +31,9 @@ func _go() -> void:
 	var no: bool = "no" in args
 	var c := "leave" if "left" in args else "directions"
 	load("res://game/chapters/setups/dev_chapter%d.gd" % (6 if who == "david" else (8 if c == "leave" else 7))).prepare(game)
+	if who == "david":
+		game.flags.erase("david_let_in")
+		game.world_state["c5"] = {"eddie": "shelter", "survivor": "house"}
 	if who == "rs":
 		for f in ["invite", "leave", "directions"]:
 			game.flags.erase("ch6_ruth_sarah_choice_" + f)

@@ -501,9 +501,17 @@ func _mimic(spot: Vector3) -> void:
 			ap.play(n, 0.25, speed)
 	clip.call("Alert", 0.6)
 	var t := 0.0
+	await get_tree().create_timer(1.2, false).timeout             # (after a load the picture comes back first)
 	while t < 8.0 and (Dialogue.is_busy() or world.conversing or not player.controls_enabled or hud.presenting):
 		t += 0.1
 		await get_tree().create_timer(0.1, false).timeout
+	if is_instance_valid(h) and (not flee_enabled or player.global_position.distance_to(h.global_position) > 20.0):      # (a save from further on: the ordinary Hound)
+		_busy["mimic"] = false
+		h.scale /= 1.25
+		h.collision_layer = 1
+		_growl.play()
+		_hound_entrance(spot)
+		return
 	if not is_instance_valid(h) or float(player.health) <= 0.0:
 		_busy["mimic"] = false
 		return
