@@ -22,6 +22,7 @@ const TIP_Y := 0.06                      ## claw tip height in the stance pose (
 var world: Node
 var cam: Camera3D
 var running := false
+var words := "YOU DIED"                   ## (somebody else, whom the story cannot do without: peril.gd)
 var report := {}                         ## tests: stages reached, vignette used, creatures, ground clearance
 var _sounds: Array = []
 var _bus_fx := -1
@@ -154,7 +155,7 @@ func _you_died() -> void:
 	panel.name = "DeathPanel"
 	add_child(panel)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var i: int = await panel.ask("YOU DIED", ["RETRY", "MAIN MENU"])
+	var i: int = await panel.ask(words, ["RETRY", "MAIN MENU"])
 	report["choice"] = i
 	if i == 0:
 		retry()

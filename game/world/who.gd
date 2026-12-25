@@ -29,6 +29,21 @@ static func gone(k: String) -> bool:
 	return false
 
 
+
+## One of the two was killed on a supply trip and the other went out after her (peril.gd): from here on the story is the one without them.
+static func lose_rs(who: String) -> void:
+	Game.world_state["rs_lost"] = who
+	for f in ["ch6_ruth_sarah_choice_invite", "ch6_ruth_sarah_choice_leave", "rs_let_in"]:
+		Game.flags.erase(f)
+	Game.flags["ch6_ruth_sarah_choice_directions"] = true
+	if Game.world_state.has("ch6"):
+		Game.world_state["ch6"]["ruth_sarah"] = "house"
+		Game.world_state["ch6"]["ruth_sarah_choice"] = "directions"
+	if Game.world_state.has("sidearm"):
+		Game.world_state["sidearm"]["from"] = "Marcus"
+	Game.set_flag("rs_refused")
+
+
 ## Not with us yet, and nobody has decided: they will come to the doors (door_call.gd).
 static func waiting(k: String) -> bool:
 	if Game.has_flag("ch9_started") or Game.has_flag("ch8_eddie_talked"):      # (older saves: they were simply there by then)

@@ -203,6 +203,8 @@ func reset_to_patrol(far_from: Vector3) -> void:
 
 ## --- a creature with a mind (the supply trips: game/world/hunt.gd). It only knows what it saw or heard. ---
 var mind: Node = null
+var prey: Node3D = null             ## whoever came along with the player, when it is them it goes for (game/world/peril.gd); null = the player
+var _prey_t := 0.0
 var sure := false                   ## it knows they are in there: a shut door is broken in
 var way := {}                       ## its way through a house (hunt.guide)
 var _plan: Array = []               ## the places it still looks at
@@ -221,7 +223,11 @@ const HOUSE_PACE := 3.3             ## in a house it cannot run flat out
 
 
 func sees_player() -> bool:
-	return _can_see(_flat(body.global_position, _tp()))
+	var was := prey
+	prey = null
+	var r := _can_see(_flat(body.global_position, _tp()))
+	prey = was
+	return r
 
 
 ## Something made a noise there.
@@ -357,6 +363,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if _keeps_off(delta):
 		return
+	if mind != null and mind.world.peril != null:
+		_prey_t -= delta
+		if _prey_t <= 0.0 or (prey != null and not is_instance_valid(prey)):
+			_prey_t = 0.25
+			mind.world.peril.choose(self)
 	var to_p := _tp() - body.global_position
 	var dist := Vector2(to_p.x, to_p.z).length()
 	var sees := _can_see(dist)
@@ -442,7 +453,7 @@ func _physics_process(delta: float) -> void:
 					sure = true
 				_last_seen = _tp()
 				_unseen = 0.0
-			elif mind != null and mind.seen_by == self:
+			elif mind != null and prey == null and mind.seen_by == self:
 				_last_seen = mind.front                                  # it saw them get in there
 				_unseen = 0.0
 			elif mind != null and hears and dist < 8.0:
@@ -458,6 +469,10 @@ func _physics_process(delta: float) -> void:
 				_face(to_p)
 				if _bite_t <= 0.0:
 					_bite_t = bite_cooldown
+					if prey != null:
+						if not mind.world.peril.seize(self):
+							prey = null
+						return
 					var car := _car()
 					if car:
 						if absf(car.speed) < 7.0:
@@ -627,6 +642,8 @@ func _start_chase() -> void:
 
 ## The sedan while the player is driving it (the hidden player stays where they got in), else null.
 func _car() -> Node3D:
+	if prey != null:
+		return null
 	if _world == null or not is_instance_valid(_world):
 		_world = get_tree().get_first_node_in_group("veil_world")
 	return _world.sedan if _world and _world.in_car else null
@@ -634,11 +651,15 @@ func _car() -> Node3D:
 
 ## Where the player really is.
 func _tp() -> Vector3:
+	if prey != null and is_instance_valid(prey):
+		return prey.global_position
 	var car := _car()
 	return car.global_position if car else player.global_position
 
 
 func _can_see(dist: float) -> bool:
+	if prey != null:
+		return mind.world.peril.seen_from(self, dist)
 	if player.get("hiding") == true:
 		return false
 	var crouch: bool = player.get("crouching") == true
@@ -663,6 +684,8 @@ func _can_see(dist: float) -> bool:
 
 
 func _can_hear(dist: float) -> bool:
+	if prey != null:
+		return mind.world.peril.heard_from(self, dist)
 	if player.get("hiding") == true:
 		return false
 	if _car():

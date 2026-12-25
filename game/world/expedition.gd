@@ -537,6 +537,8 @@ func start(kind: String, vehicle: bool) -> void:
 func secure() -> void:
 	if not active():
 		return
+	if world.peril and world.peril.active() and world.peril.lose():      # (left to it out there)
+		return
 	world._clear_beacon("supplies_hint")
 	var c5 := _c5()
 	if c5:
@@ -1327,12 +1329,14 @@ func _shelter_ward() -> void:
 	var player_safe := shelter_safe(_player().global_position)
 	for cr in creatures:
 		var ai = cr.get("ai")
+		if not is_instance_valid(cr["node"]):
+			continue
 		var n: Node3D = cr["node"]
 		if ai == null or not is_instance_valid(n) or not is_instance_valid(ai):
 			continue
 		var near := Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < ward_radius() + 4.0
 		var hunting := String(ai.state) in ["CHASE", "SUSPICIOUS", "SEARCH"]
-		if (player_safe and hunting) or near:
+		if (player_safe and hunting and not (world.peril and world.peril.holds(ai))) or near:
 			if String(cr.get("role", "")) == "leaving" and not near:
 				continue
 			_leave(cr, "the shelter's ward")
@@ -2009,6 +2013,8 @@ func _prune() -> void:
 	var tgt := threat_target()
 	var keep := []
 	for c in creatures:
+		if not is_instance_valid(c["node"]):
+			continue
 		var n: Node3D = c["node"]
 		if not is_instance_valid(n):
 			continue
@@ -2140,7 +2146,7 @@ func _process(delta: float) -> void:
 		var inside := in_store()
 		if not inside and c5 != null and c5._away_from_store(world.market.to_local(_player().global_position), 6.0):
 			_truly_out = true                       # properly away from the doors (not just the vestibule): only then does coming back ask the question
-		if inside and not _end_asking and _menu_allowed() and story_first() != "":
+		if inside and not _end_asking and _menu_allowed() and story_first() != "" and not (world.peril and world.peril.active()):
 			_truly_out = false
 			secure()                               # the story wants something in here (an older save, or it moved on meanwhile): the run ends by itself, nobody is left between the two
 			return
@@ -2150,7 +2156,7 @@ func _process(delta: float) -> void:
 		_was_inside = inside
 		if c5 and bool(st().get("went_out", false)) and inside and not c5._doors_open and not _end_asking:
 			_closed_t += 0.25
-			if _closed_t > 3.0:
+			if _closed_t > 3.0 and not (world.peril and world.peril.active()):
 				secure()
 		else:
 			_closed_t = 0.0
@@ -2169,7 +2175,9 @@ var summary_shown := false                   ## (tests) the last trip's summary 
 func _ask_end_hunt() -> void:
 	_end_asking = true
 	var p4 := _p4()
-	var i: int = await p4.choice.ask("END THE SCAVENGING HUNT?", ["Yes - secure the doors", "Not yet - back out"], _player())
+	var out: bool = world.peril != null and world.peril.active()
+	var i: int = await p4.choice.ask("END THE SCAVENGING HUNT?" if not out else "%s IS STILL OUT THERE" % VeilNights.called(world.peril.who()).to_upper(),
+		["Yes - secure the doors", "Not yet - back out"] if not out else ["Shut the doors. Leave them.", "Go back out"], _player())
 	if i == 0 and active():
 		secure()
 	_end_asking = false
@@ -2182,6 +2190,9 @@ func _trip_summary(got: Dictionary) -> void:
 	var text := "SCAVENGING HUNT COMPLETE\n" + ("Found:  " + ",  ".join(lines) if not lines.is_empty() else "Nothing found today.")
 	if world.trips and world.trips.summary() != "":
 		text += "\n" + world.trips.summary()
+	var gone: String = world.peril.home() if world.peril else ""
+	if gone != "":
+		text += "\n" + gone
 	var p4 := _p4()
 	summary_shown = true
 	if p4 and not p4.choice.is_open():

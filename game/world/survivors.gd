@@ -591,7 +591,7 @@ func _companion_tick(delta: float) -> void:
 	var n := String(st()["companion"])
 	if n == "" or follow == null or not is_instance_valid(follow):
 		return
-	if not world.expedition.active():
+	if not world.expedition.active() or (world.peril and world.peril.busy()):
 		return
 	var cam := world.get_viewport().get_camera_3d()
 	var seen: bool = cam != null and cam.is_position_in_frustum(follow.npc.global_position + Vector3(0, 1, 0))
@@ -881,7 +881,7 @@ func _search_target(from: Vector3, rng: float, same_floor := true) -> Interactab
 ## [E] on the trip companion: their pack (what, weight, room left), give / take back, search nearby, wait / follow.
 func _help_menu(n: String) -> void:
 	var choice: Node = world.phase4.choice if world.phase4 else null
-	if choice == null or choice.is_open() or _searching or String(st()["companion"]) != n:
+	if choice == null or choice.is_open() or _searching or String(st()["companion"]) != n or (world.peril and world.peril.busy()):
 		return
 	var body: Node3D = world.animators[n].root
 	while true:

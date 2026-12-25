@@ -563,8 +563,8 @@ func companion() -> String:
 
 ## How much the player's clicks do in a fight: somebody strong is there to pull.
 func pull() -> float:
-	if running() and companion() == "Marcus" and _near(HELP_R):
-		return 1.5
+	if running() and _near(HELP_R) and not (world.peril and world.peril.busy()):
+		return 1.5 if companion() == "Marcus" else 1.15
 	return 1.0
 
 
@@ -626,6 +626,11 @@ func _marcus(delta: float) -> void:
 		return
 	var f = world.survivors.follow
 	if f == null or not is_instance_valid(f) or world.in_car or world.player_held():
+		return
+	if world.peril and world.peril.busy():
+		if _gun != null and is_instance_valid(_gun) and _stopped:
+			_stopped = false
+			_gun.lower()
 		return
 	var sg := world.get_node_or_null("Struggle")
 	if sg != null and sg.active:                      # (not with the player in the way: he pulls)

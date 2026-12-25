@@ -130,6 +130,9 @@ func _ready() -> void:
 	trips.name = "Trips"
 	add_child(trips)
 	trips.setup.call_deferred(self)
+	peril = VeilPeril.new()                                             # (they are prey too)
+	add_child(peril)
+	peril.setup.call_deferred(self)
 	# a hidden Easter egg in the woods before town (isolated: game/easter_egg/)
 	var egg: Node = load("res://game/easter_egg/golden_peek.gd").new()
 	egg.name = "EasterEggGolden"
@@ -793,6 +796,7 @@ var expedition: Node
 ## survivor trust / health / morale / companions (game/world/survivors.gd)
 const SURVIVORS := preload("res://game/world/survivors.gd")
 var survivors: Node
+var peril: VeilPeril                      ## what happens to whoever comes along on a supply trip (game/world/peril.gd)
 var nights: Node                          ## game/world/nights.gd
 var sidearm: Node
 var screen_fx: Node

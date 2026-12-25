@@ -546,6 +546,9 @@ func _process(delta: float) -> void:
 			_ap.stop()
 			_clip_on = false
 			_clip = ""
+		if not _uses_physics():                                      # (bent low they still go where they are going, and turn that way)
+			_update_walk(delta)
+		_update_turn(delta)
 		_pose()
 		_pose_crouch()
 		return
