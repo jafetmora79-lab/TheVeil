@@ -611,13 +611,23 @@ func _use_radio(_b: Node) -> void:
 	var mo := VeilMoments.of(world)
 	await world.stay.back("c5_radio")
 	mo.hold(true)
-	await mo.window(hl(Vector3(-3.0, 2.12, 11.4)), house.global_basis.z.normalized(), [hl(Vector3(-3.0, 3.3, 10.6)), hl(Vector3(-2.6, 3.4, 8.8)), hl(Vector3(-2.2, 3.4, 7.0)), hl(Vector3(-1.8, 3.4, 5.2)), hl(Vector3(-1.6, 3.2, 3.6))])
+	await mo.window(hl(Vector3(-3.0, 2.12, 11.4)), house.global_basis.z.normalized(), [hl(Vector3(-3.0, 3.3, 10.6)), hl(Vector3(-2.6, 3.4, 8.8)), hl(Vector3(-2.2, 3.4, 7.0)), hl(Vector3(-1.8, 3.4, 5.2)), hl(Vector3(-1.6, 3.2, 3.6))], _pane_out)
 	mo.hold(false)
 	Sfx.play_music("res://game/audio/library/music_creature_searching_LOOP.wav", true, -10.0, 2.0)      # until they are back
 	await _say_wait("c5_window_after")
 	world.stay.done("c5_radio")
 	Game.set_flag("c5_radio_done")
 	_refresh_prompts()
+
+
+## The kitchen window has been broken in (it stays so after a load).
+var _pane_gone := false
+
+
+func _pane_out() -> void:
+	if not _pane_gone:
+		_pane_gone = true
+		VeilMoments.break_pane(house, hl(Vector3(-3.0, 2.12, 11.4)))
 
 
 func _on_line(speaker: String, text: String, _d: float) -> void:
@@ -796,7 +806,7 @@ func _david_home() -> void:
 		door.set_open(false)
 
 
-## The cottage after the radio: it came in through the window as they went out. It is heard from outside, Eddie says so twice, and whoever goes back in all the same does not come out.
+## The cottage after the radio: another one has come in through the broken window as they went out. It is heard from outside, Eddie says so twice, and whoever goes back in all the same does not come out.
 func _house_tick() -> void:
 	if not Game.has_flag("c5_radio_done") or Game.has_flag("c5_returned") or _busy.get("house", false):
 		return
@@ -805,7 +815,7 @@ func _house_tick() -> void:
 	if not _in_house(player.global_position):
 		if from_door > 2.2 and not _was_out:
 			_was_out = true
-			VeilCarSounds.play("glass", hl(Vector3(-3.0, 1.8, 11.2)), 4.0)
+			VeilCarSounds.play("glass", hl(Vector3(-3.0, 1.8, 11.2)), -2.0)      # (over what is left of the pane)
 			Sfx.play("impact", hl(Vector3(-2.6, 1.0, 9.6)), 4.0)
 			Sfx.bank_at("sk_fury", hl(Vector3(-2.6, 1.0, 8.6)), 2.0, 8.0)
 		if _was_out and not _house_said and not Dialogue.is_busy() and not world.player_held():
@@ -845,6 +855,8 @@ func _process(delta: float) -> void:
 	its["npc_David"].collision_layer = 8 if its["npc_David"].prompt_text != "" else 0
 	if not Game.has_flag("c5_prepared"):
 		return
+	if not _pane_gone and Game.has_flag("c5_radio_done"):
+		_pane_out()
 	_house_tick()
 	_david(0.2)
 	var pl := market.to_local(player.global_position)

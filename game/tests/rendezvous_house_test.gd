@@ -13,6 +13,7 @@ func _initialize() -> void:
 		quit(1))
 func _run() -> void:
 	var game = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	load("res://game/chapters/setups/dev_chapter5.gd").prepare(game)
 	var w = load("res://game/scenes/World.tscn").instantiate()
 	root.add_child(w)

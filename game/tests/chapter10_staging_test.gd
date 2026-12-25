@@ -27,6 +27,7 @@ func _leg(name: String, a: Vector3, b: Vector3) -> void:
 	ok("route_" + name, not r.is_empty() and (r[r.size() - 1] as Vector3).distance_to(b) < 0.05 and _swept(r), "pts %d" % r.size())
 func _run() -> void:
 	var game = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	load("res://game/chapters/setups/dev_chapter5.gd").prepare(game)
 	w = load("res://game/scenes/World.tscn").instantiate()
 	root.add_child(w)

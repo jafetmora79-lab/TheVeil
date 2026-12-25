@@ -26,6 +26,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	game = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	root.get_node("Dialogue").auto_confirm = true
 	var real: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/tests/data/chapter_starts.json"))["chapters"]
 	var only: Array = []

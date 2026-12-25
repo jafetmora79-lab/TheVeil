@@ -523,7 +523,7 @@ func _window_tick() -> void:
 
 
 ## What the window shows (note #163: it was a dim shape, and the view jumped between it and four faces): the mist stands at the end of the yard; three of them come out of it, low, in a line, and go by a few
-## metres off in the last light; the last one stops, and looks in. One view, held on the glass from beginning to end: the others speak beside it. Then ONE turn, to the group round the map.
+## metres off in the last light; the last one stops, looks in, and throws itself at the pane (`_window_attack`). One view, held on the glass from beginning to end: the others speak beside it. Then ONE turn, to the group round the map.
 func _window_scene() -> void:
 	_busy["window"] = true
 	_hold(true)
@@ -570,10 +570,8 @@ func _window_scene() -> void:
 	tl.tween_method(func(q: float): last.rotation.y = lerp_angle(r0, atan2(d.x, d.z), q), 0.0, 1.0, 0.35)
 	_anim(last, "idle")
 	Sfx.bank_at("sk_chitter", last.global_position + Vector3(0, 0.4, 0), 6.0, 10.0)
-	await get_tree().create_timer(1.5, false).timeout
-	_play("skitter", last.global_position, 4.0)
-	_anim(last, "crawl")
-	_window_pass(last, -8.0, 5.5)
+	await get_tree().create_timer(1.2, false).timeout
+	await _window_attack(last)
 	for l in lights:
 		create_tween().tween_property(l, "light_energy", 0.0, 1.4)
 	await get_tree().create_timer(1.2, false).timeout
@@ -590,6 +588,67 @@ func _window_scene() -> void:
 	for l in lights:
 		(l as Node).queue_free()
 	mist.queue_free()
+
+
+## It has seen them: over the yard and against the glass. The pane has to be held until it drops off (the boards come later: "Supplies. The doors.").
+func _window_attack(sk: Node3D) -> void:
+	var mo := VeilMoments.of(world)
+	var glass := hl(c10.WINDOW)
+	var out := ((hl(Vector3(0, 0, -1)) - hl(Vector3.ZERO)) * Vector3(1, 0, 1)).normalized()
+	_anim(sk, "scuttle")
+	Sfx.bank_at("sk_fury", sk.global_position + Vector3(0, 0.4, 0), 4.0, 9.0)
+	var foot := _yard(c10.WINDOW + Vector3(0, 0, -1.7))
+	while ((foot - sk.global_position) * Vector3(1, 0, 1)).length() > 0.2:
+		var p := sk.global_position.move_toward(foot, 9.0 * get_process_delta_time())
+		sk.global_position = p
+		sk.rotation.y = atan2(-out.x, -out.z)
+		await Game.clock.frame
+	await mo.slam(sk, glass, out, 0.22)
+	VeilSceneGaze.mark(world, "c14_window_attack", glass)
+	var sg = world.get_node_or_null("Struggle")
+	if sg == null:
+		sg = load("res://game/encounters/struggle.gd").new()
+		sg.name = "Struggle"
+		world.add_child(sg)
+		sg.setup(world)
+	var res := {"over": false, "won": false}
+	var go := func():
+		res["won"] = await sg.rescue("HOLD THE WINDOW!", "LEFT CLICK, AGAIN AND AGAIN", 7.0, "hs_hold", 0.085)
+		res["over"] = true
+	go.call()
+	var stand := mo.at_pane(glass, out)
+	var t := 0.0
+	var hit := 0.5
+	while not res["over"]:
+		await Game.clock.frame
+		var dt := get_process_delta_time()
+		t += dt
+		hit -= dt
+		if VeilMoments.auto_on_you == "good":
+			sg._prog = minf(sg._prog + 0.4 * dt, 1.0)
+		if hit <= 0.0:
+			hit = randf_range(0.5, 0.8)
+			_anim(sk, "attack")
+			Sfx.play("impact", glass, 2.0)
+			Sfx.bank_at("ss_hiss", glass, 2.0, 8.0)
+			world._shake(player.camera, 0.18, 0.03)
+		sk.global_position = stand.origin + out * (0.16 * maxf(0.0, sin((0.8 - hit) * 5.0)) + 0.2 * sg.rescue_progress())
+	report["window_held"] = res["won"]
+	if not res["won"]:                                               # an arm of it was through at the edge
+		player.hurt_in_scene(12.0, glass)
+		player.velocity = Vector3.ZERO
+		Sfx.play("hurt", player.global_position, 3.0)
+	Sfx.bank_at("ss_thrown", glass, 3.0, 7.0)                        # off the sill, and down below it
+	var tw := sk.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(sk, "global_position", stand.origin + out * 0.9 + Vector3.DOWN * 2.6, 0.4)
+	await get_tree().create_timer(0.45, false).timeout
+	Sfx.bank_at("ss_ground", glass + out + Vector3.DOWN * 1.5, 2.0, 7.0)
+	sk.visible = false                                               # (under the sill: nobody sees it from in here)
+	for i in 3:                                                      # it is still at the wall
+		Sfx.bank_at("ev_roof", glass + Vector3(1.2 * (i + 1), -0.8, 0.0), -2.0 - i * 2.0, 7.0)
+		await get_tree().create_timer(0.35, false).timeout
+	Dialogue.say("c14_window_hit", false, true)
+	await get_tree().create_timer(1.4, false).timeout
 
 
 const BY_WINDOW := {"Eddie": Vector3(-1.85, 0.61, 7.0), "Ruth": Vector3(-0.85, 0.61, 7.35)}

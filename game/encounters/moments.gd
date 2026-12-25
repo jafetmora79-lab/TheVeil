@@ -1,9 +1,12 @@
 extends Node
 class_name VeilMoments
-## THE VEIL - three single moments that go for the player where the story used to be only quiet (each runs once, inside a scene that is only ever played once, so none needs a flag of its own):
-##   window(...)    Chapter 6: the radio in the cottage has gone dead; something slams on to the kitchen window, looks in, and goes up over the roof
+## THE VEIL - single moments that go for the player where the story used to be only quiet (each runs once, inside a scene that is only ever played once, so none needs a flag of its own):
+##   window(...)    Chapter 6: the radio in the cottage has gone dead; something slams on to the kitchen window, feels for them, and comes in through the glass
 ##   on_the_car(...) Chapter 8: leaning into the car for the backpack; when the head comes up, there is one on the roof, face to face
-##   ceiling(...)   Chapter 11: "it's empty"; it was on the ceiling. It comes down, straight past the player and out of the door
+##   ceiling(...)   Chapter 11: "it's empty"; it was on the ceiling, right over the head
+##   charge(n)      one that is in the open and has seen the player: it comes, and is on them
+## THE OWNER'S RULE (2026-12-25): what shows itself ATTACKS. These creatures are aggressive through and through: none of them turns up within reach of the player and then runs off. All of these end in `on_you`
+## (clicked off; it dies where it is flung). What only passes stays far off, or behind a wall that holds.
 ## The rules of all of them: a quiet first (Sfx.hush), never a sound that gives it away, the hit on the very frame it is seen (Sfx.jumpscare), the view goes to it by itself, nothing appears or is
 ## taken away in plain sight, it never kills. The caller holds the player before and after.
 const SKITTER := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn"
@@ -130,44 +133,102 @@ func _run_off(n: Node3D, pts: Array, speed: float) -> void:
 
 
 # ------------------------------------------------------------------ Chapter 6: the kitchen window
-## glass: the middle of the pane; out: away from the room; roof: points the steps go over, inside -> front of the house.
-func window(glass: Vector3, out: Vector3, roof: Array) -> void:
-	report["window"] += 1
-	Sfx.hush(7.0)
-	await look(glass - Vector3(0, 0.25, 0), 1.6)                                     # the eyes go to the only light there is
-	await _t(1.5)
-	# belly to the glass, head up, legs round it
+## How it hangs on a pane: belly to the glass, head up, legs round it. glass: the middle of the pane; out: away from the room.
+func at_pane(glass: Vector3, out: Vector3) -> Transform3D:
 	var up := Vector3.UP
-	var stand := Transform3D(Basis(out.cross(up).normalized(), out, up).orthonormalized(), glass + out * 0.05 - up * 0.2)
-	stand.basis = Basis(stand.basis.y.cross(stand.basis.z), stand.basis.y, stand.basis.z)
-	var n := _make(stand.translated(Vector3.DOWN * 2.6 + out * 1.2))                 # below the sill, outside
+	var b := Basis(out.cross(up).normalized(), out, up).orthonormalized()
+	return Transform3D(Basis(b.y.cross(b.z), b.y, b.z), glass + out * 0.05 - up * 0.2)
+
+
+## `n` hits the pane (from wherever it is), in `secs`.
+func slam(n: Node3D, glass: Vector3, out: Vector3, secs := 0.09) -> void:
+	var stand := at_pane(glass, out)
 	VeilCreatureLook.skitter_anim(n, "attack")
-	await Game.clock.frame
-	var tw := n.create_tween()
-	tw.tween_property(n, "global_position", stand.origin, 0.09)
-	await _t(0.08)
+	var from := n.global_transform
+	var t := 0.0
+	while t < secs:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := clampf(t / secs, 0.0, 1.0)
+		n.global_transform = Transform3D(from.basis.orthonormalized().slerp(stand.basis.orthonormalized(), k).scaled(from.basis.get_scale()), from.origin.lerp(stand.origin, k))
 	Sfx.jumpscare("skitter")
 	VeilCarSounds.play("glass", glass, 0.0)
 	Sfx.play("impact", glass, 6.0)
 	_lamp(glass - out * 0.7)
 	report["deg"] = deg_to(glass)
 	world._shake(player.camera, 0.7, 0.05)
+
+
+## roof: points the steps of the others go over, afterwards; broken: called as the pane goes.
+func window(glass: Vector3, out: Vector3, roof: Array, broken := Callable()) -> void:
+	report["window"] += 1
+	Sfx.hush(7.0)
+	await look(glass - Vector3(0, 0.25, 0), 1.6)                                     # the eyes go to the only light there is
+	await _t(1.5)
+	var stand := at_pane(glass, out)
+	var n := _make(stand.translated(Vector3.DOWN * 2.6 + out * 1.2))                 # below the sill, outside
+	await slam(n, glass, out)
 	await _t(0.6)
 	VeilCreatureLook.skitter_anim(n, "crawl", 1.0)                                   # it feels over the pane: there is somebody in there
 	Sfx.bank_at("sk_stalk", glass, 2.0, 6.0)
-	await _t(1.5)
-	# and up, over the edge of the roof
-	VeilCreatureLook.skitter_anim(n, "scuttle", 9.0)
-	Sfx.bank_at("sk_chitter", glass, 0.0, 6.0)
-	var go := n.create_tween()
-	go.tween_property(n, "global_position", stand.origin + up * 3.4 + out * 0.3, 0.55)
-	go.tween_callback(VeilCreatureLook.leave.bind(n, 0.35))
-	await _t(0.6)
+	await _t(1.1)
+	# it draws back, and it comes in
+	var t := 0.0
+	while t < 0.2:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		n.global_position = stand.origin + out * 0.55 * smoothstep(0.0, 0.2, t)
+	if broken.is_valid():
+		broken.call()
+	Sfx.jumpscare("skitter")
+	VeilCarSounds.play("glass", glass, 5.0)
+	Sfx.bank_at("sk_fury", glass, 4.0, 6.0)
+	await on_you(n)
+	# and it was not alone
 	for i in roof.size():
-		Sfx.bank_at("ev_roof", roof[i], 2.0 - i * 1.2, 7.0)
+		Sfx.bank_at("ev_roof", roof[i], 2.0 - i * 0.6, 7.0)
 		look(roof[i], 0.45)
-		await _t(0.55)
-	await _t(1.0)
+		await _t(0.5)
+	await _t(0.6)
+
+
+## The glass near `at` out of a house's windows, for good (the house keeps its frames).
+static func break_pane(house: Node, at: Vector3, r := 0.8) -> int:
+	var cut := 0
+	for m in house.find_children("*_Exterior", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		var src := mi.mesh as ArrayMesh
+		if src == null:
+			continue
+		var hit := false
+		var out := ArrayMesh.new()
+		for s in src.get_surface_count():
+			var arr := src.surface_get_arrays(s)
+			var mat := src.surface_get_material(s)
+			var shown := mi.get_active_material(s)
+			if shown != null and (shown.resource_name + shown.resource_path).contains("WindowGlass") and arr[Mesh.ARRAY_INDEX] != null:
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+				var keep := PackedInt32Array()
+				for i in range(0, ix.size(), 3):
+					if (mi.global_transform * ((v[ix[i]] + v[ix[i + 1]] + v[ix[i + 2]]) / 3.0)).distance_to(at) < r:
+						cut += 1
+						hit = true
+					else:
+						keep.append_array([ix[i], ix[i + 1], ix[i + 2]])
+				if keep.is_empty():
+					continue
+				arr[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(src.surface_get_primitive_type(s), arr)
+			out.surface_set_material(out.get_surface_count() - 1, mat)
+		if hit and mi.get_surface_override_material_count() == out.get_surface_count():
+			var over: Array = range(out.get_surface_count()).map(func(i): return mi.get_surface_override_material(i))
+			mi.mesh = out
+			for i in over.size():
+				mi.set_surface_override_material(i, over[i])
+		elif hit:
+			mi.mesh = out
+	return cut
 
 
 # ------------------------------------------------------------------ Chapter 8: on the roof of the car
@@ -202,44 +263,98 @@ func on_the_car(car: Node3D, seat: Vector3, take: Callable) -> void:
 
 
 # ------------------------------------------------------------------ Chapter 11: the ceiling of the empty house
-## above: under the ceiling, in front of the player; way: the floor points of its way out (past the player, through the door, off).
-func ceiling(above: Vector3, way: Array) -> void:
+## ceil_y: the height of the ceiling; lie: where it ends up (INF: wherever there is room). It hangs right behind the head: something shifts up there, the eyes go round and up to it, and as they get there it lets go.
+func ceiling(ceil_y: float, lie := Vector3.INF) -> void:
 	report["ceiling"] += 1
-	Sfx.hush(6.0)
-	await _t(1.1)
-	var gr := _floor(above - Vector3(0, 1.2, 0))
-	var toward := ((player.global_position - gr) * Vector3(1, 0, 1)).normalized()
-	# plaster dust, and a drop of something, on the boards in front. One looks down at it, not up
-	Sfx.play("splash", gr, -10.0, 1.9)
-	await look(gr + Vector3(0, 0.1, 0), 0.6, 0.5)
-	Sfx.play("splash", gr, -8.0, 1.8)
-	var n := _make(Transform3D(Basis(Vector3.UP, atan2(toward.x, toward.z)) * Basis(Vector3.BACK, PI), above))     # on its back up there, over the view
-	VeilCreatureLook.skitter_anim(n, "idle")
+	Sfx.hush(5.0)
 	await _t(0.9)
-	Sfx.bank_at("sk_stalk", above, -4.0, 4.0)
-	look(above - Vector3(0, 0.4, 0), 0.55)
-	await _t(0.5)
-	var b0 := n.global_basis
-	var b1 := Basis(Vector3.UP, atan2(toward.x, toward.z))
-	Sfx.jumpscare("skitter")                                                         # (it lets go as the eyes get there)
-	report["deg"] = deg_to(n.global_position)
-	_lamp((player.camera as Camera3D).global_position + Vector3(0, 0.1, 0))
-	VeilCreatureLook.skitter_anim(n, "attack")
+	var cam: Camera3D = player.camera
+	var back := (cam.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	for a in [0.0, 0.6, -0.6, 1.2, -1.2, 1.7, -1.7]:                                  # (where there is room for its legs)
+		var e := back.rotated(Vector3.UP, a)
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + e * 1.9, 1, [player.get_rid()])).is_empty():
+			back = e
+			break
+	var above := Vector3(player.global_position.x, ceil_y, player.global_position.z) + back * 0.95
+	var n := _make(Transform3D(Basis(Vector3.UP, atan2(-back.x, -back.z)) * Basis(Vector3.BACK, PI), above))
+	report["ceiling_unseen"] = not cam.is_position_in_frustum(above - Vector3(0, 0.4, 0))
+	VeilCreatureLook.skitter_anim(n, "crawl", 0.6)
+	Sfx.bank_at("sk_stalk", above, 0.0, 4.0)                                         # over the head
+	await _t(0.35)
+	await look(above - Vector3(0, 0.4, 0), 0.42)
+	report["deg"] = deg_to(above - Vector3(0, 0.4, 0))
+	Sfx.jumpscare("skitter")
+	await on_you(n, lie)
+
+
+# ------------------------------------------------------------------ out in the open: it has seen them, and it comes
+## `n` stands or runs somewhere in sight with a clear way to the player: straight at them, and on them.
+func charge(n: Node3D, speed := 8.5, lie := Vector3.INF) -> void:
+	report["charge"] = int(report.get("charge", 0)) + 1
+	var there := {"no": false}
+	look(func() -> Vector3: return n.global_position + Vector3(0, 0.45, 0) if is_instance_valid(n) and not there["no"] else Vector3.INF, 0.35, 6.0)
+	Sfx.bank_at("sk_fury", n.global_position + Vector3(0, 0.5, 0), 4.0, 9.0)
+	VeilCreatureLook.skitter_anim(n, "scuttle", speed)
 	var t := 0.0
-	var qa := b0.get_rotation_quaternion()
-	var qb := b1.get_rotation_quaternion()
-	look(func() -> Vector3: return n.global_position + Vector3(0, 0.45, 0) if is_instance_valid(n) else Vector3.INF, 0.12, 3.0)
-	while t < 0.3:
-		t += get_process_delta_time()
-		var k := clampf(t / 0.3, 0.0, 1.0)
-		n.global_transform = Transform3D(Basis(qa.slerp(qb, k)).scaled(b0.get_scale()), above.lerp(gr, k * k))
+	while t < 5.0:
+		var d: Vector3 = (player.global_position - n.global_position) * Vector3(1, 0, 1)
+		if d.length() < 2.7:
+			break
+		var dt := get_process_delta_time()
+		t += dt
+		var p := n.global_position + d.normalized() * minf(speed * dt, d.length() - 2.6)
+		p.y = lerpf(n.global_position.y, _floor(p).y, 0.35)
+		n.global_position = p
+		n.global_basis = Basis(Vector3.UP, lerp_angle(n.global_rotation.y, atan2(d.x, d.z), 0.35)).scaled(n.global_basis.get_scale())
 		await Game.clock.frame
-	Sfx.play("impact", gr, 4.0)
-	world._shake(player.camera, 0.6, 0.06)
-	await _t(0.5)                                                                    # it screams at the light. And then it goes, right past
-	Sfx.bank_at("sk_fury", gr, 4.0, 6.0)
-	_run_off(n, way, 7.5)
-	await _t(2.7)
+	there["no"] = true
+	report["deg"] = deg_to(n.global_position + Vector3(0, 0.45, 0))
+	Sfx.jumpscare("skitter")
+	await on_you(n, lie)
+
+
+## Where it can be flung to: clear floor two or three steps off, as near to the way `d` as there is room.
+func _land(d: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 0.5
+	for m in [2.6, 2.1, 1.6]:
+		for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, 2.8]:
+			var at := _floor(player.global_position + d.rotated(Vector3.UP, a) * m)
+			if absf(at.y - player.global_position.y) > 0.5:
+				continue
+			var up := Vector3(0, 0.7, 0)
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 0.9, 0), at + up, 1, [player.get_rid()])).is_empty():
+				continue
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = ball
+			q.transform.origin = at + up
+			q.collision_mask = 1
+			q.exclude = [player.get_rid()]
+			if space.intersect_shape(q, 1).is_empty():
+				return at
+	return _floor(player.global_position + d * 1.2)
+
+
+## It is dead, and lies there until nobody is looking any more.
+func _dead(n: Node3D) -> void:
+	n.name = "MomentSkitterDead"
+	VeilCreatureLook.skitter_anim(n, "death", 0.0, 0.08)
+	while is_instance_valid(n) and n.is_inside_tree():
+		await _t(0.5)
+		if not is_instance_valid(n) or not is_inside_tree():
+			return
+		var c := get_viewport().get_camera_3d()
+		if c == null:
+			continue
+		var v := n.global_position - c.global_position
+		if world.screen_dark() or (v.length() > 9.0 and v.normalized().dot(-c.global_basis.z) < 0.1):
+			n.queue_free()
+			return
+		if v.length() > 34.0:
+			VeilCreatureLook.leave(n)
+			return
 
 
 # ------------------------------------------------------------------ Chapter 6: back into the house that heard the radio
@@ -312,9 +427,10 @@ func taken(ceil_y: float) -> void:
 static var auto_on_you := ""                 ## (tests) "good" clicks it off, "bad" does not
 
 
-## It comes from where the player is not looking: made behind their back, already in the air, it hits them as the view is torn round. On the ground with it on top: click it off (a lost one costs health, never the
-## life). Then it is thrown off, turns, and is gone. The caller has the hold. `sk`: one that is already there and looked at (the roof of the car): it jumps from where it is.
-func on_you(sk: Node3D = null) -> void:
+## It comes from where the player is not looking: made behind their back, already in the air, it hits them as the view is torn round. On the ground with it on top: click it off. Too slow: it bites, and it does not
+## let go (a second go, easier); it costs health, never the life. Then it is flung off and dies where it lands: it never just leaves. The caller has the hold. `sk`: one that is already there and looked at (the roof
+## of the car): it jumps from where it is. `lie`: where it ends up (INF: wherever there is room).
+func on_you(sk: Node3D = null, lie := Vector3.INF) -> void:
 	report["on_you"] = int(report.get("on_you", 0)) + 1
 	var cam: Camera3D = player.camera
 	var eye0 := cam.global_position
@@ -365,7 +481,18 @@ func on_you(sk: Node3D = null) -> void:
 	var pitch0: float = player.head.rotation.x
 	var t := 0.0
 	var jolt := 0.0
-	while not res["over"]:
+	var bitten := false
+	while true:
+		if res["over"]:
+			if res["won"] or bitten:
+				break
+			bitten = true                                                             # it has its teeth in, and hangs on
+			player.hurt_in_scene(20.0, n.global_position)
+			player.velocity = Vector3.ZERO                                          # (it holds them down: no shove)
+			Sfx.play("hurt", player.global_position, 3.0)
+			world._shake(cam, 0.4, 0.06)
+			res["over"] = false
+			_click(sg, res, 0.13)
 		var k := smoothstep(0.0, 1.0, minf(t / 0.3, 1.0))
 		var prog: float = sg.rescue_progress() if begun else 0.0
 		player.set_yaw_pitch(lerp_angle(yaw0, yaw, smoothstep(0.0, 1.0, minf(t / 0.16, 1.0))) + sin(t * 7.3) * 0.035 * k, lerpf(pitch0, 1.0 + sin(t * 9.1) * 0.03, smoothstep(0.15, 0.55, t)))
@@ -398,19 +525,20 @@ func on_you(sk: Node3D = null) -> void:
 		jolt -= dt
 	if clip:
 		clip.loop_mode = loop0
-	report["on_you_won"] = res["won"]
+	report["on_you_won"] = not bitten
 	if not res["won"]:
-		player.hurt_in_scene(20.0, n.global_position)
-		player.velocity = Vector3.ZERO                                              # (it holds them down: no shove)
+		player.hurt_in_scene(10.0, n.global_position)
+		player.velocity = Vector3.ZERO
 		Sfx.play("hurt", player.global_position, 3.0)
 		world._shake(cam, 0.4, 0.06)
 	Sfx.bank_at("ss_thrown", n.global_position, 4.0, 6.0)
 	var b0 := n.global_transform
-	var land := _floor(player.global_position + d * 2.5)
-	if sk != null:                                                                  # (the car stands there: off to the side, on to the road)
-		land = _floor(player.global_position + d.rotated(Vector3.UP, 1.75) * 2.6)
-		d = d.rotated(Vector3.UP, 1.75)
-		get_tree().create_timer(0.05, false).timeout.connect(func(): look(func() -> Vector3: return n.global_position + Vector3(0, 0.3, 0) if is_instance_valid(n) else Vector3.INF, 0.35, 0.7))
+	var land := _land(d.rotated(Vector3.UP, 1.75) if sk != null else d)               # (what it came from may stand there: off to the side)
+	var gap: float = ((lie - player.global_position) * Vector3(1, 0, 1)).length() if lie.is_finite() else 0.0
+	if gap > 1.3 and gap < 4.5:
+		land = _floor(lie)
+	d = ((land - player.global_position) * Vector3(1, 0, 1)).normalized()
+	look(func() -> Vector3: return n.global_position + Vector3(0, 0.3, 0) if is_instance_valid(n) else Vector3.INF, 0.3, 0.85)
 	var b1 := Basis(Vector3.UP, atan2(-d.x, -d.z)).scaled(size)
 	t = 0.0
 	while t < 0.36:
@@ -419,16 +547,12 @@ func on_you(sk: Node3D = null) -> void:
 		var k := minf(t / 0.36, 1.0)
 		n.global_transform = Transform3D(b0.basis.orthonormalized().slerp(b1.orthonormalized(), k).scaled(size), b0.origin.lerp(land, k) + Vector3(0, sin(PI * k) * 0.5, 0))
 		VeilCreatureLook.close_up(n, cam.global_position, 1.0 - 0.75 * k)
-	Sfx.bank_at("ss_ground", land, 2.0, 6.0)
-	Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 4.0, 6.0)
-	VeilCreatureLook.skitter_anim(n, "idle")
-	await _t(0.45)
-	var off_to := d
-	for k in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]:
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(land + Vector3(0, 0.6, 0), land + Vector3(0, 0.6, 0) + d.rotated(Vector3.UP, k) * 16.0, 1, [player.get_rid()])).is_empty():
-			off_to = d.rotated(Vector3.UP, k)
-			break
-	_run_off(n, [land + off_to * 14.0, land + off_to * 26.0], 8.0)
+	Sfx.bank_at("ss_ground", land, 4.0, 6.0)
+	Sfx.play("impact", land, 2.0)
+	Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 2.0, 6.0)
+	report["lies_at"] = land
+	_dead(n)
+	await _t(0.85)
 	var lt := lamp.create_tween()
 	lt.tween_property(lamp, "light_energy", 0.0, 1.0)
 	lt.tween_callback(lamp.queue_free)
@@ -448,6 +572,6 @@ func on_you(sk: Node3D = null) -> void:
 	cam.rotation.z = 0.0
 
 
-func _click(sg: Node, res: Dictionary) -> void:
-	res["won"] = await sg.rescue("IT'S ON YOU!  GET IT OFF!", "LEFT CLICK, AGAIN AND AGAIN", 6.0, "sp_on_you", 0.085)
+func _click(sg: Node, res: Dictionary, per_click := 0.085) -> void:
+	res["won"] = await sg.rescue("IT'S ON YOU!  GET IT OFF!", "LEFT CLICK, AGAIN AND AGAIN", 6.0, "sp_on_you", per_click)
 	res["over"] = true

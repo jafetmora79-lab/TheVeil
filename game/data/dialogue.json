@@ -9650,16 +9650,16 @@
   ]
  },
  "c5_window_after": {
-  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "source": "The owner's rule for scares (2026-12-25): what shows itself attacks",
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "The radio. It heard the radio.",
-    "time": 2.5
+    "text": "Is it dead? ...It heard the radio. It came straight through the glass.",
+    "time": 4.6
    },
    {
     "speaker": "Eddie",
-    "text": "It's still up there somewhere. Slowly. Back to the store.",
+    "text": "And there's more of them up there. Slowly. Back to the store.",
     "time": 3.9
    }
   ]
@@ -9685,17 +9685,17 @@
   ]
  },
  "c10_ceiling": {
-  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
+  "source": "The owner's rule for scares (2026-12-25): what shows itself attacks",
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "Something just went straight over us! What was that?",
-    "time": 3.6
+    "text": "I heard you scream! Is that... is that thing dead?",
+    "time": 3.5
    },
    {
     "speaker": "",
-    "text": "It was on the ceiling. It was up there the whole time.",
-    "time": 3.7
+    "text": "It was on the ceiling. Right over my head, the whole time.",
+    "time": 3.9
    },
    {
     "speaker": "Eddie",
@@ -10154,11 +10154,11 @@
   ]
  },
  "c5_house_taken": {
-  "source": "David and the house that heard the radio (the owner's notes, 2026-12-24)",
+  "source": "The owner's rule for scares (2026-12-25): what shows itself attacks",
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "It's inside. It came down into the house.",
+    "text": "Another one. It came in where the first one did.",
     "time": 3.2
    },
    {
@@ -12676,6 +12676,31 @@
     "speaker": "Eddie",
     "text": "The store! Don't stop, don't look at it!",
     "time": 2.2
+   }
+  ]
+ },
+ "c10_skitter_off": {
+  "source": "The owner's rule for scares (2026-12-25): what shows itself attacks",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It saw us and it just came. They're not scared of us at all.",
+    "time": 3.8
+   },
+   {
+    "speaker": "",
+    "text": "Then we don't stop.",
+    "time": 1.9
+   }
+  ]
+ },
+ "c14_window_hit": {
+  "source": "The owner's rule for scares (2026-12-25): what shows itself attacks",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It knows. It knows we're in here.",
+    "time": 2.6
    }
   ]
  }

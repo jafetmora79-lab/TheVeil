@@ -97,7 +97,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** So... anybody else suddenly miss having normal problems?  
 
 
-*If you try your car in the mist: it starts. The lights come on, and something is standing in them. The lights sink, and everything in the car dies at once. In the dark it is on the bonnet, against the glass. It goes over the roof and away.*
+*If you try your car in the mist: it starts. The lights come on, and something is standing in them. The lights sink, and everything in the car dies at once. In the dark it is on the bonnet, against the glass, then up on the roof; you throw yourself out of the seat, and it is on you.* **DANGER:** *click it off. Too slow and it bites (it cannot kill). It dies where you fling it.*
 
 > **YOU:** Yes! Yes. Okay. Now get everyone and...  
 
@@ -288,15 +288,15 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** I don't know.  
 > **EDDIE:** Well, that's reassuring.  
 
-*Something throws itself on the kitchen window, feels over the glass, and goes up over the roof.*
+*Something throws itself on the kitchen window and feels over the glass. Then it comes in through it, on to you.* **DANGER:** *click it off before it bites. It dies on the kitchen floor, and more steps go over the roof.*
 
-> **EDDIE:** The radio. It heard the radio.  
-> **EDDIE:** It's still up there somewhere. Slowly. Back to the store.  
+> **EDDIE:** Is it dead? ...It heard the radio. It came straight through the glass.  
+> **EDDIE:** And there's more of them up there. Slowly. Back to the store.  
 
 
-*They leave. Behind them the kitchen window goes: it is in the house now. Eddie:*
+*They leave. Behind them another one comes in through the broken window: the house is theirs now. Eddie:*
 
-> **EDDIE:** It's inside. It came down into the house.  
+> **EDDIE:** Another one. It came in where the first one did.  
 > **EDDIE:** Whatever we left in there, it can keep it. Don't go back in.  
 
 
@@ -800,21 +800,26 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **RUTH:** Has it gone?  
 > **EDDIE:** Under. It's gone under. Don't stamp your feet.  
 
-*A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows in the fog and does not attack.*
+*A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows a long way behind in the fog.*
 
 > **SARAH:** Did you see that?  
 > **YOU:** Keep walking.  
 > **EDDIE:** That's not a very comforting answer.  
 > **RUTH:** Nobody stop.  
 
+*A Skitter comes out between the houses ahead, stops in the middle of the road, and turns its head.* **DANGER:** *it comes straight at you: click it off.*
+
+> **EDDIE:** It saw us and it just came. They're not scared of us at all.  
+> **YOU:** Then we don't stop.  
+
 *Sarah cannot go on (if you walked).*
 
 **CHOICE:** stop for an hour (it costs a water or food; she walks better) or keep moving (she stays exhausted). *She does not die either way.*
 
-*The old mill-worker's house. "Nobody here." It was on the ceiling. It drops, screams at the light and runs past you out of the door.*
+*The old mill-worker's house. "Nobody here." Something shifts right over your head. You turn and look up, and it lets go of the ceiling, on to you.* **DANGER:** *click it off before it bites. It dies in the corner by the door.*
 
-> **EDDIE:** Something just went straight over us! What was that?  
-> **YOU:** It was on the ceiling. It was up there the whole time.  
+> **EDDIE:** I heard you scream! Is that... is that thing dead?  
+> **YOU:** It was on the ceiling. Right over my head, the whole time.  
 > **EDDIE:** ...I'm looking up from now on. In every room. For ever.  
 
 *Now it is empty. It will be your shelter for four chapters.*
@@ -1093,6 +1098,10 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** It wasn't this close yesterday.  
 > **RUTH:** Something's changed.  
 > **YOU:** It's coming this way.  
+
+*It has seen you. It comes over the yard and throws itself at the pane.* **DANGER:** *hold the window until it drops off; too slow and it cuts you (it cannot kill).*
+
+> **EDDIE:** It knows. It knows we're in here.  
 
 > **RUTH:** We need to decide what we're doing.  
 > **EDDIE:** We can't just sit here and wait.  

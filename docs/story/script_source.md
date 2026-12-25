@@ -64,7 +64,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{p3_seated_a}}
 {{p3_seated_b}}
 
-*If you try your car in the mist: it starts. The lights come on, and something is standing in them. The lights sink, and everything in the car dies at once. In the dark it is on the bonnet, against the glass. It goes over the roof and away.*
+*If you try your car in the mist: it starts. The lights come on, and something is standing in them. The lights sink, and everything in the car dies at once. In the dark it is on the bonnet, against the glass, then up on the roof; you throw yourself out of the seat, and it is on you.* **DANGER:** *click it off. Too slow and it bites (it cannot kill). It dies where you fling it.*
 
 {{car_starts}}
 {{p3_car_dead}}
@@ -160,11 +160,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{c5_radio_broadcast}}
 {{c5_radio_eddie}}
-*Something throws itself on the kitchen window, feels over the glass, and goes up over the roof.*
+*Something throws itself on the kitchen window and feels over the glass. Then it comes in through it, on to you.* **DANGER:** *click it off before it bites. It dies on the kitchen floor, and more steps go over the roof.*
 
 {{c5_window_after}}
 
-*They leave. Behind them the kitchen window goes: it is in the house now. Eddie:*
+*They leave. Behind them another one comes in through the broken window: the house is theirs now. Eddie:*
 
 {{c5_house_taken}}
 
@@ -403,14 +403,17 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 **DANGER:** it follows your steps. Walk or stand and a tentacle comes up under you; run straight on and it comes up in front. The road always lifts first: swerve. At no health you retry from the start of the street.
 
 {{c10_ground_after}}
-*A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows in the fog and does not attack.*
+*A dead sedan gives a battery and some water. The road is blocked; you go round behind a building. Something follows a long way behind in the fog.*
 
 {{c10_followed}}
+*A Skitter comes out between the houses ahead, stops in the middle of the road, and turns its head.* **DANGER:** *it comes straight at you: click it off.*
+
+{{c10_skitter_off}}
 *Sarah cannot go on (if you walked).*
 
 **CHOICE:** stop for an hour (it costs a water or food; she walks better) or keep moving (she stays exhausted). *She does not die either way.*
 
-*The old mill-worker's house. "Nobody here." It was on the ceiling. It drops, screams at the light and runs past you out of the door.*
+*The old mill-worker's house. "Nobody here." Something shifts right over your head. You turn and look up, and it lets go of the ceiling, on to you.* **DANGER:** *click it off before it bites. It dies in the corner by the door.*
 
 {{c10_ceiling}}
 *Now it is empty. It will be your shelter for four chapters.*
@@ -566,6 +569,9 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *Three Skitters come out of the mist at the end of the yard and go by, a few metres off. The last one stops and looks in.*
 
 {{c14_window}}
+*It has seen you. It comes over the yard and throws itself at the pane.* **DANGER:** *hold the window until it drops off; too slow and it cuts you (it cannot kill).*
+
+{{c14_window_hit}}
 {{c14_meeting}}
 {{c14_noah_log}}
 *You prepare: count supplies (short of them, there is one last run outside), board the front door, window and back door, clear the way out at the back. You can talk to everyone. Marcus, if his son is home:*

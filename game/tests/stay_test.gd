@@ -24,6 +24,7 @@ func head_for(p: Vector3) -> void:
 
 func _run() -> void:
 	var g := root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	root.get_node("Dialogue").auto_confirm = true
 	load("res://game/chapters/setups/dev_chapter5.gd").prepare(g)
 	for f in ["c5_started", "c5_eddie_talked", "c5_marcus_talked", "c5_talked_both", "c5_supplies_checked", "c5_prepared", "c5_left_store", "c5_street_said", "c5_house_reached", "c5_found_said",

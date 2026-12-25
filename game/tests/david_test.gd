@@ -52,6 +52,7 @@ func walk(to: Vector3, speed := 3.0, stop := Callable()) -> void:
 
 func _run() -> void:
 	g = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	root.get_node("Dialogue").auto_confirm = true
 	var modes := OS.get_cmdline_user_args()
 	if modes.is_empty() or not modes[0] in ["porch", "street", "told", "house"]:

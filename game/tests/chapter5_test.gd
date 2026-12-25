@@ -270,6 +270,7 @@ func _initialize() -> void:
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	ps = load("res://game/scenes/World.tscn")
 	root.get_node("Dialogue").auto_confirm = true     # the "player" confirms each conversation line
 	DEV.prepare(game)

@@ -339,6 +339,7 @@ func _run() -> void:
 	load("res://game/minigames/breaker_puzzle.gd").auto = true
 	load("res://game/world/chapter13.gd").auto_heave = "good"
 	game = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
 	dlg.line_started.connect(func(_s, t, _d): said.append(t))

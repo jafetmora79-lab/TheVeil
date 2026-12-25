@@ -244,6 +244,7 @@ func press_e() -> void:
 func _run() -> void:
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	dlg = root.get_node("Dialogue")
 	ps = load("res://game/scenes/World.tscn")
 	dlg.line_started.connect(func(_s, t, _d): said.append(t))
@@ -360,11 +361,15 @@ func _run() -> void:
 
 	# ---- scene 5: Sarah - the choice is never skipped or picked automatically
 	await walk_world([Vector3(-58.0, 0.2, 0.0)])
+	ok("c10_skitter_attacks", await wait_until(func(): return int(load("res://game/encounters/moments.gd").of(world).report.get("charge", 0)) == 1, 60 * 20))
+	ok("c10_skitter_off", await wait_until(func(): return game.has_flag("ch10_skitter_seen") and said.has("Then we don't stop."), 60 * 30) and world.player.health > 0.0)
 	Input.action_press("move_forward")
-	for _i in 60 * 4:
+	for _i in 60 * 12:
 		await process_frame
 		if dlg.is_busy() or world.conversing:
 			break
+		if world.player.controls_enabled:
+			world.player.set_yaw_pitch(PI * 0.5, 0.0)              # (on along the road, to the west)
 	Input.action_release("move_forward")
 	root.get_node("ChoiceHand").patience = 120.0
 	ok("c10_sarah_stops", await wait_until(func(): return dlg.is_busy() or world.conversing, 60 * 20))

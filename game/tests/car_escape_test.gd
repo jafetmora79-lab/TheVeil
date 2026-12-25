@@ -82,7 +82,9 @@ func _run() -> void:
 		await physics_frame
 	p = w.player
 	w.sedan.fuel = 0.4
-	w.sedan.condition = 0.9 if mode != "died" else 0.12
+	w.sedan.condition = 0.9
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
+	load("res://game/minigames/hand_task.gd").auto = "good"
 	var ch: Node = w.phase4_chapter10()
 	ok("chapter_11", ch != null)
 	ch._talk_eddie(null)
@@ -107,6 +109,8 @@ func _run() -> void:
 	var food: int = game.inventory.count("canned_food")
 	w.enter_car()
 	ok("at_the_wheel", await _until(func(): return w.in_car, 30.0))
+	if mode == "died":
+		w.sedan.condition = 0.12
 	var e := w.get_node_or_null("CarEscape")
 	ok("everybody_aboard", w.survivors._riders.size() == 4, str(w.survivors._riders.size()))
 	var rep: Dictionary = e.report if e else {}
@@ -180,6 +184,8 @@ func _dies() -> void:
 	for i in 120:
 		await physics_frame
 	p = w.player
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
+	load("res://game/minigames/hand_task.gd").auto = "good"
 	game.flags.erase("said_p3_car_dead_once")
 	p.global_position = w.sedan.exit_spot(w.get_world_3d().direct_space_state, p.get_rid())
 	p.controls_enabled = true

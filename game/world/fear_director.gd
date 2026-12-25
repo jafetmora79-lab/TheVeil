@@ -10,10 +10,12 @@ extends Node
 ##   knock         three knocks on a shut door close by (likelier on the one the player has just shut)
 ##   door          a door the PLAYER opened and shut stands open again (out of view, never a story / locked / shop door)
 ##   window        a pane rattles
-##   crossing      a Skitter's shape runs across the end of the view, from cover to cover (through a window too)
-##   watcher       one stands still just outside the view; a second after it is seen it is gone
+##   crossing      a Skitter's shape runs across the end of the view, from cover to cover (through a window too) - and out in the open it has seen the player, too: it comes from behind a moment later
+##   watcher       one stands still just outside the view; a second after it is seen it comes at them
 ##   flashlight    the torch dies for a second or two; sometimes something chitters in the dark
-## Nothing here hurts, takes the controls or touches the story state (an opened door is stored like any door). No event comes back within the next three.
+## The owner's rule: what shows itself within reach attacks (moments.gd: charge / on_you: clicked off, it costs health, never the life). So `crossing` and `watcher` out of doors end in an attack, with at least
+## ATTACK_REST between two; only what is seen through a window of a shut house passes by. Nothing else here hurts or takes the controls, and nothing touches the story state (an opened door is stored like
+## any door). No event comes back within the next three.
 ## Nothing appears or vanishes in plain sight. Between them, far sounds now and then, mostly from behind (these replace the score's random ones).
 
 const SKITTER := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn"
@@ -44,6 +46,9 @@ var _shape := {}                                  ## the crossing / watching cre
 var _scene: PackedScene
 var _path := ""
 var _glass: Array[RID] = []
+const ATTACK_REST := 200.0
+var attacks := DisplayServer.get_name() != "headless"      ## (the robots of the chapter tests are left alone; fear_director_test turns it on)
+var _rest_until := 0.0
 
 
 func setup(w: Node) -> void:
@@ -118,7 +123,7 @@ func in_shelter() -> bool:
 
 func _run() -> void:
 	_busy = true
-	var ids: Array = WEIGHT.keys().filter(func(k): return not k in _recent and (not in_shelter() or k in IN_SHELTER))
+	var ids: Array = WEIGHT.keys().filter(func(k): return not (k in ["crossing", "watcher"] and _t < _rest_until and not _roofed(world.player.global_position)) and not k in _recent and (not in_shelter() or k in IN_SHELTER))
 	var plan := {}
 	while not ids.is_empty() and plan.is_empty():          # the first one that this place really allows
 		var id := _pick(ids)
@@ -515,10 +520,47 @@ func _plan_watcher() -> Dictionary:
 			continue
 		if _company(40.0).any(func(s): return s.global_position.distance_to(g) < 5.0):
 			continue
-		var exit := _way_out(g)                                        # (it stands only where there is something to get behind)
-		if exit.is_finite():
+		var exit := _way_out(g)                                        # (it stands only where there is something to get behind, should the player get out of its reach)
+		if exit.is_finite() and (inside or _clear_run(g)):
 			return {"from": g, "exit": exit}
 	return {}
+
+
+## Open ground all the way from there to the player, and nothing in between.
+func _clear_run(from: Vector3) -> bool:
+	var to: Vector3 = world.player.global_position
+	if _roofed(to):
+		return false
+	var d := (to - from) * Vector3(1, 0, 1)
+	var at := from
+	for i in int(d.length()):
+		var g := _ground(at + d.normalized())
+		if not g.is_finite() or absf(g.y - at.y) > 0.5 or not _ray(at + Vector3(0, 0.6, 0), g + Vector3(0, 0.6, 0)).is_empty():
+			return false
+		at = g
+	return true
+
+
+## It has seen them, and it comes. n: the one that stands there (null: from behind).
+func _attack(n: Node3D = null) -> void:
+	_rest_until = _t + ATTACK_REST / pace
+	report["attack"] = int(report.get("attack", 0)) + 1
+	var was := _busy
+	_busy = true
+	var mo := VeilMoments.of(world)
+	mo.hold(true)
+	if n != null:
+		await mo.charge(n, 9.0)
+	else:
+		await mo.on_you()
+	mo.hold(false)
+	_busy = was
+
+
+func _after_crossing() -> void:
+	await _wait(randf_range(1.0, 2.2))
+	if attacks and free_play() and not _roofed(world.player.global_position):
+		await _attack()
 
 
 func _spawn_shape(plan: Dictionary) -> void:
@@ -569,7 +611,11 @@ func _shape_tick(delta: float) -> void:
 	_shape["hid"] = 0.0 if _body_seen(n.global_position) else float(_shape.get("hid", 0.0)) + delta
 	var away_now: bool = _shape["hid"] > 0.4                           # wholly out of sight, and for a moment
 	if _shape["mode"] == "watcher":
-		if _shape["seen"] > 0.9 and not _shape.has("to"):              # noticed: away with it
+		if _shape["seen"] > 0.7 and not _shape.has("to") and attacks and free_play() and _clear_run(n.global_position):      # noticed: here it comes
+			_shape = {}
+			_attack(n)
+			return
+		if _shape["seen"] > 0.9 and not _shape.has("to"):              # (behind glass, or the player has got out of its reach)
 			var best: Vector3 = _shape["exit"]
 			if _body_seen(best, true):                                 # (the player has moved: that is no cover any more)
 				best = _way_out(n.global_position)
@@ -590,7 +636,10 @@ func _shape_tick(delta: float) -> void:
 			if not h.is_empty():
 				n.global_position.y = move_toward(n.global_position.y, (h["position"] as Vector3).y, 5.0 * delta)      # (up or down a step, not in one frame)
 		elif away_now:
+			var crossed: bool = _shape["mode"] == "crossing"
 			_drop()
+			if crossed:
+				_after_crossing()
 			return
 		elif _shape["hid"] == 0.0:                                                          # the player moved and still sees it: on to the next cover
 			var away: Vector3 = ((n.global_position - world.player.global_position) * Vector3(1, 0, 1)).normalized()

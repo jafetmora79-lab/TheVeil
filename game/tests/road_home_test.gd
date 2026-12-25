@@ -91,6 +91,7 @@ func _run() -> void:
 		most = maxi(most, rh.darts.size())
 	w.sedan.autopilot = Callable()
 	ok("skitters_dart", int(rh.report["darts"]) >= 1, "%d darts" % int(rh.report["darts"]))
+	ok("they_go_for_the_car", int(rh.report.get("hits", 0)) >= 1, "%d of %d hit" % [int(rh.report.get("hits", 0)), int(rh.report["darts"])])
 	ok("at_most_two", most <= 2, "%d" % most)
 	ok("dart_distance", float(rh.report.get("last_dist", 0.0)) > 8.0 and float(rh.report.get("last_dist", 99.0)) < 26.0, "%.1f m" % float(rh.report.get("last_dist", -1.0)))
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])

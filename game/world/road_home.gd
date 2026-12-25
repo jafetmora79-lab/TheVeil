@@ -171,11 +171,11 @@ func _dart(car: Node3D) -> void:
 	var from: Vector3
 	var to: Vector3
 	var dur: float
-	if mode == "cross":                              # out of the trees on one side, over the road ahead, gone
+	if mode == "cross":                              # out of the trees on one side, at the car
 		from = car.global_position + fwd * ahead + side * 11.0
 		to = car.global_position + fwd * (ahead + 6.0) - side * 13.0
 		dur = randf_range(0.9, 1.3)
-	else:                                            # racing the car along the verge, then off into the woods
+	else:                                            # racing the car along the verge, then in at it
 		var off := randf_range(10.0, 14.0)
 		from = car.global_position + fwd * (ahead - 6.0) + side * off
 		to = from + fwd * (absf(float(car.speed)) * 1.6 + 8.0) + side * 6.0
@@ -203,9 +203,24 @@ func _dart(car: Node3D) -> void:
 		a.unit_size = 8.0
 		sk.add_child(a)
 		a.play()
-	darts.append({"node": sk, "from": from, "to": to, "t": 0.0, "dur": dur, "mode": mode})
+	darts.append({"node": sk, "from": from, "to": to, "t": 0.0, "dur": dur, "mode": mode, "side": side, "ram": 0.0})
 	report["darts"] = int(report["darts"]) + 1
 	report["last_dist"] = sk.global_position.distance_to(car.global_position)
+
+
+## Into the side of the car: a bang, the car jolts and loses way, it is flung off. It costs nothing but nerves.
+func _hit(d: Dictionary, sk: Node3D, car: Node3D) -> void:
+	d["off"] = 0.0
+	d["at"] = sk.global_position + Vector3(0, 0.6, 0)
+	d["fling"] = (d["side"] as Vector3) * 3.2 - (car.global_basis.z * Vector3(1, 0, 1)).normalized() * -2.0
+	report["hits"] = int(report.get("hits", 0)) + 1
+	VeilCreatureLook.skitter_anim(sk, "attack")
+	VeilCarSounds.play("slam", sk.global_position, 2.0)
+	Sfx.bank_at("sk_fury", sk.global_position + Vector3(0, 0.6, 0), 3.0, 8.0)
+	car.speed = float(car.speed) * 0.7
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		world._shake(cam, 0.4, 0.05)
 
 
 func _tick_darts(delta: float) -> void:
@@ -215,6 +230,37 @@ func _tick_darts(delta: float) -> void:
 		if not is_instance_valid(sk):
 			continue
 		d["t"] = float(d["t"]) + delta
+		if d.has("off"):                                                            # flung off the side: it rolls, and the road takes the car away from it
+			d["off"] = float(d["off"]) + delta
+			var o := clampf(float(d["off"]) / 0.5, 0.0, 1.0)
+			var q: Vector3 = (d["at"] as Vector3) + (d["fling"] as Vector3) * o
+			var gq := _ray_down(q)
+			var gy: float = (gq["position"] as Vector3).y if gq else q.y
+			sk.global_position = Vector3(q.x, lerpf((d["at"] as Vector3).y, gy, o * o) + sin(PI * o) * 0.3, q.z)
+			sk.rotation.z = sin(PI * o) * 1.6
+			if float(d["off"]) > 1.2:
+				VeilCreatureLook.leave(sk)
+				continue
+			keep.append(d)
+			continue
+		if world.in_car and float(d["t"]) > (0.25 if d["mode"] == "cross" else 0.9) and float(d["ram"]) < 1.6:      # THE RULE: what comes this close goes for them
+			d["ram"] = float(d["ram"]) + delta
+			var car: Node3D = world.sedan
+			var aim: Vector3 = car.global_transform * Vector3(0, 0, -0.4) + (d["side"] as Vector3) * 1.25
+			var v: Vector3 = (aim - sk.global_position) * Vector3(1, 0, 1)
+			var go := (absf(float(car.speed)) + 11.0) * delta
+			if v.length() <= maxf(go, 0.5):
+				_hit(d, sk, car)
+			else:
+				var n := sk.global_position + v.normalized() * go
+				var gn := _ray_down(n)
+				sk.global_position = Vector3(n.x, (gn["position"] as Vector3).y if gn else n.y, n.z)
+				sk.rotation.y = lerp_angle(sk.rotation.y, atan2(v.x, v.z), 0.3)
+			keep.append(d)
+			continue
+		if float(d["ram"]) > 0.0:                                                   # (the car was too quick for it)
+			VeilCreatureLook.leave(sk)
+			continue
 		var k := clampf(float(d["t"]) / float(d["dur"]), 0.0, 1.0)
 		var p: Vector3 = (d["from"] as Vector3).lerp(d["to"], k)
 		var g := _ray_down(p)

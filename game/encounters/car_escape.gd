@@ -429,16 +429,20 @@ func _road_opens() -> void:
 	c10._hold(false)
 
 
-## It stops where it is. What was running with it scatters: something bigger is coming.
+## It stops where it is. The nearest of what was running with it has them as they get out; the rest scatter: something bigger is coming.
 func _stranded() -> void:
 	Game.set_flag("ch10_drive_opens")
 	VeilCarSounds.play("hiss", car.global_transform * Vector3(0, 0.9, -1.6), 4.0)
 	Dialogue.say("c10_car_died", false, true)
 	var spot: Variant = car.exit_spot(world.get_world_3d().direct_space_state, world.player.get_rid()) if world.in_car else null
 	await _t(1.2)
+	var near: Node3D = null
+	for d in pack:
+		if is_instance_valid(d["n"]) and (near == null or (d["n"] as Node3D).global_position.distance_to(car.global_position) < near.global_position.distance_to(car.global_position)):
+			near = d["n"]
 	for d in pack:
 		var n: Node3D = d["n"]
-		if is_instance_valid(n):
+		if is_instance_valid(n) and n != near:
 			n.global_basis = Basis(Vector3.UP, n.global_rotation.y)
 			VeilCreatureLook.skitter_anim(n, "scuttle", 9.0)
 			VeilMoments.of(world)._run_off(n, [n.global_position + ((n.global_position - car.global_position) * Vector3(1, 0, 1)).normalized() * 14.0], 8.5)
@@ -449,4 +453,8 @@ func _stranded() -> void:
 		world.player.global_position = spot
 		world.player.set_yaw_pitch(car.global_rotation.y, 0.0)
 	world.player.velocity = Vector3.ZERO
+	if near != null and is_instance_valid(near):
+		c10._hold(true)
+		near.global_basis = Basis(Vector3.UP, near.global_rotation.y)
+		await VeilMoments.of(world).charge(near)
 	c10._hold(false)

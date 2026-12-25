@@ -97,24 +97,23 @@ func dies() -> bool:
 	m._lamp(eye + fwd * 0.5)
 	world._shake(cam, 0.7, 0.05)
 	await get_tree().create_timer(0.75, false).timeout
-	# over the roof, and off
+	# up over the glass on to the roof, right above them; they throw themselves out of the seat - and it is on them (moments.gd)
 	var p0 := n.global_position
-	t = 0.0
-	while t < 0.4:
-		t += get_process_delta_time()
-		n.global_position = p0.lerp(car.global_transform * Vector3(0.3, 1.7, 1.6), clampf(t / 0.4, 0.0, 1.0))
-		await Game.clock.frame
-	VeilCarSounds.play("metal", car.global_transform * Vector3(0, 1.4, 0.4), 2.0, 0.8)
-	n.global_position = m._floor(car.global_transform * Vector3(0.6, 0, 3.6))
-	m._run_off(n, [car.global_transform * Vector3(4.0, 0, 16.0), car.global_transform * Vector3(10.0, 0, 40.0)], 8.5)
-	await get_tree().create_timer(1.6, false).timeout
+	var out := ((p.global_position - car.global_position) * Vector3(1, 0, 1)).normalized()
+	var roof := car.global_transform * Vector3(0.0, 1.36, 0.25) + out * 0.05
+	var b0 := n.global_basis.orthonormalized()
+	var b1 := Basis(Vector3.UP, atan2(out.x, out.z))
 	from = cam.global_transform
+	VeilCarSounds.play("metal", car.global_transform * Vector3(0, 1.4, 0.0), 2.0, 0.8)
 	t = 0.0
 	while t < 0.5:
 		t += get_process_delta_time()
-		cam.global_transform = from.interpolate_with((cam.get_parent() as Node3D).global_transform * base, smoothstep(0.0, 1.0, clampf(t / 0.5, 0.0, 1.0)))
+		var k := clampf(t / 0.5, 0.0, 1.0)
+		n.global_transform = Transform3D(b0.slerp(b1, k), p0.lerp(roof, minf(k * 1.4, 1.0)))
+		cam.global_transform = from.interpolate_with((cam.get_parent() as Node3D).global_transform * base, smoothstep(0.0, 1.0, k))
 		await Game.clock.frame
 	cam.transform = base
+	await m.on_you(n)
 	p.controls_enabled = true
 	p.look_enabled = true
 	await car.swing_door(false, 0.35)

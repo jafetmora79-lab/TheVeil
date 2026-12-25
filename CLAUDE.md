@@ -421,6 +421,15 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Going into the rendezvous house** nothing holds the player (`chapter9.gd::_rendezvous`): the others walk in behind, the talk, dark, card, on in the same room. Test: `rv_walk_test [-- lost | block | alone | nors]`.
 - Marcus hands the gun over AFTER his "you're back" talk (`sidearm.gd::report_first`).
 
+## What shows itself attacks (2026-12-25, build 33) - on branch `claude/confident-archimedes-l9gzf1`
+- **The owner's rule: no scare in which an enemy turns up within reach of the player and then runs off.** They are aggressive through and through. A creature that is seen close by ends in `VeilMoments.on_you` (one it leaps from: `on_you(n)`; out in
+  the open: `charge(n)`; from behind: `on_you()`): clicked off, too slow = it bites and hangs on (health, never the life), then it is flung off and **dies there** (`_dead`: lies until nobody looks). What only passes is far off in the mist or behind
+  glass that holds. **Every new scare follows this**; the player is never made to look at something for no reason (Chapter 11's look at the floor).
+- Changed to it: `moments.gd::window` (Ch 6: through the glass; the pane stays out: `break_pane`), `ceiling` (Ch 11: right behind the head at the REAL height of the ceiling, 3.2 above the lot), `chapter10.gd::_skitter_scene` (it stops in the road and
+  comes), `chapter14.gd::_window_attack` (hold the window), `car_story.gd` (off the roof on to the player), `car_lost.gd` (whoever comes within `NEAR` of the lost car), `car_escape.gd::_stranded`, `road_home.gd` (they ram the car), `fear_director.gd`
+  (a watcher that is seen charges, a crossing comes round from behind; `ATTACK_REST` = 200 s between two; off in headless tests unless `fear.attacks = true`).
+- Tests: `moments_test`, `fear_director_test`, `fear_soak_test`, `mailbox_carlost_test`, `road_home_test`. A robot sets `moments.gd::auto_on_you = "good"` AFTER the world is made (before it, other scripts' `auto` can be lost).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

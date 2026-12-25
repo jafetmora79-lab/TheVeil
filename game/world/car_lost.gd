@@ -1,11 +1,14 @@
 extends Node
 ## Review note #128: after the supermarket falls the repaired car cannot be used any more, wherever it is. Skitters crawl over it and around it whenever the player is near it outdoors (never when they are
-## inside a house); trying to get in says so ("I guess I lost my car now"). No new death: they keep their distance round the car.
+## inside a house); trying to get in says so ("I guess I lost my car now"). It is theirs: whoever comes within a few steps of it has one of them on them (moments.gd; it costs health,
+## never the life), and again a while later, as long as there are any.
 const SKITTER := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Skitter.tscn"
 var world: Node
 var _sk: Array = []
 var _ang := 0.0
 var _t := 0.0
+var _rest := 0.0                                 ## until the next one goes for them
+const NEAR := 6.5
 
 
 func setup(w: Node) -> void:
@@ -36,6 +39,9 @@ func _process(delta: float) -> void:
 		return
 	_ang += delta * 0.9
 	var car: Node3D = world.sedan
+	_rest -= delta
+	if _rest <= 0.0 and world.player.global_position.distance_to(car.global_position) < NEAR:
+		_go_for_them()
 	for i in _sk.size():
 		var sk: Node3D = _sk[i]
 		if not is_instance_valid(sk):
@@ -52,6 +58,32 @@ func _process(delta: float) -> void:
 			sk.rotation.y = atan2(d.x, d.z)
 
 
+## The nearest one with nothing between it and the player.
+func _go_for_them() -> void:
+	var p: Node3D = world.player
+	if not _near() or not p.controls_enabled or world.in_talk() or world.player_held() or Sfx.struggling or p.health <= 0.0 or world.screen_dark():
+		return
+	var best: Node3D = null
+	for sk in _sk:
+		if is_instance_valid(sk) and (best == null or sk.global_position.distance_to(p.global_position) < best.global_position.distance_to(p.global_position)):
+			var eye: Vector3 = p.global_position + Vector3(0, 1.0, 0)
+			if world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, sk.global_position + Vector3(0, 0.6, 0), 1, [p.get_rid()])).is_empty():
+				best = sk
+	if best == null:
+		return
+	_rest = 14.0
+	_sk.erase(best)
+	attacks += 1
+	var m := VeilMoments.of(world)
+	m.hold(true)
+	await m.charge(best)
+	m.hold(false)
+	_rest = 9.0
+
+
+var attacks := 0                                 ## tests
+
+
 func _spawn() -> void:
 	var ps := load(VeilMeshyNpcs.monster_scene(SKITTER)) as PackedScene
 	if ps == null:
@@ -64,7 +96,8 @@ func _spawn() -> void:
 			(sk as CollisionObject3D).collision_layer = 0
 			(sk as CollisionObject3D).collision_mask = 0
 		sk.set_physics_process(false)
-		sk.global_position = world.sedan.global_position
+		var a := _ang + float(i) * TAU / 3.0
+		sk.global_position = world.sedan.global_position + Vector3(cos(a) * 3.2, 0.0, sin(a) * 3.2)
 		VeilCreatureLook.apply_skitter(sk, sk.global_position.y)
 		VeilCreatureLook.skitter_anim(sk, "scuttle", 4.0)
 		_sk.append(sk)

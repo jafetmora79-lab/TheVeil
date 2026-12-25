@@ -56,6 +56,8 @@ func _run() -> void:
 	await _put(Vector3(12, 0.3, -23))
 	f.report = {"nothing": 0, "far": 0}
 	f.enabled = true
+	f.attacks = true                                        # (each is clicked off)
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	var flags: Dictionary = game.flags.duplicate()
 	var hp: float = w.player.health
 	var last := 0
@@ -69,7 +71,7 @@ func _run() -> void:
 		if i % 60 == 0:
 			var n := 0
 			for k in f.report:
-				if k != "far":
+				if not k in ["far", "attack"]:                 # (the attack is the end of a crossing or a watcher)
 					n += f.report[k]
 			if n > last:
 				gaps.append((i - t_last) / 60)

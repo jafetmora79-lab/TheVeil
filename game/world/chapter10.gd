@@ -1008,19 +1008,34 @@ func _hound_visible() -> bool:
 	return player.camera.is_position_in_frustum(tp) and _see(player.camera.global_position, tp)
 
 
-## One skitter crosses the road ahead: a brief look, no chase; the group picks up its pace. Only after the hound reveal, and never with Sarah's conversation.
+## One skitter comes out between the houses ahead, across the road - and stops, and has seen them. It comes (moments.gd). Only after the hound reveal, and never with Sarah's conversation.
 func _skitter_scene() -> void:
 	if not _acquire(Scene.SKITTER):
 		return
-	await VeilSceneGaze.stand(world, Vector3(-71.0, 0.7, -4.0))
-	await _look(Vector3(-70.0, 1.0, -8.0), 4.0)
-	VeilSceneGaze.mark(world, "c10_skitter", Vector3(-71.0, 0.7, -4.0))
-	var sk: Node3D = null
-	if world.expedition:
-		sk = world.expedition.skitter_crossing(Vector3(-70.0, 0.2, -18.0), Vector3(-72.0, 0.2, 20.0))
-	if sk != null:
-		_look(func() -> Vector3: return sk.global_position + Vector3(0, 0.4, 0) if is_instance_valid(sk) else Vector3(-71.0, 0.6, 0.0), 3.5, false)
-	await get_tree().create_timer(3.4, false).timeout
+	var mid := Vector3(-71.0, 0.7, -1.0)
+	await VeilSceneGaze.stand(world, mid)
+	_hold(true)
+	var mo := VeilMoments.of(world)
+	var at := mo._floor(Vector3(-70.0, 0.5, -17.0))
+	var to := mo._floor(Vector3(mid.x, 0.5, mid.z))
+	var sk := mo._make(Transform3D(Basis(Vector3.UP, atan2(to.x - at.x, to.z - at.z)), at))
+	VeilCreatureLook.skitter_anim(sk, "scuttle", 7.0)
+	_look(func() -> Vector3: return sk.global_position + Vector3(0, 0.4, 0) if is_instance_valid(sk) else mid, 3.5, false)
+	while (to - sk.global_position).length() > 0.4:
+		var p := sk.global_position.move_toward(to, 7.0 * get_process_delta_time())
+		sk.global_position = Vector3(p.x, lerpf(sk.global_position.y, mo._floor(p).y, 0.35), p.z)
+		await Game.clock.frame
+	VeilSceneGaze.mark(world, "c10_skitter", sk.global_position + Vector3(0, 0.5, 0))
+	VeilCreatureLook.skitter_anim(sk, "idle")                                 # it stops in the middle of the road; its head comes round
+	Sfx.hush(3.0)
+	var d := player.global_position - sk.global_position
+	var tw := sk.create_tween()
+	tw.tween_property(sk, "rotation:y", sk.rotation.y + angle_difference(sk.rotation.y, atan2(d.x, d.z)), 0.45)
+	await get_tree().create_timer(0.9, false).timeout
+	_look_target = Callable()
+	await mo.charge(sk)
+	_hold(true)
+	await c5._say_wait("c10_skitter_off")                                    # (said to its end: what comes next is Sarah's)
 	Game.set_flag("ch10_skitter_seen")
 	_hurry()
 	_release(Scene.SKITTER)
@@ -1197,12 +1212,7 @@ func _check_room() -> void:
 	await c5._say_wait("c10_house_clear")
 	if inside_room(player) and not world.player_held():                        # it was on the ceiling (moments.gd)
 		_hold(true)
-		var l: Vector3 = house.to_local(player.global_position)
-		var ahead := Vector3(clampf(l.x, -1.2, 1.6), 3.17, clampf(l.z + 2.0, 5.2, 7.6))
-		if l.z > 6.0:
-			ahead.z = clampf(l.z - 2.0, 4.2, 6.5)
-		var by := -1.35 if l.x > 0.3 else 1.35                                    # the side of the player there is room on
-		await VeilMoments.of(world).ceiling(hl(ahead), [hl(Vector3(l.x + by, 0.6, l.z)), hl(Vector3(0.6, 0.6, 3.9)), hl(Vector3(0.6, 0.6, 2.4)), hl(Vector3(0.6, 0.0, -1.5)), hl(Vector3(14.0, 0.0, -16.0)), hl(Vector3(40.0, 0.0, -30.0))])
+		await VeilMoments.of(world).ceiling(hl(Vector3(0, 3.17, 0)).y, hl(Vector3(-1.85, 0.6, 4.5)))      # (it ends up in the corner, off everybody's way in)
 		_hold(false)
 		await c5._say_wait("c10_ceiling")
 	Game.set_flag("ch10_refuge_checked")

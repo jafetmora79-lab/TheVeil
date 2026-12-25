@@ -172,6 +172,30 @@ func _run() -> void:
 				print("  ", id, " ", at, " ", r)
 	ok("crossings", n_cross >= 2, "%d of 4 places" % n_cross)
 	ok("watchers", n_watch >= 2, "%d of 4 places" % n_watch)
+	f._rest_until = 0.0
+	# ---- the owner's rule: it has seen them, and it comes
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
+	f.attacks = true
+	for id in ["watcher", "crossing"]:
+		var done := false
+		for at in [Vector3(12, 0.3, -23), Vector3(-20, 0.3, -5), Vector3(30, 0.3, -50), Vector3(45, 0.3, -20)]:
+			await _put(at)
+			await _free()
+			var had := int(f.report.get("attack", 0))
+			if not await _try(id):
+				continue
+			for i in 60 * 30:
+				await process_frame
+				if not f._shape.is_empty() and f._shape["mode"] == "watcher" and i > 30:
+					var dv: Vector3 = f._shape["node"].global_position - w.player.global_position
+					w.player.rotation.y = rotate_toward(w.player.rotation.y, atan2(-dv.x, -dv.z), 0.05)
+				if int(f.report.get("attack", 0)) > had and w.player.controls_enabled:
+					done = true
+					break
+			if done:
+				break
+		ok(id + "_attacks", done and w.player.health > 0.0 and w.player.look_enabled, str(f.report))
+	f.attacks = false
 	ok("never_appears_or_vanishes_in_view", bad.is_empty(), str(bad))
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails else 0)
