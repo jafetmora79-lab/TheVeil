@@ -63,6 +63,8 @@ func _collect() -> void:
 	for pl in VeilNavMap.PLACES:
 		if pl[1] is Vector2:
 			pts.append(pl[1])
+	if world.get("forest") != null:                                   # (the way through the woods is built for play)
+		pts.append_array(Array(world.forest.pts))
 	points = PackedVector2Array(pts)
 	report["points"] = points.size()
 

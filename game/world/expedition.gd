@@ -861,6 +861,8 @@ func home_left() -> int:
 
 func car_leads() -> Array:
 	var out: Array = world.trips.leads() if world.trips else []
+	if world.forest:
+		out.append_array(world.forest.leads())
 	if car_away():
 		out.append([CAR_LEAD, "YOUR CAR", world.sedan.global_position])
 	if not Game.has_flag("vehicle_found") or shelter() == "":

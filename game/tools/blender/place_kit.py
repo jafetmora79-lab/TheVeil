@@ -11,7 +11,7 @@ from mathutils import Matrix
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "prototypes", "places")
 SHEET = json.load(open(os.path.join(OUT, "sheet.json")))
 MATS = """cream green trim conc conc_dark damp lino ceil steel steel_dark galv rust stone stone_dark flag joint brick wood wood_dark black yellow red white paper cardboard glass cloth tin tile_roof
- lamp_pw lamp_lo lamp_em lamp_on lamp_cold void line_a line_b line_c brass bone shell""".split()
+ lamp_pw lamp_lo lamp_em lamp_on lamp_cold void line_a line_b line_c brass bone shell blood log canvas""".split()
 X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
 QUART = math.pi / 2
 
@@ -313,6 +313,7 @@ STYLES = {
     "concrete": [(.3, "conc_dark"), (99, "conc")],
     "damp": [(.35, "conc_dark"), (99, "damp")],
     "drain": [(99, "conc_dark")],
+    "cabin": [(99, "wood")],
     "outside": [(.5, "conc_dark"), (1.1, "brick"), (99, "conc")]}
 
 

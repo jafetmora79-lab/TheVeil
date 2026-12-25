@@ -14,7 +14,7 @@ class_name VeilNavMap
 ##     it is simply there by Chapter 11. M or Esc closes it; the player cannot move while it is open.
 ## State: flags map_acquired / map_tutorial_done, world_state "map_houses" and "map_dest". Secrets are never shown.
 
-const VIEWS := {"town": Rect2(-160.0, -136.0, 368.0, 218.0), "north": Rect2(24.0, 372.0, 322.0, 192.0)}
+const VIEWS := {"town": Rect2(-160.0, -136.0, 368.0, 218.0), "north": Rect2(24.0, 372.0, 322.0, 192.0), "woods": Rect2(-150.0, 8.0, 330.0, 530.0)}
 const AERIAL := Rect2(-160.0, -140.0, 520.0, 732.0)       ## what greyhaven_aerial.webp shows (world x / z; game/tests/render_aerial.gd)
 const WEST_ROADS := [
 	[Vector2(-24, 0), Vector2(-46, 0), Vector2(-60, 2), Vector2(-92, 5), Vector2(-104, 2)],
@@ -90,7 +90,7 @@ func setup(w: Node) -> void:
 	_btn_view = VeilUI.button("MAPLE AVE")
 	_btn_view.custom_minimum_size = Vector2(150, 34)
 	_btn_view.pressed.connect(func():
-		view = "north" if view == "town" else "town"
+		view = _next_view()
 		_layout())
 	panel.add_child(_btn_view)
 	dest_mark = Control.new()
@@ -399,7 +399,7 @@ func show_map() -> void:
 	p.look_enabled = false
 	p.velocity = Vector3.ZERO
 	var pp := here()
-	view = "north" if VIEWS["north"].grow(30.0).has_point(Vector2(pp.x, pp.z)) else "town"
+	view = "woods" if world.get("forest") != null and world.forest.depth() > 0.0 and world.forest.off < 40.0 and not world.forest.found().is_empty() else "north" if VIEWS["north"].grow(30.0).has_point(Vector2(pp.x, pp.z)) else "town"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	panel.visible = true
 	_layout()
@@ -434,7 +434,16 @@ func places() -> Array:
 				continue
 			at = Vector2(n.global_position.x, n.global_position.z)
 		out.append([pl[0], at])
+	if world.get("forest") != null:
+		out.append_array(world.forest.found())
 	return out
+
+
+## Town > Maple Ave > the woods (once the way through them is known).
+func _next_view() -> String:
+	if view == "town":
+		return "north"
+	return "woods" if view == "north" and world.get("forest") != null and not world.forest.found().is_empty() else "town"
 
 
 func _map_rect() -> Rect2:
@@ -459,7 +468,7 @@ func _layout() -> void:
 	var r := _map_rect()
 	_btn_mark.position = Vector2(r.end.x - 250, r.end.y + 10)
 	_btn_view.position = Vector2(r.position.x, r.end.y + 10)
-	_btn_view.text = "MAPLE AVE" if view == "town" else "TOWN"
+	_btn_view.text = {"town": "TOWN", "north": "MAPLE AVE", "woods": "THE WOODS"}[_next_view()]
 	_btn_mark.visible = selected != ""
 	_btn_mark.text = "CLEAR DESTINATION" if selected != "" and String(Game.world_state.get("map_dest", "")) == selected else "MARK AS DESTINATION"
 	panel.queue_redraw()
@@ -602,6 +611,10 @@ func _draw_map() -> void:
 			for q in road:
 				pts.append(_to_map(r, q))
 			panel.draw_polyline(PackedVector2Array(pts), ROAD, 5.0)
+	if world.get("forest") != null:
+		for q in world.forest.dashes():
+			if v.has_point(q[0]) and v.has_point(q[1]):
+				panel.draw_line(_to_map(r, q[0]), _to_map(r, q[1]), Color(0.93, 0.82, 0.55) if aerial else ROAD.darkened(0.2), 2.0, true)
 	var labels: Array = []
 	for bl in _blocks:
 		var rr: Rect2 = bl[0]
@@ -685,7 +698,7 @@ func _draw_map() -> void:
 		var e := r.get_center() + dir * minf(r.size.x * 0.48 / maxf(absf(dir.x), 0.01), r.size.y * 0.48 / maxf(absf(dir.y), 0.01))
 		panel.draw_colored_polygon(PackedVector2Array([e + dir * 9.0, e + dir.orthogonal() * 6.0, e - dir.orthogonal() * 6.0]), Color(0.06, 0.08, 0.1))
 		_label(font, labels, "YOU", e - dir * 14.0 + Vector2(-10, 4), ink, 12)
-	panel.draw_string(font, r.position + Vector2(12, 22), "GREYHAVEN" + ("  -  MAPLE AVE" if view == "north" else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
+	panel.draw_string(font, r.position + Vector2(12, 22), "GREYHAVEN" + {"town": "", "north": "  -  MAPLE AVE", "woods": "  -  THE WOODS"}[view], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
 	# the selected house and the key, under the sheet
 	var info := ""
 	if selected.begins_with("part:"):

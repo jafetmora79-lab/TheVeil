@@ -60,6 +60,9 @@ func _process(delta: float) -> void:
 		d *= 1.3
 	_dusk(env, late and mode != "under")
 	var h := 0.0 if mode == "under" or cabin else _base_h
+	if world.get("forest") != null and mode == "":                                    # (up on the lookout the mist lies below)
+		d *= lerpf(1.0, 0.3, world.forest.above())
+		h *= lerpf(1.0, 0.25, world.forest.above())
 	env.fog_density = d
 	env.fog_height_density = h
 	_wrote_d = env.fog_density

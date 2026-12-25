@@ -147,6 +147,20 @@
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Tools/INV_Hammer.glb",
    "weight": 0.6
   },
+  "hunters_note": {
+   "name": "Hunter's Note",
+   "category": "note",
+   "weight": 0.01,
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_FoldedNote.glb",
+   "description": "Found a girl from the market at the old camp, running the wrong way. Gave her the bed.\nThey sit in the trees. Look UP.\nWhen the birds stop, stand still. It goes by what moves.\nHeard my brother calling from the path last night. He has been dead four years.\nI sit up in the chair, facing the window."
+  },
+  "cashiers_note": {
+   "name": "Back of a Till Receipt",
+   "category": "note",
+   "weight": 0.01,
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_FoldedNote.glb",
+   "description": "He went out to see to his traps this morning. He told me to keep the door shut.\nHe's back. He's at the window. He says let me in, it's cold.\nIt's his voice.\nHe has the key. Why doesn't he use the key"
+  },
   "campsite_note": {
    "name": "Campsite Note",
    "category": "note",

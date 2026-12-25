@@ -121,6 +121,17 @@ def main():
         if r:
             splat(R, x, z, r, 0.95 if forest else 0.62)
         splat(B, x, z, 1.1, 0.55)
+    tr = json.load(open(os.path.join(ROOT, "game/data/forest_trail.json")))          # the way through the woods (make_trail.py): trodden earth, a hand's breadth of dry grass beside it
+    zz, xx = np.mgrid[0:H, 0:W] + 0.5
+    way = np.full((H, W), np.inf)
+    for x, z in tr["points"]:
+        way = np.minimum(way, np.hypot(xx + X0 - x, zz + Z0 - z))
+    for k, q in tr["places"].items():
+        way = np.minimum(way, np.maximum(np.hypot(xx + X0 - q["at"][0], zz + Z0 - q["at"][1]) - {"camp": 2.4, "cabin": 3.6, "tower": 2.6}[k], 0) * 0.8)
+    on = np.clip(1.9 - way, 0, 1) * (half(g >= 0) > 0.5)
+    B = np.maximum(B, on)
+    G = np.maximum(G, np.clip(3.0 - way, 0, 1) * 0.6 * (half(g >= 0) > 0.5))
+    R *= 1 - 0.85 * on
     R, G, B = blur(R, 1), blur(G, 1), blur(B, 0.5)
     Image.fromarray((np.clip(np.dstack([R, G, B]), 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "control.png"))
     opened = np.asarray(Image.open(os.path.join(ROOT, "game", "tools", "ground_open.png")).convert("L")) > 127
@@ -132,6 +143,8 @@ def main():
     D = half(o)
     for (x, z, w, d) in STORY:
         D[int(z - Z0) - 1:int(z - Z0 + d) + 1, int(x - X0) - 1:int(x - X0 + w) + 1] = 0
+    for k, q in tr["places"].items():
+        D[np.hypot(xx + X0 - q["at"][0], zz + Z0 - q["at"][1]) < {"camp": 2.0, "cabin": 4.4, "tower": 2.4}[k]] = 0
     D = np.where(D < 0.99, 0, D) * np.clip(1.0 - 1.05 * R, 0.12, 1) * np.clip(1 - 1.6 * B, 0, 1) * np.clip(1 - 0.5 * G, 0, 1)
     T = blur(woods, 1)
     Image.fromarray((np.clip(np.dstack([D, T, T * 0]), 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "grass.png"))

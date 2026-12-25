@@ -20,6 +20,8 @@ var _voice := 2.0
 var _look := 0.0
 var _busy := false
 var _warned := false
+var trees := false                        ## not over a doorway: up a trunk by the way through the woods (forest_trail.gd puts it there: `hang`)
+var foot := Vector3.ZERO                  ## where it comes down
 
 
 func setup(w: Node) -> void:
@@ -57,6 +59,8 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = 0.5
+	if trees:
+		return
 	if _count >= (2 if tr.late() else 1) or (world.expedition.level() < 1 and not force) or not _calm():
 		return
 	var p: Vector3 = world.player.global_position
@@ -107,7 +111,8 @@ func place(h: Node) -> bool:
 	at = Vector3(floor_at.x, top, floor_at.z)
 	under = n.house.to_global(Vector3(best["a"].x, n.floor_y, best["a"].y))
 	var face: Vector3 = (under - floor_at).normalized()
-	node = m._make(Transform3D(Basis(Vector3.UP, atan2(-face.x, -face.z)) * Basis(Vector3.BACK, PI), at))
+	foot = Vector3(at.x, under.y, at.z)
+	node = m._make(Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)) * Basis(Vector3.BACK, PI), at))
 	node.name = "DoorSkitter"
 	node.set_meta("mist", 0.0)
 	VeilCreatureLook.skitter_anim(node, "idle")
@@ -118,6 +123,21 @@ func place(h: Node) -> bool:
 	report["set"] += 1
 	report["unseen"] = not _sees(0.0)
 	return true
+
+
+## Up a trunk, its head down, where `under` on the way is what it watches.
+func hang(xf: Transform3D, p_under: Vector3, p_foot: Vector3) -> void:
+	at = xf.origin
+	under = p_under
+	foot = p_foot
+	node = VeilMoments.of(world)._make(xf)
+	node.name = "TreeSkitter"
+	node.set_meta("mist", 0.0)
+	VeilCreatureLook.skitter_anim(node, "idle")
+	_look = 0.0
+	_warned = false
+	report["set"] += 1
+	report["unseen"] = not _sees(0.0)
 
 
 func _room(n, p: Vector2) -> Rect2:
@@ -149,7 +169,7 @@ func _sees(deg: float) -> bool:
 func _wait(delta: float) -> void:
 	var p: Vector3 = world.player.global_position
 	var flat := Vector2(p.x - at.x, p.z - at.z).length()
-	if flat > 40.0 and not _sees(0.0):
+	if flat > (70.0 if trees else 40.0) and not _sees(0.0):
 		node.queue_free()
 		node = null
 		return
@@ -158,16 +178,16 @@ func _wait(delta: float) -> void:
 	if _voice <= 0.0 and flat < 9.0 and same:
 		_voice = randf_range(3.5, 6.0)
 		Sfx.bank_at("sk_stalk", at, -9.0, 3.5)
-	if not _warned and flat < 9.0 and same and world.trips.companion() == "Sarah" and world.trips._near(12.0):
+	if not _warned and flat < (15.0 if trees else 9.0) and same and world.trips.companion() == "Sarah" and world.trips._near(12.0):
 		_warned = true
-		world.expedition._hint("Sarah: \"Stop. There's something above that door.\"")
-		world.survivors._mark("sv_sarah", under + Vector3(0, 1.9, 0), 12.0)
+		world.expedition._hint("Sarah: \"Stop. There's something above that door.\"" if not trees else "Sarah: \"Don't move. Up there. In the tree.\"")
+		world.survivors._mark("sv_sarah", under + Vector3(0, 1.9, 0) if not trees else at, 12.0)
 	if not _calm() or not same:
 		return
-	if flat < 1.3:
+	if flat < (4.3 if trees else 1.3):
 		_drop_on()
 		return
-	if flat < 7.0 and flat > 2.0 and _sees(17.0):
+	if flat < (13.0 if trees else 7.0) and flat > 2.0 and _sees(17.0 if not trees else 11.0):
 		_look += delta
 		if _look > 0.45:
 			_come_down()
@@ -196,10 +216,10 @@ func _come_down() -> void:
 	var n := node
 	node = null
 	Sfx.bank_at("sk_fury", at, 2.0, 6.0)
-	var to := Vector3(at.x, under.y, at.z)
+	var to := foot
 	var face: Vector3 = ((world.player.global_position - to) * Vector3(1, 0, 1)).normalized()
 	var q0 := n.global_basis.get_rotation_quaternion()
-	var q1 := Basis(Vector3.UP, atan2(-face.x, -face.z)).get_rotation_quaternion()
+	var q1 := Basis(Vector3.UP, atan2(face.x, face.z)).get_rotation_quaternion()
 	var size := n.global_basis.get_scale()
 	var t := 0.0
 	while t < 0.38:

@@ -590,10 +590,11 @@ def fence(m, a, b, h=1.95):
 
 
 from make_places_b import district, galleries, deep, parts      # noqa: E402  (the second half: the closed district and what lies under it)
+from make_places_c import woods      # noqa: E402  (the way through the woods: the camp, the hunter's cabin, the lookout, the bar across the way)
 
 if __name__ == "__main__":
     want = sys.argv[1:]
-    for fn in (station, station_ext, district, galleries, deep, parts):
+    for fn in (station, station_ext, district, galleries, deep, parts, woods):
         if not want or fn.__name__ in want:
             fn()
     finish()

@@ -210,7 +210,7 @@ func _physics_process(delta: float) -> void:
 ## Bent low as long as the player is.
 func _stoop() -> void:
 	var f := _follow()
-	var low: bool = f != null and f.active and (world.player.crouching or _low)
+	var low: bool = f != null and (f.active and world.player.crouching or _low)
 	_an().crouch = 1.0 if low else 0.0
 	if f == null:
 		return

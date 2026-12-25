@@ -21,7 +21,9 @@ const LOOK := {
 	"cardboard": ["Furniture/T_Furn_Cardboard.png", Color(0.85, 0.8, 0.72), 1.2, 1.0, 0.0], "cloth": ["Furniture/T_Furn_Denim.png", Color(0.42, 0.44, 0.36), 1.2, 1.0, 0.0],
 	"tin": ["Furniture/T_Furn_MetalRusted.png", Color(0.62, 0.62, 0.6), 0.5, 0.8, 0.2], "tile_roof": ["Architecture/T_Arch_RoofTilesWeathered.png", Color(0.7, 0.7, 0.7), 0.5, 1.0, 0.0],
 	"void": ["", Color(0.012, 0.012, 0.014), 1.0, 1.0, 0.0], "brass": ["Furniture/T_Furn_MetalBrushed.png", Color(0.72, 0.55, 0.26), 1.2, 0.45, 0.4], "bone": ["", Color(0.62, 0.52, 0.42), 1.0, 0.5, 0.0],
-	"shell": ["", Color(0.3, 0.28, 0.25), 1.0, 1.0, 0.0]}
+	"shell": ["", Color(0.3, 0.28, 0.25), 1.0, 1.0, 0.0], "blood": ["", Color(0.13, 0.03, 0.022), 1.0, 0.55, 0.0],
+	"canvas": ["Furniture/T_Furn_Denim.png", Color(0.6, 0.56, 0.4), 1.6, 1.0, 0.0],
+	"log": ["Interiors/T_Int_FloorboardsOld.png", Color(0.52, 0.43, 0.34), 0.7, 1.0, 0.0]}
 ## the faces that shine: [colour, strength when lit]. "lamp_pw" the station's own power, "lamp_lo" its tunnels, "lamp_em" its emergency lamp, "line_*" the channels in the floor of the great chamber
 const LIGHT := {"lamp_pw": [Color(1.0, 0.94, 0.8), 2.2], "lamp_lo": [Color(0.86, 0.92, 1.0), 2.0], "lamp_em": [Color(1.0, 0.22, 0.12), 1.8], "lamp_on": [Color(1.0, 0.88, 0.66), 2.0],
 	"lamp_cold": [Color(0.55, 0.66, 0.85), 1.0], "line_a": [Color(0.4, 0.8, 1.0), 2.2], "line_b": [Color(0.4, 0.8, 1.0), 2.2], "line_c": [Color(0.4, 0.8, 1.0), 2.6]}

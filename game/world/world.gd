@@ -133,6 +133,9 @@ func _ready() -> void:
 	peril = VeilPeril.new()                                             # (they are prey too)
 	add_child(peril)
 	peril.setup.call_deferred(self)
+	forest = VeilForestTrail.new()                                      # (on foot from Main Street to the player's house)
+	add_child(forest)
+	forest.setup.call_deferred(self)
 	# a hidden Easter egg in the woods before town (isolated: game/easter_egg/)
 	var egg: Node = load("res://game/easter_egg/golden_peek.gd").new()
 	egg.name = "EasterEggGolden"
@@ -797,6 +800,7 @@ var expedition: Node
 const SURVIVORS := preload("res://game/world/survivors.gd")
 var survivors: Node
 var peril: VeilPeril                      ## what happens to whoever comes along on a supply trip (game/world/peril.gd)
+var forest: VeilForestTrail               ## the way through the woods (game/world/forest_trail.gd)
 var nights: Node                          ## game/world/nights.gd
 var sidearm: Node
 var screen_fx: Node

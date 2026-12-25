@@ -132,6 +132,8 @@ func _houses() -> Array:
 	var c5 = ex._c5()
 	if c5 and c5.get("scav") and is_instance_valid(c5.scav) and not c5.scav in out:
 		out.append(c5.scav)
+	if world.forest != null and world.forest.cabin != null:
+		out.append(world.forest.cabin)
 	return out.filter(func(h): return h.ok)
 
 

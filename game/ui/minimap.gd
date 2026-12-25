@@ -239,6 +239,10 @@ func _draw_sheet(c: Control) -> void:
 	if Game.has_flag("ch10_started") or driving():
 		for line in VeilNavMap.WEST_ROADS:
 			c.draw_polyline(PackedVector2Array(line), ROAD, 5.0)
+	if world.get("forest") != null:
+		for q in world.forest.dashes():
+			if see.has_point(q[0]):
+				c.draw_line(q[0], q[1], Color(0.93, 0.82, 0.55), 1.1, true)
 	for b in ([] if town else nav._blocks):
 		if see.intersects(b[0]):
 			var r: Rect2 = b[0]

@@ -13013,5 +13013,35 @@
     "time": 2.5
    }
   ]
+ },
+ "trail_badge": {
+  "source": "The way through the woods (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "A name badge from the supermarket. The name strip has come off.",
+    "time": 3.4
+   },
+   {
+    "speaker": "",
+    "text": "The cashier. She ran out into the fog, that first night. She got this far.",
+    "time": 4.0
+   }
+  ]
+ },
+ "trail_cabin": {
+  "source": "The way through the woods (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Somebody lived here.",
+    "time": 2.0
+   },
+   {
+    "speaker": "",
+    "text": "The glass is all on the inside. It came in through the window.",
+    "time": 3.4
+   }
+  ]
  }
 }

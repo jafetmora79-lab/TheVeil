@@ -3,6 +3,7 @@
 (before: one tree every 6.5 m everywhere, and an empty square of lawn round the player's neighbourhood).
 
     python3 game/tools/regrow_forest.py          (always from the trees that stand along the roads and in the west: those stay; everything else is grown anew, the same every time)
+    (the way through the woods: make_trail.py, first)
     python3 game/tools/make_ground_map.py  >  --import  >  game/tests/render_aerial.gd (the maps' picture)
 
 scatter.json items: [model, x, z, yaw] = with collision (where the player can get to), a 5th field = without."""
@@ -16,6 +17,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_ground_map as M
+import make_trail as T
 
 SC = os.path.join(M.ROOT, "game/world/scatter.json")
 X0, Z0, W, H = M.X0, M.Z0, M.W, M.H
@@ -101,6 +103,21 @@ def main():
         x, z = i + X0 + 0.5, j + Z0 + 0.5
         if not close(x, z, 1.3):
             under.append(["VG_" + low[int(rng.integers(len(low)))], round(float(x), 2), round(float(z), 2), round(float(rng.random() * 6.2832), 4), 1, 1])
+    # the way through the woods (make_trail.py): nothing stands on it or where its places are, and whatever stands along it is solid
+    tr = json.load(open(T.OUT))
+    P = np.array(tr["points"])
+
+    def free(t):
+        r = np.hypot(P[:, 0] - t[1], P[:, 1] - t[2]).min()
+        tree = t[0].startswith("VG_Tree_")
+        for q in tr["places"].values():
+            if np.hypot(q["at"][0] - t[1], q["at"][1] - t[2]) < q["r"] - (0 if tree else 2.0):
+                return False
+        if tree and len(t) > 5 and r < 28:
+            t[4] = 0
+        return r > ((3.4 if "Large" in t[0] or "Over" in t[0] else 2.5) if tree else 1.5)
+
+    keep, new, under = [[t for t in a if free(t)] for a in (keep, new, under)]
     d["items"] = keep + new + under
     json.dump(d, open(SC, "w"), separators=(",", ":"))
     n_t = [t for t in d["items"] if t[0].startswith("VG_Tree_")]
