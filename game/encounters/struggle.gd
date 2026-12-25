@@ -33,6 +33,8 @@ const FORCED_COOLDOWN := 9.0    ## a creature that always grabs: this long after
 const PER_CLICK := 0.11         ## ~2.5 clicks a second wins in the allowed time; held buttons count once
 const DECAY := 0.08             ## per second
 const INTRO := 0.32             ## the creature closes the last stretch; nothing jumps into place
+const PLACE := 0.04
+const BAR := 170.0
 const GRASP_FREEZE := 0.55      ## the Crab's claws stay shut at this point of Attack_Grasp
 
 var world: Node
@@ -132,7 +134,7 @@ func _rescue_tick(delta: float) -> void:
 	_t -= delta
 	_effort_t -= delta
 	_prog = maxf(_prog - RESCUE_DECAY * delta, 0.0)
-	_bar.size.x = 260.0 * _prog
+	_bar.size.x = BAR * _prog
 	_loop.pitch_scale = lerpf(1.0, 1.06, _prog)
 	if full or _t <= 0.0:
 		_rescue_won = full
@@ -165,7 +167,7 @@ func _process(delta: float) -> void:
 	_age += delta
 	_effort_t -= delta
 	_prog = maxf(_prog - DECAY * delta, 0.0)
-	_bar.size.x = 260.0 * _prog
+	_bar.size.x = BAR * _prog
 	_loop.pitch_scale = lerpf(1.0, 1.06, _prog)
 	if _kind == "skitter":
 		_hiss_t -= delta
@@ -449,25 +451,53 @@ func _build_ui() -> void:
 	_ui.layer = 11
 	_ui.visible = false
 	add_child(_ui)
-	var c := CenterContainer.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(c)
+	# one slim line at the top, in the middle: the mouse, what is happening, the bar. It covers nothing: the words, the pick-ups and the hints are in the lower half, the goal is at the top left
+	# (it was a big pane over the subtitles: the owner's note of 2026-12-25). PLACE: its top edge, as a part of the screen.
+	var pane := PanelContainer.new()
+	pane.name = "Pane"
+	var st := VeilMiniUI.pane()
+	st.content_margin_left = 12
+	st.content_margin_right = 14
+	st.content_margin_top = 4
+	st.content_margin_bottom = 5
+	st.set_corner_radius_all(6)
+	st.shadow_size = 4
+	pane.add_theme_stylebox_override("panel", st)
+	pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pane.anchor_left = 0.5
+	pane.anchor_right = 0.5
+	pane.anchor_top = PLACE
+	pane.anchor_bottom = PLACE
+	pane.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_ui.add_child(pane)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	pane.add_child(h)
+	var icon := VeilMiniUI.click_icon(0.7)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(icon)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 8)
-	var pane := PanelContainer.new()
-	pane.add_theme_stylebox_override("panel", VeilMiniUI.pane())
-	pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.offset_top = 430.0                                          # (low: what has hold of them is in the middle)
-	c.add_child(pane)
-	pane.add_child(v)
-	_title = VeilMiniUI.words_label(26, VeilMiniUI.BRASS)
-	v.add_child(_title)
-	_hint = VeilMiniUI.words_label(16, VeilMiniUI.DIM)
+	v.add_theme_constant_override("separation", 1)
+	h.add_child(v)
+	_title = VeilMiniUI.words_label(16, VeilMiniUI.BRASS)
+	_title.name = "Title"
+	var line := Control.new()                                       # (the face has three times its own height round it: the line is only as tall as the letters)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(_title)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var fit := func(): line.custom_minimum_size = Vector2(_title.get_minimum_size().x, 21)
+	_title.minimum_size_changed.connect(fit)
+	fit.call()
+	v.add_child(line)
+	_hint = VeilMiniUI.words_label(12, VeilMiniUI.DIM)              # (kept for who reads it; the mouse beside the words says the same)
+	_hint.visible = false
 	v.add_child(_hint)
-	v.add_child(VeilMiniUI.click_icon())
-	var m := VeilMiniUI.meter_bar(260.0)
+	var m := VeilMiniUI.meter_bar(BAR)
+	(m[0] as Control).custom_minimum_size.y = 14
 	v.add_child(m[0])
 	_bar = m[1]
 	_loop = AudioStreamPlayer.new()

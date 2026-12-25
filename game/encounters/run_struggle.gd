@@ -1,11 +1,29 @@
 extends Node
 ## A scripted run along a SET PATH, driven by click mashing (review note #120). The player runs the path with a click-struggle bar: the more they click, the further along they get, while chasers
 ## (skitters, a hound...) run the same path from behind at a fixed pace. Bar full = the end of the path. Caught up (or out of time) = caught: the caller plays whatever follows.
-## Nothing here uses the world's collision: the path is chosen by the caller, so the cinematic always goes where it is meant to (through the doors, not into the wall).
+## The caller gives the points; `prepare` looks at the real walls between them (owner's note of 2026-12-25: the player ran through them): a stretch with something in it goes round it, a low thing across the way is
+## jumped, and up to three more low things lie across the street. HURDLES: [SPACE] while clicking, from JUMP_FROM metres before it; missed = a stumble: slower for a moment, a bruise, and what is behind gains.
+## Whoever runs along, and whatever chases, keeps to the line where there is a wall beside it.
 ## run() leaves the player's physics OFF and controls OFF: the caller turns them back on.
 
 var world: Node
 var player: Node3D
+const JUMP_FROM := 4.6                       ## metres before a hurdle from which [SPACE] counts
+const JUMP_HIGH := 0.78
+const LOW := 1.0                             ## what is lower than this can be jumped
+const HURDLES := [["res://THE_VEIL_ASSETS_V2/02_Town/Street_Props/SP_RoadBarrier.glb", 0.0, 0.0], ["res://THE_VEIL_ASSETS_V2/02_Town/Street_Props/SP_TrashBin_Public.glb", 90.0, 0.0], ["res://THE_VEIL_ASSETS_V2/02_Town/Street_Props/SP_Bench_Wood.glb", 0.0, 0.0]]
+static var auto := ""                        ## (tests) "good" jumps everything, "bad" nothing
+var report := {"legs": 0, "rerouted": 0, "natural": 0, "set": 0, "jumped": 0, "tripped": 0, "through": 0}
+var hurdles: Array = []                      ## [{"p": where, "u": along the path, "n": the thing or null, "state": 0 to come, 1 in the air, 2 over it, 3 hit}]
+var _planned := {}
+var _air := -1.0                             ## how far along the present jump is (0..1), -1: on the ground
+var _air_from := 0.0
+var _air_to := 0.0
+var _slow := 0.0
+var _dip := 0.0
+var _sheet: Control
+var _next: Dictionary = {}
+var _u := 0.0
 var _path: Array = []
 var _cum: Array = []
 var _over := false
@@ -43,6 +61,231 @@ func _go(sg: Node, title: String, hint: String, seconds: float, per_click: float
 	_over = true
 
 
+# ------------------------------------------------------------------ the way
+## Is there something solid at `p` (a point on the ground) that a person would run into? 0 no, 1 only low (it can be jumped), 2 a wall.
+func _solid(p: Vector3, r := 0.26) -> int:
+	var sp: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var sph := SphereShape3D.new()
+	sph.radius = r
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sph
+	q.collision_mask = 1
+	q.exclude = [player.get_rid()]
+	for h in [LOW + r + 0.05, 1.7]:
+		q.transform = Transform3D(Basis(), p + Vector3(0, h, 0))
+		if not sp.intersect_shape(q, 1).is_empty():
+			return 2
+	q.transform = Transform3D(Basis(), p + Vector3(0, r + 0.22, 0))
+	return 1 if not sp.intersect_shape(q, 1).is_empty() else 0
+
+
+## The stretch from a to b: {"ok", "low": [middles of what can be jumped]}
+func _look(a: Vector3, b: Vector3) -> Dictionary:
+	var n := maxi(int(a.distance_to(b) / 0.25), 1)
+	var low: Array = []
+	var since := -1
+	for i in n + 1:
+		var s := _solid(a.lerp(b, float(i) / n))
+		if s == 2:
+			return {"ok": false, "low": []}
+		if s == 1:
+			if since < 0:
+				since = i
+			if (i - since) * 0.25 > 1.3:                       # too deep to jump over
+				return {"ok": false, "low": []}
+		if since >= 0 and (s == 0 or i == n):
+			low.append(a.lerp(b, float(since + i - 1) * 0.5 / n))
+			since = -1
+	return {"ok": true, "low": low}
+
+
+## The way made good. `cap_index`: of pts; from there on (the door and what is behind it) nothing is changed. Can be called before run(), while the player looks the other way: the things in the road then lie there
+## before they are seen. o: "hurdles" = how many may be put there (3), "from": metres before the first (10).
+func prepare(w: Node, pts: Array, cap_index := -1, o := {}) -> void:
+	world = w
+	player = w.player
+	var last := cap_index if cap_index >= 0 else pts.size() - 1
+	var out: Array = [pts[0]]
+	var low: Array = []
+	var cap := last
+	for i in range(1, pts.size()):
+		var a: Vector3 = out[-1]
+		var b: Vector3 = pts[i]
+		if i > last or a.distance_to(b) < 0.3:
+			out.append(b)
+			if i == last:
+				cap = out.size() - 1
+			continue
+		report["legs"] += 1
+		var l := _look(a, b)
+		var way: Array = [b]
+		if not l["ok"]:
+			way = _round(a, b)
+			report["rerouted"] += 1
+		for p in way:
+			var l2 := _look(out[-1], p)
+			if not l2["ok"]:
+				report["through"] += 1
+			low.append_array(l2["low"])
+			out.append(p)
+		if i == last:
+			cap = out.size() - 1
+	_build(out)
+	hurdles = []
+	for p in low:
+		var u := _along(p)
+		if u > 2.0 and hurdles.all(func(h): return absf(h["u"] - u) > 2.5):
+			hurdles.append({"p": p, "u": u, "n": null, "state": 0})
+			report["natural"] += 1
+	_set_up(float(_cum[cap]), int(o.get("hurdles", 3)), float(o.get("from", 10.0)))
+	hurdles.sort_custom(func(x, y): return x["u"] < y["u"])
+	_planned = {"pts": out, "cap": cap}
+
+
+## Round what is in the way: the town's own way finding, with the corners cut where that is clear.
+func _round(a: Vector3, b: Vector3) -> Array:
+	var way: Array = world.npc_route(world, a, b, null, true)
+	if way.is_empty():
+		return [b]
+	var pts: Array = [a]
+	for p in way:
+		pts.append(Vector3(p.x, lerpf(a.y, b.y, 0.5), p.z))
+	pts[-1] = b
+	var out: Array = []
+	var i := 0
+	while i < pts.size() - 1:
+		var j := pts.size() - 1
+		while j > i + 1 and not _look(pts[i], pts[j])["ok"]:
+			j -= 1
+		out.append(pts[j])
+		i = j
+	return out
+
+
+func _along(p: Vector3) -> float:
+	var best := INF
+	var u := 0.0
+	for i in range(1, _path.size()):
+		var c := Geometry3D.get_closest_point_to_segment(p, _path[i - 1], _path[i])
+		if c.distance_to(p) < best:
+			best = c.distance_to(p)
+			u = float(_cum[i - 1]) + c.distance_to(_path[i - 1])
+	return u
+
+
+## What was thrown about in the street: a barrier, a bin on its side, a bench. Only where there is room and it is not seen being put there.
+func _set_up(end: float, most: int, first: float) -> void:
+	var u := first
+	var cam := world.get_viewport().get_camera_3d()
+	while u < end - 5.0 and report["set"] < most:
+		var pd := _at(u)
+		var p: Vector3 = pd[0]
+		var room: bool = hurdles.all(func(h): return absf(h["u"] - u) > 8.0) and absf((_at(u - 3.0)[1] as Vector3).dot(pd[1])) > 0.97 and absf((_at(u + 2.0)[1] as Vector3).dot(pd[1])) > 0.97 and _solid(p, 0.45) == 0
+		if not room or (cam != null and cam.is_position_in_frustum(p + Vector3(0, 0.5, 0)) and cam.global_position.distance_to(p) < 34.0):
+			u += 1.5
+			continue
+		var d: Array = HURDLES[int(report["set"]) % HURDLES.size()]
+		var n := (load(d[0]) as PackedScene).instantiate() as Node3D
+		n.name = "RunHurdle%d" % report["set"]
+		for c in n.find_children("*", "CollisionObject3D", true, false):
+			(c as CollisionObject3D).collision_layer = 0
+		world.add_child(n)
+		var across := atan2(pd[1].x, pd[1].z)
+		n.global_transform = Transform3D(Basis(Vector3.UP, across) * Basis(Vector3.BACK, deg_to_rad(d[1])), p)
+		var box := _box(n)
+		if box.size.x < box.size.z:                                    # its long side across the way
+			n.global_transform = Transform3D(Basis(Vector3.UP, across + PI * 0.5) * Basis(Vector3.BACK, deg_to_rad(d[1])), p)
+			box = _box(n)
+		var by: float = player.global_position.y if player.is_on_floor() else p.y
+		n.global_position += Vector3(p.x - box.get_center().x, by - box.position.y, p.z - box.get_center().z)
+		hurdles.append({"p": p, "u": u, "n": n, "state": 0})
+		report["set"] += 1
+		u += 13.0
+
+
+static func _box(n: Node3D) -> AABB:
+	var out := AABB()
+	var one := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+		out = b if one else out.merge(b)
+		one = false
+	return out
+
+
+## They lie there until nobody looks.
+func _clear_away() -> void:
+	for h in hurdles:
+		var n = h["n"]
+		if n != null and is_instance_valid(n):
+			var t := Timer.new()
+			t.wait_time = 1.0
+			t.autostart = true
+			n.add_child(t)
+			t.timeout.connect(func():
+				var cam := (n as Node3D).get_viewport().get_camera_3d()
+				if cam == null or cam.global_position.distance_to(n.global_position) > 50.0 or not cam.is_position_in_frustum(n.global_position + Vector3(0, 0.4, 0)):
+					n.queue_free())
+
+
+# ------------------------------------------------------------------ the jumps
+func _hurdles(u: float, dt: float) -> void:
+	_slow = maxf(_slow - dt, 0.0)
+	_dip = move_toward(_dip, 0.0, dt * 0.55)
+	_next = {}
+	for h in hurdles:
+		if h["state"] == 0:
+			_next = h
+			break
+	if _air >= 0.0:
+		_air = (u - _air_from) / maxf(_air_to - _air_from, 0.1)
+		if _air >= 1.0:
+			_air = -1.0
+			_dip = 0.12
+			Sfx.play("footstep", player.global_position, 2.0, 0.8)
+	elif not _next.is_empty():
+		var far: float = _next["u"] - u
+		var press := Input.is_action_just_pressed("jump") if auto == "" else auto == "good" and far < 2.2
+		if press and far < JUMP_FROM:
+			_next["state"] = 1
+			_air = 0.0
+			_air_from = u
+			_air_to = u + maxf(far * 2.0, 2.6)
+			report["jumped"] += 1
+			Sfx.bank_at("pl_effort", player.global_position + Vector3(0, 1.4, 0), -4.0, 6.0)
+		elif far < 0.35:                                           # into it
+			_next["state"] = 3
+			report["tripped"] += 1
+			_slow = 0.95
+			_dip = 0.42
+			Sfx.play("impact", player.global_position, 0.0)
+			player.hurt_in_scene(5.0, _next["p"])
+			world._shake(player.camera, 0.35, 0.05)
+			var n = _next["n"]
+			if n != null and is_instance_valid(n):
+				var tw := (n as Node3D).create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				tw.tween_property(n, "global_position", n.global_position + _at(u)[1] * 0.9, 0.35)
+				tw.tween_property(n, "rotation:y", n.rotation.y + 0.7, 0.35)
+	if _sheet != null:
+		_sheet.queue_redraw()
+
+
+func _paint() -> void:
+	if _next.is_empty() or _over:
+		return
+	var far: float = _next["u"] - _u
+	if far > 11.0:
+		return
+	var at := Vector2(_sheet.size.x * 0.5, _sheet.size.y * 0.7)
+	VeilMiniUI.key(_sheet, at, "SPACE", far < JUMP_FROM and fmod(far, 0.8) < 0.4)
+	VeilMiniUI.badge(_sheet, at + Vector2(0, 40), "JUMP" if far < JUMP_FROM else "...", 110)
+
+
+## The places beside the line: 1, or 0 where there is a wall.
+func _beside(p: Vector3) -> float:
+	return 1.0 if not world.has_method("npc_route") or _solid(p, 0.25) == 0 else 0.0
+
+
 ## pts: world points, pts[0] = where the player is now. o: from_dir (where the chasers come from, relative to the player), lead (their head start in metres), chase_speed, spacing,
 ## seconds, title, hint, cap_index (index into pts of the point the chasers may not pass, e.g. the door line), cap_gap.
 ## Returns {"won": bool, "caught": bool}.
@@ -54,8 +297,18 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 	var spacing: float = float(o.get("spacing", 3.0))
 	var from_dir: Vector3 = o.get("from_dir", Vector3(-1, 0, 0))
 	var full: Array = [(pts[0] as Vector3) + from_dir.normalized() * lead]
+	if _planned.is_empty() and w.has_method("npc_route"):
+		prepare(w, pts, int(o.get("cap_index", -1)), o)
+	if not _planned.is_empty():
+		pts = _planned["pts"]
+		pts[0] = player.global_position
+		if o.has("cap_index"):
+			o["cap_index"] = _planned["cap"]
 	full.append_array(pts)
 	_build(full)
+	for h in hurdles:
+		h["u"] = _along(h["p"])
+	_sheet = VeilMiniUI.sheet(self, _paint)
 	var total: float = float(_cum[_cum.size() - 1])
 	var cap_u: float = total
 	if o.has("cap_index"):
@@ -90,7 +343,7 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 		vmax = minf(vmax, (total - lead) / float(o["min_time"]))      # a short path still takes a few seconds
 	var t_run: float = (total - lead) / vmax
 	var events: Array = o.get("events", [])                       # [{"at": 0..1 of the way, "call": Callable}]: fired once, in passing
-	_go(sg, String(o.get("title", "RUN!  CLICK RAPIDLY")), String(o.get("hint", "LEFT CLICK, AGAIN AND AGAIN")), t_run * 1.45 + 2.0, 1.0 / (t_run * 3.1))
+	_go(sg, String(o.get("title", "RUN!  CLICK RAPIDLY")) + ("   -   SPACE JUMPS" if not hurdles.is_empty() else ""), String(o.get("hint", "LEFT CLICK, AGAIN AND AGAIN")), t_run * 1.45 + 2.0, 1.0 / (t_run * 3.1))
 	var u_p := lead
 	var t := 0.0
 	var caught := false
@@ -101,7 +354,9 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 		var prog: float = sg.rescue_progress()
 		var u_target := lead + prog * (total - lead)
 		var u_before := u_p
-		u_p = minf(maxf(u_p, lerpf(u_p, u_target, 1.0 - exp(-5.0 * dt))), u_p + vmax * dt)
+		_u = u_p
+		_hurdles(u_p, dt)
+		u_p = minf(maxf(u_p, lerpf(u_p, u_target, 1.0 - exp(-5.0 * dt))), u_p + vmax * dt * (0.3 if _slow > 0.0 else 1.0))
 		v_now = (u_p - u_before) / maxf(dt, 0.001)
 		_run_allies(allies, u_p, v_now, dt, chasers)
 		var frac := (u_p - lead) / maxf(total - lead, 0.01)
@@ -118,8 +373,10 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 			var ui := minf(front - i * spacing, cap_u - i * 0.6)
 			var pd := _at(ui)
 			var side := Vector3(-pd[1].z, 0.0, pd[1].x) * ((i % 3) - 1) * 0.9
-			var pp: Vector3 = pd[0] + side
-			ch.global_position = Vector3(pp.x, base_y[i], pp.z)
+			var sk: float = move_toward(float(ch.get_meta("run_side", 1.0)), _beside(pd[0] + side) if side.length() > 0.1 else 1.0, dt * 3.0)
+			ch.set_meta("run_side", sk)
+			var pp: Vector3 = pd[0] + side * sk
+			ch.global_position = Vector3(pp.x, base_y[i] + _leap(ui), pp.z)
 			ch.global_rotation.y = atan2(pd[1].x, pd[1].z)
 		if front >= u_p - 1.6 and front < cap_u:
 			caught = true
@@ -130,7 +387,9 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 			await Game.clock.frame
 			var d2 := get_process_delta_time()
 			t += d2
-			u_p = minf(u_p + vmax * d2, total)
+			_u = u_p
+			_hurdles(u_p, d2)
+			u_p = minf(u_p + vmax * d2 * (0.3 if _slow > 0.0 else 1.0), total)
 			_place_player(u_p, t, d2)
 			_run_allies(allies, u_p, vmax, d2, chasers)
 			var frac2 := (u_p - lead) / maxf(total - lead, 0.01)
@@ -138,6 +397,10 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 				if not ev.get("fired", false) and frac2 >= float(ev["at"]):
 					ev["fired"] = true
 					(ev["call"] as Callable).call()
+	if is_instance_valid(_sheet):
+		_sheet.get_parent().queue_free()
+		_sheet = null
+	_clear_away()
 	for al in allies:
 		al["anim"].walk_to([])
 		al["anim"].free_walk = false
@@ -151,6 +414,15 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 	return {"won": _won and not caught, "caught": caught, "u": u_p}
 
 
+## Whoever else comes to a hurdle goes over it: how high they are at `u`.
+func _leap(u: float) -> float:
+	for h in hurdles:
+		var k: float = (u - float(h["u"])) / 1.5
+		if absf(k) < 1.0:
+			return (1.0 - k * k) * JUMP_HIGH
+	return 0.0
+
+
 ## Each ally keeps a slot beside and just behind the player and runs at the player's own speed (a little more when he has fallen back); now and then he throws a look back at the chasers.
 func _run_allies(allies: Array, u: float, v: float, dt: float, _chasers: Array) -> void:
 	for al in allies:
@@ -159,7 +431,8 @@ func _run_allies(allies: Array, u: float, v: float, dt: float, _chasers: Array) 
 		var anim = al["anim"]
 		var pd := _at(u - float(al.get("behind", 1.3)))
 		var side := Vector3(-pd[1].z, 0.0, pd[1].x) * float(al.get("side", 0.9))
-		var slot: Vector3 = pd[0] + side
+		al["k"] = move_toward(float(al.get("k", 1.0)), _beside(pd[0] + side), dt * 3.0)      # (no wall beside them: no arm in it either)
+		var slot: Vector3 = pd[0] + side * float(al["k"]) + Vector3(0, _leap(u - float(al.get("behind", 1.3))), 0)
 		var root := anim.root as Node3D
 		# placed exactly on the slot every frame (right behind the player, never lagging, never left outside); the animator is told he is running so the legs and arms go
 		anim.walk_speed = maxf(v, 4.5)
@@ -176,9 +449,11 @@ func _run_allies(allies: Array, u: float, v: float, dt: float, _chasers: Array) 
 func _place_player(u: float, t: float, dt: float) -> void:
 	var pd := _at(u)
 	var p: Vector3 = pd[0]
+	if _air >= 0.0:
+		p.y += sin(PI * clampf(_air, 0.0, 1.0)) * JUMP_HIGH
 	player.global_position = p
 	player.velocity = Vector3.ZERO
 	var want := atan2(-pd[1].x, -pd[1].z)
 	player.set_yaw_pitch(lerp_angle(player.rotation.y, want, minf(1.0, 6.0 * dt)), lerpf(player.head.rotation.x, 0.0, minf(1.0, 5.0 * dt)))
 	if player.get("camera") != null:
-		(player.camera as Camera3D).v_offset = sin(t * 12.5) * 0.05
+		(player.camera as Camera3D).v_offset = (sin(t * 12.5) * 0.05 if _air < 0.0 else 0.0) - _dip

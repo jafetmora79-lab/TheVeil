@@ -174,14 +174,41 @@ func _setup_npcs() -> void:
 			it.used.connect(pair[1])
 			its[pair[0]] = it
 	# Sarah: the injured survivor (helped with [E]); one interaction on her body
-	var sit := Interactable.attach(sarah, {"kind": "custom", "label": "Sarah", "prompt_text": ""})
-	sit.name = "C8_Interact"
-	sit.used.connect(_help_sarah)
-	its["sarah"] = sit
-	# Ruth and Sarah are in the shelter for this chapter: invited in Chapter 6, or (told the way / left) they came to
-	# the supermarket during the night; the temporary survivor likewise
-	if String(c6.st().get("ruth_sarah", "")) != "shelter":
+	for pair in [["Sarah", sarah, "sarah"], ["Eddie", eddie, "eddie_hurt"]]:      # (Eddie, when Ruth and Sarah are not with us)
+		var sit := Interactable.attach(pair[1], {"kind": "custom", "label": pair[0], "prompt_text": ""})
+		sit.name = "C8_Interact"
+		sit.collision_layer = 0
+		sit.used.connect(_help_sarah)
+		its[pair[2]] = sit
+	# older saves: Ruth and Sarah who had not been invited were simply there in this chapter
+	if String(c6.st().get("ruth_sarah", "")) != "shelter" and Game.has_flag("ch8_eddie_talked") and VeilWho.rs():
 		st()["ruth_sarah_arrived"] = true
+
+
+## WHO IS HERE (game/world/who.gd). The Hound gets Sarah; without her it gets Eddie, and then Marcus is the one at the shelves and beside the one who is hurt.
+func hurt() -> String:
+	return VeilWho.hurt()
+
+
+func hurt_node() -> Node3D:
+	return eddie if hurt() == "Eddie" else sarah
+
+
+func helper() -> String:
+	return "Marcus" if hurt() == "Eddie" else "Eddie"
+
+
+func nurse() -> Node3D:
+	return marcus if hurt() == "Eddie" else ruth
+
+
+## Somebody's bag, lying on the ground.
+func _make_bag(at: Vector3) -> Node3D:
+	var n := (load(String(Game.item_info("noahs_backpack").get("model", ""))) as PackedScene).instantiate() as Node3D
+	world.add_child(n)
+	n.global_position = at
+	n.rotation = Vector3(0.0, 1.1, 0.0)
+	return n
 
 
 ## The back exit as Chapter 4 left it, now damaged: the pallet stack shoved off its spot, the leaf forced a few
@@ -418,11 +445,12 @@ func _place_npcs(walk_marcus := false) -> void:
 	var saved := Game.has_flag("ch8_temp_survivor_saved")
 	if Game.has_flag("ch8_survivor_helped"):
 		_gather_positions()
-	elif died or saved:
-		_show(eddie, POST_EDDIE, DOORWAY)
-		_show(marcus, POST_MARCUS, DOORWAY)
-		_show(ruth, RUTH_BY_SARAH, INJURED_BOX)
-		_seat_on(sarah, _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
+	elif _resolved():
+		_show(world.animators[helper()].root, POST_EDDIE, DOORWAY)
+		if VeilWho.rs():
+			_show(marcus, POST_MARCUS, DOORWAY)
+			_show(ruth, RUTH_BY_SARAH, INJURED_BOX)
+		_seat_on(hurt_node(), _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
 	elif Game.has_flag("ch8_power_failed"):
 		_show(eddie, PRE_EDDIE, DOORWAY)
 		if walk_marcus:
@@ -444,6 +472,10 @@ func _place_npcs(walk_marcus := false) -> void:
 		if ts:
 			ts.set_mood("scared")
 			ts.set_downed("side")
+	for pair in [[ruth, "Ruth"], [sarah, "Sarah"], [temp, "David"]]:            # turned away, or still on their way to the doors
+		if VeilWho.gone(pair[1]) or VeilWho.waiting(pair[1]):
+			if not world.door_call.live:
+				pair[0].visible = false
 	if died:
 		temp.visible = false                          # caught in the attack: gone (no body, no gore)
 	for n in [eddie, marcus, ruth, sarah, temp]:
@@ -455,10 +487,12 @@ func _place_npcs(walk_marcus := false) -> void:
 func _gather_positions() -> void:
 	if Game.has_flag("ch8_temp_survivor_saved"):
 		_show(temp, GATHER_CENTRE + Vector3(-1.6, 0, 0.6), GATHER_CENTRE)
-	for k in GATHER:
+	for k in VeilWho.here(GATHER.keys()):
+		if k == hurt():
+			continue
 		var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Marcus": marcus}[k]
 		_show(n, GATHER[k], FRONT_BOX)
-	_seat_on(sarah, _front_box, FRONT_BOX, GATHER_CENTRE + Vector3(1.0, 0, 0))
+	_seat_on(hurt_node(), _front_box, FRONT_BOX, GATHER_CENTRE + Vector3(1.0, 0, 0))
 
 
 ## Seat an NPC on a box (front edge, facing `toward`), like the Chapter 4 stock-room seats.
@@ -565,8 +599,10 @@ func _refresh_prompts() -> void:
 	its["secure"].prompt_text = "[E] Push the Shelves Across the Doorway" if secure_on else ""
 	its["secure"].collision_layer = 8 if secure_on else 0
 	var help_on := Game.has_flag("ch8_entrance_secured") and not Game.has_flag("ch8_survivor_helped")
-	its["sarah"].prompt_text = "[E] Help Sarah" if help_on else ""
-	its["sarah"].collision_layer = 8 if help_on else 0
+	for k in ["sarah", "eddie_hurt"]:
+		var mine: bool = help_on and (k == "sarah") == (hurt() == "Sarah")
+		its[k].prompt_text = ("[E] Help " + hurt()) if mine else ""
+		its[k].collision_layer = 8 if mine else 0
 	for k in ["boards", "tape", "hammer"]:
 		var it: Interactable = its["mat_" + k]
 		if not it.taken:
@@ -617,8 +653,8 @@ func _guide() -> void:
 		t = _secure_pallet.global_position + Vector3(0, 1.3, 0)
 		label = "SHELVES"
 	elif Game.has_flag("ch8_entrance_secured") and not Game.has_flag("ch8_survivor_helped"):
-		t = sarah
-		label = "SARAH"
+		t = hurt_node()
+		label = hurt().to_upper()
 	elif Game.has_flag("ch8_survivor_helped") and not Game.has_flag("ch8_aftermath_complete") and not _busy.get("after", false):
 		t = ml(GATHER_CENTRE + Vector3(0, 1.4, 0))
 		label = "THE OTHERS"
@@ -651,6 +687,8 @@ func _talk_eddie(_b: Node) -> void:
 ## Who came in during the night, and how: Ruth and Sarah when they were not invited in Chapter 7, David when he was not brought back in Chapter 6 (or was never met).
 func arrivals() -> Array:
 	var out := []
+	if not st().get("ruth_sarah_arrived", false):       # (they come to the doors now, and the player lets them in: door_call.gd)
+		return out
 	if st().get("ruth_sarah_arrived", false):
 		out.append("c8_arrived_rs_left" if Game.has_flag("ch6_ruth_sarah_choice_leave") else "c8_arrived_rs_told")
 	if not Game.has_flag("c5_survivor_helped"):
@@ -962,7 +1000,8 @@ func _run_attack() -> void:
 		if a:
 			a.set_mood("scared")
 	# 0. everybody at their place, the player too (STAGE); Eddie says what he thinks of the lights
-	for k in [["Eddie", PRE_EDDIE], ["Marcus", PRE_MARCUS], ["Ruth", PRE_RUTH], ["Sarah", PRE_SARAH], ["Survivor", PRE_TEMP]]:
+	var all := [["Eddie", PRE_EDDIE], ["Marcus", PRE_MARCUS], ["Ruth", PRE_RUTH], ["Sarah", PRE_SARAH], ["Survivor", PRE_TEMP]].filter(func(k): return not VeilWho.gone(k[0]))
+	for k in all:
 		var a = world.animators.get(k[0])
 		if a == null:
 			continue
@@ -981,7 +1020,7 @@ func _run_attack() -> void:
 		while Dialogue.is_busy() or world.conversing:
 			await Game.clock.frame
 	_hold(true)
-	await _on_stage([["Eddie", PRE_EDDIE], ["Marcus", PRE_MARCUS], ["Ruth", PRE_RUTH], ["Sarah", PRE_SARAH], ["Survivor", PRE_TEMP]], 6.0)
+	await _on_stage(all, 6.0)
 	# 1. a heavy thud from the rear exit, then silence. From here the view is through the doorway, down the corridor, on the back door
 	_impact(0.6)
 	await VeilSceneGaze.face(world, ml(THE_DOOR), 0.7, {"id": "c8_door", "still": true})
@@ -991,6 +1030,9 @@ func _run_attack() -> void:
 	# 2. another one
 	await get_tree().create_timer(1.6, false).timeout
 	await _impact(0.8)
+	if not VeilWho.david():
+		await _voice_at_the_back()
+		return
 	world.npc_walk("Survivor", CAUGHT_AT, 1.0)          # the temporary survivor goes to look
 	world.animators["Survivor"].when_there(world.animators["Survivor"].face_towards.bind(ml(THE_DOOR)))
 	while Dialogue.is_busy():
@@ -1013,6 +1055,40 @@ func _run_attack() -> void:
 
 
 const THE_DOOR := Vector3(8.05, 1.55, 17.3)
+
+
+## David was turned away at the front. Now his voice is at the back door: it asks to be let in, it is not him, and what has his voice comes in.
+func _voice_at_the_back() -> void:
+	while Dialogue.is_busy():
+		await Game.clock.frame
+	temp.visible = false
+	c5._reparent(temp, market)
+	world._place_exact(temp, ml(Vector3(8.0, 0.04, 19.0)))
+	temp.visible = false          # (nobody is there: only where the voice comes from)
+	await get_tree().create_timer(1.0, false).timeout
+	Sfx.knock_at(ml(THE_DOOR), 4.0)
+	await get_tree().create_timer(1.4, false).timeout
+	Dialogue.say("c8_david_voice", false, true)
+	await Game.clock.frame
+	while Dialogue.is_busy():
+		await Game.clock.frame
+	Sfx.hush(2.5)
+	await get_tree().create_timer(1.1, false).timeout
+	Dialogue.say("c8_david_voice_2", false, true)
+	await get_tree().create_timer(2.6, false).timeout
+	Dialogue.clear()
+	await _impact(1.0)
+	hound = _make_hound(FAR_OUT)
+	_secure_pallet.visible = true
+	_give_way()
+	VeilSceneGaze.mark(world, "c8_gives_way", ml(THE_DOOR))
+	await get_tree().create_timer(0.7, false).timeout
+	dog = VeilSiegeHound.of(world, hound)
+	_leaf(82.0, 0.16)
+	Game.set_flag("ch8_nobody_at_the_door")                        # (settled: there was nobody to save, and nobody to lose)
+	st()["casualty"] = ""
+	await _after_the_first(false)
+	_busy["attack"] = false
 
 
 ## Until everybody of `who` ([name, place]) stands where they belong.
@@ -1218,9 +1294,14 @@ func _hound_burst() -> void:
 		if not reached:
 			Game.set_flag("ch8_cashier_abandoned")               # nobody even tried: the others saw it
 		_lead_lost(w)
+	await _after_the_first(saved, reached)
+
+
+## The others fall back; then it comes in again, for Sarah (or Eddie).
+func _after_the_first(saved: bool, reached := false) -> void:
 	_hold(true)
-	Game.set_flag("ch8_sarah_injured")
-	st()["injured"] = "sarah"
+	Game.set_flag("ch8_sarah_injured")                              # ("sarah" in these flags: whoever hurt() says)
+	st()["injured"] = hurt().to_lower()
 	var staff: Interactable = p4.its.get("INT_Door_Staff")
 	if staff:
 		staff.collision_layer = 0
@@ -1228,9 +1309,10 @@ func _hound_burst() -> void:
 			staff.set_open(false, true)
 	# the others fall back where they will stand next (they walk there); Sarah goes to the doorway: to help him, or to look after him
 	world.npc_walk("Marcus", POST_MARCUS, 1.6)
-	world.npc_walk("Ruth", RUTH_BY_SARAH, 1.6)
-	world.npc_walk("Sarah", BITE_SARAH_AT, 1.5)
-	if not saved:
+	if VeilWho.rs():
+		world.npc_walk("Ruth", RUTH_BY_SARAH, 1.6)
+	world.npc_walk(hurt(), BITE_SARAH_AT, 1.5)
+	if not saved and VeilWho.david():
 		Dialogue.say("c8_cashier_lost" if reached else "c8_cashier_abandoned", false, true)
 	await _lead(RESCUE_STAND, ml(Vector3(8.0, 1.3, 14.2)))
 	_set_blocker(true)
@@ -1239,7 +1321,7 @@ func _hound_burst() -> void:
 	while late < 9.0 and (Dialogue.is_busy() or late < 2.5 or saved and temp.position.z > 13.4):      # (David is out of its way first)
 		await Game.clock.frame
 		late += get_process_delta_time()
-	if not saved:
+	if not saved and VeilWho.david():
 		_kill_temp()
 		dog.holding = false
 		dog._tow = {}
@@ -1307,7 +1389,7 @@ var bite_report := {}
 
 
 func _arm_point(body: Node3D) -> Vector3:
-	var a = world.animators.get("Sarah")
+	var a = world.animators.get(hurt())
 	if a and a.skel and a.bone("RightLowerArm") >= 0:
 		return a.skel.global_transform * a.skel.get_bone_global_pose(a.bone("RightLowerArm")).origin
 	return body.global_position + Vector3(0, 0.55, 0)
@@ -1318,24 +1400,26 @@ func _hound_head(h: Node3D) -> Vector3:
 
 
 func _sarah_bite() -> void:
-	if Game.has_flag("ch8_sarah_bitten") or sarah == null or hound == null or not is_instance_valid(hound):
+	if Game.has_flag("ch8_sarah_bitten") or hound == null or not is_instance_valid(hound):
 		return
 	var h := hound
+	var victim := hurt_node()
+	var nm := hurt()
 	dog = VeilSiegeHound.of(world, h)
 	bite_report = {"started": true}
 	# Sarah is up, between the Hound and the rest of the store (not on her crate yet)
 	_injured_box.visible = false
 	_set_collision(_injured_box, false)
-	var sa = world.animators.get("Sarah")
-	if sarah.get_parent() != market:
-		c5._reparent(sarah, market)
+	var sa = world.animators.get(nm)
+	if victim.get_parent() != market:
+		c5._reparent(victim, market)
 	if sa:
 		sa.set_seated(false)
 		sa.set_mood("scared")
 	var t := 0.0
-	if sarah.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.5:
-		world.npc_walk("Sarah", BITE_SARAH_AT, 1.6)           # on her own feet (never placed)
-		while t < 4.0 and sarah.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.5:
+	if victim.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.5:
+		world.npc_walk(nm, BITE_SARAH_AT, 1.6)           # on her own feet (never placed)
+		while t < 4.0 and victim.global_position.distance_to(ml(BITE_SARAH_AT)) > 0.5:
 			await Game.clock.frame
 			t += get_process_delta_time()
 	if sa:
@@ -1345,27 +1429,27 @@ func _sarah_bite() -> void:
 	await _turn_to(ml(Vector3(8.4, 0.9, 14.2)), 0.35)
 	var way := WAY_IN.filter(func(p): return (p as Vector3).z < h.position.z - 0.5)
 	await dog.run(_w(way + [Vector3(8.4, 0.0, 14.75)]), 6.8, true)
-	var to := (sarah.global_position - h.global_position) * Vector3(1, 0, 1)
-	await dog.leap(sarah.global_position - to.normalized() * 1.1, 0.26)
-	VeilSceneGaze.mark(world, "c8_sarah_bitten", sarah.global_position + Vector3(0, 0.9, 0))
-	p4._play("impact", sarah.global_position + Vector3(0, 0.8, 0), 0.0)
+	var to := (victim.global_position - h.global_position) * Vector3(1, 0, 1)
+	await dog.leap(victim.global_position - to.normalized() * 1.1, 0.26)
+	VeilSceneGaze.mark(world, "c8_sarah_bitten", victim.global_position + Vector3(0, 0.9, 0))
+	p4._play("impact", victim.global_position + Vector3(0, 0.8, 0), 0.0)
 	Sfx.jumpscare("hound")
 	world._shake(player.camera, 0.3, 0.035)
-	Sfx.play("hurt", sarah.global_position + Vector3(0, 1.5, 0), 4.0, 1.45)   # her scream
+	Sfx.play("hurt", victim.global_position + Vector3(0, 1.5, 0), 4.0, 1.45)   # her scream
 	if sa:
 		sa.set_downed("side")                            # down on the floor, hurt
 	Game.set_flag("ch8_sarah_bitten")
 	Dialogue.say("c8_sarah_bitten", false, true)
 	var o := to.normalized()
-	await dog.seize(func() -> Vector3: return _arm_point(sarah), func() -> Vector3: return o)
+	await dog.seize(func() -> Vector3: return _arm_point(victim), func() -> Vector3: return o)
 	# it pulls her towards the doorway, slowly, until the player has hold of her
-	var here := sarah.position
-	var w := dog.tow(sarah, _w([here, here.lerp(Vector3(8.05, here.y, 14.0), 0.95)]), 0.12)
+	var here := victim.position
+	var w := dog.tow(victim, _w([here, here.lerp(Vector3(8.05, here.y, 14.0), 0.95)]), 0.12)
 	Dialogue.say("c8_rescue_go", false, true)
 	await get_tree().create_timer(0.45, false).timeout
 	# B. the protagonist runs to her (the real body moves; the camera is the player's)
-	await _lead(here + (RESCUE_STAND - here).normalized() * 1.25, sarah.global_position + Vector3(0, 0.4, 0), 3.8)
-	bite_report["jaw_to_arm_m"] = Vector2(_arm_point(sarah).x - _hound_head(h).x, _arm_point(sarah).z - _hound_head(h).z).length()
+	await _lead(here + (RESCUE_STAND - here).normalized() * 1.25, victim.global_position + Vector3(0, 0.4, 0), 3.8)
+	bite_report["jaw_to_arm_m"] = Vector2(_arm_point(victim).x - _hound_head(h).x, _arm_point(victim).z - _hound_head(h).z).length()
 	# C. the click struggle (the shared struggle bar and input)
 	var from: float = w["at"]
 	var won: bool = await _tug("CLICK RAPIDLY  -  GET THE HOUND OFF!", 8.0, func(pr: float): w["want"] = maxf(from + 0.4 - 0.7 * pr, 0.0))
@@ -1373,7 +1457,7 @@ func _sarah_bite() -> void:
 	world._shake(player.camera, 0.25, 0.04)
 	p4._play("impact", h.global_position + Vector3(0, 0.6, 0), 2.0 if won else -2.0)
 	if not won:
-		Sfx.play("hurt", sarah.global_position + Vector3(0, 1.4, 0), 2.0, 1.3)
+		Sfx.play("hurt", victim.global_position + Vector3(0, 1.4, 0), 2.0, 1.3)
 		Game.set_flag("ch8_rescue_slow")                # (recorded; her injury state itself is the chapter's own)
 	# the kick (or it tears free): back on its haunches, round, and out through the breach
 	await dog.let_go(won)
@@ -1386,14 +1470,16 @@ func _sarah_bite() -> void:
 	if sa:
 		sa.set_downed("")
 		sa.limp = 1.0
-	_seat_on(sarah, _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
+	_seat_on(victim, _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
 	await _push_secure(null)
 	_hold(true)
-	world.npc_walk("Eddie", POST_EDDIE, 1.3)                     # (everybody is where a load would put them, or walks there)
+	world.npc_walk(helper(), POST_EDDIE, 1.3)                     # (everybody is where a load would put them, or walks there)
 	for n in [eddie, marcus, ruth]:
+		if n == hurt_node() or VeilWho.gone(String(n.name)):
+			continue
 		var a = world.animators.get(String(n.name))
 		if a:
-			a.when_there(a.face_towards.bind(ml(DOORWAY if n != ruth else INJURED_BOX)))
+			a.when_there(a.face_towards.bind(ml(DOORWAY if n != nurse() else INJURED_BOX)))
 	bite_report["done"] = true
 
 
@@ -1510,10 +1596,11 @@ func _pusher_spot(t: float, off_x: float) -> Vector3:
 
 
 func _shove_aisle() -> void:
-	var ea = world.animators.get("Eddie")
+	var ea = world.animators.get(helper())
+	var pal2: Node3D = ea.root
 	if ea:
 		ea.set_mood("scared")
-	world.npc_walk("Eddie", _pusher_spot(0.0, -0.75), 3.2)
+	world.npc_walk(helper(), _pusher_spot(0.0, -0.75), 3.2)
 	var hits := [0.5, 0.8]
 	var there := [false]
 	var tick := func(dt: float, share: float) -> void:
@@ -1523,8 +1610,8 @@ func _shove_aisle() -> void:
 				there[0] = true
 				ea.walk_to([])
 			ea.free_walk = true
-			var d: Vector3 = (es - eddie.global_position) * Vector3(1, 0, 1)
-			eddie.global_position += d.limit_length(2.4 * dt)
+			var d: Vector3 = (es - pal2.global_position) * Vector3(1, 0, 1)
+			pal2.global_position += d.limit_length(2.4 * dt)
 			ea.face_towards(_secure_pallet.global_position)
 		if share > 0.22 and hound != null and is_instance_valid(hound) and not _busy.get("back", false):
 			_busy["back"] = true                                         # it comes in again, and finds the shelves in its way
@@ -1569,7 +1656,7 @@ func _push_secure(_b: Node) -> void:
 	var h := hound
 	if h and is_instance_valid(h):
 		# both step back from the shelves, far enough to see them whole, and look on: it is still at them
-		world.npc_walk("Eddie", POST_EDDIE, 1.8)
+		world.npc_walk(helper(), POST_EDDIE, 1.8)
 		await _lead(WATCH_SHELVES, ml(SECURE_BLOCK + Vector3(0, 1.2, -0.4)), 2.2)
 		VeilSceneGaze.mark(world, "c8_shelves", ml(SECURE_BLOCK + Vector3(0, 1.2, -0.5)))
 		if not _busy.get("back", false):
@@ -1581,7 +1668,7 @@ func _push_secure(_b: Node) -> void:
 			await get_tree().create_timer(1.2, false).timeout
 	_leaf(34.0, 1.4)
 	if Game.has_flag("ch8_sarah_bitten"):
-		await _turn_to(sarah.global_position + Vector3(0, 0.6, 0), 0.8)      # and there she lies
+		await _turn_to(hurt_node().global_position + Vector3(0, 0.6, 0), 0.8)      # and there she lies
 	hound = null
 	dog = null
 	_busy["back"] = false
@@ -1612,6 +1699,7 @@ func _help_sarah(_b: Node) -> void:
 		return
 	_busy["help"] = true
 	its["sarah"].prompt_text = ""
+	its["eddie_hurt"].prompt_text = ""
 	var src := _medical_available()
 	if src != "" and not Game.has_flag("ch8_medical_used"):
 		# exactly one dose, whichever way the outcome is reached (the flag is set together with the deduction)
@@ -1626,12 +1714,12 @@ func _help_sarah(_b: Node) -> void:
 		st()["medical_source"] = src
 		st()["injured_condition"] = "stable"
 		Game.set_flag("ch8_sarah_treated")
-		Sfx.play("pickup", sarah.global_position + Vector3(0, 0.6, 0), -8.0, 0.8)
-		await _talk_group("c8_treated", [sarah, ruth])
+		Sfx.play("pickup", hurt_node().global_position + Vector3(0, 0.6, 0), -8.0, 0.8)
+		await _talk_group("c8_treated", [hurt_node(), nurse()])
 	else:
 		st()["injured_condition"] = "serious"           # stays hurt into the next chapters; never dies here
 		Game.set_flag("ch8_sarah_untreated")
-		await _talk_group("c8_untreated", [ruth, sarah, marcus])
+		await _talk_group("c8_untreated", [nurse(), hurt_node(), marcus])
 	Game.set_flag("ch8_survivor_helped")
 	_busy["help"] = false
 	# a little later everyone has gathered at the front of the store (the screen dips while they move)
@@ -1668,9 +1756,13 @@ func _gather_tick() -> void:
 
 func _aftermath() -> void:
 	_busy["final"] = true
-	var speakers := [marcus, eddie, ruth]
+	var speakers := [marcus, eddie, ruth].filter(func(n): return not VeilWho.gone(String(n.name)))
 	# what the group says first depends on what the player did for the cashier (rescued / tried and failed / never moved)
 	var first := "c8_after_saved" if Game.has_flag("ch8_temp_survivor_saved") else ("c8_after_abandoned" if Game.has_flag("ch8_cashier_abandoned") else "c8_after_lost")
+	if not VeilWho.david():
+		first = "c8_after_alone_rs"
+	if not VeilWho.rs() and not VeilWho.david():
+		first = "c8_after_alone"
 	var ok: bool = await world.converse([first, "c8_aftermath"], speakers)
 	if not ok:
 		Dialogue.say(first, false, true)
@@ -1711,7 +1803,7 @@ func _on_rest(_id: String) -> void:
 # ------------------------------------------------------------------ first-person helpers
 ## The temporary survivor's fate is settled: she died (not rescued) or was pulled free. Everything that waited for "the attack is over" waits for this.
 func _resolved() -> bool:
-	return Game.has_flag("ch8_temp_survivor_died") or Game.has_flag("ch8_temp_survivor_saved")
+	return Game.has_flag("ch8_temp_survivor_died") or Game.has_flag("ch8_temp_survivor_saved") or Game.has_flag("ch8_nobody_at_the_door")
 
 
 func _hold(on: bool) -> void:
@@ -1778,6 +1870,8 @@ func _bark(at: Vector3) -> void:
 func _process(delta: float) -> void:
 	if Game.has_flag("ch9_started"):
 		return                                    # the next chapter owns the NPCs and the marker from here on
+	if world.door_call.live:
+		return                                    # somebody is at the doors
 	_guard_tick(delta)
 	_tick -= delta
 	if _tick > 0.0 or player == null:

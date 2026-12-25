@@ -195,7 +195,7 @@ func rescue_target() -> String:
 	for k in ["Sarah", "Ruth"]:
 		if k in present():
 			return k
-	return "Ruth"
+	return "Eddie"
 
 
 ## Who is cut off on the way out: not the one already threatened at the door (Marcus first if he is here).
@@ -677,7 +677,7 @@ func _noah_meeting() -> void:
 	if "Marcus" in present() and _health("Marcus") != "serious":
 		partner = "Marcus"
 	elif not ("Ruth" in present()):
-		partner = "Sarah"
+		partner = "Sarah" if "Sarah" in present() else "Eddie"
 	st()["noah_partner"] = partner
 	if Dialogue.data.has("c14_partner_" + partner) and partner in present():
 		await _steady("c14_partner_" + partner)
@@ -1302,7 +1302,7 @@ func _rescue(in_pt: Vector3, out_pt: Vector3) -> void:
 	await get_tree().create_timer(4.0, false).timeout
 	_free_unseen(hounds)
 	world.npc_walk(target, hl(spot(target)), 1.0 if not saved else 1.5)
-	await c9._talk_group("c14_after_" + ("saved" if saved else "hurt"), [_node(target), _node("Eddie")])
+	await c9._talk_group("c14_after_" + ("saved" if saved else "hurt"), [_node(target)] if target == "Eddie" else [_node(target), _node("Eddie")])
 
 
 func _shove(_b: Node) -> void:
@@ -1650,6 +1650,8 @@ func _pick_end() -> String:
 		return "c14_end_Marcus"
 	if "Sarah" in present():
 		return "c14_end_Sarah"
+	if not ("Ruth" in present()):
+		return "c14_end_Eddie"
 	return "c14_end_Ruth"
 
 

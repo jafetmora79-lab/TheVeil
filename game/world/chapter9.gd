@@ -304,9 +304,13 @@ func _apply_inside() -> void:
 		(f as VeilCompanionFollow).stop()
 	_show(marcus, MARCUS_SPOT, GROUP_CENTRE)
 	_show(eddie, EDDIE_SPOT, GROUP_CENTRE)
-	_show(ruth, RUTH_SPOT, GROUP_CENTRE)
+	if VeilWho.rs():
+		_show(ruth, RUTH_SPOT, GROUP_CENTRE)
+	else:
+		ruth.visible = false
+		sarah.visible = false
 	# Sarah: hurt on the floor as the previous chapter left her; she stands once the group moves
-	c8._seat_on(sarah, c8._front_box, FRONT_BOX, GROUP_CENTRE + Vector3(1.0, 0, 0))
+	c8._seat_on(c8.hurt_node(), c8._front_box, FRONT_BOX, GROUP_CENTRE + Vector3(1.0, 0, 0))
 	_set_rear(false)
 	_place_clerk()
 
@@ -316,13 +320,13 @@ func _apply_fall() -> void:
 	_breach_state()
 	_place_clerk()
 	_set_rear(true)
-	var sa = world.animators.get("Sarah")
+	var sa = world.animators.get(VeilWho.hurt())
 	if sa:
 		sa.limp = 1.0
 		sa.set_downed("")
-	_out_waiting = ["Eddie", "Ruth", "Sarah"]
-	for i in 3:
-		var k: String = ["Eddie", "Ruth", "Sarah"][i]
+	_out_waiting = VeilWho.here(["Eddie", "Ruth", "Sarah"])
+	for i in _out_waiting.size():
+		var k: String = _out_waiting[i]
 		var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah}[k]
 		c5._reparent(n, market)
 		n.visible = true
@@ -347,7 +351,7 @@ func _apply_outside() -> void:
 		_place_rendezvous()
 	else:
 		for k in follows:
-			if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
+			if VeilWho.gone(k):
 				continue
 			_start_follow(k)
 	# the supermarket is no longer a shelter: its rest point, supplies and doors are closed for good
@@ -367,6 +371,8 @@ func _place_clerk() -> void:
 
 
 func _start_follow(k: String, snap := true) -> void:
+	if k != "Marcus" and VeilWho.gone(k):
+		return
 	var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah, "Marcus": marcus}[k]
 	var a = world.animators.get(k)
 	if a:
@@ -470,7 +476,7 @@ func _rv_spots() -> Dictionary:
 func _place_rendezvous() -> void:                      ## a LOAD / chapter start only (a safe zone): the hall places are found on the real floor
 	var spots := _rv_spots()
 	for k in RV_ORDER:
-		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
+		if VeilWho.gone(k):
 			continue
 		if not spots.has(k):
 			continue
@@ -552,7 +558,7 @@ func _refresh_prompts() -> void:
 	its["npc_Marcus"].prompt_text = "[E] Talk" if not Game.has_flag("ch9_marcus_talked") else ""
 	its["npc_Eddie"].prompt_text = "[E] Talk" if prep and not talked.get("Eddie", false) else ""
 	for k in ["Ruth", "Sarah"]:
-		var on: bool = prep and not talked.get(k, false)
+		var on: bool = prep and not talked.get(k, false) and not VeilWho.gone(k)
 		its["npc_" + k].prompt_text = "[E] Talk" if on else ""
 		its["npc_" + k].collision_layer = 8 if on else 0
 	var med_on := prep and not Game.has_flag("ch9_medical_done")
@@ -572,7 +578,7 @@ func prep_done() -> Dictionary:
 	var talked: Dictionary = st().get("talked", {})
 	return {"medical": Game.has_flag("ch9_medical_done"), "food": Game.has_flag("ch9_food_done"),
 		"light": true,                                  # (review note #125: no flashlight check any more)
-		"talks": talked.get("Eddie", false) and talked.get("Ruth", false) and talked.get("Sarah", false)}
+		"talks": VeilWho.here(["Eddie", "Ruth", "Sarah"]).all(func(k): return talked.get(k, false))}
 
 
 func _guide() -> void:
@@ -591,7 +597,7 @@ func _guide() -> void:
 			t = ml(Vector3(7.8, 1.0, 6.05))
 			label = "EMPTY THE SUPPLY BIN"
 		elif not p["talks"]:
-			for k in ["Eddie", "Ruth", "Sarah"]:
+			for k in VeilWho.here(["Eddie", "Ruth", "Sarah"]):
 				if not talked.get(k, false):
 					t = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah}[k]
 					label = k.to_upper()
@@ -652,7 +658,7 @@ func _injured() -> String:
 
 
 func _talk_eddie(_b: Node) -> void:
-	await _prep_talk("Eddie", eddie, "c9_prep_eddie")
+	await _prep_talk("Eddie", eddie, "c9_prep_eddie" if VeilWho.rs() else "c9_prep_eddie_" + ("serious" if _injured() == "serious" else "stable"))
 
 
 func _talk_ruth(_b: Node) -> void:
@@ -864,9 +870,7 @@ func _escaped() -> void:
 	var stock := Game.shelter_stock()
 	st()["abandoned_stock"] = stock.duplicate()
 	Game.world_state["shelter_stock"] = {"food": 0, "water": 0, "medical": 0, "batteries": 0}
-	for k in ["Eddie", "Ruth", "Sarah", "Marcus"]:
-		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
-			continue
+	for k in VeilWho.here(["Eddie", "Ruth", "Sarah", "Marcus"]):
 		_start_follow(k, not (k in _out_waiting or k == "Marcus" or (follows[k] as VeilCompanionFollow).active))
 	# the door is hauled shut behind them; something slams into it from inside
 	_set_rear(false)
@@ -908,6 +912,9 @@ func _lookback() -> void:
 	var left: bool = String(st().get("marcus_choice", "")) == "leave"        # (not "too slow": left there, and they know)
 	Dialogue.say((("c9_outside_left" if left else "c9_outside_lost") if Game.has_flag("ch9_marcus_lost") else "c9_outside_alive") + ("_david" if Game.has_flag("ch9_clerk_dead") else ""), false, true)
 	await _wait_lines()
+	if not VeilWho.rs() and Game.has_flag("ch9_marcus_lost"):       # two people left of a whole store
+		Dialogue.say("c9_outside_alone", false, true)
+		await _wait_lines()
 	world.stay.done("c9_outside")
 	Dialogue.say("c9_outside_b", false, true)
 	_guide()
@@ -920,7 +927,7 @@ func _wait_lines() -> void:
 
 
 func roster() -> Array:
-	var r := ["Eddie", "Ruth", "Sarah"]
+	var r := VeilWho.here(["Eddie", "Ruth", "Sarah"])
 	if not Game.has_flag("ch9_marcus_lost"):
 		r.append("Marcus")
 	return r
@@ -1009,7 +1016,7 @@ func _rendezvous() -> void:
 			an.walk_to([])
 			an.set_mood("calm")
 	var alive := not Game.has_flag("ch9_marcus_lost")
-	var npcs: Array = [marcus, eddie] if alive else [eddie, ruth]
+	var npcs: Array = [marcus, eddie] if alive else VeilWho.here(["Eddie", "Ruth"]).map(func(k): return {"Eddie": eddie, "Ruth": ruth}[k])
 	await _talk_group("c9_road_alive" if alive else "c9_road_lost", npcs)
 	st()["roster"] = roster()
 	st()["next_destination"] = "farms"

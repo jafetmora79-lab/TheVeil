@@ -38,12 +38,17 @@ func _run() -> void:
 	var h0: float = w.player.health
 	w.player.controls_enabled = true            # (free play: they pass over somebody a scene holds)
 	b.trigger()
-	for i in 260: await physics_frame
+	for i in 260:
+		await physics_frame
+		w.player.controls_enabled = true           # (the game's own opening would hold them here)
 	ok("scratched", b.report["scratched"] == 1 and w.player.health < h0, str(b.report))
 	for i in 200: await physics_frame
 	w.player.controls_enabled = true            # (free play: they pass over somebody a scene holds)
 	b.trigger()
-	for i in 600: await physics_frame
+	for i in 600:
+		await physics_frame
+		if b.report["snatched"] == 0:
+			w.player.controls_enabled = true
 	ok("snatched", b.report["snatched"] == 1, str(b.report))
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit()

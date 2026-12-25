@@ -76,7 +76,7 @@ func _run() -> void:
 	ok("battery_in_engine_bay", bat != null and bl.z < -1.2 and bl.z > -2.3 and bl.y > 0.2 and bl.y < 0.9, str(bl))
 	var fb := car.get_node_or_null("CQ_Fitted_fuse_box") as Node3D
 	var fl: Vector3 = car.global_transform.affine_inverse() * fb.global_position if fb else Vector3.INF
-	ok("fuse_box_in_bay", fb != null and fl.z < -1.2 and fb.get_node("Fuse_Good").visible, str(fl))
+	ok("fuse_box_under_the_wheel", fb != null and fl.z > -0.7 and fl.z < -0.2 and fl.y < 0.65 and fl.x < -0.3 and not car.find_child("DashLid", true, false).visible and fb.get_node("Fuse_Good").visible, str(fl))
 	var rb := car.get_node_or_null("CQ_Fitted_relay_box") as Node3D
 	var rl: Vector3 = car.global_transform.affine_inverse() * rb.global_position if rb else Vector3.INF
 	ok("relay_box_in_bay", rb != null and rl.z < -1.2 and rl.z > -2.3 and rl.y > 0.4 and rl.y < 0.8 and rb.get_node("Relay").visible, str(rl))

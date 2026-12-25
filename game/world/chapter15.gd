@@ -215,13 +215,14 @@ func _tg(id: String, npcs: Array) -> void:
 
 
 func _cast(id: String) -> String:
+	id = Dialogue.cast_id(id)                        # (the words for whoever was taken in: who.gd)
 	var e: Dictionary = Dialogue.data.get(id, {})
 	var lines: Array = e.get("lines", [])
 	var here := present()
 	var absent := func(sp: String) -> bool: return sp in ["Eddie", "Ruth", "Sarah", "Marcus"] and not (sp in here)
 	if not lines.any(func(l): return String(l.get("speaker", "")).begins_with("@") or absent.call(String(l.get("speaker", "")))):
 		return id
-	var cast := {"@1": voice(), "@2": _second()}
+	var cast := {"@1": voice(), "@2": _second() if _second() != voice() else ""}      # (only one left: the player answers)
 	var out := e.duplicate(true)
 	var prev := ""
 	for i in out["lines"].size():
@@ -1827,7 +1828,12 @@ func epilogue_lines(ending: String) -> Array:
 	var ch14s: Dictionary = Game.world_state.get("ch14", {})
 	if ending == "C":
 		out.append("They waited at the tunnel mouth until morning. Nobody came out.")
-	for k in ["Eddie", "Ruth", "Sarah", "Marcus"]:
+	if not VeilWho.rs():
+		out.append("Ruth and Sarah knocked at the supermarket doors, once. Nobody knows how far they got." if not Game.has_flag("ch10_voice_went")
+			else "Ruth and Sarah knocked at the supermarket doors, once. Their bag was still lying beside the road.")
+	if not VeilWho.david():
+		out.append("David asked to be let into his own store. The lights were left on for him.")
+	for k in VeilWho.here(["Eddie", "Ruth", "Sarah"]) + ["Marcus"]:
 		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
 			out.append("Marcus did not leave the supermarket. He never stopped looking for Noah.")
 			continue

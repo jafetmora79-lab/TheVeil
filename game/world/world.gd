@@ -79,6 +79,7 @@ func _ready() -> void:
 	# a conversation cut off by a load / quit never resumes half-way: no queued lines, no confirm mode, no lock
 	Dialogue.clear()
 	Dialogue.confirm_mode = false
+	VeilWho.as_told()
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/world_data.json"))
 	home = get_node("Residential/Houses/PLAYER_HOME")
 	hud = HUD_SCRIPT.new()
@@ -188,6 +189,10 @@ func _ready() -> void:
 	add_child(street_life)
 	street_life.setup.call_deferred(self)
 	stay = load("res://game/world/scene_stay.gd").make(self)
+	door_call = load("res://game/world/door_call.gd").new()                                    # who was not brought back comes to the doors by themselves
+	door_call.name = "DoorCall"
+	add_child(door_call)
+	door_call.setup(self)
 	fear = load("res://game/world/fear_director.gd").new()                                            # the quiet stretches are not safe (scare plan, step 1)
 	fear.name = "FearDirector"
 	add_child(fear)
@@ -853,6 +858,10 @@ func converse(ids: Array, npcs: Array = [], confirm := true) -> bool:
 		for i in ids.size():
 			Dialogue.say(ids[i], false, i == 0)
 		return true                              # spoken as plain timed lines (an exception keeps its own camera)
+	if not npcs.is_empty():                                # nobody who is not with us (who.gd) is spoken to
+		npcs = npcs.filter(func(n): return n != null and is_instance_valid(n) and (n.visible or not VeilWho.gone(String(n.name))))
+		if npcs.is_empty():
+			npcs = [eddie]
 	if not npcs.is_empty() and not can_talk(npcs[0]):      # the one spoken to must be in plain view
 		talk_report["blocked"] += 1
 		return false
@@ -5258,7 +5267,7 @@ func shelter_roster() -> Array:
 	for speaker in animators:
 		var body := (animators[speaker] as NpcAnimator).root as VeilSurvivorBody
 		if is_instance_valid(body) and body.visible and body.get_parent() == market \
-				and speaker != "Cashier":
+				and speaker != "Cashier" and not VeilWho.gone(speaker):
 			roster.append(speaker)
 	roster.sort()
 	return roster
@@ -5473,6 +5482,7 @@ func _web_autotest() -> void:
 
 var _world_live := false
 var stay: VeilSceneStay                              ## game/world/scene_stay.gd
+var door_call: Node
 var fear: Node                                       ## game/world/fear_director.gd
 var _save_pending := false
 

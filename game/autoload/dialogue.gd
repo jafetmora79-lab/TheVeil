@@ -45,10 +45,28 @@ func say(id: String, once := false, interrupt := false) -> void:
 		_queue.clear()
 		_active = false
 		_timer = 0.0
+	id = cast_id(id)
 	for l in data[id].get("lines", []):
-		_queue.append(l)
+		if _spoken(id, l):
+			_queue.append(l)
 	if data[id].has("choices"):
 		_queue.append({"choices": data[id]["choices"], "id": id})
+
+
+## Who is with us decides the words: "<id>_nors" is the same scene without Ruth and Sarah (game/world/who.gd).
+func cast_id(id: String) -> String:
+	return id + "_nors" if Game.has_flag("rs_refused") and data.has(id + "_nors") else id
+
+
+var missed: Array = []                  ## lines of people who are not there, dropped (tests: must stay empty)
+
+
+## Nobody who was turned away speaks ("ghost": the mist does, with their voice).
+func _spoken(id: String, l: Dictionary) -> bool:
+	if Game.has_flag("rs_refused") and String(l.get("speaker", "")) in ["Ruth", "Sarah"] and not l.get("ghost", false):
+		missed.append(id)
+		return false
+	return true
 
 
 func clear() -> void:
@@ -143,3 +161,8 @@ func _process(delta: float) -> void:
 		_shown = 0.0
 		_timer = float(l.get("time", 2.5))
 		line_started.emit(l.get("speaker", ""), l.get("text", ""), _timer)
+
+
+func _exit_tree() -> void:
+	if not missed.is_empty() and OS.is_debug_build():
+		print("MISSED (no words for a story without Ruth and Sarah): ", missed)

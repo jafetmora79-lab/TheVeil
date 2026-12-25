@@ -277,7 +277,7 @@ func sleep_available() -> bool:
 	var rest = p4.get("rest") if p4 else null
 	if rest == null or rest.get("_busy") == true:
 		return false
-	if rest.interactable and rest.interactable.prompt_text != "":
+	if rest.interactable and rest.interactable.prompt_text == "[E] Sleep":
 		return true
 	return _extra_night_ok()
 
@@ -704,7 +704,9 @@ func _supply_chest_marker() -> void:
 	if supply_chest == null:
 		return
 	var carrying := Game.inventory.any(func(i): return Game.shelter_resource(String(i)) in ["food", "water"])
-	var on: bool = shelter() == "supermarket" and carrying and in_store()
+	# only until they know what it is for: once told, no pointer over it any more (the owner's note of 2026-12-25)
+	var told: bool = Game.has_flag("supply_chest_tutorial") or Game.has_flag("c5_supplies_checked")
+	var on: bool = shelter() == "supermarket" and carrying and in_store() and not told
 	world.hud.world_diamond("supply_chest", supply_chest if on else null)
 	var pending := c5_check_pending() or c6_check_pending()
 	supply_chest.prompt_text = "[E] Check the Supplies" if pending else "[E] Shelter Supplies"
@@ -716,6 +718,11 @@ func _supply_chest_marker() -> void:
 func dead_car() -> bool:
 	if not Game.has_flag("c5_started") or shelter() == "":
 		return false
+	if not active():
+		# in the middle of the story: one line, and on with it. Looking it over (and everything that is said about the parts) belongs to a supply trip
+		if not Dialogue.is_busy() and not world.conversing:
+			Dialogue.say("cq_later", false, true)
+		return true
 	if not Game.has_flag("vehicle_found"):
 		Game.set_flag("vehicle_found")
 		world.hud.world_diamond("own_car", null)
@@ -961,7 +968,7 @@ func _part_markers() -> void:
 		var on: bool = shelter() != "" and Game.has_flag("vehicle_found") and not Game.has_flag("vehicle_repaired") and it != null \
 			and is_instance_valid(it) and not it.taken and not installed(String(c["item"])) and seen(String(c["id"]))
 		world.hud.world_diamond("car_part_" + String(c["id"]), it if on else null)
-	var look: bool = shelter() == "supermarket" and Game.has_flag("said_cq_eddie_idea") and not Game.has_flag("vehicle_found")
+	var look: bool = active() and shelter() == "supermarket" and Game.has_flag("said_cq_eddie_idea") and not Game.has_flag("vehicle_found")
 	world.hud.world_diamond("own_car", world.sedan.entry_area if look else null)
 
 
@@ -2051,6 +2058,8 @@ func _process(delta: float) -> void:
 	_guard_doors()
 	_shelter_ward()
 	_supply_chest_marker()
+	if _p4() != null:
+		_p4()._couch_tick()
 	if active():
 		if _warn_t <= 0.0 and level() >= 1 and _clock_running():
 			warn(level())

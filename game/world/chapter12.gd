@@ -155,7 +155,7 @@ func _node(k: String) -> Node3D:
 ## The companion for the story expedition: Eddie (never lost in the story so far); Ruth if he ever is not here.
 func companion() -> String:
 	var k := String(st().get("companion", "Eddie"))
-	return k if k in group() else "Ruth"
+	return k if k in group() else ("Ruth" if VeilWho.rs() else "Eddie")
 
 
 func _comp() -> Node3D:

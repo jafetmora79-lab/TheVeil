@@ -171,7 +171,7 @@ func alive() -> bool:
 
 ## The survivors who are actually here (the previous chapter's roster: Marcus only if he made it out).
 func group() -> Array:
-	var g := ["Eddie", "Ruth", "Sarah"]
+	var g := VeilWho.here(["Eddie", "Ruth", "Sarah"])
 	if alive():
 		g.append("Marcus")
 	return g
@@ -702,13 +702,13 @@ func _apply_sarah_state() -> void:
 		limp = 0.4                                       # rested: the tiredness eases, a serious wound is never erased
 	elif choice == "push":
 		limp = 1.0 if serious else 0.85
-	var sa = world.animators.get("Sarah")
+	var sa = world.animators.get(VeilWho.hurt())
 	if sa:
 		sa.limp = limp
 	var ma = world.animators.get("Marcus")
 	if ma and Game.has_flag("ch9_marcus_saved"):
 		ma.limp = 0.35                                   # the Hound had him by the leg in the supermarket
-	var f: VeilCompanionFollow = c9.follows.get("Sarah")
+	var f: VeilCompanionFollow = c9.follows.get(VeilWho.hurt())
 	if f:
 		f.walk_speed = 1.8 if serious else (1.7 if choice == "push" else 2.2)
 		f.run_speed = 3.4 if serious else 4.2
@@ -848,7 +848,9 @@ func _road_tick() -> void:
 	elif Game.has_flag("ch10_followed_done") and not Game.has_flag("ch10_skitter_seen") and p.x < BLOCK_X - 7.0 and absf(p.z) < 8.0:
 		_skitter_scene()
 	elif Game.has_flag("ch10_skitter_seen") and not Game.has_flag("ch10_choice_made") and p.x < CHOICE_X and _sarah_near():
-		if Game.has_flag("ch10_rode"):                    # she sat in a car half the way: no stop, no choice, nothing lost
+		if not VeilWho.rs():
+			_voice_calls()
+		elif Game.has_flag("ch10_rode"):                    # she sat in a car half the way: no stop, no choice, nothing lost
 			st()["sarah"] = "rested"
 			st()["choice"] = "rode"
 			Game.flags["ch10_sarah_rested"] = true
@@ -888,7 +890,7 @@ func _group_past_gate() -> bool:
 
 
 func _sarah_near() -> bool:
-	return sarah.global_position.distance_to(player.global_position) < 9.0
+	return not VeilWho.rs() or sarah.global_position.distance_to(player.global_position) < 9.0
 
 
 ## The group walks faster once something has been seen (no survivor dawdles while the player runs); Sarah keeps her own pace.
@@ -1067,6 +1069,58 @@ func _sarah_stops() -> void:
 	while not Game.has_flag("ch10_choice_made") and t < 600.0:                 # a skipped dialogue never answers for the player
 		await Game.clock.frame
 		t += get_process_delta_time()
+	_release(Scene.SARAH)
+	_resume_follow()
+	_guide()
+
+
+## Ruth and Sarah were turned away at the doors (door_call.gd). At the place where Sarah would have had to stop, her voice calls from the field beside the road. It is not her.
+## Go to it: their bag lies there, and something is on you. Keep walking: it goes on asking, and everybody has heard it.
+const VOICE_AT := Vector3(-61.5, 0.15, 10.5)
+
+
+func _voice_calls() -> void:
+	if not _acquire(Scene.SARAH):
+		return
+	_busy["choice"] = true
+	for k in group():
+		(c9.follows[k] as VeilCompanionFollow).stop()
+	Sfx.hush(4.0)
+	sarah.visible = false
+	c5._reparent(sarah, world)
+	world._place_exact(sarah, _fl(VOICE_AT))
+	sarah.visible = false                                 # (nobody to be seen: only where the voice comes from)
+	await get_tree().create_timer(1.0, false).timeout
+	await _look(_fl(VOICE_AT) + Vector3(0, 1.3, 0), 4.0)
+	for k in group():
+		world.animators[k].face_towards(_fl(VOICE_AT))
+	await c5._say_wait("c10_rs_voice_left" if Game.has_flag("ch6_ruth_sarah_choice_leave") else "c10_rs_voice")
+	_hold(true)
+	var i := -1
+	while i < 0 and is_inside_tree():
+		i = await p4.choice.ask("", ["Go to her", "Keep walking"], player)
+	_hold(true)
+	_look_target = Callable()
+	if i == 0:
+		st()["choice"] = "voice_went"
+		await c5._say_wait("c10_rs_go")
+		var bag: Node3D = c8._make_bag(_fl(VOICE_AT))
+		await VeilSceneWalk.lead(world, VeilSceneWalk.way(world, _fl(VOICE_AT + Vector3(0, 0, -1.3))), bag.global_position, 3.4)
+		_hold(true)
+		Dialogue.say("c10_rs_walk_2", false, true)                           # right behind them
+		await get_tree().create_timer(1.6, false).timeout
+		await VeilMoments.of(world).on_you()
+		_hold(true)
+		Game.set_flag("ch10_voice_went")
+		await c5._say_wait("c10_rs_found")
+	else:
+		st()["choice"] = "voice_left"
+		await c5._say_wait("c10_rs_walk")
+		Dialogue.say("c10_rs_walk_2", false, true)
+		if world.survivors:
+			world.survivors.award("ch10_voice_left", {"Marcus": -3}, -6)
+	Game.set_flag("ch10_choice_made")
+	_busy["choice"] = false
 	_release(Scene.SARAH)
 	_resume_follow()
 	_guide()

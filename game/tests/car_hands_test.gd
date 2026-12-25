@@ -86,13 +86,12 @@ func _hand(h: Node, t: float) -> void:
 			on = true
 		if on != h._down:
 			_btn(h, size * 0.5, on)
-	elif j.has("pour"):
-		var side: float = j.get("side", 0.0)
-		_move(h, h._mouse.lerp(Vector2(clampf(h._mouse.x - side * 40.0, at.x - 200, at.x + 200) if mis != "spill" else at.x + 180.0, at.y), 1.0))
-		if j.get("bad", false) and absf(side) < 0.3 and mis == "" and h._down:            # it slops: ease off
-			_btn(h, h._mouse, false)
-		elif not h._down and not j.get("bad", false):
-			_btn(h, h._mouse, true)
+	elif j.has("can"):
+		if not h._down:
+			_btn(h, size * 0.5, true)
+		elif j.has("jam"):
+			_a += 1.0
+			_move(h, h._mouse + Vector2(26.0 if int(_a) % 2 == 0 else -26.0, 0))
 	elif j.has("pick"):
 		var i := _pick if mis == "pick" else 2
 		_move(h, h.px(j["pick"][i]))
@@ -221,9 +220,8 @@ func _run() -> void:
 	await _do(ex._fit.bind("car_fuse"))
 	await _do(ex._fit.bind("starter_relay"))
 	ok("fuse_and_relay_in", ex.installed("car_fuse") and ex.installed("starter_relay"))
-	mis = "spill"
 	await _do(ex._fit.bind("fuel_can"))
-	ok("spilt_is_gone", ex.installed("fuel_can") and w.sedan.fuel < 0.25, "fuel %.2f" % w.sedan.fuel)
+	ok("poured_first", ex.installed("fuel_can") and w.sedan.fuel > 0.2 and busy_t < 25.0, "fuel %.2f in %.0f s" % [w.sedan.fuel, busy_t])
 	mis = ""
 	game.add_item("fuel_can")
 	await _do(q.install.bind("fuel_can"))

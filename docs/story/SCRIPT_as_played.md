@@ -412,13 +412,40 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** Or something we don't want to meet.  
 
 
-**CHOICE - check it, or go home.** *There is nobody there. Either way a Hound is: in the back alley if you check, on the way home if you do not.*
+**CHOICE - check it, or go home.** *Either way a Hound is there: on the way home if you do not check.*
+
+*If you check: in the back alley a Hound stands with its back to you. The voice comes out of it.*
+
+> **UNKNOWN VOICE:** Hello?  
+> **UNKNOWN VOICE:** Can somebody help me?  
+
+> **EDDIE:** There's nobody there. There's just the...  
+> **EDDIE:** Oh no. No, no. It's coming out of the DOG.  
+
+*It turns round, and says it once more, far too low.*
+
+> **UNKNOWN VOICE:** Pleeease...  
+
+**DANGER:** it has your leg: click it off. Then run for the street, clicking, and jump what lies in the way with Space. Too slow and it has you, and you retry.
+
+*If you went home instead:*
 
 > **EDDIE:** What the hell is that?  
 > **YOU:** Don't move.  
 > **EDDIE:** That is a very difficult instruction right now.  
 
 **DANGER:** it must see or hear you. Run and it chases; the others scatter and meet you at the doors. One bad bite kills you and you retry.
+
+*Back at the store, if you checked:*
+
+> **MARCUS:** And the voice?  
+> **EDDIE:** It was a dog.  
+> **MARCUS:** The dog had somebody with it?  
+> **EDDIE:** The dog had the VOICE, Marcus. It stood there and asked for help.  
+> **YOU:** It learned that from somebody.  
+> **MARCUS:** ...Then nobody answers anything out there. Not until you can see a face.  
+
+*If you did not:*
 
 > **MARCUS:** And the voice?  
 > **YOU:** We heard it.  
@@ -456,7 +483,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 > **MARCUS:** Up there. Do you hear that? Get down when they come!  
 
-**DANGER:** twice the Grimtalons come down the road. Crouch within three seconds and they pass over; miss it and they tear at you; miss both and one carries you off, and you retry.
+**DANGER:** twice the Grimtalons come down the road. Crouch at once and they pass over; miss it and they tear at you; miss both and one carries you off, and you retry.
 
 > **MARCUS:** They hunt along the road. Keep moving, and listen.  
 

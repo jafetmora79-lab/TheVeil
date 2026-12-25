@@ -739,7 +739,7 @@ func start() -> void:
 	hud.set_marker(null, "")
 	hud.set_hint("")
 	world.end_conversation()
-	for n in [c9.eddie, c9.marcus, c9.ruth, c9.sarah]:
+	for n in [c9.eddie, c9.marcus, c9.ruth, c9.sarah].filter(func(q): return not VeilWho.gone(String(q.name))):
 		var a = world.animators.get(String(n.name))
 		if a:
 			a.set_mood("scared")
@@ -863,13 +863,15 @@ func _approach() -> void:
 	var pa := _player_actor()
 	var ma := _actor(c9.marcus, "person")
 	var ea := _actor(c9.eddie, "person")
-	var ra := _actor(c9.ruth, "person")
-	var sa := _actor(c9.sarah, "person")
+	var with_rs := VeilWho.rs()                                 # (who.gd: without them Eddie is the hurt one)
+	var ra := _actor(c9.ruth, "person") if with_rs else {}
+	var sa := _actor(c9.sarah, "person") if with_rs else ea
+	var few: Array = [ma, ea, ra, sa] if with_rs else [ma, ea]
 	var dn := _david()
 	var da: Dictionary = {}
 	if dn != null and world.animators.has("Survivor"):
 		da = _actor(dn, "person")
-	for a in [ma, ea, ra, sa]:
+	for a in few:
 		c5._reparent(a["node"], market)
 	# the assault instructions are spoken ONCE, as the movement begins
 	_say("c9_front_assault")
@@ -879,24 +881,25 @@ func _approach() -> void:
 		sar.set_downed("")
 		sar.limp = 1.0 if injured_serious else 0.7
 	_go(ma, MARCUS_CLOSED, RUN_PERSON)
-	_go(ea, Q_EDDIE, RUN_PERSON)
-	_go(ra, Q_RUTH, RUN_PERSON)
+	if with_rs:
+		_go(ea, Q_EDDIE, RUN_PERSON)
+		_go(ra, Q_RUTH, RUN_PERSON)
 	if not da.is_empty():
 		var dan = da["anim"]
 		if dan:
 			dan.set_downed("")
 			dan.limp = 0.9                                        # David is hurt: he gets up and runs, badly
 		_rise_then_go(da, DAVID_FREEZE, 3.4)
-	_rise_then_go(sa, Q_SARAH, 2.8 if injured_serious else 3.4)
+	_rise_then_go(sa, Q_SARAH if with_rs else Q_EDDIE, 2.8 if injured_serious else 3.4)
 	# the player's own legs: to the end of the shelves. Whoever stands there and stares is led
 	await _free("RUN TO MARCUS - THE SHELVES AT THE BACK DOOR", PLAYER_CLOSED, func(): return _player_near(PLAYER_CLOSED, 1.5), 14.0)
 	_go(pa, PLAYER_CLOSED, RUN_PLAYER)
-	var group: Array = [pa, ma, ea, ra, sa]
+	var group: Array = [pa] + few
 	if not da.is_empty():
 		group.append(da)
 	await _wait_until("approach arrivals", func(): return _all_done(group), 20.0)
 	var dests := {"Marcus": MARCUS_CLOSED, "Eddie": Q_EDDIE, "Ruth": Q_RUTH, "Sarah": Q_SARAH}
-	for a in [ma, ea, ra, sa]:
+	for a in few:
 		await _recover(a, dests[String(a["node"].name)])
 	if not da.is_empty():
 		await _recover(da, DAVID_FREEZE)
@@ -906,7 +909,7 @@ func _approach() -> void:
 		if a["anim"]:
 			a["anim"].walk_to([])
 			a["anim"].face_towards(c8._secure_pallet.global_position)
-	for a in [ea, ra, sa]:
+	for a in few.slice(1):
 		if a["anim"]:
 			a["anim"].face_towards(ml(Vector3(8.4, 1.0, 14.0)))
 	if not da.is_empty() and da["anim"]:
@@ -954,15 +957,16 @@ func _evacuate_and_david() -> void:
 	_enter(Phase.EVACUATE_AND_WALT)
 	var injured_serious: bool = String(c9._injured()) == "serious"
 	var ea := _actor(c9.eddie, "person")
-	var ra := _actor(c9.ruth, "person")
-	var sa := _actor(c9.sarah, "person")
+	var with_rs := VeilWho.rs()
+	var ra := _actor(c9.ruth, "person") if with_rs else {}
+	var sa := _actor(c9.sarah, "person") if with_rs else ea
 	var out: Array = c9.OUT_WAIT
-	c9._out_waiting = ["Eddie", "Ruth", "Sarah"]
+	c9._out_waiting = VeilWho.here(["Eddie", "Ruth", "Sarah"])
 	_say("c9_pass_through")
 	_watch_done.erase("rear")
-	_door_watch("rear", [ea, ra, sa], 4.2)                     # the rear exit opens as the first of them reaches it
+	_door_watch("rear", [ea, ra, sa] if with_rs else [ea], 4.2)                     # the rear exit opens as the first of them reaches it
 	# one at a time through the opening, running; the others wait their turn
-	_go(ea, out[0], RUN_PERSON, [OPENING_APPROACH, OPENING_CLEAR, REAR_INSIDE])
+	_go(ea, out[0], RUN_PERSON if with_rs else (3.0 if injured_serious else 3.6), [OPENING_APPROACH, OPENING_CLEAR, REAR_INSIDE])
 	_look(func() -> Vector3: return ea["node"].global_position + Vector3(0, 1.2, 0) if _pos(ea).z < 14.2 else ml(Vector3(9.2, 1.2, 12.6)), 4.0, false)
 	var pa := _player_actor()
 	var ma := _actor(c9.marcus, "person")
@@ -971,9 +975,10 @@ func _evacuate_and_david() -> void:
 		_go(pa, RECOIL, 3.0)
 		_go(ma, Vector3(13.2, 0.04, 12.45), RUN_PERSON, [VIEW_ROUTE[0]])
 	await _wait_until("Eddie through the opening", func(): return _pos(ea).z > OPENING_CLEAR.z, 8.0)
-	_go(ra, out[1], RUN_PERSON, [OPENING_APPROACH, OPENING_CLEAR, REAR_INSIDE])
-	await _wait_until("Ruth through the opening", func(): return _pos(ra).z > OPENING_CLEAR.z, 8.0)
-	_go(sa, out[2], 2.8 if injured_serious else 3.4, [OPENING_APPROACH, OPENING_CLEAR, REAR_INSIDE])
+	if with_rs:
+		_go(ra, out[1], RUN_PERSON, [OPENING_APPROACH, OPENING_CLEAR, REAR_INSIDE])
+		await _wait_until("Ruth through the opening", func(): return _pos(ra).z > OPENING_CLEAR.z, 8.0)
+		_go(sa, out[2], 2.8 if injured_serious else 3.4, [OPENING_APPROACH, OPENING_CLEAR, REAR_INSIDE])
 	await _wait_until("at the shelves", func(): return pa["done"] and ma["done"], 8.0)
 	# the front doors give
 	await _front_burst()

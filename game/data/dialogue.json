@@ -1841,6 +1841,81 @@
    }
   ]
  },
+ "c6_mimic_1": {
+  "source": "The voice in the mist: what it is",
+  "lines": [
+   {
+    "speaker": "Distant voice",
+    "text": "Hello?",
+    "time": 2.0
+   },
+   {
+    "speaker": "Distant voice",
+    "text": "Can somebody help me?",
+    "time": 2.6
+   }
+  ]
+ },
+ "c6_mimic_eddie": {
+  "source": "The voice in the mist: what it is",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "There's nobody there. There's just the...",
+    "time": 2.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Oh no. No, no. It's coming out of the DOG.",
+    "time": 3.0
+   }
+  ]
+ },
+ "c6_mimic_2": {
+  "source": "The voice in the mist: what it is",
+  "lines": [
+   {
+    "speaker": "Distant voice",
+    "text": "Pleeease...",
+    "time": 2.2
+   }
+  ]
+ },
+ "c6_report_dog": {
+  "source": "Marcus is told what the voice was",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "And the voice?",
+    "time": 2.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "It was a dog.",
+    "time": 2.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "The dog had somebody with it?",
+    "time": 2.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "The dog had the VOICE, Marcus. It stood there and asked for help.",
+    "time": 4.2
+   },
+   {
+    "speaker": "",
+    "text": "It learned that from somebody.",
+    "time": 3.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "...Then nobody answers anything out there. Not until you can see a face.",
+    "time": 4.6
+   }
+  ]
+ },
  "c6_report_b": {
   "source": "Chapter 6 implementation prompt 02 (approved script)",
   "lines": [
@@ -6910,6 +6985,16 @@
    }
   ]
  },
+ "cq_later": {
+  "source": "Car, tried in the middle of the story",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Dead. I'll look it over another time, when we're out for supplies.",
+    "time": 3.6
+   }
+  ]
+ },
  "cq_clues": {
   "source": "Car repair quest: natural clues",
   "lines": [
@@ -10256,6 +10341,2228 @@
     "speaker": "Survivor",
     "text": "Twice. In writing.",
     "time": 1.9
+   }
+  ]
+ },
+ "door_knock": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Listen. ...Somebody's at the doors.",
+    "time": 2.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Those things don't knock. Do they?",
+    "time": 2.8
+   }
+  ]
+ },
+ "door_again": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "They're still out there. Come and look.",
+    "time": 3.0
+   }
+  ]
+ },
+ "door_david_told": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "It's me. David, from the house. You said you were open.",
+    "time": 3.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "He came. He actually came.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Survivor",
+    "text": "They were on the roofs all night. I ran from car to car. Please. It's my store.",
+    "time": 5.2
+   }
+  ]
+ },
+ "door_david_left": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "You left me on that porch.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That's him. The guy from next door. David.",
+    "time": 3.2
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I didn't come to argue. I've got nowhere else, and something's been behind me since the corner. Please. I work here.",
+    "time": 7.3
+   }
+  ]
+ },
+ "door_david_in": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Thank you. Oh God. Thank you.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Sit down before you fall down. You're all right now.",
+    "time": 3.8
+   }
+  ]
+ },
+ "door_david_no": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "We can't take anyone else.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I've got a key to this door on my belt. It doesn't even lock any more.",
+    "time": 4.8
+   },
+   {
+    "speaker": "Survivor",
+    "text": "...Leave the lights on, then. So I can see where I'm not going.",
+    "time": 4.4
+   }
+  ]
+ },
+ "door_david_after": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "That was a man, not a delivery.",
+    "time": 2.6
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Maybe he finds somewhere else.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Where, Eddie?",
+    "time": 1.8
+   }
+  ]
+ },
+ "door_rs_told": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Hello? It's us. From the bungalow.",
+    "time": 2.8
+   },
+   {
+    "speaker": "Ruth",
+    "text": "You gave us directions. We waited for it to get light. It never got light.",
+    "time": 5.0
+   },
+   {
+    "speaker": "Sarah",
+    "text": "So we followed the road, like you said. We just kept walking.",
+    "time": 4.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Ruth and Sarah. They made it.",
+    "time": 2.5
+   }
+  ]
+ },
+ "door_rs_left": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "You said you couldn't be responsible for us. Fine. I'm not asking for me.",
+    "time": 4.9
+   },
+   {
+    "speaker": "Sarah",
+    "text": "Ruth, don't.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Ruth",
+    "text": "They got into the house last night. She hasn't slept in two days. Let her in, and I'll stay out here if I have to.",
+    "time": 7.2
+   }
+  ]
+ },
+ "door_rs_in": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Thank you. Really. Thank you.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Ruth",
+    "text": "So you meant it.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Come and sit. There's water.",
+    "time": 2.4
+   }
+  ]
+ },
+ "door_rs_in_left": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Thank you.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Ruth",
+    "text": "I'll remember both. The no, and the yes.",
+    "time": 3.1
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Come and sit. There's water.",
+    "time": 2.4
+   }
+  ]
+ },
+ "door_rs_no": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "We can't take anyone else.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Sarah",
+    "text": "But you said... you told us the way.",
+    "time": 2.9
+   },
+   {
+    "speaker": "Ruth",
+    "text": "Come on, Sarah. Don't look at them. Come on.",
+    "time": 3.3
+   }
+  ]
+ },
+ "door_rs_no_left": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "We can't take anyone else.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Sarah",
+    "text": "Okay. ...Okay.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Ruth",
+    "text": "Take my hand, Sarah. Don't look back at them.",
+    "time": 3.4
+   }
+  ]
+ },
+ "door_rs_after": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Two people. We have a whole store, and we sent two people back out into that.",
+    "time": 5.1
+   },
+   {
+    "speaker": "Eddie",
+    "text": "We barely have enough for three.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Don't. Don't make it sound like arithmetic.",
+    "time": 3.3
+   }
+  ]
+ },
+ "c7_david_home_asked": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "You opened the door. I won't forget that.",
+    "time": 3.2
+   },
+   {
+    "speaker": "Survivor",
+    "text": "If something ever gets in here, it'll be from the back. Those doors never shut right.",
+    "time": 5.6
+   }
+  ]
+ },
+ "c6_david_home_asked": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Heading out again? I'd come, but my legs still think they're running.",
+    "time": 4.7
+   },
+   {
+    "speaker": "",
+    "text": "Somebody has to watch the place.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I can do that. Watching this place is most of what they paid me for.",
+    "time": 4.6
+   }
+  ]
+ },
+ "c8_david_voice": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Hey. Hey! It's David. Round the back. Let me in!",
+    "time": 3.5,
+    "ghost": true
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That's him. That's David!",
+    "time": 2.3
+   },
+   {
+    "speaker": "Marcus",
+    "text": "That's his voice. Listen to it. He's not out of breath.",
+    "time": 3.9
+   }
+  ]
+ },
+ "c8_david_voice_2": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "It's my store. It's my store. It's my store.",
+    "time": 3.3,
+    "ghost": true
+   }
+  ]
+ },
+ "c10_rs_voice": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Wait! Wait for us!",
+    "time": 1.9,
+    "ghost": true
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That's Sarah. That's Sarah, from the doors!",
+    "time": 3.3
+   },
+   {
+    "speaker": "Sarah",
+    "text": "You said there was room. Please. Ruth fell.",
+    "time": 3.3,
+    "ghost": true
+   }
+  ]
+ },
+ "c10_rs_voice_left": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Wait! Please, wait!",
+    "time": 1.9,
+    "ghost": true
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That's the girl. From the doors. That's Sarah.",
+    "time": 3.4
+   },
+   {
+    "speaker": "Sarah",
+    "text": "We're right here. Ruth fell. Please.",
+    "time": 2.9,
+    "ghost": true
+   }
+  ]
+ },
+ "c10_rs_go": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Sarah? Keep talking! I'm coming!",
+    "time": 2.7
+   }
+  ]
+ },
+ "c10_rs_found": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Get it off! ...That was her voice. It had her VOICE.",
+    "time": 3.8
+   },
+   {
+    "speaker": "",
+    "text": "Her bag's here. Nobody's here.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "How long has it been carrying that around?",
+    "time": 3.2
+   }
+  ]
+ },
+ "c10_rs_walk": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Keep walking. That's not her.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "How do you know?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "Because she'd have stopped asking.",
+    "time": 2.8
+   }
+  ]
+ },
+ "c10_rs_walk_2": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "There was room. There was room. There was room.",
+    "time": 3.5,
+    "ghost": true
+   }
+  ]
+ },
+ "c8_power_fail_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Oh, that's not good.",
+    "time": 2.0
+   },
+   {
+    "speaker": "",
+    "text": "What happened?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Backup power. It's giving up.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Marcus",
+    "text": "We can't stay here in complete darkness.",
+    "time": 3.1
+   },
+   {
+    "speaker": "Eddie",
+    "text": "There's a maintenance panel near the storage area.",
+    "time": 3.6
+   }
+  ]
+ },
+ "c8_impact_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "What was that?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Everybody away from the door.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Please tell me that's the wind.",
+    "time": 2.6
+   },
+   {
+    "speaker": "",
+    "text": "Get back.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c8_treated_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Okay. Okay, I can move my fingers. All of them. I counted.",
+    "time": 4.1
+   },
+   {
+    "speaker": "",
+    "text": "Try not to move.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "You got to him in time.",
+    "time": 2.2
+   }
+  ]
+ },
+ "c8_untreated_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "He needs medicine.",
+    "time": 1.9
+   },
+   {
+    "speaker": "",
+    "text": "We don't have any?",
+    "time": 1.9
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Not enough.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "It's fine. It's just an arm. I have another one.",
+    "time": 3.5
+   }
+  ]
+ },
+ "c8_aftermath_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "We can't keep doing this.",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "Doing what?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Waiting for the next thing to come through the door.",
+    "time": 3.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "He's right. We need another place.",
+    "time": 2.8
+   },
+   {
+    "speaker": "",
+    "text": "Somewhere outside town?",
+    "time": 2.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Maybe. Noah's note mentioned the farms.",
+    "time": 3.0
+   },
+   {
+    "speaker": "Eddie",
+    "text": "We don't even know if the roads are open.",
+    "time": 3.2
+   },
+   {
+    "speaker": "",
+    "text": "Then that's what we need to figure out. We make sure these doors hold one more night.",
+    "time": 5.6
+   }
+  ]
+ },
+ "c8_sarah_bitten_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "AAH! It's got my arm - get it OFF me!",
+    "time": 2.9
+   }
+  ]
+ },
+ "c8_rescue_go_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Eddie!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c8_rescue_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "My arm - oh God, my arm...",
+    "time": 2.3
+   },
+   {
+    "speaker": "Marcus",
+    "text": "The shelves! Block the door, now!",
+    "time": 2.7
+   }
+  ]
+ },
+ "c8_cashier_saved_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "You pulled me out... I thought that was it.",
+    "time": 3.3
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Get him back from the door - EDDIE, NO, get away from there!",
+    "time": 4.2
+   }
+  ]
+ },
+ "c8_cashier_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "He's gone. We were so close to him.",
+    "time": 2.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Don't. Not now. Watch the door.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c8_cashier_abandoned_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "You just stood there. He was screaming and you just stood there.",
+    "time": 4.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Marcus. It's on us all. Eyes on the door.",
+    "time": 3.2
+   }
+  ]
+ },
+ "c8_after_saved_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "He would be dead if you had waited one more second.",
+    "time": 3.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "And my arm paid for it. But we're all still here.",
+    "time": 3.6
+   }
+  ]
+ },
+ "c8_after_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "He was alive a minute ago. I keep seeing his hand.",
+    "time": 3.6
+   },
+   {
+    "speaker": "Marcus",
+    "text": "You tried. Nobody here thinks you didn't.",
+    "time": 3.2
+   }
+  ]
+ },
+ "c8_after_abandoned_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Nobody is going to say it, so I will. He didn't have to die.",
+    "time": 4.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Not now, Eddie.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c8_after_alone": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "There were three of us to hold that door. Three.",
+    "time": 3.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Say it. We turned people away, and tonight we could have used them.",
+    "time": 4.6
+   },
+   {
+    "speaker": "Marcus",
+    "text": "I didn't say anything.",
+    "time": 2.1
+   }
+  ]
+ },
+ "c8_after_alone_rs": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It did his voice. How does it know his voice?",
+    "time": 3.4
+   },
+   {
+    "speaker": "Marcus",
+    "text": "It heard him. Out there. After we shut the door.",
+    "time": 3.5
+   }
+  ]
+ },
+ "c9_decision_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "We need to make a decision.",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "About leaving?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "About surviving.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Those doors aren't going to hold another night.",
+    "time": 3.5
+   },
+   {
+    "speaker": "",
+    "text": "Then we need a way out.",
+    "time": 2.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "The roads toward the farms. That's our best chance.",
+    "time": 3.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Assuming there's still a road.",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "We won't know until we try.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c9_warning_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "There's something outside.",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "Where?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Everywhere.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Get away from the windows.",
+    "time": 2.3
+   }
+  ]
+ },
+ "c9_outside_b_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "We need to keep moving.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "Toward the farms.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Through all that?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "We don't have another choice.",
+    "time": 2.5
+   }
+  ]
+ },
+ "c9_outside_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Marcus... He was right behind us...",
+    "time": 2.8
+   }
+  ]
+ },
+ "c9_outside_lost_david_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Marcus. David. They were right behind us...",
+    "time": 3.3
+   }
+  ]
+ },
+ "c9_outside_left_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Marcus was right next to you. Where is he?",
+    "time": 3.2
+   },
+   {
+    "speaker": "",
+    "text": "...I couldn't.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c9_outside_left_david_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "David's gone. And Marcus was right next to you. Where is he?",
+    "time": 4.2
+   },
+   {
+    "speaker": "",
+    "text": "...I couldn't.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c9_outside_alone": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So it's you and me. ...We had a whole store.",
+    "time": 3.3
+   },
+   {
+    "speaker": "",
+    "text": "I know.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c9_front_assault_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Three of them! The glass will not hold! The back door - the shelves are on it!",
+    "time": 5.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "You and me, that end - we PULL!",
+    "time": 2.6
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Eddie, stay behind us!",
+    "time": 2.1
+   }
+  ]
+ },
+ "c9_pass_through_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "It's open - GO! Eddie, out the back!",
+    "time": 2.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Going! I'm going!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c9_prep_eddie_serious": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Arm's no good. I can carry with the other one. Don't slow down for me.",
+    "time": 4.8
+   },
+   {
+    "speaker": "",
+    "text": "We're not leaving anyone.",
+    "time": 2.3
+   }
+  ]
+ },
+ "c9_prep_eddie_stable": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "The arm's fine. It's an arm. I've got what I can carry. It's not much.",
+    "time": 4.8
+   }
+  ]
+ },
+ "c10_plan_alive_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So... what's the plan?",
+    "time": 2.1
+   },
+   {
+    "speaker": "",
+    "text": "We keep moving.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That was the plan five minutes ago.",
+    "time": 2.8
+   },
+   {
+    "speaker": "",
+    "text": "We need somewhere safe before it gets dark. The farms are outside town.",
+    "time": 4.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Noah could be out there. I'm not turning back.",
+    "time": 3.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Then we should go before something finds us.",
+    "time": 3.3
+   }
+  ]
+ },
+ "c10_plan_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So... what's the plan?",
+    "time": 2.1
+   },
+   {
+    "speaker": "",
+    "text": "We keep moving.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That was the plan five minutes ago. When there were more of us.",
+    "time": 4.4
+   },
+   {
+    "speaker": "",
+    "text": "We need somewhere safe before it gets dark. Noah's note pointed at the farms.",
+    "time": 5.1
+   },
+   {
+    "speaker": "",
+    "text": "We follow it - for Marcus.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Yeah. For Marcus.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c10_car_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Please tell me it starts.",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "Not happening.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "I really miss cars that work. Anything useful?",
+    "time": 3.4
+   },
+   {
+    "speaker": "",
+    "text": "A few supplies. That's it.",
+    "time": 2.3
+   }
+  ]
+ },
+ "c10_followed_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Did you see that?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "Keep walking.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That's not a very comforting answer.",
+    "time": 2.9
+   }
+  ]
+ },
+ "c10_outskirts_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I think we're actually getting out.",
+    "time": 2.8
+   },
+   {
+    "speaker": "",
+    "text": "Don't say that yet.",
+    "time": 1.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "There's something ahead. A building?",
+    "time": 2.9
+   },
+   {
+    "speaker": "",
+    "text": "Let's check it.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c10_refuge_alive_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "We can stay here for a few hours.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "A few hours sounds amazing.",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "We'll take turns watching the door.",
+    "time": 2.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Tomorrow, we keep looking for Noah.",
+    "time": 2.8
+   },
+   {
+    "speaker": "",
+    "text": "We will.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c10_refuge_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Big house for two people.",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "We can stay a few hours. We'll take turns watching the door.",
+    "time": 4.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Turns. Me, you, me, you. Got it.",
+    "time": 2.7
+   },
+   {
+    "speaker": "",
+    "text": "At first light, we keep heading for the farms.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c10_ground_after_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Has it gone?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "Under. It's gone under. Don't stamp your feet.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c10_car_idea_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Okay, don't be mad. While you were catching your breath, I went back for the car.",
+    "time": 5.4
+   },
+   {
+    "speaker": "",
+    "text": "You did what?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Pushed it. Downhill, lights off, not a sound. It's on the road behind the house.",
+    "time": 5.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "It'll be loud. But it'll be fast.",
+    "time": 2.7
+   },
+   {
+    "speaker": "",
+    "text": "Then nobody gets out until I say so.",
+    "time": 2.9
+   }
+  ]
+ },
+ "c10_car_hole_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "The road! Look at the ROAD!",
+    "time": 2.4
+   }
+  ]
+ },
+ "c10_car_names_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Hey. Hey! Are you there?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "I'm here. I'm here.",
+    "time": 1.9
+   }
+  ]
+ },
+ "c11_wake_alive_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I was really hoping we'd wake up somewhere else.",
+    "time": 3.5
+   },
+   {
+    "speaker": "",
+    "text": "We need to keep moving.",
+    "time": 2.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "We're low on supplies. How much farther?",
+    "time": 3.1
+   },
+   {
+    "speaker": "",
+    "text": "Hopefully not far.",
+    "time": 1.9
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Noah's out here somewhere. I know it.",
+    "time": 2.9
+   },
+   {
+    "speaker": "",
+    "text": "Then let's find out where.",
+    "time": 2.3
+   }
+  ]
+ },
+ "c11_wake_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I was really hoping we'd wake up somewhere else.",
+    "time": 3.5
+   },
+   {
+    "speaker": "",
+    "text": "We need to keep moving.",
+    "time": 2.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "We're low on supplies. How much farther?",
+    "time": 3.1
+   },
+   {
+    "speaker": "",
+    "text": "Hopefully not far. Noah's trail goes this way. We follow it - like Marcus would have.",
+    "time": 5.6
+   }
+  ]
+ },
+ "c11_campsite_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "This could be Noah.",
+    "time": 1.9
+   },
+   {
+    "speaker": "",
+    "text": "Then we're going the right way.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c11_field_alive_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Did something just move?",
+    "time": 2.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Please tell me that was a cow.",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "Stay close.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Keep going. We're almost there.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c11_field_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Did something just move? Please tell me that was a cow.",
+    "time": 3.9
+   },
+   {
+    "speaker": "",
+    "text": "Stay close.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c11_message_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Noah made it this far.",
+    "time": 2.1
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Then maybe he's still alive.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c11_attack_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Oh, come on. Not again! It's outside!",
+    "time": 2.9
+   },
+   {
+    "speaker": "",
+    "text": "Away from the windows!",
+    "time": 2.1
+   },
+   {
+    "speaker": "Eddie",
+    "text": "What do we do?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "Get to the front door. Now!",
+    "time": 2.4
+   }
+  ]
+ },
+ "c11_light_alive_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Please tell me we're not going in there tonight.",
+    "time": 3.5
+   },
+   {
+    "speaker": "",
+    "text": "Not yet.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Noah could be in that house.",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "Then we'll get there.",
+    "time": 2.1
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Tomorrow?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "At first light. Back to the mill house for tonight.",
+    "time": 3.7
+   }
+  ]
+ },
+ "c11_light_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Please tell me we're not going in there tonight.",
+    "time": 3.5
+   },
+   {
+    "speaker": "",
+    "text": "Not yet.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Do you think Noah's there?",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "There's only one way to find out. At first light. Back to the mill house for tonight.",
+    "time": 5.6
+   }
+  ]
+ },
+ "c12_ribbon_alive_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I took it off the fence post last night. I thought it was trash. It had a, uh, picture on it.",
+    "time": 6.0
+   },
+   {
+    "speaker": "Marcus",
+    "text": "That's his handwriting. That's - 'knock three plus one.'",
+    "time": 4.0
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Three plus one what?",
+    "time": 2.0
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Three short, one long. It's how he asked to come in when he was little.",
+    "time": 4.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Or it's a trick.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "A trick doesn't know the knock.",
+    "time": 2.6
+   },
+   {
+    "speaker": "",
+    "text": "First light. We keep it.",
+    "time": 2.2
+   }
+  ]
+ },
+ "c12_ribbon_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I took it off the fence post last night. I thought it was trash. It had a picture on it.",
+    "time": 5.7
+   },
+   {
+    "speaker": "",
+    "text": "'Knock three plus one.' It's a code.",
+    "time": 2.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "It's a kid's code. Then it's his.",
+    "time": 2.7
+   },
+   {
+    "speaker": "",
+    "text": "Marcus would have been out the door already. We go.",
+    "time": 3.7
+   }
+  ]
+ },
+ "c12_arrive_alive_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So this is Noah. Noah, this is... well, it's just us. Please don't be weird.",
+    "time": 5.1
+   },
+   {
+    "speaker": "",
+    "text": "Eat first. Questions later.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c12_arrive_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Noah, this is everybody. I'm everybody. Please don't be weird.",
+    "time": 4.3
+   },
+   {
+    "speaker": "",
+    "text": "Eat first. Questions later.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c12_below_why_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "It was at the gate post three nights ago. Now it's at the road.",
+    "time": 4.4
+   },
+   {
+    "speaker": "",
+    "text": "That's not a fog. That's a tide.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "I would like to vote for a different metaphor.",
+    "time": 3.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Where does the old man's 'across' go?",
+    "time": 2.9
+   },
+   {
+    "speaker": "",
+    "text": "I don't know. Under the old pump house, he wrote. And then across.",
+    "time": 4.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Under. Of course it's under.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c12_solo_marcus_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "You're sure? Just you two? And I sit here on my own?",
+    "time": 3.8
+   },
+   {
+    "speaker": "",
+    "text": "Every pair of boots out there is a noise. Hold the door for us.",
+    "time": 4.4
+   }
+  ]
+ },
+ "c12_symbol_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Noah's message. In the corner, in pencil - a symbol. I never noticed it.",
+    "time": 4.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Tell me I'm not the only one seeing that. It's on this map, too.",
+    "time": 4.4
+   },
+   {
+    "speaker": "",
+    "text": "It's the same symbol. Where did you find this?",
+    "time": 3.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Old town records. Looks like some kind of maintenance station.",
+    "time": 4.3
+   },
+   {
+    "speaker": "",
+    "text": "And what's underneath it?",
+    "time": 2.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That's the part I don't like.",
+    "time": 2.5
+   }
+  ]
+ },
+ "c12_return_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So we found something underneath this town.",
+    "time": 3.3
+   },
+   {
+    "speaker": "",
+    "text": "And whatever it is, I don't think it wants visitors.",
+    "time": 3.8
+   }
+  ]
+ },
+ "c12_map_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "This is where the tunnels meet.",
+    "time": 2.6
+   },
+   {
+    "speaker": "Eddie",
+    "text": "That part of town was abandoned years ago. So we're not going there, right?",
+    "time": 5.0
+   },
+   {
+    "speaker": "",
+    "text": "...",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "We need answers.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c13_road_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "You know what's weird? I've lived around here for years. I've never heard of this place.",
+    "time": 5.7
+   },
+   {
+    "speaker": "",
+    "text": "Maybe that's why they took it off the maps.",
+    "time": 3.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "And you want to go there.",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "Whatever's underneath Greyhaven, this road leads to it.",
+    "time": 3.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Great. The creepy road to the creepy place. Love that.",
+    "time": 3.9
+   }
+  ]
+ },
+ "c13_return_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "We found the entrance.",
+    "time": 2.1
+   },
+   {
+    "speaker": "Eddie",
+    "text": "And something down there knows we're looking.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c13_explain_help_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "When the doorway opened, the mist moved. Toward it - then out.",
+    "time": 4.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Then it's spreading.",
+    "time": 2.0
+   }
+  ]
+ },
+ "c13_explain_evidence_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "When the doorway opened, the mist moved. I brought this back from it.",
+    "time": 4.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "And what did it cost?",
+    "time": 2.1
+   }
+  ]
+ },
+ "c14_wake_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "You need to see this.",
+    "time": 2.1
+   }
+  ]
+ },
+ "c14_window_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It wasn't this close yesterday. Something's changed.",
+    "time": 3.8
+   },
+   {
+    "speaker": "",
+    "text": "It's coming this way.",
+    "time": 2.1
+   }
+  ]
+ },
+ "c14_meeting_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "We need to decide what we're doing. We can't just sit here and wait.",
+    "time": 4.6
+   },
+   {
+    "speaker": "",
+    "text": "Then we prepare.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Prepare for what?",
+    "time": 1.8
+   }
+  ]
+ },
+ "c14_meeting_marcus_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "We need to decide what we're doing. We can't just sit here and wait.",
+    "time": 4.6
+   },
+   {
+    "speaker": "",
+    "text": "Then we prepare.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Prepare for what?",
+    "time": 1.8
+   }
+  ]
+ },
+ "c14_pack_enough_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "There's enough for all of us. That's what you get for being so few.",
+    "time": 4.6
+   }
+  ]
+ },
+ "c14_pack_short_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It's not even enough for us. We'll have to share what we've got.",
+    "time": 4.4
+   }
+  ]
+ },
+ "c14_escape_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "What if the doors don't hold?",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "Then we use the back way.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "And if that doesn't work?",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "Then we improvise.",
+    "time": 1.9
+   }
+  ]
+ },
+ "c14_skitter_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "There's something outside!",
+    "time": 2.3
+   }
+  ]
+ },
+ "c14_hounds_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Those things again!",
+    "time": 1.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "I've got the door! It's not going to hold!",
+    "time": 3.2
+   }
+  ]
+ },
+ "c14_failing_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It's coming through!",
+    "time": 2.0
+   }
+  ]
+ },
+ "c14_impact_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "What was that?!",
+    "time": 1.8
+   }
+  ]
+ },
+ "c14_after_saved_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "That was too close. That was so close. I felt it breathe.",
+    "time": 4.0
+   }
+  ]
+ },
+ "c14_after_hurt_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Aah... it's bad. Don't look at it. Just tie something round it.",
+    "time": 4.4
+   }
+  ]
+ },
+ "c14_end_Eddie": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "That was the last safe place we had.",
+    "time": 2.9
+   },
+   {
+    "speaker": "",
+    "text": "Then we find another way.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "You and me and the kid. Sure. Where do we go?",
+    "time": 3.4
+   }
+  ]
+ },
+ "c15_open_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So... that's it? No more supermarket. No more shelter. Nothing?",
+    "time": 4.4
+   },
+   {
+    "speaker": "",
+    "text": "We're still alive.",
+    "time": 1.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Yeah. For now. We can't stay here.",
+    "time": 2.8
+   },
+   {
+    "speaker": "",
+    "text": "I know.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c15_plan_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "The passage leads beyond the old district.",
+    "time": 3.2
+   },
+   {
+    "speaker": "Eddie",
+    "text": "You think it's a way out?",
+    "time": 2.3
+   },
+   {
+    "speaker": "",
+    "text": "Maybe.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "And the other route?",
+    "time": 2.0
+   },
+   {
+    "speaker": "",
+    "text": "Back toward whatever's underneath this place.",
+    "time": 3.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Of course it is.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c15_hound_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Behind us - on the road!",
+    "time": 2.2
+   }
+  ]
+ },
+ "c15_entrance_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "This is it?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "This is it.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "I hate that we've gotten used to places like this.",
+    "time": 3.6
+   }
+  ]
+ },
+ "c15_end_a_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "We made it.",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "Yeah.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "So... what now?",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "We keep going.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c15_end_c_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I'll wait. A little longer. You'd have waited for me.",
+    "time": 3.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "...Okay. Okay, I'm going. That's what you wanted.",
+    "time": 3.6
+   }
+  ]
+ },
+ "c15_why_below_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "We can't stay here. We can't go back.",
+    "time": 2.9
+   },
+   {
+    "speaker": "Noah",
+    "text": "He said across. Not out. Across.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Across what?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Noah",
+    "text": "I don't know. He didn't either.",
+    "time": 2.6
+   },
+   {
+    "speaker": "",
+    "text": "There's one place that has a door that opens both ways.",
+    "time": 3.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Ah. The creepy one.",
+    "time": 1.9
+   }
+  ]
+ },
+ "c15_end_a_noah_lost_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "He didn't see it.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Eddie",
+    "text": "See what?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Noah",
+    "text": "The sky.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c15_end_a_noah_left_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "Dad would have counted us.",
+    "time": 2.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Counted?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Noah",
+    "text": "Everyone. Every time. So nobody got left.",
+    "time": 3.2
+   }
+  ]
+ },
+ "c15_end_b_next_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "The map shows farms on this side.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "People, maybe. If there are people, we open the door this time.",
+    "time": 4.4
+   },
+   {
+    "speaker": "Noah",
+    "text": "The old man had a route to the next town. I know the first three turns.",
+    "time": 4.8
+   }
+  ]
+ },
+ "c15_end_c_noah_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Noah",
+    "text": "They knocked back.",
+    "time": 1.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Who?",
+    "time": 1.8
+   },
+   {
+    "speaker": "Noah",
+    "text": "Nobody.",
+    "time": 1.8
+   }
+  ]
+ },
+ "sv_night_argue_nors": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "We can't keep going out into that.",
+    "time": 2.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "And we can't sit here and starve either.",
+    "time": 3.1
+   }
+  ]
+ },
+ "door_david_new": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Survivor",
+    "text": "Hello? I can see your light. I work here. I'm David, I'm on the registers.",
+    "time": 5.0
+   },
+   {
+    "speaker": "Survivor",
+    "text": "I've been hiding down the street since it started. Please. It's my store.",
+    "time": 4.9
+   }
+  ]
+ },
+ "c14_partner_Eddie": {
+  "source": "game/tools/nors_lines.py",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Noah, you're with me. Back door, the ditch, the field edge. ...You lead. You know it better.",
+    "time": 6.0
+   },
+   {
+    "speaker": "Noah",
+    "text": "I know the route. I drew it.",
+    "time": 2.4
    }
   ]
  }

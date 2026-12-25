@@ -135,9 +135,9 @@ func _go() -> bool:
 	tw.tween_property(cam, "v_offset", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(cam, "h_offset", 0.0, 0.5)
 	tw.tween_property(cam, "rotation:z", 0.0, 0.5)
+	p.look_enabled = true                              # (always: "keep" left the mouse dead for the rest of Chapter 9)
 	if p.health > 0.0 and not o.get("keep", false):
 		p.controls_enabled = true
-		p.look_enabled = true
 	return ok
 
 

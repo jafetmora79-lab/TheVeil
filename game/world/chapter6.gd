@@ -466,7 +466,10 @@ func _spawn_hound() -> void:
 	hound_ai.noticed.connect(_on_noticed)
 	hound_ai.bit.connect(_on_bit)
 	if investigate:
-		_hound_entrance(INVESTIGATE_HOUND)                       # it comes over the fence line at a run and leaps in (review note #37), not out of nowhere
+		if flee_enabled and scripted_chase:
+			_mimic(INVESTIGATE_HOUND)                            # what has been calling for help
+		else:
+			_hound_entrance(INVESTIGATE_HOUND)                   # it comes over the fence line at a run and leaps in (review note #37), not out of nowhere
 	_growl = AudioStreamPlayer3D.new()
 	_growl.stream = _streams["growl"]
 	_growl.volume_db = -8.0
@@ -474,7 +477,154 @@ func _spawn_hound() -> void:
 	_growl.max_distance = 30.0
 	hound.add_child(_growl)
 	_growl.position = Vector3(0, 0.9, 0.8)
+	if not _busy.get("mimic", false):
+		_growl.play()
+
+
+## What was calling for help (the owner's note of 2026-12-25: the dog of the voice had to be more frightening). It stands down the alley with its back to them, bigger than a dog should be, and the voice comes out of
+## IT: "Can somebody help me?". It stops. The head comes round. Once more, far too low. Then it runs, without a sound, and has them by the leg before anybody has said a word; kicked off, it is behind them all the way
+## to the street (_hound_struggle).
+var mimic_report := {}
+
+
+func _mimic(spot: Vector3) -> void:
+	_busy["mimic"] = true
+	var h := hound
+	hound_ai.set_physics_process(false)
+	h.scale *= 1.25
+	h.global_position = spot + Vector3(-1.0, 0, 0)
+	h.rotation.y = -PI * 0.5                                    # its back to them
+	var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
+	var clip := func(n: String, speed := 1.0):
+		if ap and ap.has_animation(n):
+			ap.play(n, 0.25, speed)
+	clip.call("Alert", 0.6)
+	var t := 0.0
+	while t < 8.0 and (Dialogue.is_busy() or world.conversing or not player.controls_enabled or hud.presenting):
+		t += 0.1
+		await get_tree().create_timer(0.1, false).timeout
+	if not is_instance_valid(h) or float(player.health) <= 0.0:
+		_busy["mimic"] = false
+		return
+	Game.set_flag("ch6_hound_encounter_started")
+	_guide()
+	player.set("controls_enabled", false)
+	player.set("look_enabled", false)
+	player.velocity = Vector3.ZERO
+	Sfx.hush(9.0)
+	var head := func() -> Vector3: return h.global_position + Vector3(0, 1.05, 0)
+	await VeilSceneGaze.face(world, head, 1.2, {"id": "c7_mimic", "far": 5.0})
+	await _mimic_say("c6_mimic_1")                              # the voice; and there is nobody there but that
+	await get_tree().create_timer(0.7, false).timeout
+	await _mimic_say("c6_mimic_eddie")
+	# it has heard them: it comes round, step by step, the head low
+	clip.call("Walk", 0.55)
+	_play("breath", h.global_position + Vector3(0, 1, 0), 0.0)
+	var to: Vector3 = player.global_position - h.global_position
+	var y0: float = h.rotation.y
+	var y1 := atan2(to.x, to.z)
+	t = 0.0
+	while t < 2.3 and is_instance_valid(h):
+		await Game.clock.frame
+		t += get_process_delta_time()
+		h.rotation.y = lerp_angle(y0, y1, smoothstep(0.0, 1.0, minf(t / 2.3, 1.0)))
+	clip.call("Alert", 0.5)
+	VeilSceneGaze.mark(world, "c7_mimic_turned", head.call())
+	await get_tree().create_timer(0.8, false).timeout
+	for i in 3:                                                 # "Please...", from a throat that is not made for it
+		_low(h, i)
+		if i == 0:
+			Dialogue.say("c6_mimic_2", false, true)
+		await get_tree().create_timer([0.55, 0.75, 0.2][i], false).timeout
+	var cam: Camera3D = player.camera
+	var fov0 := cam.fov
+	var z := create_tween()
+	z.tween_property(cam, "fov", fov0 * 0.72, 1.5).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(1.5, false).timeout             # nothing at all
+	if not is_instance_valid(h):
+		_busy["mimic"] = false
+		cam.fov = fov0
+		return
+	# and it comes: no bark, only the feet, and very fast
+	clip.call("Run", 1.35)
+	var feet := AudioStreamPlayer3D.new()
+	feet.stream = Sfx.bank("hound_run_loop")
+	feet.unit_size = 12.0
+	h.add_child(feet)
+	feet.play()
+	create_tween().tween_property(cam, "fov", fov0, 0.35)
+	var from: Vector3 = h.global_position
+	var back := (from - player.global_position) * Vector3(1, 0, 1)
+	var goal: Vector3 = player.global_position + back.normalized() * 1.9
+	goal.y = from.y
+	var secs := maxf(from.distance_to(goal) / 11.5, 0.3)
+	t = 0.0
+	while t < secs and is_instance_valid(h):
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := clampf(t / secs, 0.0, 1.0)
+		h.global_position = from.lerp(goal, k) + Vector3(0, maxf(0.0, sin(PI * clampf((k - 0.6) / 0.4, 0.0, 1.0))) * 0.7, 0)
+	feet.queue_free()
+	VeilSceneGaze.mark(world, "c7_mimic_leap", head.call())
 	_growl.play()
+	hound_entered = true
+	# on them: the ordinary struggle of a Hound that has a leg
+	var sg = world.get_node_or_null("Struggle")
+	if sg != null:
+		if Dialogue.is_busy():
+			Dialogue.clear()
+		sg._since = 99.0
+		hound_ai.set_meta("struggle_force", true)
+		player.set("controls_enabled", true)
+		var held: bool = sg.try_start(hound_ai)
+		mimic_report["held"] = held
+		if not held:
+			Sfx.jumpscare("hound")
+		while held and sg.active:
+			await Game.clock.frame
+		mimic_report["won"] = sg.last_won
+		hound_ai.set_meta("struggle_force", false)
+		await get_tree().create_timer(0.3, false).timeout
+	if float(player.health) <= 0.0 or not is_instance_valid(h):
+		_busy["mimic"] = false
+		return
+	player.set("controls_enabled", false)
+	player.velocity = Vector3.ZERO
+	hound_ai.set_physics_process(false)
+	# off, shaking itself; that is the head start
+	from = h.global_position
+	goal = player.global_position + back.normalized() * 6.5
+	goal.y = from.y
+	var tw := h.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(h, "global_position", goal, 0.6)
+	_group_flees()
+	_play("bark", h.global_position + Vector3(0, 1.0, 0), 2.0)
+	Dialogue.say("c6_hound_noticed", false, true)
+	await get_tree().create_timer(0.55, false).timeout
+	_busy["mimic"] = false
+	_hound_struggle()
+
+
+func _mimic_say(id: String) -> void:
+	Dialogue.say(id, false, true)
+	await Game.clock.frame
+	var t := 0.0
+	while Dialogue.is_busy() and t < 14.0:
+		await Game.clock.frame
+		t += get_process_delta_time()
+
+
+## One of the voice's own syllables, out of the dog, far too low.
+func _low(h: Node3D, i: int) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load("res://game/audio/voices/robber_%d.wav" % [1, 4, 2][i])
+	p.pitch_scale = [0.52, 0.46, 0.38][i]
+	p.unit_size = 14.0
+	p.volume_db = 6.0
+	h.add_child(p)
+	p.position = Vector3(0, 0.9, 0.7)
+	p.play()
+	p.finished.connect(p.queue_free)
 
 
 ## The Hound's entrance (review note #37): it starts well back along the alley, sprints at the player and LEAPS (an arc, forelegs reaching) over the last stretch into the place it
@@ -521,6 +671,7 @@ func _hound_entrance(spot: Vector3) -> void:
 
 
 var hound_entered := false
+var run_report := {}                         ## (tests)
 var scripted_chase := true                                    ## the investigate chase is the click-to-run cinematic (off: the old free chase with the AI)
 
 
@@ -543,6 +694,7 @@ func _hound_struggle() -> void:
 	var rs = load("res://game/encounters/run_struggle.gd").new()
 	add_child(rs)
 	_chase_leg = CHASE_ROUTE.size()                           # the marker is not needed: the route is the cinematic's
+	run_report = rs.report
 	var r: Dictionary = await rs.run(world, pts, [h], {"music": "res://game/audio/library/music_hound_chase_LOOP.wav", "from_dir": away.normalized() if away.length() > 0.5 else Vector3(-1, 0, 0), "lead": maxf(away.length(), 6.0),
 		"chase_speed": 4.6, "spacing": 3.0, "seconds": 10.0, "title": "RUN!  CLICK RAPIDLY", "hint": "LEFT CLICK, AGAIN AND AGAIN  -  GET TO THE STREET",
 		"cap_index": pts.size() - 1, "cap_gap": 2.5})
@@ -734,6 +886,8 @@ func _encounter_tick() -> void:
 	if hound == null or not is_instance_valid(hound) or Game.has_flag("ch6_hound_encounter_complete") or not _area_reached():
 		return
 	var d := player.global_position.distance_to(hound.global_position)
+	if _busy.get("mimic", false):
+		return
 	if not Game.has_flag("ch6_hound_encounter_started"):
 		var seen: bool = d < 20.0 and _los(player.global_position + Vector3(0, 1.5, 0), hound.global_position + Vector3(0, 0.8, 0))
 		if seen or d < 9.0 or hound_ai.state == "CHASE":
@@ -771,6 +925,8 @@ func _process(delta: float) -> void:
 	if _tick > 0.0 or player == null:
 		return
 	_tick = 0.2
+	if world.door_call.live:
+		return                                    # somebody is at the doors
 	if Game.has_flag("ch7_started"):
 		return                                    # Chapter 7 owns the doors and the marker from here on
 	_update_marker()
@@ -864,9 +1020,11 @@ func _report() -> void:
 	its["npc_Marcus"].prompt_text = ""
 	await c5._talk("c6_report_a", marcus)
 	await c5._say_wait("c6_report_" + String(st().get("ruth_sarah_choice", "leave")))
-	await c5._say_wait("c6_report_b")
+	await c5._say_wait("c6_report_dog" if Game.has_flag("ch6_voice_choice_investigate") else "c6_report_b")
 	# Ruth gives the gun right away (review note #38): no trip out first, no pulsing exit asking for one
 	var sa = world.get("sidearm")
+	if sa != null and String(st().get("ruth_sarah", "")) != "shelter" and sa.handover_pending():       # they did not come along: Marcus has a gun to give
+		await sa.handover(p4.choice)
 	if sa != null and ruth != null and String(st().get("ruth_sarah", "")) == "shelter" and not sa.has_gun() and not bool(sa.st().get("given", false)) and world.animators.has("Ruth"):
 		sa.presenter_override = "Ruth"
 		await sa.handover(p4.choice)

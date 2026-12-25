@@ -2229,7 +2229,7 @@ func _return_home() -> void:
 	else:
 		await c9._talk_group("c13_return_other", [_node("Eddie"), _comp()])
 	var ex := "c13_explain_" + String(st().get("choice", "help"))
-	await c9._talk_group(ex + ("_alt" if k == "Ruth" else ""), [_node("Eddie" if k == "Ruth" else "Ruth")])       # (Ruth does not ask about what she saw herself)
+	await c9._talk_group(ex + ("_alt" if k == "Ruth" else ""), [_node("Eddie" if k == "Ruth" or not VeilWho.rs() else "Ruth")])       # (Ruth does not ask about what she saw herself)
 	_settle_group()
 	_busy["return"] = false
 	_night()

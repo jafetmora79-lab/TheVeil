@@ -76,7 +76,7 @@ static func fresh(c: Dictionary) -> Dictionary:
 
 # ------------------------------------------------------------------ public hooks
 func alive(n: String) -> bool:
-	if n == "Marcus" and Game.has_flag("ch9_marcus_lost"):
+	if VeilWho.gone(n):
 		return false
 	return n in NAMES
 
@@ -158,17 +158,17 @@ func _apply_flag(f: String, silent: bool) -> void:
 		"ch8_sarah_injured":
 			if not s["applied"].has("health:" + f):
 				s["applied"]["health:" + f] = true
-				set_health("Sarah", "injured")
+				set_health(VeilWho.hurt(), "injured")                  # (Sarah, or Eddie when she is not with us)
 		"ch8_sarah_treated":
 			s["applied"]["health:ch8_sarah_injured"] = true
 			if not s["applied"].has("health:" + f):
 				s["applied"]["health:" + f] = true
-				set_health("Sarah", "recovering")
-				s["treated_since_night"]["Sarah"] = true
+				set_health(VeilWho.hurt(), "recovering")
+				s["treated_since_night"][VeilWho.hurt()] = true
 		"ch8_sarah_untreated":
 			if not s["applied"].has("health:" + f):
 				s["applied"]["health:" + f] = true
-				set_health("Sarah", "serious")
+				set_health(VeilWho.hurt(), "serious")
 	var eff: Dictionary = cfg.get("flag_effects", {}).get(f, {})
 	if eff.is_empty():
 		return

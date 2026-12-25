@@ -358,7 +358,7 @@ func _run() -> void:
 	await walk_world([world.market.global_transform * Vector3(8.0, 0.2, 21.0), Vector3(40.0, 0.2, -52.0),
 		Vector3(51.0, 0.2, -55.0), Vector3(51.0, 0.2, -59.5)])
 	await through_rv_door()
-	ok("c9_walk_to_rendezvous", await wait_until(func(): return game.has_flag("ch9_rendezvous_reached"), 60 * 20), str(world.player.global_position))
+	ok("c9_walk_to_rendezvous", await wait_until(func(): return game.has_flag("ch9_rendezvous_reached"), 60 * 20), "%s in %s busy %s waits %s talk %s %s" % [world.player.global_position, c9._rv_area.overlaps_body(world.player), dlg.is_busy(), dlg.is_waiting(), world.conversing, world.hud.speaker_l.text])
 	ok("c9_rendezvous", await wait_talk(func(): return game.has_flag("chapter_9_complete"), 60.0) and said.has("Together.")
 		and game.has_flag("supermarket_evacuated") and game.has_flag("next_destination_farms"))
 	ok("c9_complete_card", await wait_until(func(): return world.hud.chapter_l.text == game.chapter_label(10, true), 60 * 20), world.hud.chapter_l.text)

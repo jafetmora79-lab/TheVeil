@@ -309,6 +309,28 @@ func _bed_state() -> void:
 		world._clear_beacon("p4_rest")
 
 
+## After the first night: the couch can be slept on whenever sleeping is possible at all (a story night as the chapters set it, or a day waited out), not only from the menu at the doors.
+const EXTRA := "[E] Rest Until Tomorrow"
+
+
+func _couch_tick() -> void:
+	if rest == null or not Game.has_flag("p4_slept") or rest.get("_busy"):
+		return
+	var it: Interactable = rest.interactable
+	var ex = world.get("expedition")
+	var story: bool = it.prompt_text == "[E] Sleep"
+	if not story:
+		it.prompt_text = EXTRA if ex != null and ex._extra_night_ok() and not world.conversing else ""
+	it.collision_layer = 8 if it.prompt_text != "" else 0
+	if story and ex != null and ex.shelter() == "supermarket":
+		if not has_meta("couch_marked"):
+			set_meta("couch_marked", true)
+			world._beacon("p4_rest", ml(BEDROLL + Vector3(0, 1.0, 0)))
+	elif has_meta("couch_marked"):
+		remove_meta("couch_marked")
+		world._clear_beacon("p4_rest")
+
+
 ## Eddie takes the two-seater, Marcus the armchair: they walk to the office and sit down there (after a load they are there).
 func _settle_in(instant: bool) -> void:
 	var office = load("res://game/world/store_office.gd")

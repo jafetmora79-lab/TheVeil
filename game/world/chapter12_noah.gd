@@ -269,6 +269,7 @@ func _field_scare() -> void:
 	c12._shake(0.7, 0.05)
 	await c12.c8._turn_to(at + Vector3(0, 0.95, 0), 0.16)
 	await get_tree().create_timer(0.28, false).timeout
+	VeilSceneGaze.mark(world, "c13_spider", n.global_position + Vector3(0, 0.7, 0))
 	await _spider_on_you(n, at, lamp)
 	# and off, low and quick, into the fog; it is taken away only when it cannot be seen
 	var from := _ground(n.global_position)
@@ -603,7 +604,7 @@ func _heard() -> void:
 	report["heard"] = int(report.get("heard", 0)) + 1
 	var from := porch_point() + _outward() * 3.0 + Vector3(0, 0.8, 0)
 	Sfx.bank_at("hound_bark", from, 6.0, 14.0)
-	await c12.c8._turn_to(from, 0.45)
+	await c12.c8._turn_to(from, 0.3)
 	if hound != null and is_instance_valid(hound):
 		hound_ai.process_mode = Node.PROCESS_MODE_DISABLED
 		var a := _ground(porch_point() + _outward() * 11.0)
@@ -616,6 +617,7 @@ func _heard() -> void:
 		tw.tween_property(hound, "global_position", b, clampf(hound.global_position.distance_to(b) / 11.0, 0.4, 1.3))
 		while tw.is_running():
 			await Game.clock.frame
+	VeilSceneGaze.mark(world, "c13_heard", from)
 	Sfx.jumpscare("hound")
 	Sfx.bank_at("hound_bite", player.global_position + Vector3(0, 1, 0), 3.0)
 	c12._shake(0.5, 0.06)
@@ -715,6 +717,7 @@ func _inside_talk() -> void:
 		door_it.set_open(false)
 	Sfx.play("door_close", porch_point(), 0.0)
 	await get_tree().create_timer(0.7, false).timeout
+	await VeilSceneGaze.face(world, func() -> Vector3: return noah.global_position + Vector3(0, 1.2, 0), 0.7, {"id": "c13_noah", "far": 3.0})
 	if not lost:
 		var m: Node3D = c12._node("Marcus")
 		await _talk("c12_reunion_alive", [m, noah])
@@ -743,6 +746,7 @@ func _inside_talk() -> void:
 		c12._shake(0.35, 0.02)
 		if i == 0:
 			c12.c8._turn_to(roof, 0.7)
+			VeilGroundDust.puff(world, _hin(Vector3(4.2, 2.6, 5.2)), 0.35)
 		await get_tree().create_timer(0.8, false).timeout
 	Sfx.play("grimtalon", roof + Vector3(0, 3, 0), 2.0, 1.00)
 	await _talk("c12_noah_roof", [noah])
@@ -901,6 +905,7 @@ func _grab_noah() -> void:
 	a.hang = 1.0                                                  # it has him by the shoulders: he fights it with everything he has
 	var high: float = a.shoulders().y - floor_at.y
 	Sfx.jumpscare("bird")
+	VeilSceneGaze.mark(world, "c13_grabbed", noah.global_position + Vector3(0, 1.2, 0))
 	Dialogue.say("c12_noah_caught", false, true)
 	var sg = world.get_node_or_null("Struggle")
 	if sg == null:
@@ -1017,7 +1022,7 @@ func _arrive() -> void:
 	var npcs: Array = [c12._node("Eddie"), c12._node("Ruth"), noah]
 	await _talk("c12_arrive_lost" if Game.has_flag("ch9_marcus_lost") else "c12_arrive_alive", npcs)
 	var all: Array = [noah, c12._node("Eddie"), c12._node("Ruth"), c12._node("Sarah")]
-	await _talk("c12_below_why", all)
+	await _talk("c12_below_why", all.filter(func(n): return n == noah or not VeilWho.gone(String(n.name))))
 	if not Game.has_flag("ch9_marcus_lost"):
 		await _talk("c12_below_marcus", [c12._node("Marcus"), noah])
 	Game.set_flag("ch12_below_explained")

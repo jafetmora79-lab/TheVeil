@@ -279,13 +279,14 @@ static func pane() -> StyleBoxFlat:
 
 
 ## A mouse that is clicked, over and over (where the button has to be hammered).
-static func click_icon() -> Control:
+static func click_icon(small := 1.0) -> Control:
 	var f := Control.new()
-	f.custom_minimum_size = Vector2(64, 48)
+	f.custom_minimum_size = Vector2(64, 48) * small
 	f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	f.draw.connect(func():
 		var down := fmod(Time.get_ticks_msec() * 0.001, 0.22) < 0.11
+		f.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * small)
 		mouse(f, Vector2(32, 25 + (2 if down else 0)), true, down)
 		if down:
 			for a in [-2.6, -2.0, -1.4]:

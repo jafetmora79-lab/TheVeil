@@ -440,6 +440,8 @@ func _on_choices(id: String, choices: Array) -> void:
 func _process(delta: float) -> void:
 	if Game.has_flag("ch8_started"):
 		return                                    # Chapter 8 owns the NPCs, the doors and the marker from here on
+	if world.door_call.live:
+		return                                    # somebody is at the doors
 	_note_tick(delta)
 	_pack_tick(delta)
 	if not _busy.get("fleeing", false):
@@ -584,6 +586,7 @@ func _pack_cinematic() -> void:
 	var zt := create_tween()
 	zt.tween_property(cam, "fov", fov0 * 0.8, 1.6)
 	await get_tree().create_timer(0.4, false).timeout
+	_plan_run()                                       # the way home and what lies across it: while they look the other way
 	var shown: Array = _pack.filter(func(n): return is_instance_valid(n) and VeilSceneGaze.sees(world, n.global_position + Vector3(0, 0.6, 0)))
 	if not _pack.is_empty():
 		VeilSceneGaze.mark(world, "c7_pack", (shown[0] if not shown.is_empty() else _pack[0]).global_position + Vector3(0, 0.6, 0))
@@ -633,6 +636,23 @@ func _eddie_holds_door() -> void:
 ## The run for the store (review note #120): click to run along a set path to the doors and in; the skitters run it behind. Fail = caught and dragged off into the veil.
 func _pack_run_struggle() -> void:
 	_pack_cine = true
+	if _run_rs == null or not is_instance_valid(_run_rs):
+		_plan_run()
+	var dz: float = c5._door_spot().z
+	var pts: Array = _run_pts
+	var door_i := _run_door
+	var rs = _run_rs
+	_run_rs = null
+	await _pack_run_go(rs, pts, door_i, dz)
+
+
+var _run_rs: Node
+var run_report := {}                         ## (tests)
+var _run_pts: Array = []
+var _run_door := 0
+
+
+func _plan_run() -> void:
 	var dz: float = c5._door_spot().z
 	var p0: Vector3 = player.global_position
 	var l0: Vector3 = market.to_local(p0)
@@ -647,8 +667,15 @@ func _pack_run_struggle() -> void:
 	pts.append(w.call(1.1, 1.4, iy))                       # the way through the vestibule wall is on the right
 	pts.append(w.call(1.5, 3.0, iy))
 	pts.append(w.call(1.8, 6.5, iy))
-	var rs = load("res://game/encounters/run_struggle.gd").new()
-	add_child(rs)
+	_run_pts = pts
+	_run_door = door_i
+	_run_rs = load("res://game/encounters/run_struggle.gd").new()
+	add_child(_run_rs)
+	_run_rs.prepare(world, pts, door_i - 1)
+	run_report = _run_rs.report
+
+
+func _pack_run_go(rs: Node, pts: Array, door_i: int, dz: float) -> void:
 	var allies: Array = []
 	var ma = world.animators.get("Marcus")
 	if ma and marcus and is_instance_valid(marcus):

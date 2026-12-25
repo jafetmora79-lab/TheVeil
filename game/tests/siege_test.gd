@@ -1,6 +1,7 @@
 extends SceneTree
 ## The dogs in the supermarket (Chapters 9 and 10), watched frame by frame: nobody jumps, nothing appears or goes while it is looked at, no dog slides on still legs, stands in a wall, or stands about
 ## next to somebody it could bite. Run: ... --script res://game/tests/siege_test.gd -- 9 [ignore|lose]   |   -- 10 [leave|lose] [david]
+var VeilWho_ = load("res://game/world/who.gd")
 var fails := 0
 var w: Node
 var game: Node
@@ -208,6 +209,9 @@ func until(c: Callable, secs: float) -> bool:
 
 
 func verdict() -> void:
+	await until(func(): return w.player.controls_enabled, 20.0)
+	ok("hands_free", w.player.controls_enabled and w.player.look_enabled, "controls %s, mouse %s" % [w.player.controls_enabled, w.player.look_enabled])
+	ok("only_who_is_here_speaks", root.get_node("Dialogue").missed.is_empty(), str(root.get_node("Dialogue").missed))
 	print("phases: ", log_phase)
 	print("held %.0f s, free %.0f s" % [held, free])
 	print("lines: ", said)
@@ -317,7 +321,7 @@ func _nine() -> void:
 	await until(steer, 60.0)
 	Input.action_release("move_forward"); Input.action_release("sprint")
 	hand.clicking = true
-	ok("david", game.has_flag("ch8_temp_survivor_died") == ("ignore" in args or "lose" in args), "saved %s, tried %s" % [game.has_flag("ch8_temp_survivor_saved"), c8.st().get("cashier_tried")])
+	if VeilWho_.david(): ok("david", game.has_flag("ch8_temp_survivor_died") == ("ignore" in args or "lose" in args), "saved %s, tried %s" % [game.has_flag("ch8_temp_survivor_saved"), c8.st().get("cashier_tried")])
 	ok("the_entrance_holds", await until(func(): return game.has_flag("ch8_entrance_secured") and w.player.controls_enabled, 90.0))
 	await until(func(): return false, 6.0)
 	ok("the_dog_is_gone", c8.hound == null and dogs().is_empty(), str(dogs().map(func(h): return [h.name, h.position])))

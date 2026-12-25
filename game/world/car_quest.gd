@@ -610,7 +610,9 @@ static var auto_grab := false                                              ## te
 var grabs := 0
 
 
-## With the thing in both arms: something under the van has the ankle.
+## With the thing in both arms: the van shakes again, though nobody touches it. Nothing under it. Then the road beside them: it lifts, it breaks, and what was under the van is under them. All of it is seen
+## coming: the hole it comes out of, the whole length of it over them, the blow; it has their leg and pulls, and is kicked off; and it goes back down its hole and leaves the road broken.
+## (It was a thin arm out of the dark under the bumper: nobody could tell where it came from. The owner's note of 2026-12-25.)
 func _under_the_van(van: Node3D) -> void:
 	if bool(q().get("van_grab", false)) or float(ex._player().health) <= 0.0:
 		return
@@ -619,40 +621,105 @@ func _under_the_van(van: Node3D) -> void:
 	var m := VeilMoments.of(world)
 	var p: Node3D = ex._player()
 	m.hold(true)
-	var out: Vector3 = -van.global_basis.z.normalized()
 	var gate := van.global_transform * Vector3(0.3, 0.3, -2.1)
-	var legs := func() -> Vector3: return p.global_position + Vector3(0, 0.25, 0)
-	Sfx.hush(3.5)
-	await get_tree().create_timer(0.9, false).timeout
-	VeilCarSounds.play("metal", gate, -12.0, 0.6)
-	await m.look(gate, 0.8, 0.5)                                            # the dark under the bumper. Nothing
-	var f := VeilFeeler.out(world, "CQ_VanLimb", gate, out, 0.62, p.global_position.y, p.global_position.y + 0.55)
-	f.stray = 0.05
-	f.quick = 14.0
-	f.goal = legs.call()
-	await get_tree().create_timer(0.16, false).timeout
+	var at := _hole_beside(van)
+	Sfx.hush(6.0)
+	await get_tree().create_timer(0.6, false).timeout
+	_van_rocks(van)
+	Sfx.play("veil_rumble", gate, 2.0, 0.8)
+	await m.look(gate, 0.6, 0.7)                                            # the dark under the bumper. Nothing
+	if not at.is_finite():                                                  # (no room for it: only the scare of it)
+		m.hold(false)
+		_say("...Something is moving under here. Go. Go!", 2.6)
+		return
+	var from := van.global_position
+	for k in [0.35, 0.7]:                                                   # it goes along under the road, from the van to where it wants to be
+		var g: Vector3 = _ground_at(from.lerp(at, k))
+		var fm := VeilTentacleMound.make(world, g, 900 + int(k * 100.0), 0.0)
+		fm.scale = Vector3.ONE * 0.6
+		var ft := fm.create_tween()
+		ft.tween_method(fm.grow, 0.0, 0.5, 0.18)
+		ft.tween_interval(0.4)
+		ft.tween_method(fm.grow, 0.5, 0.0, 0.8)
+		ft.tween_callback(fm.queue_free)
+		Sfx.play("veil_rumble", g, 0.0, 1.5)
+		world._shake(p.camera, 0.25, 0.02)
+		await m.look(g + Vector3(0, 0.3, 0), 0.25)
+	var t := VeilStreetTentacle.make(world, at, p.global_position - at, "CQ_VanTentacle", 0.72)
+	t.rise(0.75, 0.4)
+	await m.look(at + Vector3(0, 0.5, 0), 0.4, 0.35)                        # the road lifts, in plain view
+	VeilSceneGaze.mark(world, "van_road", at + Vector3(0, 0.5, 0))
 	Sfx.jumpscare("hound")
-	Sfx.bank_at("te_strike", gate, 4.0, 8.0)
-	world._shake(p.camera, 0.7, 0.06)
-	m.lean(Vector3(0, -0.95, 0), 0.22)                                       # off the feet
-	m.look(func() -> Vector3: return gate.lerp(legs.call(), 0.35), 0.15)
+	await m.look(func() -> Vector3: return t.tip().lerp(at + Vector3(0, 1.0, 0), 0.35), 0.3, 0.75)      # and there it stands
+	VeilSceneGaze.mark(world, "van_tentacle", at + Vector3(0, 1.8, 0))
+	while t.state in ["warn", "rise"]:
+		await Game.clock.frame
+	Sfx.bank_at("te_strike", at + Vector3.UP * 2.0, 6.0, 8.0)
+	var legs := func() -> Vector3: return p.global_position + Vector3(0, 0.3, 0)
+	t.lash(legs.call(), 11.0)
+	await get_tree().create_timer(0.24, false).timeout
+	Sfx.bank_at("te_wet", p.global_position + Vector3.UP * 0.5, 6.0, 6.0)
+	world._shake(p.camera, 0.7, 0.07)
+	m.lean(Vector3(0, -0.95, 0), 0.2)                                        # off the feet
 	var res := {"over": auto_grab, "won": auto_grab}
 	var sg = world.get_node_or_null("Struggle")
 	if sg != null and not auto_grab:
 		(func():
 			res["won"] = await sg.rescue("IT HAS YOUR LEG!  KICK IT OFF!", "LEFT CLICK, AGAIN AND AGAIN", 6.0, "hs_hold", 0.085)
 			res["over"] = true).call()
-	var t := 0.0
-	while (not res["over"] or t < 0.8) and t < 8.0:
-		t += get_process_delta_time()
-		f.goal = legs.call() + Vector3(sin(t * 17.0) * 0.12, sin(t * 11.0) * 0.08, 0)
+	var s := 0.0
+	var heave := 0.7
+	m.look(func() -> Vector3: return legs.call().lerp(at + Vector3(0, 1.1, 0), 0.55), 0.3, 0.2)
+	while (not res["over"] or s < 1.0) and s < 8.0:
+		var dt := get_process_delta_time()
+		s += dt
+		heave -= dt
+		t.want = legs.call() + Vector3(sin(s * 15.0) * 0.1, 0.05 + absf(sin(s * 9.0)) * 0.1, 0)
+		if heave <= 0.0:                                                     # it pulls
+			heave = randf_range(0.7, 1.1)
+			world._shake(p.camera, 0.3, 0.035)
+			Sfx.bank_at("te_ground", p.global_position, 0.0, 5.0)
 		await Game.clock.frame
-	f.back(0.4)
 	if not res["won"]:
-		p.hurt_in_scene(14.0, gate)
-	await m.lean(Vector3.ZERO, 0.7)
+		p.hurt_in_scene(14.0, at)
+	Sfx.bank_at("te_retreat", at + Vector3.UP, 4.0, 8.0)
+	t.ease_up(9.0)
+	m.look(at + Vector3(0, 1.4, 0), 0.35, 0.2)
+	await m.lean(Vector3.ZERO, 0.6)
+	await t.sink(0.9)
 	m.hold(false)
-	_say("...Not going near that van again.", 2.6)
+	if is_instance_valid(t):
+		t.mound.name = "CQ_VanHole"
+		t.queue_free()
+	_say("It came up through the ROAD. ...Go. Move.", 2.8)
+
+
+func _ground_at(p: Vector3) -> Vector3:
+	var h: Dictionary = (world.get_world_3d() as World3D).direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.6, 0), p - Vector3(0, 2.0, 0), 1, [ex._player().get_rid()]))
+	return h["position"] if h else p
+
+
+## A free piece of open ground near the player, away from the van, that they can see: where it comes up.
+func _hole_beside(van: Node3D) -> Vector3:
+	var p: Node3D = ex._player()
+	var space: PhysicsDirectSpaceState3D = (world.get_world_3d() as World3D).direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.75
+	cap.height = 3.0
+	var away: Vector3 = ((p.global_position - van.global_position) * Vector3(1, 0, 1)).normalized()
+	for r in [3.4, 3.0, 3.9, 2.7]:
+		for deg in [50.0, -50.0, 75.0, -75.0, 25.0, -25.0, 0.0, 100.0, -100.0]:
+			var g := _ground_at(p.global_position + away.rotated(Vector3.UP, deg_to_rad(deg)) * r)
+			if absf(g.y - p.global_position.y) > 0.3:
+				continue
+			var sq := PhysicsShapeQueryParameters3D.new()
+			sq.shape = cap
+			sq.collision_mask = 1 | 2 | 4
+			sq.exclude = [p.get_rid()]
+			sq.transform = Transform3D(Basis(), g + Vector3(0, 1.75, 0))
+			if space.intersect_shape(sq, 1).is_empty() and VeilSceneGaze.sees(world, g + Vector3(0, 0.5, 0)) and VeilSceneGaze.sees(world, g + Vector3(0, 2.2, 0)):
+				return g
+	return Vector3.INF
 
 
 ## The clamp lifts off its post and is laid back along its cable (out of the way).
@@ -719,36 +786,49 @@ func _fuse_steps() -> void:
 	_on("fuse/pull", not done and d)
 
 
+## The door is opened first, and then one looks in; it stays open (it used to vanish for the look and come back: the owner's note of 2026-12-25).
 func _fuse_inspect() -> void:
 	if busy:
 		return
 	busy = true
 	_fuse_steps()
 	var car: Node3D = sites["car_fuse"]["root"]
-	await _peek(car.global_transform * Vector3(-0.4, 0.9, -0.4), 0.4, 1.2)
-	_say("Dash is intact. If the fuse box is, there's a fuse in there I can use.", 3.2)
 	part_state("car_fuse")["inspected"] = true
+	await _swing_wreck_door(car)
+	await _peek(car.global_transform * Vector3(-0.55, 0.62, -0.42), 0.55, 1.0)
+	_say("Dash is intact. If the fuse box is, there's a fuse in there I can use.", 3.2)
 	await _peek_back()
 	busy = false
 	_fuse_steps()
 	_save()
 
 
-func _fuse_door() -> void:
+func _fuse_door() -> void:                                              # (a save from before: looked at, the door still shut)
 	if busy:
 		return
 	busy = true
 	_fuse_steps()
-	var door: Node3D = sites["car_fuse"]["door"]
-	if door:
-		_snd("creak", door.global_position, -2.0)
-		var tw := door.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(door, "transform:basis", Basis(Vector3.UP, deg_to_rad(-68.0)), 1.0)
-		await tw.finished
-	part_state("car_fuse")["door"] = true
+	await _swing_wreck_door(sites["car_fuse"]["root"])
+	ex._player().set("controls_enabled", true)
+	ex._player().set("look_enabled", true)
 	busy = false
 	_fuse_steps()
 	_save()
+
+
+## Out of its way, a hand on it, and it swings.
+func _swing_wreck_door(car: Node3D) -> void:
+	var door: Node3D = sites["car_fuse"]["door"]
+	var cx := car.global_transform
+	await _walk_player(cx * Vector3(-1.5, 0.0, 0.5), cx * Vector3(-0.7, 0.8, -0.4))
+	if door and not bool(part_state("car_fuse").get("door", false)):
+		_snd("click", door.global_position, -4.0)
+		await get_tree().create_timer(0.15, false).timeout
+		_snd("creak", door.global_position, 0.0)
+		var tw := door.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(door, "transform:basis", Basis(Vector3.UP, deg_to_rad(-68.0)), 0.9)
+		await get_tree().create_timer(1.0, false).timeout
+	part_state("car_fuse")["door"] = true
 
 
 func _fuse_panel() -> void:
@@ -780,7 +860,6 @@ func _fuse_work() -> void:
 	var px := panel.global_transform
 	var cx := car.global_transform
 	_burnt(panel)
-	_clear_fuse_view(px.origin)
 	var h := VeilHandTask.open(world, cx * DASH_EYE, px.origin)
 	await h.ready_()
 	var ok := true
@@ -816,7 +895,6 @@ func _fuse_work() -> void:
 		else:
 			good.transform = base
 	await h.close()
-	_show_door()
 	busy = false
 	_fuse_steps()
 	_save()
@@ -1180,7 +1258,6 @@ func _peek(at: Vector3, closer: float, hold: float, dip := false) -> void:
 	if not _cam_lock:
 		_cam_base = cam.transform
 		_cam_lock = true
-	_clear_fuse_view(at)
 	_cam_from = cam.global_transform
 	var eye := _cam_from.origin
 	var d := at - eye
@@ -1201,28 +1278,7 @@ func _peek(at: Vector3, closer: float, hold: float, dip := false) -> void:
 	await tw.finished
 
 
-## Review note #111: a slab covered the fuse panel during the close-up. While the camera is near the fuse panel the wreck's driver door (hinged out in front of the opening) is hidden, and shown again when the camera is back.
-var _hidden_door: Node3D
-func _clear_fuse_view(at: Vector3) -> void:
-	if not sites.has("car_fuse"):
-		return
-	var panel: Node3D = sites["car_fuse"]["panel"]
-	var door: Node3D = sites["car_fuse"].get("door")
-	if is_instance_valid(panel) and is_instance_valid(door) and panel.global_position.distance_to(at) < 0.6 and door.visible:
-		door.visible = false
-		_hidden_door = door
-
-
-func _show_door() -> void:
-	if _hidden_door != null and is_instance_valid(_hidden_door):
-		_hidden_door.visible = true
-	_hidden_door = null
-
-
 func _peek_back() -> void:
-	if _hidden_door != null and is_instance_valid(_hidden_door):
-		_hidden_door.visible = true
-	_hidden_door = null
 	var p: Node3D = ex._player()
 	var cam := p.get("camera") as Camera3D
 	if cam and _cam_lock:
@@ -1246,7 +1302,7 @@ func _peek_back() -> void:
 ## right place round the car and the part goes where it belongs, and stays there:
 ##   fuel     - at the filler on the left rear quarter: the can tips, spout in the neck, and empties
 ##   battery  - at the front: hood up, the battery set down in the engine bay's battery spot, clamps on
-##   fuse     - at the front: hood up, the under-hood fuse box's cover off, the fuse pressed in, cover back
+##   fuse     - at the driver's door: open, the head in under the steering wheel, the fuse box's cover off, the fuse pressed in, cover back
 ##   relay    - low at the front: crouched at the relay box on the bumper, lid up, the relay in, lid shut
 ## (Car-local: the front is -Z, the driver's side -X.)
 const CAP := Vector3(-0.9, 0.86, 1.35)                 ## the filler on the left rear quarter
@@ -1262,7 +1318,9 @@ func install(id: String) -> bool:
 	var hood := model.find_child("Hood", true, false) as Node3D if model else null
 	if id == "fuel_can":
 		return await _fit_fuel(car)
-	var bay: Vector3 = {"car_battery": VeilCarInsides.SEDAN_BATTERY, "car_fuse": VeilCarInsides.SEDAN_FUSES, "starter_relay": VeilCarInsides.SEDAN_RELAY}[id]
+	if id == "car_fuse":
+		return await _fit_fuse(car)
+	var bay: Vector3 = {"car_battery": VeilCarInsides.SEDAN_BATTERY, "starter_relay": VeilCarInsides.SEDAN_RELAY}[id]
 	var cx := car.global_transform
 	await _walk_player(cx * Vector3(bay.x, 0.0, -3.2), cx * Vector3(bay.x, 0.6, bay.z))
 	await _hood(hood, true)
@@ -1300,17 +1358,6 @@ func install(id: String) -> bool:
 			if not ok:
 				bat.name = "Gone"
 				bat.queue_free()
-		"car_fuse":
-			var box := _fuse_box(car)
-			h = VeilHandTask.open(world, box.global_position + Vector3(0, 0.46, 0) + front * 0.2, box.global_position)
-			await h.ready_()
-			var cover := box.get_node("Cover") as Node3D
-			_snd("click", box.global_position, -6.0)
-			var tw := create_tween()
-			tw.tween_property(cover, "rotation:y", -1.9, 0.35)
-			await get_tree().create_timer(0.4, false).timeout
-			ok = await _seat_it(h, box.get_node("Fuse_Good") as Node3D, "PRESS THE FUSE INTO THE EMPTY SLOT", front)
-			create_tween().tween_property(cover, "rotation:y", 0.0, 0.3)
 		"starter_relay":
 			var bx := _relay_box_in_bay(car, false)
 			var at: Vector3 = (bx["root"] as Node3D).global_position
@@ -1321,6 +1368,32 @@ func install(id: String) -> bool:
 			await _relay_lid(bx, false)
 	await h.close()
 	await _hood(hood, false)
+	if ok:
+		fitted_props()
+	return ok
+
+
+## The fuse goes where the wreck had it: in the box under the steering wheel. The driver's door open, down on one knee, the cover, the empty slot.
+func _fit_fuse(car: Node3D) -> bool:
+	var cx := car.global_transform
+	await _walk_player(cx * Vector3(-1.5, 0.0, 0.5), cx * Vector3(-0.6, 0.6, -0.4))
+	await car.swing_door(true, 0.6)
+	var box := _fuse_box(car)
+	var px := box.global_transform.orthonormalized()
+	var h := VeilHandTask.open(world, cx * DASH_EYE.lerp(VeilCarInsides.DASH_FUSES.origin, 0.25), px.origin)
+	await h.ready_()
+	var cover := box.get_node("Cover") as Node3D
+	var ok: bool = await h.slide({"point": func(k: float) -> Vector3: return px * Vector3(0.09 - 0.17 * k, 0.0, 0.05 + 0.1 * sin(k * PI)), "speed": 2.2, "title": "OPEN THE FUSE BOX", "verb": "GRAB AND SWING", "sound": "click",
+		"pose": func(k: float): cover.rotation.y = deg_to_rad(-100.0) * k})
+	if ok:
+		await h.view(cx * DASH_EYE.lerp(VeilCarInsides.DASH_FUSES.origin, 0.4), px.origin)
+		ok = await _seat_it(h, box.get_node("Fuse_Good") as Node3D, "PRESS THE FUSE INTO THE EMPTY SLOT", px.basis.z)
+	var tw := create_tween()
+	tw.tween_property(cover, "rotation:y", 0.0, 0.3)
+	_snd("click", px.origin, -6.0)
+	await get_tree().create_timer(0.35, false).timeout
+	await h.close()
+	await car.swing_door(false, 0.5)
 	if ok:
 		fitted_props()
 	return ok
@@ -1400,14 +1473,20 @@ func _fit_fuel(car: Node3D) -> bool:
 			can.global_transform = Transform3D(b, tip_to - b * tip_local)
 		pose.call(0.0, 0.0)
 		await h.view(cap + out * 0.95 + Vector3(0, 0.62, 0) - aft * 0.5, cap + out * 0.12 + Vector3(0, 0.02, 0))
-		poured = await h.pour({"pose": pose, "at": cap, "title": "IN THE NECK - NOT TOO FAST"})
+		# the spout goes into the neck by hand; then the can is held up and empties itself. Twice it chokes on its own air and has to be shaken. Nothing can be spilt
+		# (it was a spout to be kept over the neck while it would not keep still: nobody could make head or tail of it. The owner's note of 2026-12-25)
+		var in_it := func(k: float): pose.call(0.0, (1.0 - k) * 1.6)
+		in_it.call(0.0)
+		ok = await h.slide({"point": func(k: float) -> Vector3: return cap + out * 0.14 + aft * (1.0 - k) * 0.16 + Vector3(0, 0.05, 0), "pose": in_it, "speed": 1.8, "title": "THE SPOUT INTO THE NECK", "verb": "GRAB AND DRAG", "sound": "metal"})
+		if ok:
+			poured = await h.empty({"pose": func(k: float): pose.call(k, 0.0), "at": cap, "title": "HOLD THE CAN UP"})
 		if h.quit and poured < 0.02:
 			ok = false                                                    # not a drop yet: the can is still full
 		can.queue_free()
 		lid.visible = true
 		VeilCarSounds.play("ratchet", cap, -4.0)
 		if ok:
-			_say("Every drop of it." if poured > 0.9 else ("Most of it went in." if poured > 0.55 else "Half of that is on the road."), 2.4)
+			_say("Every drop of it." if poured > 0.9 else "That will have to do.", 2.4)
 	lid.transform = lid0
 	create_tween().tween_property(flap, "rotation:y", 0.0, 0.3)
 	await h.close()
@@ -1444,7 +1523,7 @@ func _ground_y(at: Vector3, p: Node3D) -> float:
 	return (h["position"] as Vector3).y if h else NAN
 
 
-## The under-hood fuse box (made once, kept): the wreck's own fuse panel model, lying face up in the bay.
+## The fuse box under the player's own steering wheel (made once, kept): the wreck's model in the same place; the lid that shut the opening goes.
 func _fuse_box(car: Node3D) -> Node3D:
 	var box := car.get_node_or_null("CQ_Fitted_fuse_box") as Node3D
 	if box:
@@ -1452,7 +1531,10 @@ func _fuse_box(car: Node3D) -> Node3D:
 	box = FUSE_PANEL.instantiate() as Node3D
 	box.name = "CQ_Fitted_fuse_box"
 	car.add_child(box)
-	box.global_transform = Transform3D(car.global_basis * Basis(Vector3.RIGHT, -PI * 0.5) * Basis().scaled(Vector3.ONE * 1.4), car.global_transform * VeilCarInsides.SEDAN_FUSES)
+	box.transform = VeilCarInsides.DASH_FUSES
+	var lid := car.find_child("DashLid", true, false) as Node3D
+	if lid:
+		lid.visible = false
 	var good := box.get_node_or_null("Fuse_Good") as Node3D
 	if good:
 		good.visible = ex.installed("car_fuse")

@@ -493,6 +493,9 @@ func _auto_handover(delta: float) -> void:
 	if _auto_t > 0.0 or _handing or world == null or world.player == null:
 		return
 	_auto_t = 0.5
+	for s in load("res://game/world/fear_director.gd").SET_PIECES:                       # not in the middle of an attack
+		if Game.has_flag(s[0]) and s[1] != "" and not Game.has_flag(s[1]):
+			return
 	if not handover_pending() or world.in_car or world.conversing or Dialogue.is_busy() or not world.player.controls_enabled:
 		return
 	var ex = world.get("expedition")

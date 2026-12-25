@@ -216,10 +216,26 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{c6_voice}}
 {{c6_voice_eddie}}
 
-**CHOICE - check it, or go home.** *There is nobody there. Either way a Hound is: in the back alley if you check, on the way home if you do not.*
+**CHOICE - check it, or go home.** *Either way a Hound is there: on the way home if you do not check.*
+
+*If you check: in the back alley a Hound stands with its back to you. The voice comes out of it.*
+
+{{c6_mimic_1}}
+{{c6_mimic_eddie}}
+*It turns round, and says it once more, far too low.*
+
+{{c6_mimic_2}}
+**DANGER:** it has your leg: click it off. Then run for the street, clicking, and jump what lies in the way with Space. Too slow and it has you, and you retry.
+
+*If you went home instead:*
 
 {{c6_hound_seen}}
 **DANGER:** it must see or hear you. Run and it chases; the others scatter and meet you at the doors. One bad bite kills you and you retry.
+
+*Back at the store, if you checked:*
+
+{{c6_report_dog}}
+*If you did not:*
 
 {{c6_report_b}}
 
@@ -231,7 +247,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *You walk the empty road west.*
 
 {{c7_birds}}
-**DANGER:** twice the Grimtalons come down the road. Crouch within three seconds and they pass over; miss it and they tear at you; miss both and one carries you off, and you retry.
+**DANGER:** twice the Grimtalons come down the road. Crouch at once and they pass over; miss it and they tear at you; miss both and one carries you off, and you retry.
 
 {{c7_birds_after}}
 *A sedan stands where the asphalt ends. Skitters are all over it.*

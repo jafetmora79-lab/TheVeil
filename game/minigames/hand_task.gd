@@ -225,7 +225,7 @@ func _input(e: InputEvent) -> void:
 		if _down and (_job.get("anywhere", false) or _near()):
 			_held = true
 			_move = Vector2.ZERO
-			if _job.has("round") or _job.has("way") or _job.has("spots") or _job.has("pour"):
+			if _job.has("round") or _job.has("way") or _job.has("spots") or _job.has("can"):
 				_led = true
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif not _down:
@@ -517,58 +517,64 @@ func work(o: Dictionary) -> bool:
 	return _finish((o["done"] as Callable).call())
 
 
-## Pour it out: hold to tip, the mouse steers the spout, which will not keep still. {pose: Callable(tilt 0..1, side -1..1), at: Vector3 (the neck), title}. Gives the share that went in (0..1); [S] stops it
-## there (what is left in the can is lost with it: it is one pour).
-func pour(o: Dictionary) -> float:
+## A full can held up over its hole: hold the button and it runs, let go and it stops, and nothing is lost either way. Twice it chokes on its own air: shake it. {pose: Callable(tilt 0..1), at: Vector3 (the neck),
+## title, secs = 6, chokes = [0.34, 0.7]}. Gives the share that went in (0..1); [S] stops it there.
+func empty(o: Dictionary) -> float:
 	var pose: Callable = o["pose"]
 	var at: Vector3 = o["at"]
+	var chokes: Array = (o.get("chokes", [0.34, 0.7]) as Array).duplicate()
 	var tilt := 0.0
-	var steer := 0.0
-	var left := 1.0
 	var got := 0.0
+	var rock := 0.0
+	var gulp := 0.0
 	var run: AudioStreamPlayer3D = null
-	_begin({"title": o.get("title", "POUR IT IN"), "verb": "HOLD TO TIP", "share": 0.0, "at": at, "anywhere": true, "pour": true})
-	while not quit and is_inside_tree() and left > 0.0:
+	_begin({"title": o.get("title", "POUR IT IN"), "verb": "HOLD TO POUR", "share": 0.0, "at": at, "anywhere": true, "can": true, "left": 1.0})
+	while not quit and is_inside_tree() and got < 1.0:
 		var dt: float = await _tick()
-		var tip := _held or (Input.is_action_pressed("interact") and _t > 0.7)
+		var tip := _held or (Input.is_action_pressed("interact") and _t > 0.7) or auto == "good"
+		var m := _move.length() if tip else 0.0
+		_move = Vector2.ZERO
 		if auto == "good":
-			tip = tilt < 0.75
-		tilt = move_toward(tilt, 1.0 if tip else 0.0, dt * (0.75 if tip else 1.5))
-		var drift := (sin(_t * 0.9) * 0.55 + sin(_t * 2.3 + 1.0) * 0.4) * (0.35 + 0.65 * tilt)
-		if auto == "good":
-			steer = -drift
-		else:
-			steer = clampf((_mouse.x - px(at).x) / 100.0, -1.4, 1.4)
-		var side := clampf(steer * 0.8 + drift, -1.0, 1.0)
-		var flow := maxf(tilt - 0.32, 0.0) / 0.68
-		if flow > 0.0:
-			var d := minf(flow * 0.24 * dt, left)
-			left -= d
-			var into := absf(side) < 0.36
-			var lost := d if not into else (d * 0.4 if tilt > 0.93 else 0.0)              # tipped right over it gulps and slops
-			got += d - lost
-			report["spilled"] += lost
-			_job["bad"] = lost > 0.0
+			m = 400.0 * dt
+		tilt = move_toward(tilt, 1.0 if tip else 0.0, dt * (1.6 if tip else 2.2))
+		var stuck: bool = _job.has("jam")
+		if stuck:
+			rock += m
+			_job["jam"] = clampf(rock / ROCK, 0.02, 1.0)
+			if rock >= ROCK:
+				_job.erase("jam")
+				VeilCarSounds.play("metal", at, -4.0, 0.7)
+				jolt(0.006)
+		elif not chokes.is_empty() and got >= float(chokes[0]):
+			chokes.pop_front()
+			rock = 0.0
+			_job["jam"] = 0.02
+			report["jams"] += 1
+			VeilCarSounds.play("thud", at, -4.0, 0.8)
+		var runs: bool = tilt > 0.55 and not _job.has("jam")
+		if runs:
+			got = minf(got + dt / float(o.get("secs", 6.0)), 1.0)
+			gulp -= dt
+			if gulp <= 0.0:                                                         # glug
+				gulp = randf_range(0.35, 0.6)
+				jolt(0.0015)
 			if run == null:
 				run = VeilCarSounds.loop(player, "liquid", -6.0)
 				run.top_level = true
 				run.global_position = at
-			run.pitch_scale = (0.8 + 0.5 * (1.0 - left)) if into else 1.5
+			run.pitch_scale = 0.8 + 0.5 * got
 		elif run != null:
 			run.queue_free()
 			run = null
-			_job["bad"] = false
 		_job["share"] = got
-		_job["left"] = left
-		_job["side"] = side
-		pose.call(tilt, side)
+		_job["left"] = 1.0 - got
+		pose.call(tilt * (0.8 + 0.2 * got) + (sin(_t * 38.0) * 0.03 * minf(m * 0.2, 1.0) if stuck else sin(_t * 9.0) * 0.006 * tilt))
 	if run != null:
 		run.queue_free()
 	var t := 0.0
-	var side0: float = float(_job.get("side", 0.0))
 	while t < 0.3:
 		t += await _tick()
-		pose.call(tilt * (1.0 - t / 0.3), side0)
+		pose.call(tilt * (1.0 - t / 0.3))
 	_finish(true)
 	return got
 
@@ -745,16 +751,6 @@ func _draw_it() -> void:
 		U.meter(_sheet, Rect2(at + Vector2(-90, -64), Vector2(180, 16)), _job["jam"], U.BRASS)
 		for sd in [-1.0, 1.0]:
 			U.chevron(_sheet, at + Vector2(sd * (58.0 + 6.0 * sin(_t * 14.0) * sd), 0), Vector2(sd, 0))
-	if _job.get("pour", false):
-		var bad: bool = _job.get("bad", false)
-		var col := U.RED if bad else U.GREEN
-		var x0 := float(_job.get("side", 0.0))
-		_sheet.draw_line(at + Vector2(-95, 0), at + Vector2(95, 0), Color(0, 0, 0, 0.5), 6.0, true)
-		_sheet.draw_line(at + Vector2(-95, 0), at + Vector2(95, 0), U.LINE, 2.0, true)
-		_sheet.draw_arc(at, 34.0, 0.0, TAU, 48, Color(0, 0, 0, 0.5), 6.0, true)
-		_sheet.draw_arc(at, 34.0, 0.0, TAU, 48, col, 2.5, true)
-		_sheet.draw_circle(at + Vector2(x0 * 95.0, 0), 9.0, U.INK, true, -1.0, true)
-		_sheet.draw_circle(at + Vector2(x0 * 95.0, 0), 6.5, U.BONE, true, -1.0, true)
 	var foot := {"title": String(_job["title"]), "verb": String(_job["verb"]), "held": _held}
 	if _job.has("dial"):
 		foot["note"] = "LET GO IN THE GREEN"

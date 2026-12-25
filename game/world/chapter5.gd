@@ -111,6 +111,8 @@ func _start_chapter6(restoring: bool) -> void:
 	chapter6.name = "Chapter6"
 	add_child(chapter6)
 	chapter6.begin(world, self, restoring)
+	if VeilWho.waiting("David"):
+		survivor.visible = false                      # (not at his house any more: he is on his way to the doors, door_call.gd)
 
 
 func ml(p: Vector3) -> Vector3:
@@ -347,7 +349,7 @@ func _apply() -> void:
 			world.place_survivor(survivor, SURVIVOR_SPOT)
 			survivor.visible = true
 		_:
-			survivor.visible = _survivor_met() and not Game.has_flag("c5_survivor_helped")
+			survivor.visible = _survivor_met() and not Game.has_flag("c5_survivor_helped") and not Game.has_flag("ch6_started")      # (from then on he is on his way: door_call.gd)
 			if Game.has_flag("c5_david_called") and not Game.has_flag("c5_david_met"):
 				_david_out(true)                          # (a load: he is on his porch, calling)
 	_refresh_prompts()
@@ -490,6 +492,8 @@ func _david_line() -> String:
 	if String(st().get("survivor", "")) != "shelter" or Game.has_flag("ch8_started"):
 		return ""
 	var id := "c7_david_home" if Game.has_flag("ch7_started") else ("c6_david_home" if Game.has_flag("ch6_started") else ("c5_david_home" if Game.has_flag("c5_reported") else ""))
+	if Game.has_flag("david_let_in") and Dialogue.data.has(id + "_asked"):      # (he came by himself)
+		id += "_asked"
 	return "" if id == "" or Game.has_flag("said_" + id) else id
 
 
