@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE VEIL - whoever comes along is prey too (game/world/peril.gd): they are hunted, hide, are pulled down, dragged, saved, lost.
-##   godot --headless --path . --fixed-fps 60 --script res://game/tests/peril_test.gd -- hunted | shot | drag | hide | crouch | ruth | eddie | left
+##   godot --headless --path . --fixed-fps 60 --script res://game/tests/peril_test.gd -- hunted | shot | drag | hide | crouch | ruth | eddie | left | bird | birdduck | birdshot | birdlost | tent | tentshot | tentlost | tentyou
 var fails := 0
 var game: Node
 var w: Node
@@ -268,3 +268,155 @@ func _left() -> void:
 	ex.secure()
 	await frames(60)
 	ok("left_to_it", pe.report["lost"] == 1 and game.has_flag("rs_refused") and not ex.active(), pe.report)
+
+
+# ------------------------------------------------------------------ what has no mind: a Grimtalon, a tentacle out of the road
+## Eddie stands with the player in the open street, and three of them come down for him.
+func _dive(who: String) -> Node:
+	await _out(who)
+	ex.st()["level"] = 0
+	await frames(60)
+	var b = load("res://game/world/bird_snatch.gd").new()
+	w.add_child(b)
+	b.setup(w)
+	b.goes_for = "them"
+	await until(func(): return not w.in_talk() and not w.conversing and not root.get_node("Dialogue").is_busy(), 14.0)      # (what is said at the doors)
+	ok("can", pe.exposed() and b.can_start(), [pe.exposed(), p.controls_enabled, w.conversing, root.get_node("Dialogue").is_busy(), w._outdoors()])
+	if not p.force_crouch:
+		p.global_position = _mate().global_position + Vector3(9, 0, 0)      # (not next to them: else the pulling begins at once)
+	b.trigger()
+	return b
+
+
+func _bird(up_to := "good") -> void:
+	var h: float = p.health
+	var b = await _dive("Eddie")
+	var a := _mate().global_position
+	ok("takes_them", await until(func(): return pe.active(), 4.0) and b.report["took"] == 1, b.report)
+	ok("not_the_player", p.health == h)
+	var t: Node = pe.by
+	p.global_position = a + Vector3(12, 0, 0)                      # (out of reach for now)
+	pe.auto = up_to
+	await frames(100)
+	var g := t.body.grip_point() as Vector3
+	var sh: Vector3 = w.animators["Eddie"].shoulders()
+	ok("by_the_shoulders", g.distance_to(sh) < 0.45, "%.2f" % g.distance_to(sh))
+	ok("off_the_ground", _mate().global_position.y > 0.4 and _mate().global_position.y < 1.6 and _mate().global_position.distance_to(a) > 0.8, "%s from %s" % [_mate().global_position, a])
+	ok("said", pe._sheet.visible)
+	p.global_position = _mate().global_position * Vector3(1, 0, 1) + Vector3(1.0, 0.3, 0.6)
+	ok("pulled", await until(func(): return pe._pulling, 2.0))
+	ok("saved", await until(func(): return not pe.active(), 9.0), pe.state)
+	await frames(50)
+	ok("on_the_ground", absf(_mate().global_position.y) < 0.3 and absf(_mate().rotation.x) < 0.01, _mate().global_position)
+	ok("bird_leaves", not is_instance_valid(t) or t.body.mode == "retire")
+	ok("hurt", w.survivors.health("Eddie") in ["injured", "serious"])
+	await until(func(): return w.survivors.follow.active, 8.0)
+	await frames(90)
+	ok("up_and_follows", w.survivors.follow.active and w.animators["Eddie"].downed == "" and w.animators["Eddie"].hang == 0.0 and _mate().collision_layer != 0 and p.controls_enabled)
+
+
+func _birdduck() -> void:
+	await _dive_low()
+	ok("they_pass", not pe.active() and pe.report["seized"] == 0)
+
+
+func _dive_low() -> void:
+	p.force_crouch = true
+	var b = await _dive("Eddie")
+	ok("eddie_low_too", await until(func(): return w.animators["Eddie"].crouch > 0.5, 1.2))
+	ok("ducked", await until(func(): return b.report["ducked"] == 1, 4.0), b.report)
+	p.force_crouch = false
+
+
+func _birdshot() -> void:
+	await _dive("Marcus")
+	await until(func(): return pe.active(), 4.0)
+	p.global_position = _mate().global_position + Vector3(10, 0, 0)
+	await frames(40)
+	var bird: Node3D = pe.by.body
+	var eye: Vector3 = p.camera.global_position
+	var d := bird.global_position + Vector3(0, 0.6, 0) - eye
+	p.set_yaw_pitch(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+	await frames(2)
+	ok("can_be_aimed_at", w.sidearm._target(p.camera) == bird, w.sidearm._target(p.camera))
+	w.sidearm._hit(bird)
+	ok("shot_frees", await until(func(): return not pe.active(), 1.0) and pe.report["shot"] == 1, pe.report)
+	ok("follows", await until(func(): return w.survivors.follow.active, 8.0))
+
+
+func _birdlost() -> void:
+	pe.auto = "bad"
+	await _dive("Ruth")
+	await until(func(): return pe.active(), 4.0)
+	var b := _mate()
+	p.global_position = b.global_position + Vector3(20, 0, 0)
+	ok("dead", await until(func(): return pe.report["lost"] == 1, 13.0))
+	await frames(150)
+	ok("carried_up", b.global_position.y > 12.0, b.global_position)
+	ok("gone", await until(func(): return not b.visible, 8.0) and load("res://game/world/who.gd").gone("Ruth") and w.survivors.st()["companion"] == "" and p.controls_enabled)
+
+
+## A tentacle comes up beside whoever is with the player.
+func _reach(who: String) -> Node:
+	await _out(who, Vector3(72, 0.4, 0))
+	ex.st()["level"] = 0
+	w.survivors.follow.stop()
+	await until(func(): return not w.in_talk() and not root.get_node("Dialogue").is_busy(), 14.0)
+	_mate().global_position = Vector3(72, _mate().global_position.y, 0)
+	p.global_position = Vector3(82, 0.4, 0)
+	ex._tentacle = Node3D.new()
+	w.add_child(ex._tentacle)
+	ex._tentacle_rise(Vector3(67.6, 0.1, 0))
+	ok("has_them", await until(func(): return pe.active(), 12.0), pe.state)
+	return pe.by
+
+
+func _tent() -> void:
+	pe.auto = "good"
+	var h: float = p.health
+	var t = await _reach("Eddie")
+	if not pe.active(): return
+	var a: float = t._flat(_mate()).length()
+	await frames(240)
+	var b: float = t._flat(_mate()).length()
+	ok("pulled_to_the_hole", b < a - 0.6 and w.animators["Eddie"].downed == "drag", "%.1f -> %.1f m" % [a, b])
+	ok("tip_on_the_ankles", t.limb.tip().distance_to(_mate().global_position) < 0.8, "%.2f" % t.limb.tip().distance_to(_mate().global_position))
+	ok("not_the_player", p.health == h)
+	p.global_position = _mate().global_position + Vector3(0, 0.3, 1.2)
+	ok("saved", await until(func(): return not pe.active(), 10.0), pe.state)
+	ok("it_goes", await until(func(): return not is_instance_valid(t) and ex._tentacle == null, 5.0))
+	ok("follows", await until(func(): return w.survivors.follow.active, 8.0) and absf(_mate().global_position.y) < 0.3, _mate().global_position)
+
+
+func _tentshot() -> void:
+	var t = await _reach("Marcus")
+	if not pe.active(): return
+	w.sidearm._hit(t.body)
+	ok("shot_frees", await until(func(): return not pe.active(), 1.0) and pe.report["shot"] == 1, pe.report)
+	ok("follows", await until(func(): return w.survivors.follow.active, 8.0))
+
+
+func _tentlost() -> void:
+	await _reach("Marcus")
+	if not pe.active(): return
+	var b := _mate()
+	ok("the_end", await until(func(): return w.death != null, 16.0) and w.death.words == "MARCUS IS DEAD")
+	ok("under_the_road", await until(func(): return not b.visible, 3.0))
+
+
+## The player is nearer: it is the player it strikes, and it goes when its time is up.
+func _tentyou() -> void:
+	await _out("Eddie", Vector3(72, 0.4, 0))
+	ex.st()["level"] = 0
+	w.survivors.follow.stop()
+	await until(func(): return not w.in_talk() and not root.get_node("Dialogue").is_busy(), 14.0)
+	_mate().global_position = Vector3(84, _mate().global_position.y, 0)
+	p.global_position = Vector3(72, 0.4, 0)
+	var h: float = p.health
+	ex._tentacle = Node3D.new()
+	w.add_child(ex._tentacle)
+	ex._tentacle_rise(Vector3(67.6, 0.1, 0))
+	ok("strikes_the_player", await until(func(): return p.health < h, 12.0) and not pe.active(), "%.0f -> %.0f" % [h, p.health])
+	p.health = 100.0
+	p.global_position = Vector3(84, 0.4, 3)
+	ok("it_goes", await until(func(): return ex._tentacle == null, 16.0))

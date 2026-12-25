@@ -3,7 +3,9 @@ class_name VeilNights
 ## THE VEIL - the nights in the supermarket (world.nights): before bed the player settles who eats, who gets medicine, who keeps watch and how many boards go on the back door (game/ui/evening_panel.gd);
 ## something tries that door every night, and what was settled decides how it goes: it holds and is only heard; the player has to throw their weight against it; or it gives, one of them is in, and it
 ## costs from the stores. The morning says what the night cost.
-## Rules: nobody dies of it, the story never waits for it, story scenes are not touched (hunger only shows in free time: survivors.gd). Chapter 9's evening has no visit (the story had its own).
+## When it gives and somebody keeps watch beside the player, what comes in may go for THEM (`_it_has_them`): pulled off them (hurt); too slow, it drags them out over the threshold, one more chance (badly hurt); then they
+## are gone: Ruth or Sarah for good (peril.gd: lost_at_night), Eddie or Marcus: the story ends there, back to the last save.
+## Rules: nobody dies of hunger, the story never waits for it, story scenes are not touched (hunger only shows in free time: survivors.gd). Chapter 9's evening has no visit (the story had its own).
 ## Hung into the couch by VeilRestPoint.evening / .the_night / .morning.      Tests: nights_test (on = true: without a screen the old plain questions are asked)
 
 const ORDER := ["c5_rested", "ch6_rested", "ch7_rested", "ch8_rested"]     ## the story's nights, in order
@@ -14,6 +16,10 @@ const STAND := Vector3(8.0, 0.04, 15.75)        ## the player, behind the pallet
 const BESIDE := Vector3(9.35, 0.04, 15.7)       ## whoever keeps watch
 static var on := DisplayServer.get_name() != "headless"
 static var auto := ""                           ## tests: "good" / "bad" at the door
+static var pull := ""                           ## tests: "first" / "second" / "never" when it has them
+static var goes_for := ""                       ## tests: "them" / "you"
+const THEM := 0.6                               ## how often it is whoever keeps watch
+const ASIDE := Vector3(1.3, 0.0, 0.0)           ## how far the pallets are thrown from the door
 
 var world: Node
 var plan := {"eat": [], "watch": ""}
@@ -246,6 +252,19 @@ func the_night() -> void:
 			await _heard()
 		else:
 			await _at_the_door()
+			if report.get("taken", "") != "":
+				var n := String(report["taken"])
+				if n in VeilPeril.NEEDED:
+					world.peril._over(n)
+					while true:                                     # (this night has no morning)
+						await Game.clock.frame
+				world.peril.lost_at_night(n)
+				(report["before"] as Dictionary).erase("Ruth")
+				(report["before"] as Dictionary).erase("Sarah")
+				plan["watch"] = ""
+				if _angry in ["Ruth", "Sarah"]:
+					_angry = ""
+				_told.append("%s is dead. %s went out to look for her, and has not come back" % [n, "Sarah" if n == "Ruth" else "Ruth"])
 	var asked: String = world.trips.night() if world.trips else ""
 	if asked != "":
 		_told.append(asked)
@@ -311,6 +330,8 @@ func _at_the_door() -> void:
 	if won:
 		_told.append("Something nearly had the back door open. You held it")
 		await get_tree().create_timer(0.9, false).timeout
+	elif body and goes_for != "you" and (goes_for == "them" or randf() < THEM):
+		await _it_has_them(w, body, an)
 	else:
 		await _it_gets_in(w)
 	# into the dark again, and everybody where they were
@@ -318,7 +339,13 @@ func _at_the_door() -> void:
 	await hud.fade_to(1.0, 1.2)
 	while Dialogue.is_busy():
 		await Game.clock.frame
+	if _pal.has("node"):
+		(_pal["node"] as Node3D).position = _pal["at"]
+		_pal = {}
 	if body:
+		an.set_downed("")
+		if an.getting_up():
+			an._stop_getting_up()
 		an.set_mood("calm")
 		world._place_exact(body, was["at"].origin)
 		body.global_transform = was["at"]
@@ -398,6 +425,142 @@ func _it_gets_in(w: String) -> void:
 		world.survivors.set_health(w, "injured")
 		world.survivors.st()["treated_since_night"][w] = true      # (bound up on the spot: worse only if the next night goes by without medicine)
 		report["hurt"] = w
+
+
+var _pal := {}                                  ## the pallets while they stand thrown aside
+
+
+## The door is torn open, the pallets with it, and it goes past the player: it is on whoever keeps watch with them.
+func _it_has_them(w: String, body: Node3D, an: Node) -> void:
+	report["got_in"] = true
+	var who := called(w).to_upper()
+	var mo := VeilMoments.of(world)
+	var out: Vector3 = (world.market.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var sk: Node3D = mo._make(Transform3D(Basis(Vector3.UP, atan2(-out.x, -out.z)), _ml(DOOR + Vector3(0, -0.5, 1.4))))
+	var size := sk.global_basis.get_scale()
+	var pal: Node3D = world.phase4._pallets.get("back")
+	_blow(1.6)
+	_leaf(92.0, 0.16)
+	if pal:
+		_pal = {"node": pal, "at": pal.position}
+		pal.create_tween().tween_property(pal, "position", pal.position + ASIDE, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	world.phase4._flicker_burst(0.6)
+	var on := [true]
+	var chest := func() -> Vector3: return (an.shoulders() as Vector3).lerp(body.global_position, 0.3)
+	mo.look(func() -> Vector3: return chest.call() if on[0] and is_instance_valid(body) else Vector3.INF, 0.3, 30.0)
+	Sfx.bank_at("ss_rush", sk.global_position, 3.0, 6.0)
+	VeilYells.cry(body, "fear", 3.0)
+	var ap := VeilCreatureLook.skitter_anim(sk, "attack", 0.0, 0.05) as AnimationPlayer
+	var clip := ap.get_animation(ap.current_animation) if ap and ap.current_animation != "" else null
+	var loop0 := clip.loop_mode if clip else Animation.LOOP_NONE
+	if clip:
+		clip.loop_mode = Animation.LOOP_LINEAR
+	# through the doorway and on to them
+	var from := sk.global_transform
+	var t := 0.0
+	while t < 0.5:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := minf(t / 0.5, 1.0)
+		sk.global_transform = Transform3D(from.basis.orthonormalized().slerp(_astride(an, body), k).scaled(size), from.origin.lerp(chest.call(), k) + Vector3(0, sin(PI * k) * 0.35, 0))
+	Sfx.jumpscare("skitter")
+	Sfx.bank_at("ss_impact", body.global_position + Vector3(0, 0.8, 0), 4.0, 6.0)
+	an.set_downed("back")
+	VeilYells.cry(body, "pain", 3.0)
+	report["them"] = w
+	# 1. on their chest
+	var won: bool = await _pull_off("GET IT OFF %s!" % who, 6.5, 0.1, "first", func(dt: float, _k: float, prog: float) -> void:
+		t += dt
+		var at: Vector3 = chest.call() + Vector3(0, 0.3 + 0.25 * prog, 0)
+		sk.global_transform = Transform3D((_astride(an, body) * Basis(Vector3.RIGHT, sin(t * 17.0) * 0.12)).scaled(size), sk.global_position.lerp(at, 1.0 - exp(-14.0 * dt)))
+		report["on_chest"] = sk.global_position.distance_to(at))
+	report["pull"] = 1 if won else 2
+	if not won:
+		# 2. by the ankles, out over the threshold
+		an.set_downed("drag")
+		VeilYells.cry(body, "fear", 4.0)
+		var path := [body.global_position, _ml(Vector3(8.55, 0.04, 16.5)), _ml(Vector3(8.0, 0.04, 17.5)), _ml(Vector3(8.0, 0.04, 19.2))]
+		won = await _pull_off("IT'S TAKING %s! PULL!" % who, 6.0, 0.12, "second", func(dt: float, k: float, _prog: float) -> void:
+			var s := clampf(k, 0.0, 1.0) * 2.999
+			var p: Vector3 = (path[int(s)] as Vector3).lerp(path[int(s) + 1], s - int(s))
+			var d := ((path[int(s) + 1] as Vector3) - (path[int(s)] as Vector3)) * Vector3(1, 0, 1)
+			body.global_position = body.global_position.lerp(p, 1.0 - exp(-8.0 * dt))
+			var away := -d.normalized()
+			body.global_rotation.y += ((an.body_forward() as Vector3) * Vector3(1, 0, 1)).signed_angle_to(away, Vector3.UP) * minf(6.0 * dt, 1.0)
+			sk.global_transform = Transform3D(Basis(Vector3.UP, lerp_angle(sk.global_rotation.y, atan2(away.x, away.z), minf(dt * 8.0, 1.0))).scaled(size), sk.global_position.lerp(body.global_position - away * 0.75 + Vector3(0, 0.12, 0), 1.0 - exp(-12.0 * dt)))
+			report["jaws"] = sk.global_position.distance_to(body.global_position))
+	if clip:
+		clip.loop_mode = loop0
+	if won:
+		await _flung(mo, sk, body)
+		var h := "injured" if report["pull"] == 1 else "serious"
+		if world.survivors.health(w) != "serious":
+			world.survivors.set_health(w, h)
+		world.survivors.st()["treated_since_night"][w] = true
+		world.survivors.award("pulled_off_night:%s:%d" % [w, index()], {w: 10}, 4)
+		world.survivors.remember(w, "saved_me")
+		report["hurt"] = w
+		_told.append("It got in and went for %s. You pulled it off" % called(w))
+		if boards() > 0:
+			st()["boards"] = boards() - 1
+			_boards_now()
+		await get_tree().create_timer(1.0, false).timeout
+	else:
+		report["taken"] = w
+		VeilYells.cry(body, "pain", 4.0)
+		await world.hud.fade_to(1.0, 0.5)
+		body.visible = false
+		sk.queue_free()
+		if boards() > 0:
+			st()["boards"] = boards() - 1
+			_boards_now()
+	on[0] = false
+
+
+## Over whoever lies on their back: its face to theirs.
+func _astride(an: Node, body: Node3D) -> Basis:
+	var d := (((an.shoulders() as Vector3) - body.global_position) * Vector3(1, 0, 1))
+	return Basis(Vector3.UP, atan2(d.x, d.z)) if d.length() > 0.2 else Basis(Vector3.UP, body.global_rotation.y + PI)
+
+
+## The clicks, with `each`(dt, 0..1 of the time, 0..1 of the bar) every frame meanwhile.
+func _pull_off(title: String, secs: float, per_click: float, which: String, each: Callable) -> bool:
+	var sg := _struggle()
+	var res := {"over": false, "won": false}
+	var go := func():
+		res["won"] = await sg.rescue(title, "LEFT CLICK, AGAIN AND AGAIN", secs, "hs_hold", per_click)
+		res["over"] = true
+	go.call()
+	var t := 0.0
+	var jolt := 0.3
+	while not res["over"]:
+		await Game.clock.frame
+		var dt := get_process_delta_time()
+		t += dt
+		jolt -= dt
+		if jolt <= 0.0:
+			jolt = randf_range(0.5, 0.9)
+			world._shake(world.player.camera, 0.2, 0.02)
+		if pull == which:
+			sg._prog = minf(sg._prog + 0.4 * dt, 1.0)
+		each.call(dt, t / secs, sg.rescue_progress())
+	return res["won"]
+
+
+## Torn off them, and it lies dead on the floor of the store.
+func _flung(mo: VeilMoments, sk: Node3D, body: Node3D) -> void:
+	Sfx.bank_at("ss_thrown", sk.global_position, 4.0, 6.0)
+	var d: Vector3 = ((world.player.global_position - body.global_position) * Vector3(1, 0, 1)).normalized()
+	var land: Vector3 = mo._land(d)
+	var a := sk.global_transform
+	var t := 0.0
+	while t < 0.36:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := minf(t / 0.36, 1.0)
+		sk.global_transform = Transform3D(a.basis, a.origin.lerp(land, k) + Vector3(0, sin(PI * k) * 0.6, 0))
+	Sfx.bank_at("ss_ground", land, 4.0, 6.0)
+	mo._dead(sk)
 
 
 # ------------------------------------------------------------------ the door and its boards
@@ -517,11 +680,11 @@ func morning(rep: Dictionary) -> void:
 		if h == String(report["before"][n]):
 			continue
 		if h == "serious":
-			lines.append("%s is worse: no medicine" % n)
+			lines.append(("%s was badly hurt in the night" if report.get("hurt", "") == n else "%s is worse: no medicine") % called(n))
 		elif h == "injured":
-			lines.append("%s was hurt in the night" % n)
+			lines.append("%s was hurt in the night" % called(n))
 		elif h == "healthy":
-			lines.append("%s is well again" % n)
+			lines.append("%s is well again" % called(n))
 	if _angry != "":
 		lines.append("%s won't look at you" % _angry)
 		sv.st()["pending_event"] = "sv_hungry_morning_" + _angry

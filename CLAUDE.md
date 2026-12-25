@@ -513,7 +513,15 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 ## Whoever comes along is prey too (2026-12-25, build 44) - on branch `claude/confident-archimedes-l9gzf1`
 - `game/world/peril.gd` (`VeilPeril`, `world.peril`): on a supply trip a creature chooses between the player and the companion (`choose`; `hound_ai.gd::prey`, null = the player). They hide when the player hides, bend down when the player does (`crouch`), are caught,
   dragged off and bleed (`HOLD`, `BLEED`): pull it off (click struggle) or shoot it. Too late: Ruth or Sarah is dead for good (`VeilWho.lose_rs`, the other goes after her); Eddie or Marcus = the end, back to the last save (the story needs them). Shutting
-  the doors on whoever is still held loses them. **Any new attacker of a supply trip asks `peril.choose`; never `ai.prey` = somebody in a scene.** Not taken yet by: birds, tentacles, night attacks. Test: `peril_test -- hunted | shot | drag | hide | crouch | ruth | eddie | left`.
+  the doors on whoever is still held loses them. **Any new attacker of a supply trip asks `peril.choose`; never `ai.prey` = somebody in a scene.** Test: `peril_test -- hunted | shot | drag | hide | crouch | ruth | eddie | left`.
+
+## Birds, tentacles and the night go for them too (2026-12-25, build 45) - on branch `claude/confident-archimedes-l9gzf1`
+- `game/world/taker.gd` (`VeilTaker`): what takes a companion without being a hunter with a mind; `Bird` (hangs them by the shoulders, labours off low, then it has the height) and `Tentacle` (by the ankles to its hole). It is the child "AI" of what holds
+  them (so a shot finds it) and goes through `peril.seize(taker)` like any hunter: same bar, clicks, rescue, loss. **A new thing that takes people: another class there**, asked with `peril.exposed()`. Supply trips only; the story's own dives stay on the player.
+- `bird_snatch.gd`: half the dives of a supply trip are for the companion (`THEM`); crouching saves both. The trip's tentacle is now a `VeilStreetTentacle` (`expedition.gd::_tentacle_rise`) and strikes whoever is nearer.
+- **Nights** (`nights.gd::_it_has_them`): when the back door gives and a companion keeps watch, it is on them 6 times in 10: pull it off (hurt), else it drags them out, one more chance (badly hurt), else dead (Ruth / Sarah for good: `peril.lost_at_night`;
+  Eddie / Marcus: back to the last save). David cannot keep watch.
+- Tests: `peril_test -- bird | birdduck | birdshot | birdlost | tent | tentshot | tentlost | tentyou`, `nights_test -- them | them2 | them3 | them4`.
 
 ## The way through the woods (2026-12-25, build 44) - on branch `claude/confident-archimedes-l9gzf1`
 - `game/world/forest_trail.gd` (`VeilForestTrail`, `world.forest`): 595 m on foot from the dead end south of Main Street to behind the player's house; optional, supply trips only (the way itself is always there). Header = what stands there and what happens.

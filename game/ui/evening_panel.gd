@@ -152,5 +152,8 @@ func _fill() -> void:
 		_boards.add_child(up)
 		var h: int = nights.holds()
 		_door.text = ["The back door won't hold if something comes.", "The back door might not hold.", "The back door should hold."][h]
+		var g := String(nights.plan.get("watch", ""))
+		if h < 2 and not g in ["", "You"]:                       # (it is them it may go for)
+			_door.text += " %s will be standing right behind it." % VeilNights.called(g)
 		_door.add_theme_color_override("font_color", [Color(0.95, 0.5, 0.4), Color(0.98, 0.76, 0.38), VeilUI.ACCENT][h])
 	_note.text = nights.warning()

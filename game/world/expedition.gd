@@ -1453,7 +1453,7 @@ func _direct(lv: int) -> void:
 			_birds.name = "BirdSnatch"
 			add_child(_birds)
 			_birds.setup(world)
-		if _birds.can_start() and _creatures_calm():
+		if _birds.can_start() and _creatures_calm() and not (world.peril and world.peril.active()):
 			_next_birds = el + _lvv("birds_cooldown_s", lv, [999, 999, 150, 110, 80])
 			_birds.trigger()
 		else:
@@ -1749,46 +1749,50 @@ func _tentacle_rise(at: Vector3) -> void:
 	var slot := _tentacle
 	Sfx.play("veil_rumble", at + Vector3(0, 0.3, 0), 2.0, 1.2)
 	_dbg("TENTACLE rumble at %s" % _v(at))
-	await get_tree().create_timer(1.4, false).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	if not is_instance_valid(slot) or emergency() or not active():
 		if is_instance_valid(slot):
 			slot.queue_free()
 		return
-	if world.has_method("_ground_burst"):
-		world._ground_burst(at)
-	var t := (load(VeilMeshyNpcs.monster_scene(world.TENTACLE_PATH)) as PackedScene).instantiate() as Node3D
-	t.name = "EXP_Tentacle"
-	world.add_child(t)
-	t.global_position = at
-	t.rotation.y = atan2(_player().global_position.x - at.x, _player().global_position.z - at.z)
-	var ai: Node = world.TENTACLE_AI.new()
+	var t := VeilStreetTentacle.make(world, at, _player().global_position - at, "EXP_Tentacle", 0.75)      # (it comes up through the ground and goes back down its hole)
+	t.set_meta("veil_creature", "MistTentacle")
+	t.add_to_group("veil_creature")
+	var ai: Node = world.STREET_AI.new()
 	ai.name = "AI"
 	t.add_child(ai)
 	ai.target = _player()
+	ai.pick = func() -> Node3D:                           # whoever is nearer, all else equal the player
+		var pe = world.peril
+		if pe == null or not pe.exposed():
+			return _player()
+		var b: Node3D = pe.body()
+		var dm := Vector2(b.global_position.x - at.x, b.global_position.z - at.z).length()
+		return b if dm < ai.detect_range and dm * 1.2 < Vector2(_player().global_position.x - at.x, _player().global_position.z - at.z).length() else _player()
 	ai.detect_range = 6.5
 	ai.lose_range = 99.0                                  # (it never goes on its own: it sinks when its time is up)
 	ai.struck.connect(func(tn: Node3D, dmg: float) -> void:
 		if world.player_held():
 			return
+		if ai.target != _player():
+			var tk := VeilTaker.Tentacle.new()
+			tn.add_child(tk)
+			if not world.peril.exposed() or not world.peril.seize(tk):
+				tk.queue_free()
+			return
 		_player().damage(dmg * VeilTrips.bite(), tn.global_position)
 		Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0))
-	if t.has_method("emerge"):
-		t.emerge()
 	slot.queue_free()
 	_tentacle = t
+	await t.rise(0.7)
 	report["tentacles"] = int(report.get("tentacles", 0)) + 1
 	_dbg("TENTACLE up at %s, %.1f m from the player" % [_v(at), at.distance_to(_player().global_position)])
 	await get_tree().create_timer(9.0, false).timeout
-	if not is_instance_valid(t):
-		return
-	ai.state = "hidden"
-	ai.emerge_range = -1.0
-	ai._play("Retract")
-	Sfx.bank_at("te_retreat", at + Vector3(0, 1.0, 0), -4.0, 6.0)
-	_dbg("TENTACLE retreats")
-	await get_tree().create_timer(2.2, false).timeout
+	while is_instance_valid(t) and is_instance_valid(ai) and ai.taker != null:      # (it has somebody: it goes when that is over)
+		await get_tree().create_timer(0.5, false).timeout
 	if is_instance_valid(t):
-		t.queue_free()
+		ai.set_process(false)
+		_dbg("TENTACLE retreats")
+		await t.sink(1.1, true)
 	_tentacle = null
 
 

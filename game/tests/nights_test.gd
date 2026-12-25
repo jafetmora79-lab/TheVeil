@@ -1,5 +1,5 @@
 extends SceneTree
-## The supermarket's nights (game/world/nights.gd): the sheet, who goes hungry, the door, the morning.   -- quiet | hold | lose | nail | story | last (after Chapter 9: straight to bed)
+## The supermarket's nights (game/world/nights.gd): the sheet, who goes hungry, the door, the morning.   -- quiet | hold | lose | nail | story | them (pulled off the guard) | them2 (at the threshold) | them3 (lost: Ruth) | them4 (lost: Eddie) | last (after Chapter 9: straight to bed)
 var fails := 0
 
 
@@ -27,7 +27,7 @@ func _go() -> void:
 	var game := root.get_node("Game")
 	var a := OS.get_cmdline_user_args()
 	var mode: String = a[0] if a.size() > 0 else "quiet"
-	load("res://game/chapters/setups/dev_chapter%d.gd" % (8 if mode == "last" else 6)).prepare(game)
+	load("res://game/chapters/setups/dev_chapter%d.gd" % (8 if mode == "last" else 7 if mode == "them3" else 6)).prepare(game)
 	game.no_save = true
 	game.world_state["supply_grace"] = true
 	if mode == "story":
@@ -56,12 +56,17 @@ func _go() -> void:
 	var who: Array = w.shelter_roster()
 	var n: int = who.size() + 1
 	var guard: String = who[0]
+	var them: bool = mode.begins_with("them")
+	if mode == "them3": guard = "Ruth"
+	if mode == "them4": guard = "Eddie"
+	N.goes_for = "them" if them else "you"
+	N.pull = {"them": "first", "them2": "second"}.get(mode, "never")
 	var last: String = who.filter(func(k): return k in sv.NAMES)[-1]
 	game.world_state["shelter_stock"] = {"food": n - 1 if mode == "quiet" else n + 4, "water": n + 4, "medical": 1, "batteries": 0}
 	if mode == "quiet":
 		game.world_state["shelter_stock"]["boards"] = 1      # (and the one left over from the pallets; the others: an older save: no boards in it)
 	p.health = 50.0
-	N.auto = "bad" if mode == "lose" else "good"
+	N.auto = "bad" if mode == "lose" or them else "good"
 	var spots := {}
 	for k in who: spots[k] = w.animators[k].root.global_transform
 	var at0: Vector3 = p.global_position
@@ -89,7 +94,7 @@ func _go() -> void:
 		pn.press("board+")
 	if mode == "story":
 		ns.st()["boards"] = 3
-	if mode in ["quiet", "lose", "story"]:
+	if mode in ["quiet", "lose", "story"] or them:
 		pn.press("watch:" + guard)
 	if mode == "hold":
 		pn.press("watch:You")
@@ -108,13 +113,30 @@ func _go() -> void:
 		if mode == "lose":
 			var b: Node3D = w.animators[guard].root
 			ok("guard_beside", b.visible and b.global_position.distance_to(p.global_position) < 2.2 and b.global_position.distance_to(p.global_position) > 0.8, b.global_position.distance_to(p.global_position))
+	if them:
+		ok("it_has_them", await until(func(): return ns.report.get("them", "") == guard, 20.0) >= 0.0, ns.report)
+		for i in 60: await process_frame
+		var b: Node3D = w.animators[guard].root
+		ok("on_their_chest", ns.report["on_chest"] < 0.3 and w.animators[guard].downed == "back", ns.report["on_chest"])
+		var chest: Vector3 = w.animators[guard].shoulders()
+		ok("in_view", p.camera.is_position_in_frustum(chest), "%s from %s" % [chest, p.camera.global_position])
+		if mode != "them":
+			await until(func(): return ns.report.get("pull", 0) == 2, 9.0)
+			for i in (90 if mode == "them2" else 330): await process_frame
+			ok("in_its_jaws", ns.report["jaws"] < 1.0, "%s at %s" % [ns.report["jaws"], w.market.to_local(b.global_position)])
+		if mode == "them4":
+			ok("the_end", await until(func(): return w.death != null, 15.0) >= 0.0 and w.death.words == "EDDIE IS DEAD")
+			ok("on_the_screen", await until(func(): return w.death.is_inside_tree() and w.death.report.get("shown", false), 6.0) >= 0.0)
+			print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
+			quit()
+			return
 	var t := await until(func(): return game.world_state.get("shelter_nights", {}).size() > nights and not ns.planned, 60.0)
 	ok("morning", t >= 0.0, "%.0f s" % t)
 	print("REPORT ", ns.report)
 	await until(func(): return p.controls_enabled, 10.0)
 	ok("free_again", p.controls_enabled and p.look_enabled and not paused)
 	ok("told", w.hud.caption_l.text.begins_with("THE MORNING AFTER"), w.hud.caption_l.text.replace("\n", " / "))
-	var ate: int = n - 1 if mode in ["quiet", "hold"] else n
+	var ate: int = n - 1 if mode in ["quiet", "hold"] else (n - 2 if mode == "them3" else n)      # (the two who are gone eat nothing)
 	var lost := 2 if mode == "lose" else 0
 	ok("eaten", ns.stock()["food"] == f0 - ate - lost, "%d -> %d" % [f0, ns.stock()["food"]])
 	match mode:
@@ -140,9 +162,17 @@ func _go() -> void:
 		"lose":
 			ok("got_in", ns.report["got_in"] and p.health > 0.0, "health %.0f" % p.health)
 			ok("guard_hurt", ns.report.get("hurt", "") == (guard if ns.report["holds"] == 0 else "") and sv.health(guard) == "injured", ns.report)
+		"them", "them2":
+			ok("saved_and_hurt", sv.health(guard) == ("injured" if mode == "them" else "serious") and p.health > 40.0, "%s %.0f" % [sv.health(guard), p.health])
+			ok("up_again", w.animators[guard].downed == "" and not w.animators[guard].getting_up())
+		"them3":
+			ok("gone", load("res://game/world/who.gd").gone("Ruth") and load("res://game/world/who.gd").gone("Sarah") and not "Ruth" in w.shelter_roster() and not "Sarah" in w.shelter_roster(), w.shelter_roster())
+			ok("not_there", not w.animators["Ruth"].root.visible and not w.animators["Sarah"].root.visible)
 		"story":
 			ok("next_chapter", game.has_flag("ch6_rested") and ns.index() == 2)
-	if mode in ["hold", "lose", "nail"]:
+	if mode in ["hold", "lose", "nail"] or them:
+		if mode == "them3": who = who.filter(func(k): return not k in ["Ruth", "Sarah"])
+		ok("pallets_back", p4._pallets["back"].position.distance_to(p4.BACK_PALLET[1]) < 0.02, p4._pallets["back"].position)
 		ok("back_where_they_were", p.global_position.distance_to(at0) < 0.4 and who.all(func(k): return (w.animators[k].root.global_position as Vector3).distance_to(spots[k].origin) < 1.5), who.map(func(k): return "%s %.1f" % [k, (w.animators[k].root.global_position as Vector3).distance_to(spots[k].origin)]))
 		var bd: Node3D = p4.its["back_door"]
 		ok("door_shut", bd.transform.is_equal_approx(p4._base["back"]))

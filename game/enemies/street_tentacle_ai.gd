@@ -17,6 +17,8 @@ var reach := 6.0
 var target: Node3D
 var tentacle: VeilStreetTentacle
 var state := "search"
+var pick := Callable()                   ## whom it turns to now (expedition.gd: the player or whoever is with them); else always `target`
+var taker: VeilTaker = null              ## it has somebody (game/world/taker.gd)
 var _t := 0.0
 var _far := 0.0
 var _hit := false
@@ -32,7 +34,20 @@ func _flat(v: Vector3) -> Vector3:
 	return v * Vector3(1, 0, 1)
 
 
+## Hit: it lets go of whoever it has, or draws back before it can strike.
+func shot() -> void:
+	Sfx.bank_at("te_retreat", tentacle.global_position + Vector3(0, 1.0, 0), 0.0, 6.0)
+	if taker != null and is_instance_valid(taker):
+		taker.shot()
+	elif state in ["search", "windup"]:
+		state = "recover"
+		_t = -0.8
+		tentacle.ease_up(8.0)
+
+
 func _process(delta: float) -> void:
+	if state == "search" and pick.is_valid():
+		target = pick.call()
 	if target == null or not is_instance_valid(target) or not tentacle.is_visible_in_tree():
 		return
 	var d := _flat(target.global_position - tentacle.global_position)
@@ -45,7 +60,7 @@ func _process(delta: float) -> void:
 		return
 	if tentacle.state != "up":
 		return
-	var active: bool = target.get("survival_active") == true
+	var active: bool = target.get("survival_active") == true or target is VeilSurvivorBody
 	_t += delta
 	match state:
 		"search":

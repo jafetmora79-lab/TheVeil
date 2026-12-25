@@ -5,12 +5,15 @@ class_name VeilBirdSnatch
 ## from first person you are lifted off the ground and carried up into the mist, the screen fades, YOU DIED (the world's death scene, RETRY from the last checkpoint).
 const WINDOW := 1.45                      ## from the screech to the contact (it was 3 s of watching them come: the owner's note of 2026-12-25)
 const FAR := 46.0
+## On a supply trip they may have picked whoever came along instead (peril.gd). Nobody can tell which: the player gets down, and so do they. Else one bird has them by the shoulders (taker.gd).
+const THEM := 0.5                         ## how often
+static var goes_for := ""                 ## (tests) "them", "you"
 static var auto := ""                     ## (tests: "duck" gets down every time)
 var world: Node
 var player: CharacterBody3D
 var busy := false
 var misses := 0
-var report := {"runs": 0, "ducked": 0, "scratched": 0, "snatched": 0}
+var report := {"runs": 0, "ducked": 0, "scratched": 0, "snatched": 0, "took": 0}
 
 
 func setup(w: Node) -> void:
@@ -29,7 +32,10 @@ func trigger(no_escape := false) -> void:
 	busy = true
 	report["runs"] += 1
 	var cam: Camera3D = player.camera
-	var p0: Vector3 = player.global_position
+	var mate: CharacterBody3D = null
+	if not no_escape and goes_for != "you" and world.get("peril") != null and world.peril.exposed() and world.peril.body().global_position.distance_to(player.global_position) < 14.0 and (goes_for == "them" or randf() < THEM):
+		mate = world.peril.body()
+	var p0: Vector3 = mate.global_position if mate else player.global_position
 	var away := -player.global_basis.z
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
@@ -64,7 +70,7 @@ func trigger(no_escape := false) -> void:
 		for i in birds.size():
 			var g: VeilGrimtalon = birds[i]
 			var start2: Vector3 = p0 + away * (FAR + 5.0 * absf(i - 1)) + away.cross(Vector3.UP) * ((i - 1) * 7.0) + Vector3(0, 11.0 + 2.0 * i, 0)
-			var tgt: Vector3 = player.global_position + Vector3(0, 1.75 if not ducked else 2.1, 0) + away.cross(Vector3.UP) * ((i - 1) * 0.5)
+			var tgt: Vector3 = (mate if mate else player).global_position + Vector3(0, 1.75 if not ducked else 2.1, 0) + away.cross(Vector3.UP) * ((i - 1) * 0.5)
 			var prev := g.global_position
 			g.global_position = start2.lerp(tgt, e)
 			g.global_position.y = lerpf(start2.y, tgt.y, 1.0 - (1.0 - k) * (1.0 - k))      # low over the ground for the last stretch
@@ -82,6 +88,23 @@ func trigger(no_escape := false) -> void:
 		misses = 0
 		await get_tree().create_timer(2.0, false).timeout
 		world.hud.set_hint("")
+		busy = false
+		return
+	if mate != null:                                                        # it is them it came for
+		if is_instance_valid(mate) and world.peril.exposed():
+			var tk := VeilTaker.Bird.new()
+			tk.name = "AI"
+			tk.way = -away
+			birds[1].add_child(tk)
+			if world.peril.seize(tk):
+				report["took"] += 1
+				Sfx.play("grimtalon", mate.global_position + Vector3(0, 2, 0), 3.0, 1.0)
+				world._shake(cam, 0.4, 0.05)
+				birds.remove_at(1)
+			else:
+				tk.queue_free()
+		_through(birds, -away)
+		await get_tree().create_timer(1.5, false).timeout
 		busy = false
 		return
 	misses += 1

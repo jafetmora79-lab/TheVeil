@@ -6,6 +6,7 @@ class_name VeilPeril
 ##   held, dragged  it has them down, then it drags them off, and they bleed: the player pulls it off them (clicks), or a shot does it. They are hurt then and go on limping
 ##   too late       Ruth or Sarah: dead, and the other one goes out after her and does not come back (who.gd: from then on the story is the one without them).
 ##                  Eddie or Marcus: the story cannot be told without them: "EDDIE IS DEAD", back to the last save
+##   others         a Grimtalon (bird_snatch.gd) and a tentacle out of the road (expedition.gd) take them too: `seize` with a VeilTaker (taker.gd), which moves the two. In the supermarket's nights: nights.gd
 ## Nothing of this while a scene holds the player, nor in the car.
 
 const HOLD := [9.0, 6.5, 5.0]              ## seconds before it starts to drag (Settings > Scare intensity)
@@ -98,6 +99,12 @@ func _open_to(ai: Node) -> bool:
 	var b := body()
 	return b != null and _follow() != null and not active() and not _in and _grace <= 0.0 and not world.in_car and world.survivors.passenger == "" \
 			and b.is_visible_in_tree() and not (ai.sound_kind == "crab" and hunt.nav_at(b.global_position) != null)
+
+
+## Out in the open with the player: somebody the birds and the tentacles can have.
+func exposed() -> bool:
+	var f := _follow()
+	return body() != null and f != null and state == "" and not _busy and not _low and _grace <= 0.0 and not world.in_car and world.survivors.passenger == "" and body().is_visible_in_tree() and ex._outdoors_at(body().global_position, body())
 
 
 func choose(ai: Node) -> void:
@@ -437,7 +444,8 @@ func seize(ai: Node) -> bool:
 	by = ai
 	report["seized"] += 1
 	var hurt: String = world.survivors.health(n)
-	_full = _hard(BLEED) * (0.6 if hurt in ["injured", "serious"] else 1.0)
+	var taker := ai as VeilTaker
+	_full = _hard(BLEED if taker == null else taker.time) * (0.6 if hurt in ["injured", "serious"] else 1.0)
 	clock = _full
 	_held_t = _hard(HOLD)
 	_start = b.global_position
@@ -454,14 +462,21 @@ func seize(ai: Node) -> bool:
 	an.crouch = 0.0
 	an.free_walk = false
 	an.set_mood("scared")
-	an.set_downed("drag")
 	b.collision_layer = 0
+	if taker != null:
+		taker.take(world, taker.get_parent() as Node3D, b, an)
+		taker.grab()
+	else:
+		an.set_downed("drag")
 	VeilYells.cry(b, "pain", 2.0)
 	Sfx.bank_at("ss_impact" if ai.sound_kind == "skitter" else "hs_hold", b.global_position + Vector3(0, 0.6, 0), 2.0, 9.0)
 	world.hud.world_diamond("peril", b)
-	if not Game.has_flag("peril_tip"):
+	if taker == null and not Game.has_flag("peril_tip"):
 		Game.set_flag("peril_tip")
 		ex._hint("It has %s. Get there and pull it off, or shoot it. They won't last long." % n)
+	elif taker != null and not Game.has_flag("peril_tip_" + taker.sound_kind):
+		Game.set_flag("peril_tip_" + taker.sound_kind)
+		ex._hint(taker.tip % VeilNights.called(n))
 	return true
 
 
@@ -490,12 +505,15 @@ func _have(delta: float, b: CharacterBody3D) -> void:
 		_dies()
 		return
 	_held_t -= delta
-	if _held_t <= 0.0 and by.sound_kind != "crab" and not _pulling:
+	if by is VeilTaker:
+		state = "dragged" if clock < _full * 0.5 else "held"
+		by.carry(delta, b, _pulling)
+	elif _held_t <= 0.0 and by.sound_kind != "crab" and not _pulling:
 		state = "dragged"
 		_drag(delta, b)
 	else:
 		_stand_over(b)
-	if not _pulling and _retry <= 0.0 and _flat(world.player.global_position, b.global_position) < REACH and absf(world.player.global_position.y - b.global_position.y) < 1.6 and world.player.controls_enabled:
+	if not _pulling and _retry <= 0.0 and _flat(world.player.global_position, b.global_position) < REACH and absf(world.player.global_position.y - b.global_position.y) < (1.6 if not by is VeilTaker else 2.2) and world.player.controls_enabled:
 		_pull(b)
 
 
@@ -635,14 +653,16 @@ func _free_them(driven: bool) -> void:
 		ai.prey = null
 		if ai.hold:
 			ai.hold = false
-			if ai.sound_kind == "crab":
+			if ai is VeilTaker:
+				ai.let_go(b)
+			elif ai.sound_kind == "crab":
 				ai.recoil(1.6, "back")
 			else:
 				ai.flee = true
 				ai.recoil(2.4, "flee")
 				ai.voice.pain()
 	var an = world.animators[n]
-	an.set_downed("")
+	an.set_downed("side" if ai is VeilTaker.Bird else "")          # (dropped: they lie there a moment)
 	an.set_mood("calm")
 	an.limp = maxf(an.limp, 0.55)
 	_limping = an
@@ -651,6 +671,9 @@ func _free_them(driven: bool) -> void:
 		world.survivors.award("pulled_off:%s:%d" % [n, ex._today()], {n: 10}, 4)
 		world.survivors.remember(n, "saved_me")
 	b.collision_layer = VeilSurvivorBody.LAYER
+	if an.downed == "side":
+		await get_tree().create_timer(1.3, false).timeout
+		an.set_downed("")
 	await get_tree().create_timer(2.6, false).timeout
 	if not is_instance_valid(b) or who() != n or state != "":
 		return
@@ -662,6 +685,7 @@ func _free_them(driven: bool) -> void:
 
 
 var _limping: Node = null
+var _carried := false                      ## (lost to a bird or a tentacle: nothing is left lying there)
 
 
 # ------------------------------------------------------------------ too late
@@ -677,6 +701,7 @@ func lose() -> bool:
 	state = ""
 	world.hud.world_diamond("peril", null)
 	_sheet.visible = false
+	_carried = by is VeilTaker
 	if is_instance_valid(by):
 		by.hold = false
 		by.prey = null
@@ -720,7 +745,8 @@ func _gone(n: String, b: Node3D) -> void:
 	s.award("lost:" + n, {"Eddie": -6, "Marcus": -6}, -18)
 	for k in ["Eddie", "Marcus"]:
 		s.remember(k, "lost_" + n)
-	_lies(b)
+	if not _carried:
+		_lies(b)
 	if world.animators.has(other):
 		var o: Node3D = world.animators[other].root
 		while is_instance_valid(o) and world.on_screen(o.global_position):
@@ -729,6 +755,21 @@ func _gone(n: String, b: Node3D) -> void:
 			o.visible = false
 	Game.refresh_objective()
 	world.save()
+
+
+## The same in the supermarket, at night (nights.gd): behind black, and the night goes on to the morning.
+func lost_at_night(n: String) -> void:
+	var s = world.survivors
+	report["lost"] += 1
+	VeilWho.lose_rs(n)
+	s.award("lost:" + n, {"Eddie": -6, "Marcus": -6}, -18)
+	for k in ["Eddie", "Marcus"]:
+		s.remember(k, "lost_" + n)
+	for k in ["Ruth", "Sarah"]:
+		if world.animators.has(k):
+			world.animators[k].root.visible = false
+	Game.set_flag("rs_lost_told")
+	Game.refresh_objective()
 
 
 ## What is left of her lies there until nobody looks.
@@ -758,7 +799,7 @@ func _paint() -> void:
 		return
 	var n := VeilNights.called(who()).to_upper()
 	var c := _sheet
-	var word := "%s IS DOWN" % n if state == "held" else "IT IS DRAGGING %s AWAY" % n
+	var word: String = by.words % n if by is VeilTaker else "%s IS DOWN" % n if state == "held" else "IT IS DRAGGING %s AWAY" % n
 	var w := maxf(VeilMiniUI.wide(word, 22) + 52.0, 300.0)
 	var r := Rect2(Vector2(roundf((c.size.x - w) * 0.5), 26), Vector2(w, 74))
 	VeilMiniUI.plate(c, r)

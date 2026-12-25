@@ -324,7 +324,7 @@ func _maybe_give(delta: float) -> void:
 		_acquired("The old town map is in your pack now.")    # Eddie could not hand it over: it is simply there
 		return
 	var ex = world.expedition
-	if not Game.has_flag("c5_started") or ex == null or ex.shelter() != "supermarket" or not ex.in_store() or ex.active() or ex.emergency():
+	if not Game.has_flag("c5_started") or ex == null or ex.shelter() != "supermarket" or not ex.in_store() or ex.active() or ex.emergency() or (world.nights and world.nights.planned):      # (not in the middle of a night at the door)
 		_idle = 0.0
 		return
 	var e: Node3D = world.eddie
