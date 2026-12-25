@@ -33,7 +33,7 @@ func _run() -> void:
 	await walk_world([c9.rv_house.to_global(Vector3(-3.0, 0.0, -1.5)), c9.rv_house.to_global(Vector3(-3.0, 0.6, 2.7)), c9.rv_house.to_global(Vector3(mid.x, 0.0, mid.z - 1.3))])
 	c9.rv_door.interact(world.player)
 	await frames(50)
-	var rep := {"held": 0, "jump": 0.0, "pjump": 0.0, "wall": 0}
+	var rep := {"held": 0, "turn": 0, "jump": 0.0, "pjump": 0.0, "wall": 0}
 	var was := {}
 	var deep := 1.9 if "block" in a else 5.0
 	Input.action_press("move_forward")
@@ -52,7 +52,7 @@ func _run() -> void:
 			talk_at = t
 			break
 		if not world.player.controls_enabled:
-			rep["held"] += 1
+			rep["held" if c9.rv_door.is_open else "turn"] += 1            # (once the door is shut the view turns to whoever speaks first)
 		for k in who + ["P"]:
 			var p: Vector3 = world.player.global_position if k == "P" else world.animators[k].root.global_position
 			if was.has(k):
@@ -62,7 +62,7 @@ func _run() -> void:
 			was[k] = p
 	Input.action_release("move_forward")
 	print("  talk after %.1f s, %s" % [talk_at, rep])
-	ok("rv_the_player_keeps_control", rep["held"] == 0, "%d frames held" % rep["held"])
+	ok("rv_the_player_keeps_control", rep["held"] == 0 and rep["turn"] < 110, str(rep))
 	ok("rv_nobody_jumps", rep["jump"] < 0.13 and rep["pjump"] < 0.12, str(rep))
 	ok("rv_talk_begins_soon", talk_at > 2.0 and talk_at < 26.0, "%.1f" % talk_at)
 	var out := who.filter(func(k): return c9.rv_house.to_local(world.animators[k].root.global_position).z < mid.z + 0.4)

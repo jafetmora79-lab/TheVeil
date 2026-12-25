@@ -435,7 +435,7 @@ func _run() -> void:
 	(c15.props["ch15/refuge0"].get_node("Interact") as Interactable).interact(world.player)
 	ok("c15_refuge_find_once", game.inventory.count("water_bottle") == w0 + 1)
 	c15.its["talk_Eddie"].interact(world.player)
-	ok("c15_talk_eddie", await wait_talk(func(): return said.has("I would've picked something less scary if I'd known."), 30.0))
+	ok("c15_talk_eddie", await wait_talk(func(): return said.has("I'd have sold you something less scary if I'd known."), 30.0))
 	await wait_talk(func(): return not dlg.is_busy() and not world.conversing, 10.0)
 	c15._plan(null)
 	ok("c15_plan", await wait_talk(func(): return game.has_flag("ch15_plan_done"), 40.0) and said.has("Of course it is.")
