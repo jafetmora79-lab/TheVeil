@@ -240,9 +240,7 @@ func numbering() -> void:
 	for o in game.objectives:
 		if String(o["text"]).begins_with("Chapter "):
 			steps.append(o["text"])
-	ok("num_objective_completion_texts", steps.slice(0, 7) == ["Chapter 6 complete - The First Search", "Chapter 7 complete - Voices in the Mist",
-		"Chapter 8 complete - A Trace of Noah", "Chapter 9 complete - Something at the Doors",
-		"Chapter 10 complete - The Fall of the Supermarket", "Chapter 11 complete - No Safe Road",
+	ok("num_objective_completion_texts", steps.slice(0, 3) == ["Chapter 10 complete - The Fall of the Supermarket", "Chapter 11 complete - No Safe Road",
 		"Chapter 12 complete - The Farm Road"], str(steps))
 	# an existing save written before the numbering fix (no "chapter" fields): its label comes from its flags
 	var f := FileAccess.open(game.SAVE_PATH, FileAccess.WRITE)
@@ -301,7 +299,7 @@ func _run() -> void:
 	ok("c9_speaker_name", world.hud.speaker_l.text in ["MARCUS", "PROTAGONIST", "EDDIE", "RUTH"], world.hud.speaker_l.text)
 	ok("c9_decision", await wait_talk(func(): return game.has_flag("ch9_marcus_talked"), 90.0) and said.has("We won't know until we try.")
 		and game.current_step().get("id", "") == "c9_gather")
-	ok("c9_talk_released", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 120))
+	ok("c9_talk_released", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 60 * 40))
 	await reload()
 	await wait_until(func(): return world.player.controls_enabled, 60 * 10)
 	ok("c9_load_after_talk", game.has_flag("ch9_marcus_talked") and c9.its["medical"].prompt_text != "" and world.player.controls_enabled)

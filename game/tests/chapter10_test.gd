@@ -341,8 +341,9 @@ func _run() -> void:
 	load("res://game/tests/walk_aid.gd").doors = false
 	ok("c10_gate_closed_blocks", not gate.is_open and not await walk_to(Vector3(-48.0, 0.2, -13.2), 4.0))
 	load("res://game/tests/walk_aid.gd").doors = true
-	ok("c10_gate_reach", await aim_w(gate, [Vector3(1, 0, 0), Vector3(1, 0, 0.5), Vector3(1, 0, -0.5)], 1.0) or await aim_w(gate, [Vector3(1, 0, 0), Vector3(1, 0, 0.5)], 1.6), "%s eye %s item %s layer %d prompt %s" % [world.player._focus, world.player.camera.global_position, gate.focus_point(), gate.collision_layer, gate.get_prompt()])
-	gate.interact(world.player)
+	ok("c10_gate_reach", gate.is_open or await aim_w(gate, [Vector3(1, 0, 0), Vector3(1, 0, 0.5), Vector3(1, 0, -0.5)], 1.0) or await aim_w(gate, [Vector3(1, 0, 0), Vector3(1, 0, 0.5)], 1.6), "%s eye %s item %s layer %d prompt %s" % [world.player._focus, world.player.camera.global_position, gate.focus_point(), gate.collision_layer, gate.get_prompt()])
+	if not gate.is_open:                       # (a companion who got there first has opened it)
+		gate.interact(world.player)
 	await frames(40)
 	ok("c10_gate_open", gate.is_open)
 	ok("c10_through_gate", await walk_world([Vector3(-40.0, 0.2, -13.2), Vector3(-48.0, 0.2, -13.2)]), str(world.player.global_position))

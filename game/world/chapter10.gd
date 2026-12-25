@@ -868,6 +868,8 @@ func _road_tick() -> void:
 ## The gate opens when a companion is at it and shut: nobody is left on the wrong side of a closed gate (it is never closed again).
 func _assist_gate() -> void:
 	var g: Interactable = its.get("gate")
+	if g != null and g.is_open:
+		g.collision_layer &= ~8                         # nobody can shut it in the face of whoever comes behind
 	if g == null or g.is_open or not Game.has_flag("ch10_roadblock_seen"):
 		return
 	for k in group():
