@@ -547,7 +547,9 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** Did they say anything?  
 > **EDDIE:** Ruth did. I'm not repeating it.  
 
-*You nail the back door shut with Marcus. The power fails. You fix the panel. On the way back something hits the door three times, and it gives.*
+*Marcus says what it takes: boards, a hammer and nails, and tape for the wiring. You push the pallets back against the door yourself, lift three boards across it and nail them to the wall. The power fails. You tape and screw the loose cable down at the panel.*
+
+*Back in the store you go and stand with the others behind the doorway, everybody at their own place, and Eddie has his say about the lights. Then something hits the door three times, in plain view down the corridor, and it gives.*
 
 > **SARAH:** What was that?  
 > **MARCUS:** Everybody away from the door.  

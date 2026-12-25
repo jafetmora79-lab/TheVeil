@@ -906,7 +906,9 @@ func _roadblock_scene() -> void:
 	if not _acquire(Scene.ROADBLOCK):
 		return
 	var block_mid := Vector3(BLOCK_X, 1.3, -0.3)
+	await VeilSceneGaze.stand(world, block_mid, 7.0, 2.8, 3.0)
 	await _look(block_mid, 4.5)
+	VeilSceneGaze.mark(world, "c10_roadblock", block_mid, 3.0)
 	var van := world.get_node_or_null("C10_Block_Van") as Node3D
 	if van and not _see_prop(player.camera.global_position, van):
 		report["view_failures"] = int(report.get("view_failures", 0)) + 1
@@ -937,7 +939,9 @@ func _followed() -> void:
 	VeilCreatureLook.apply_skitter(hound, hound.global_position.y)
 	c8._bark(hound.global_position + Vector3(0, 1.0, 0))                      # the sound behind the group
 	var h := hound
+	await VeilSceneGaze.stand(world, h.global_position + Vector3(0, 0.8, 0))
 	await _look(func() -> Vector3: return h.global_position + Vector3(0, 0.8, 0), 5.5)
+	VeilSceneGaze.mark(world, "c10_follower", h.global_position + Vector3(0, 0.8, 0))
 	c8._hplay(h, "Walk", 0.0)
 	var seen := 0.0
 	var said := false
@@ -1004,7 +1008,9 @@ func _hound_visible() -> bool:
 func _skitter_scene() -> void:
 	if not _acquire(Scene.SKITTER):
 		return
+	await VeilSceneGaze.stand(world, Vector3(-71.0, 0.7, -4.0))
 	await _look(Vector3(-70.0, 1.0, -8.0), 4.0)
+	VeilSceneGaze.mark(world, "c10_skitter", Vector3(-71.0, 0.7, -4.0))
 	var sk: Node3D = null
 	if world.expedition:
 		sk = world.expedition.skitter_crossing(Vector3(-70.0, 0.2, -18.0), Vector3(-72.0, 0.2, 20.0))

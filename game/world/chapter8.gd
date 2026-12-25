@@ -45,20 +45,24 @@ const HAMMER_POS := Vector3(19.3, 1.6, 15.75)                # on the loading-ba
 const PANEL := Vector3(16.9, 1.24, 17.37)
 # the attack
 const DOORWAY := Vector3(8.4, 0.04, 14.2)
-const PRE_MARCUS := Vector3(10.0, 0.04, 12.85)
-const PRE_TEMP := Vector3(6.4, 0.04, 12.85)
-const PRE_SARAH := Vector3(5.6, 0.04, 12.85)
-const PRE_EDDIE := Vector3(6.4, 0.04, 6.5)
-const PRE_RUTH := Vector3(8.6, 0.04, 6.8)
-const CAUGHT_AT := Vector3(8.4, 0.04, 13.75)                  ## in the doorway: he went to look
-const ATTACK_TRIGGER_Z := 11.2                                # back down the aisle toward the front
+## THE STAGE of the attack: the back aisle of the store, before the doorway to the corridor. Everybody has a place of their own (nobody in anybody's way, nobody between the player and what happens):
+##   west:  Ruth, Sarah, David, then the doorway;   east: the player (STAGE, straight view through the doorway to the back door), Eddie, Marcus
+const STAGE := Vector3(9.25, 0.04, 12.62)
+const PRE_MARCUS := Vector3(12.9, 0.04, 12.7)
+const PRE_TEMP := Vector3(7.7, 0.04, 12.6)
+const PRE_SARAH := Vector3(6.6, 0.04, 12.45)
+const PRE_EDDIE := Vector3(11.7, 0.04, 12.3)
+const PRE_RUTH := Vector3(5.3, 0.04, 12.3)
+const POST_EDDIE := Vector3(8.0, 0.04, 10.9)
+const CAUGHT_AT := Vector3(8.25, 0.04, 13.75)                 ## in the doorway: he went to look
+const WATCH_SHELVES := Vector3(10.0, 0.04, 10.5)              ## from here the shelves over the doorway are seen whole
 const HOUND_OUT := Vector3(8.0, 0.0, 19.4)
 const HOUND_GUARD := Vector3(8.4, 0.0, 15.6)
 const SECURE_START := Vector3(9.5, 0.0, 10.0)                 # the supermarket aisle (gondola) beside the rear doorway, long side along z
 const SECURE_BLOCK := Vector3(8.8, 0.0, 13.62)               # across the rear doorway, long side along x (4.2 m: over the 1.6 m opening)
 const SECURE_SCALE := Vector3.ONE
 const PUSHER := Vector3(12.85, 0.04, 13.0)
-const POST_MARCUS := Vector3(13.4, 0.04, 11.6)
+const POST_MARCUS := Vector3(12.6, 0.04, 11.4)
 const INJURED_BOX := Vector3(4.95, 0.04, 12.95)
 const TEMP_SAVED := Vector3(3.6, 0.04, 12.9)                  ## where the rescued cashier sits (beside the injured box)
 const RUTH_BY_SARAH := Vector3(5.95, 0.04, 12.8)
@@ -197,8 +201,7 @@ func _setup_barricade() -> void:
 		var b := _plank(Vector3(1.55, 0.13, 0.035), wood)
 		b.name = "C8_Board_%d" % i
 		market.add_child(b)
-		b.position = Vector3(8.0, [1.28, 1.62, 1.96][i], 17.39)
-		b.rotation = Vector3(0, 0, deg_to_rad([4.0, -3.0, 2.0][i]))
+		b.transform = _board_home(i)
 		_boards_up.append(b)
 	for i in 3:                                      # loose wood on the floor (damage) / fallen boards (after the attack)
 		var b := _plank(Vector3(0.95, 0.03, 0.13), wood)
@@ -223,6 +226,11 @@ func _setup_barricade() -> void:
 			bd.add_child(m)
 			m.global_transform = market.global_transform * Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(14.0 + i * 3.0)),
 				Vector3(8.22 + i * 0.055, 1.05 + i * 0.03, 17.43))
+
+
+## Nailed flat on the wall to both sides of the door (its face is at z 17.5), over the pallets (their top is at 1.37).
+func _board_home(i: int) -> Transform3D:
+	return Transform3D(Basis(Vector3.BACK, deg_to_rad([2.5, -3.0, 2.0][i])), Vector3(8.0, [1.5, 1.77, 2.04][i], 17.481))
 
 
 func _plank(size: Vector3, mat: Material) -> MeshInstance3D:
@@ -264,7 +272,7 @@ func _setup_materials() -> void:
 	market.add_child(hammer)
 	hammer.position = HAMMER_POS
 	hammer.rotation.y = 0.5
-	_pickup(hammer, "hammer", "hammer", "Hammer")
+	_pickup(hammer, "hammer", "hammer", "Hammer and Nails")
 	_settle.call_deferred([tape, hammer])
 
 
@@ -411,7 +419,7 @@ func _place_npcs(walk_marcus := false) -> void:
 	if Game.has_flag("ch8_survivor_helped"):
 		_gather_positions()
 	elif died or saved:
-		_show(eddie, PRE_EDDIE, DOORWAY)
+		_show(eddie, POST_EDDIE, DOORWAY)
 		_show(marcus, POST_MARCUS, DOORWAY)
 		_show(ruth, RUTH_BY_SARAH, INJURED_BOX)
 		_seat_on(sarah, _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
@@ -554,7 +562,7 @@ func _refresh_prompts() -> void:
 			p = "[E] Reseat the Loose Cable" if Game.has_flag("ch8_panel_inspected") else "[E] Inspect the Panel"
 		its["panel"].prompt_text = p
 	var secure_on := _resolved() and not Game.has_flag("ch8_entrance_secured")
-	its["secure"].prompt_text = "[E] Push the Pallets Across the Doorway" if secure_on else ""
+	its["secure"].prompt_text = "[E] Push the Shelves Across the Doorway" if secure_on else ""
 	its["secure"].collision_layer = 8 if secure_on else 0
 	var help_on := Game.has_flag("ch8_entrance_secured") and not Game.has_flag("ch8_survivor_helped")
 	its["sarah"].prompt_text = "[E] Help Sarah" if help_on else ""
@@ -603,11 +611,11 @@ func _guide() -> void:
 		t = ml(PANEL)
 		label = "PANEL"
 	elif Game.has_flag("ch8_power_restored") and not Game.has_flag("ch8_attack_started"):
-		t = ml(Vector3(8.2, 1.4, 10.0))
+		t = ml(STAGE + Vector3(0, 1.4, 0))
 		label = "THE OTHERS"
 	elif _resolved() and not Game.has_flag("ch8_entrance_secured") and not _busy.get("secure", false):
 		t = _secure_pallet.global_position + Vector3(0, 1.3, 0)
-		label = "PALLETS"
+		label = "SHELVES"
 	elif Game.has_flag("ch8_entrance_secured") and not Game.has_flag("ch8_survivor_helped"):
 		t = sarah
 		label = "SARAH"
@@ -663,7 +671,7 @@ func _use_barricade(_b: Node) -> void:
 	elif not Game.has_flag("ch8_barricade_repaired"):
 		if _materials_count() < 3:
 			if hud.has_method("set_hint"):
-				hud.set_hint("Boards, tape and a tool: %d of 3 found" % _materials_count())
+				hud.set_hint("Boards, hammer and nails, tape: %d of 3 found" % _materials_count())
 				_clear_hint_later()
 			return
 		_repair()
@@ -704,43 +712,170 @@ func _got_material(key: String) -> void:
 	_guide()
 
 
-## First person: the pallets go back on their spot (three shoves), three boards across the leaf (hammer knocks).
+## By hand, and in the order it has to be done in: the pallets against the leaf, which shuts it ([W]); then, over them, three boards across the door on to the wall at both sides: each is lifted to its place and
+## nailed at both ends (three blows a nail). [S] leaves off; what is up stays up.
+var _nailed := 0
+var _pushed := false
+
+
+func _leaf_now(deg: float) -> void:
+	var bd: Node3D = p4.its.get("back_door")
+	if bd:
+		var base: Transform3D = p4._base["back"]
+		bd.transform = Transform3D(base.basis * Basis(Vector3.UP, deg_to_rad(world._toward_deg(bd, deg, ml(DOOR_INSIDE)) if deg > 0.0 else 0.0)), base.origin)
+
+
 func _repair() -> void:
 	_busy["barricade"] = true
 	its["barricade"].prompt_text = ""
 	_hold(true)
-	await _turn_to(ml(Vector3(8.0, 1.0, 17.2)), 0.5)
+	world.npc_walk("Marcus", Vector3(9.45, 0.04, 16.0), 1.4)
+	var ma = world.animators.get("Marcus")
+	if ma:
+		ma.when_there(ma.face_towards.bind(ml(Vector3(8.2, 1.4, 17.4))))
 	var pal: Node3D = p4._pallets.get("back")
-	if pal:
-		var tw := create_tween()
-		for i in 2:
-			var a: Vector3 = pal.position.lerp(BACK_PALLET_BLOCK, 0.5 * i)
-			tw.tween_callback(p4._play.bind("scrape", ml(a), -6.0 - 2.0 * i))
-			tw.tween_property(pal, "position", pal.position.lerp(BACK_PALLET_BLOCK, 0.5 * (i + 1)), 0.5).set_trans(Tween.TRANS_SINE)
-			tw.parallel().tween_property(pal, "rotation:y", lerpf(pal.rotation.y, 0.0, 0.5 * (i + 1)), 0.45)
-			tw.tween_interval(0.2)
-		await tw.finished
-	for b in _boards_loose:
-		(b as Node3D).visible = false
-	await _turn_to(ml(Vector3(8.0, 1.6, 17.4)), 0.4)
-	for i in _boards_up.size():
-		var b: Node3D = _boards_up[i]
-		b.visible = true
-		for k in 3:
-			p4._play("impact", ml(b.position), -14.0)
-			await get_tree().create_timer(0.28, false).timeout
-		await get_tree().create_timer(0.2, false).timeout
+	if pal and not _pushed:
+		var a := pal.position
+		var y0 := pal.rotation.y
+		await _lead(Vector3(a.x, 0.04, a.z - 1.3), ml(Vector3(8.0, 1.0, 17.2)), 2.4)
+		_pushed = await VeilPushTask.run(world, {"thing": pal, "pose": func(k: float, rock: float):
+				pal.position = a.lerp(BACK_PALLET_BLOCK, k)
+				pal.rotation.y = lerpf(y0, 0.0, k) + rock * 0.5
+				_leaf_now(6.0 * (1.0 - k)),
+			"feet": func(k: float) -> Vector3: return ml(a.lerp(BACK_PALLET_BLOCK, k) + Vector3(0, 0, -1.25)), "len": 1.5, "catches": [0.5], "title": "THE PALLETS AGAINST THE DOOR", "look": 1.0, "keep": true})
+		player.set_physics_process(true)
+		p4._play("impact", ml(Vector3(8.0, 0.8, 17.2)), -4.0)
+	_hold(true)
+	var done := await _nail_boards()
+	_hold(false)
+	if not done:
+		_busy["barricade"] = false
+		_refresh_prompts()
+		_guide()
+		return
 	Game.remove_item("repair_boards")
-	Game.remove_item("duct_tape")                     # tools are temporary: the hammer goes too once the job is done (review note #106)
-	Game.remove_item("hammer")
+	Game.remove_item("hammer")                        # tools are temporary: the hammer goes once the job is done (review note #106). The tape is for the cable
 	st()["barricade"] = "repaired"
 	_apply_barricade()
-	_hold(false)
 	await c5._talk("c8_repaired", marcus)
 	Game.set_flag("ch8_barricade_repaired")
 	_busy["barricade"] = false
 	_refresh_prompts()
 	_power_fail()
+
+
+## Where nail k (0, 1) of board i goes in, market-local: k = 0 left, 1 right; `out`: how far its head still stands out.
+func _nail_at(i: int, k: int, out: float) -> Vector3:
+	return _board_home(i) * Vector3(-0.67 if k == 0 else 0.67, 0.0, -0.0175 - out)
+
+
+func _nail_boards() -> bool:
+	var h := VeilHandTask.open(world, ml(Vector3(8.0, 1.74, 15.95)), ml(Vector3(8.0, 1.6, 17.4)))
+	await h.ready_()
+	for b in _boards_loose:                                    # (the splinters on the floor: kicked aside, behind the view)
+		(b as Node3D).visible = false
+	# what is to go up comes out of the arms on to the pallets
+	var stack := func(i: int) -> Transform3D: return Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.BACK, [0.03, -0.04, 0.02][i]), Vector3(8.0, 1.39 + 0.036 * (2 - i), 16.72))
+	for i in range(_nailed, 3):
+		var b: Node3D = _boards_up[i]
+		b.transform = (stack.call(i) as Transform3D).translated(Vector3(0, -0.75, -0.9))
+		b.visible = true
+		b.create_tween().tween_property(b, "transform", stack.call(i), 0.4).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(0.42, false).timeout
+	p4._play("impact", ml(Vector3(8.0, 1.4, 16.7)), -12.0)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.55, 0.55, 0.56)
+	steel.metallic = 0.6
+	steel.roughness = 0.5
+	var ham := HAMMER.instantiate() as Node3D
+	market.add_child(ham)
+	ham.visible = false
+	while _nailed < 3 and not h.quit:
+		var i := _nailed
+		var b: Node3D = _boards_up[i]
+		var a: Transform3D = stack.call(i)
+		var z: Transform3D = _board_home(i)
+		var way := func(k: float) -> Transform3D:                # up and over, then flat against the wall
+			var e := Transform3D(a.basis.slerp(z.basis, smoothstep(0.1, 0.9, k)), a.origin.lerp(z.origin, k) + Vector3(0, 0.0, -0.12 * sin(k * PI)))
+			return e
+		if not await h.slide({"point": func(k: float) -> Vector3: return ml((way.call(k) as Transform3D).origin), "pose": func(k: float): b.transform = way.call(k), "speed": 1.6, "back": 0.5, "reach": 150.0,
+				"title": "BOARD %d OF 3: UP ACROSS THE DOOR" % (i + 1), "verb": "GRAB AND LIFT"}):
+			b.transform = a
+			break
+		b.transform = z
+		p4._play("impact", ml(z.origin), -12.0)
+		var nails: Array = []
+		var left := [3, 3]
+		for k in 2:
+			var n := _nail(steel)
+			market.add_child(n)
+			n.position = _nail_at(i, k, 0.045)
+			nails.append(n)
+		var hit := func(k: int) -> void:
+			if left[k] <= 0:
+				return
+			left[k] -= 1
+			_swing_at(ham, _nail_at(i, k, 0.015 * left[k]), func():
+				if not is_instance_valid(nails[k]):
+					return
+				(nails[k] as Node3D).position = _nail_at(i, k, 0.015 * left[k])
+				p4._play("impact", ml(_nail_at(i, k, 0.0)), -11.0)
+				h.jolt(0.004)
+				if left[k] == 0:
+					(nails[k] as Node3D).set_meta("home", true))
+		var ok := await h.work({"points": func() -> Array: return [ml(_nail_at(i, 0, 0.02)), ml(_nail_at(i, 1, 0.02))], "hit": hit, "done": func() -> bool: return left[0] <= 0 and left[1] <= 0,
+			"next": func() -> int: return 0 if left[0] > 0 else 1, "verb": "CLICK THE NAIL",
+			"title_now": func() -> String: return "NAIL IT DOWN, BOTH ENDS  -  %d BLOWS TO GO" % (int(left[0]) + int(left[1]))})
+		if not ok:
+			for n in nails:
+				n.queue_free()
+			b.transform = a
+			break
+		await get_tree().create_timer(0.22, false).timeout
+		for n in nails:                                        # they are part of the board from now on, and come away with it
+			n.reparent(b)
+		_nailed += 1
+	await get_tree().create_timer(0.1, false).timeout
+	ham.queue_free()
+	for i in range(_nailed, 3):
+		(_boards_up[i] as Node3D).visible = false                  # (left off: back under the arm)
+	await h.close()
+	return _nailed >= 3
+
+
+func _nail(mat: Material) -> Node3D:
+	var n := Node3D.new()
+	for d in [[0.0022, 0.05, 0.025], [0.0065, 0.003, 0.0]]:            # shank, head: along +z, the head at the origin
+		var m := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = d[0]
+		c.bottom_radius = d[0]
+		c.height = d[1]
+		c.radial_segments = 6
+		c.rings = 1
+		m.mesh = c
+		m.material_override = mat
+		m.rotation.x = PI * 0.5
+		m.position.z = d[2]
+		n.add_child(m)
+	return n
+
+
+## One blow: the hammer (its face towards the wall, the handle down) swings about the hand on to `at` (market-local) and back.
+func _swing_at(ham: Node3D, at: Vector3, struck: Callable) -> void:
+	var on := Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0)) * Basis(Vector3.RIGHT, 0.0)
+	var face := Vector3(0.057, 0.03, -0.134)                  # the striking face in the model
+	var hand := at - on * face + on * Vector3(0, 0.03, 0.15)
+	var pose := func(k: float) -> void:
+		var x := Basis(Vector3.RIGHT, -0.95 * k)
+		ham.transform = Transform3D(x * on, hand + x * (at - on * face - hand))
+	pose.call(0.6)
+	ham.visible = true
+	var tw := ham.create_tween()
+	tw.tween_method(pose, 0.6, 1.0, 0.07)
+	tw.tween_method(pose, 1.0, 0.0, 0.07).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(struck)
+	tw.tween_method(pose, 0.0, 0.5, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
 # ------------------------------------------------------------------ scene 4: the lights fail, the panel
@@ -762,10 +897,10 @@ func _power_fail() -> void:
 	_lights("out")
 	# in the dark, everyone moves up to the back aisle, where the next scene finds them
 	_place_npcs(true)
-	Dialogue.say("c8_power_fail", false, true)
 	world.stay.done("c8_power")
 	_busy["power"] = false
 	_refresh_prompts()
+	await c5._say_wait("c8_power_fail")               # (they stay where they can hear it: it says where to go)
 	_guide()
 
 
@@ -792,14 +927,14 @@ func _use_panel(_b: Node) -> void:
 		_refresh_prompts()
 		return
 	_hold(true)
+	Game.remove_item("duct_tape")
 	Game.set_flag("ch8_power_restored")
 	_lights("partial")
 	p4._flicker_burst(0.8)
 	_hold(false)
 	_busy["panel"] = false
 	_refresh_prompts()
-	_guide()
-	Dialogue.say("c8_power_back", false, true)
+	_guide()                                              # (what Eddie says about it he says to their face, on the stage: _run_attack)
 
 
 # ------------------------------------------------------------------ scenes 5-6: something outside, the attack
@@ -807,8 +942,8 @@ func _attack_tick() -> void:
 	if not Game.has_flag("ch8_power_restored") or Game.has_flag("ch8_attack_started") or _busy.get("attack", false):
 		return
 	var pl: Vector3 = market.to_local(player.global_position)
-	# back on the sales floor and on the way down toward the front (well away from the doorway)
-	if pl.z < ATTACK_TRIGGER_Z and pl.z > 3.6 and pl.x > -21.0 and pl.x < 21.0 and not Dialogue.is_busy() and not world.conversing:
+	# the moment they are back on the sales floor, by whichever door: nobody walks about while the others talk and the first blow comes
+	if pl.z < 13.9 and pl.z > 3.6 and pl.x > -21.0 and pl.x < 21.0 and player.controls_enabled and not Dialogue.is_busy() and not world.conversing:
 		_run_attack()
 
 
@@ -826,24 +961,43 @@ func _run_attack() -> void:
 		var a = world.animators.get(String(n.name))
 		if a:
 			a.set_mood("scared")
+	# 0. everybody at their place, the player too (STAGE); Eddie says what he thinks of the lights
+	for k in [["Eddie", PRE_EDDIE], ["Marcus", PRE_MARCUS], ["Ruth", PRE_RUTH], ["Sarah", PRE_SARAH], ["Survivor", PRE_TEMP]]:
+		var a = world.animators.get(k[0])
+		if a == null:
+			continue
+		if a.root.position.distance_to(k[1]) > 0.35:
+			world.npc_walk(k[0], k[1], 1.9)
+			a.when_there(a.face_towards.bind(ml(DOORWAY)))
+		else:
 			a.face_towards(ml(DOORWAY))
-	# 1. a heavy thud from the rear exit, then silence
-	await _turn_to(ml(Vector3(DOORWAY.x, 1.45, 15.5)), 0.7)
-	await _impact(0.6)
+	await _lead(STAGE, ml(PRE_EDDIE + Vector3(0, 1.4, 0)), 2.6)
+	if not st().get("power_talk", false):
+		st()["power_talk"] = true
+		var ok: bool = await world.converse(["c8_power_back"], [eddie])
+		if not ok:
+			Dialogue.say("c8_power_back", false, true)
+		await Game.clock.frame
+		while Dialogue.is_busy() or world.conversing:
+			await Game.clock.frame
+	_hold(true)
+	await _on_stage([["Eddie", PRE_EDDIE], ["Marcus", PRE_MARCUS], ["Ruth", PRE_RUTH], ["Sarah", PRE_SARAH], ["Survivor", PRE_TEMP]], 6.0)
+	# 1. a heavy thud from the rear exit, then silence. From here the view is through the doorway, down the corridor, on the back door
+	_impact(0.6)
+	await VeilSceneGaze.face(world, ml(THE_DOOR), 0.7, {"id": "c8_door", "still": true})
 	await get_tree().create_timer(2.4, false).timeout
 	Dialogue.say("c8_impact", false, true)
 	Sfx.play_music("res://game/audio/library/music_hound_chase_LOOP.wav", true, -6.0, 1.5)      # the music turns frantic from here until the entrance holds
 	# 2. another one
 	await get_tree().create_timer(1.6, false).timeout
 	await _impact(0.8)
-	world.npc_walk("Survivor", CAUGHT_AT, 1.0)          # the temporary survivor goes to look (the others back away)
-	world.npc_walk("Marcus", PRE_MARCUS + Vector3(0.8, 0, -0.5), 1.2)
-	world.npc_walk("Sarah", PRE_SARAH + Vector3(-0.2, 0, -0.3), 1.0)
+	world.npc_walk("Survivor", CAUGHT_AT, 1.0)          # the temporary survivor goes to look
+	world.animators["Survivor"].when_there(world.animators["Survivor"].face_towards.bind(ml(THE_DOOR)))
 	while Dialogue.is_busy():
 		await Game.clock.frame
 	await get_tree().create_timer(0.8, false).timeout
 	var slow := 0.0
-	while slow < 9.0 and temp.global_position.distance_to(ml(CAUGHT_AT)) > 0.9:      # (he is at the doorway when it comes)
+	while slow < 9.0 and temp.global_position.distance_to(ml(CAUGHT_AT)) > 0.35:      # (he is at the doorway when it comes)
 		await Game.clock.frame
 		slow += get_process_delta_time()
 	# 3. the third: the barricade partly gives way (pallets shoved aside, boards down, the leaf forced open)
@@ -851,13 +1005,22 @@ func _run_attack() -> void:
 	hound = _make_hound(FAR_OUT)                               # out in the mist behind a door that is still shut: nobody sees it begin
 	_secure_pallet.visible = true                              # (the stack is in the aisle before the Hound comes: it never pops in later)
 	_give_way()
-	# the others back away toward the front of the store
-	world.npc_walk("Eddie", PRE_EDDIE + Vector3(-0.8, 0, -1.0), 1.6)
-	world.npc_walk("Ruth", PRE_RUTH + Vector3(0.4, 0, -1.2), 1.6)
+	VeilSceneGaze.mark(world, "c8_gives_way", ml(THE_DOOR))
 	await get_tree().create_timer(0.9, false).timeout
 	# 4. it comes through: straight at whoever is in the doorway
 	await _hound_burst()
 	_busy["attack"] = false
+
+
+const THE_DOOR := Vector3(8.05, 1.55, 17.3)
+
+
+## Until everybody of `who` ([name, place]) stands where they belong.
+func _on_stage(who: Array, secs: float) -> void:
+	var t := 0.0
+	while t < secs and not who.all(func(k): return world.animators.get(k[0]) == null or world.animators[k[0]].root.position.distance_to(k[1]) < 0.4):
+		await Game.clock.frame
+		t += get_process_delta_time()
 
 
 func _impact(strength: float) -> void:
@@ -981,8 +1144,13 @@ func _hound_burst() -> void:
 		back_way = back_way.slice(0, -1)
 		back_way.reverse()
 		back_way.append_array([Vector3(8.4, 0.04, 13.4), Vector3(8.4, 0.04, 14.2)])
+	var spotted := false
 	while is_instance_valid(h) and h.position.distance_to(temp.position) > 2.4 and dog.v > 1.0:
 		await Game.clock.frame
+		_ease_eye(h.global_position.lerp(temp.global_position, 0.35) + Vector3(0, 0.8, 0), get_process_delta_time())
+		if not spotted and h.position.z < 16.6:
+			spotted = true
+			VeilSceneGaze.mark(world, "c8_hound_comes", h.global_position + Vector3(0, 0.7, 0))
 	await dog.leap(temp.global_position + ((h.global_position - temp.global_position) * Vector3(1, 0, 1)).normalized() * 1.15, 0.2)
 	p4._play("impact", ml(CAUGHT_AT + Vector3(0, 1.0, 0)), 0.0)
 	if ta:
@@ -995,6 +1163,8 @@ func _hound_burst() -> void:
 	Engine.time_scale = 0.35                                   # the bite lands in slow motion (a beat, then back)
 	await get_tree().create_timer(0.2, true, false, true).timeout
 	Engine.time_scale = 1.0
+	await _turn_to(temp.global_position + Vector3(0, 0.5, 0), 0.3)
+	VeilSceneGaze.mark(world, "c8_david_caught", temp.global_position + Vector3(0, 0.5, 0))
 	Sfx.play("hurt", ml(CAUGHT_AT + Vector3(0, 1.0, 0)), 4.0, 1.25)
 	Dialogue.say("c8_cashier_dragged", false, true)
 	var here := temp.position
@@ -1131,8 +1301,8 @@ func _tug(title: String, seconds: float, go: Callable, per_click := 0.1) -> bool
 ## The same Hound comes back in for Sarah (her canonical injury: she is the one hurt in the attack). A: through the doorway at a run, the leap, she goes down, its jaws are on her forearm and it pulls her
 ## towards the doorway. B: the protagonist runs to her. C: the click struggle, a tug-of-war; success: a kick, a yelp, it goes out through the breach; failure: it tears free and goes the same way: she is
 ## hurt as the chapter has her, nobody dies. D: the shelves are shoved over the doorway while it throws itself at them. Flags: ch8_sarah_bitten (once).
-const BITE_SARAH_AT := Vector3(8.85, 0.04, 12.95)      ## where she is when it comes back in (between it and the store)
-const RESCUE_STAND := Vector3(5.75, 0.04, 12.65)      ## the protagonist's spot beside her
+const BITE_SARAH_AT := Vector3(8.05, 0.04, 12.95)      ## where she is when it comes back in (she falls to the east: her arm, and the Hound on it, are then in the middle of the doorway)
+const RESCUE_STAND := Vector3(10.5, 0.04, 12.7)       ## the protagonist's place, on the other side of the doorway: they see it come in, and her
 var bite_report := {}
 
 
@@ -1172,11 +1342,12 @@ func _sarah_bite() -> void:
 		sa.face_towards(ml(Vector3(8.4, 1.0, 14.6)))
 	# A. it is heard first, then it is there
 	_bark(ml(Vector3(8.1, 1.0, 18.5)))
-	await _turn_to(ml(Vector3(8.3, 0.9, 14.4)), 0.35)
+	await _turn_to(ml(Vector3(8.4, 0.9, 14.2)), 0.35)
 	var way := WAY_IN.filter(func(p): return (p as Vector3).z < h.position.z - 0.5)
 	await dog.run(_w(way + [Vector3(8.4, 0.0, 14.75)]), 6.8, true)
 	var to := (sarah.global_position - h.global_position) * Vector3(1, 0, 1)
 	await dog.leap(sarah.global_position - to.normalized() * 1.1, 0.26)
+	VeilSceneGaze.mark(world, "c8_sarah_bitten", sarah.global_position + Vector3(0, 0.9, 0))
 	p4._play("impact", sarah.global_position + Vector3(0, 0.8, 0), 0.0)
 	Sfx.jumpscare("hound")
 	world._shake(player.camera, 0.3, 0.035)
@@ -1189,7 +1360,7 @@ func _sarah_bite() -> void:
 	await dog.seize(func() -> Vector3: return _arm_point(sarah), func() -> Vector3: return o)
 	# it pulls her towards the doorway, slowly, until the player has hold of her
 	var here := sarah.position
-	var w := dog.tow(sarah, _w([here, here.lerp(Vector3(8.75, here.y, 14.0), 0.95)]), 0.12)
+	var w := dog.tow(sarah, _w([here, here.lerp(Vector3(8.05, here.y, 14.0), 0.95)]), 0.12)
 	Dialogue.say("c8_rescue_go", false, true)
 	await get_tree().create_timer(0.45, false).timeout
 	# B. the protagonist runs to her (the real body moves; the camera is the player's)
@@ -1218,7 +1389,7 @@ func _sarah_bite() -> void:
 	_seat_on(sarah, _injured_box, INJURED_BOX, INJURED_BOX + Vector3(0, 0, -2.0))
 	await _push_secure(null)
 	_hold(true)
-	world.npc_walk("Eddie", PRE_EDDIE, 1.3)                      # (everybody is where a load would put them, or walks there)
+	world.npc_walk("Eddie", POST_EDDIE, 1.3)                     # (everybody is where a load would put them, or walks there)
 	for n in [eddie, marcus, ruth]:
 		var a = world.animators.get(String(n.name))
 		if a:
@@ -1397,7 +1568,10 @@ func _push_secure(_b: Node) -> void:
 	# once more against the shelves from the other side, then it gives up and goes back out into the mist
 	var h := hound
 	if h and is_instance_valid(h):
-		await _turn_to(ml(Vector3(8.4, 1.1, 14.1)), 0.4)
+		# both step back from the shelves, far enough to see them whole, and look on: it is still at them
+		world.npc_walk("Eddie", POST_EDDIE, 1.8)
+		await _lead(WATCH_SHELVES, ml(SECURE_BLOCK + Vector3(0, 1.2, -0.4)), 2.2)
+		VeilSceneGaze.mark(world, "c8_shelves", ml(SECURE_BLOCK + Vector3(0, 1.2, -0.5)))
 		if not _busy.get("back", false):
 			dog.maul({"at": ml(Vector3(8.35, 0.0, 15.3)), "to": ml(SECURE_BLOCK), "from": _w(CORRIDOR), "speed": 6.4, "hit": func(): p4._play("impact", ml(SECURE_BLOCK + Vector3(0, 0.8, 0.5)), 5.0); _jolt()})
 		await get_tree().create_timer(3.4, false).timeout
@@ -1406,6 +1580,8 @@ func _push_secure(_b: Node) -> void:
 			dog.leave(_w([Vector3(8.2, 0.0, 16.1), Vector3(8.05, 0.0, 17.5), Vector3(8.0, 0.0, 19.8), FAR_OUT]), 6.2)
 			await get_tree().create_timer(1.2, false).timeout
 	_leaf(34.0, 1.4)
+	if Game.has_flag("ch8_sarah_bitten"):
+		await _turn_to(sarah.global_position + Vector3(0, 0.6, 0), 0.8)      # and there she lies
 	hound = null
 	dog = null
 	_busy["back"] = false

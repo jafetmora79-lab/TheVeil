@@ -1274,7 +1274,7 @@ func _take_records(_b: Node) -> void:
 	_hold(true)
 	# scratching in the shaft, movement behind the grate; "not yet"
 	_play("scratch", L(VENT), 2.0)
-	await c8._turn_to(L(VENT), 1.0)
+	await VeilSceneGaze.face(world, L(VENT), 1.0, {"id": "c12_vent"})
 	_shake_grate()
 	await c9._talk_group("c12_not_yet", [_comp()])
 	_hold(true)                                      # (a talk gives the controls back)
@@ -1590,7 +1590,7 @@ func _secure_door() -> void:
 	skitter = null
 	pack = null
 	_refresh_prompts()
-	await c8._turn_to(L(ACCESS), 0.5)
+	await VeilSceneGaze.face(world, L(ACCESS), 0.5, {"id": "c12_shut_door"})
 	await get_tree().create_timer(4.2 if pk != null else 0.3, false).timeout
 	_busy["secure"] = false
 	_sound_below()
@@ -1665,7 +1665,7 @@ func _supply_choice() -> void:
 	if Game.has_flag("ch12_supply_choice") or _busy.get("choice", false):
 		return
 	_busy["choice"] = true
-	await c8._turn_to(L(CABINET + Vector3(0, 1.0, 0)), 0.8)
+	await VeilSceneGaze.face(world, L(CABINET + Vector3(0, 1.0, 0)), 0.8, {"id": "c12_cabinet"})
 	var i: int = await p4.choice.ask("An equipment cabinet, still shut. Dust is still falling.", ["Take the supplies (it will take a minute)", "Leave now"], player)
 	if i == 0:
 		_supplies_door(true, 0.7)
@@ -1771,7 +1771,7 @@ func _ending() -> void:
 	_hold(true)
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
-	await c8._turn_to(c10.hl(MAP_SPOT), 1.0)
+	await VeilSceneGaze.face(world, c10.hl(MAP_SPOT) + Vector3(0, 0.1, 0), 1.0, {"id": "c12_map"})
 	if map_prop == null:                             # spread out on the floor under their eyes, not simply there
 		_place_map()
 		await map_prop.unfold()

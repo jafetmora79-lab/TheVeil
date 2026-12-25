@@ -64,7 +64,7 @@ const SIDE_WINDOW := Vector3(0.0, 1.5, 3.4)
 const DOOR_VIEW := Vector3(3.9, 0.0, 7.3)              # where the player is eased to: through the kitchen arch the back door is in plain view
 const BACK_DOOR := Vector3(1.0, 1.0, 11.3)
 const CHASE_SPAWN := Vector3(7.3, 0.0, 6.0)             # outside, east of the house
-const FAR_LIGHT := Vector3(1.5, 1.75, 4.4)              # inside HOUSE_19, behind its front wall
+const FAR_LIGHT := Vector3(4.5, 1.75, 4.4)              # inside HOUSE_19, behind its front window (seen from SAFE: the test measures it)
 
 var world: Node
 var c10: Node
@@ -583,7 +583,7 @@ func _field() -> void:
 	VeilCreatureLook.apply_skitter(h, h.global_position.y)
 	c8._bark(h.global_position + Vector3(0, 1.0, 0))
 	_hold(true)
-	await c8._turn_to(h.global_position + Vector3(0, 0.7, 0), 1.3)
+	await VeilSceneGaze.face(world, h.global_position + Vector3(0, 0.7, 0), 1.3, {"id": "c11_field"})
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
 	var tz := create_tween()
@@ -723,7 +723,7 @@ func _attack() -> void:
 	var bd := farm.find_child("INT_Door_Back", true, false) as Node3D
 	var gap := fl(BACK_DOOR + Vector3(0.25, 0.35, 0))
 	await _ease_to_view()
-	await c8._turn_to(gap, 0.7)
+	await VeilSceneGaze.face(world, gap, 0.7, {"id": "c11_door"})
 	for k in group():
 		var an2 = world.animators.get(k)
 		if an2:
@@ -806,7 +806,7 @@ func _attack() -> void:
 	if front and not front.is_open:
 		front.set_open(true)
 	Sfx.play_music("res://game/audio/library/music_hound_chase_LOOP.wav", true, -5.0, 0.3)
-	await c8._turn_to(fl(Vector3(-1.3, 1.5, 3.4)), 0.55)      # and there is the way out
+	await VeilSceneGaze.face(world, fl(Vector3(-1.3, 1.5, 3.4)), 0.55, {"id": "c11_way_out"})      # and there is the way out
 	cam.fov = fov0
 	lamp.queue_free()
 	# the escape: the group follows the player out of the front door; it comes round the house
@@ -904,7 +904,7 @@ func _ending() -> void:
 	_hold(true)
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
-	await c8._turn_to(far_light.global_position, 1.2)
+	await VeilSceneGaze.face(world, far_light.global_position, 1.2, {"id": "c11_light"})
 	var tz := create_tween()
 	tz.tween_property(cam, "fov", fov0 * 0.78, 1.2).set_trans(Tween.TRANS_SINE)
 	await tz.finished

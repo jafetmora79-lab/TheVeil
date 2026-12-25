@@ -885,7 +885,7 @@ func _escaped() -> void:
 ## A brief first-person look back: the store in the fog, its emergency lights stuttering, the noises inside.
 func _lookback() -> void:
 	_hold(true)
-	await c8._turn_to(ml(Vector3(8.0, 2.4, 17.0)), 0.9)
+	await VeilSceneGaze.face(world, ml(Vector3(8.0, 2.4, 17.6)), 0.9, {"id": "c9_lookback"})
 	var ext := market.get_node_or_null("Lights/ExtLight_4") as Light3D
 	if ext:
 		ext.visible = true
@@ -959,7 +959,7 @@ func _rendezvous() -> void:
 	# the player first walks on into the living room, out of the doorway (otherwise the others run into them at the door), and turns to the door
 	if spots.has("Player"):
 		await mover.move(mover.actor(player, null, "player"), spots["Player"], 3.6)
-		await c8._turn_to(rv_house.to_global(Vector3(dl.x, 1.4, dl.z)), 0.6)
+		await VeilSceneGaze.face(world, rv_house.to_global(Vector3(dl.x, 1.4, dl.z)), 0.6, {"id": "c9_rendezvous"})
 	# everybody runs in together (a short stagger, nobody waits for anybody: they pass one another and never pass through a wall), each along its own route over the real floor to its place; nobody is placed
 	var crossed := {}
 	for k in acts:

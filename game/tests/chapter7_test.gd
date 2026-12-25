@@ -120,7 +120,8 @@ func walk_to(target: Vector3, timeout := 30.0) -> bool:
 		var d: Vector3 = ((target if way.is_empty() else way[0]) - player.global_position) * Vector3(1, 0, 1)
 		if way.is_empty() and d.length() < 0.5:
 			break
-		player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
+		if player.controls_enabled:                  # (a scene turns the view itself)
+			player.set_yaw_pitch(atan2(-d.x, -d.z), 0.0)
 		await process_frame
 		_physics_watch()
 		t += 1.0 / 60.0

@@ -555,6 +555,8 @@ func _pack_cinematic() -> void:
 	var back := Vector3(-1, 0, 0)                      # the road they came along: west
 	var cam: Camera3D = player.camera
 	var yaw0: float = player.rotation.y
+	# where the road can be seen down, not behind a wall or the car
+	await VeilSceneGaze.stand(world, Vector3(player.global_position.x - 20.0, 1.0, player.global_position.z))
 	var pitch0: float = player.head.rotation.x
 	var p0 := player.global_position
 	var yaw1 := atan2(1.0, 0.0)                         # facing -X (west): rotation.y = +90 degrees looks along -X
@@ -581,7 +583,11 @@ func _pack_cinematic() -> void:
 	var fov0 := cam.fov
 	var zt := create_tween()
 	zt.tween_property(cam, "fov", fov0 * 0.8, 1.6)
-	await get_tree().create_timer(1.8, false).timeout          # they pour out of the mist, coming
+	await get_tree().create_timer(0.4, false).timeout
+	var shown: Array = _pack.filter(func(n): return is_instance_valid(n) and VeilSceneGaze.sees(world, n.global_position + Vector3(0, 0.6, 0)))
+	if not _pack.is_empty():
+		VeilSceneGaze.mark(world, "c7_pack", (shown[0] if not shown.is_empty() else _pack[0]).global_position + Vector3(0, 0.6, 0))
+	await get_tree().create_timer(1.4, false).timeout          # they pour out of the mist, coming
 	var z2 := create_tween()
 	z2.tween_property(cam, "fov", fov0, 0.4)
 	var turn := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -960,6 +966,7 @@ func _skitter_intro() -> void:
 	player.velocity = Vector3.ZERO
 	var cam: Camera3D = player.camera
 	var fov0 := cam.fov
+	await VeilSceneGaze.stand(world, CAR_POS + Vector3(0, 1.0, 0), 7.0, 2.8, 2.6)
 	var v: Vector3 = (CAR_POS + Vector3(0, 0.5, 0)) - cam.global_position
 	var yaw0: float = player.rotation.y
 	var pitch0: float = player.head.rotation.x
@@ -969,6 +976,7 @@ func _skitter_intro() -> void:
 	tw.tween_method(func(k: float): player.set_yaw_pitch(lerp_angle(yaw0, yaw1, k), lerpf(pitch0, pitch1, k)), 0.0, 1.0, 1.2)
 	tw.parallel().tween_property(cam, "fov", fov0 * 0.75, 1.4)
 	await tw.finished
+	VeilSceneGaze.mark(world, "c7_car", CAR_POS + Vector3(0, 1.0, 0), 2.6)
 	qa_report["intro_facing"] = (-cam.global_transform.basis.z).dot(v.normalized())
 	await get_tree().create_timer(2.0, false).timeout         # they keep moving around the car, in view
 	var back := create_tween()
@@ -1184,6 +1192,7 @@ func _set_off_alarm(_b: Node) -> void:
 		ma.talk(5.0)
 	Dialogue.say("c7_throw", false, true)
 	await get_tree().create_timer(0.6, false).timeout
+	await VeilSceneGaze.stand(world, ALARM_POS + Vector3(0, 1.0, 0), 7.0, 2.8, 2.6)
 	var cam_yaw0: float = player.rotation.y
 	var d: Vector3 = ALARM_POS - player.global_position
 	d.y = 0.0

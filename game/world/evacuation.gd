@@ -790,6 +790,7 @@ func _warning() -> void:
 	p4._flicker_burst(1.0)
 	_say("c9_warning")
 	await _look(ml(Vector3(0.0, 1.0, -1.0)), 6.0)                 # the front glass: out of the mist, three of them, straight at it
+	VeilSceneGaze.mark(world, "c9_glass", ml(Vector3(0.0, 1.0, 0.0)))
 	await _wait_until("they are at the glass", func(): return _glass_hits >= 3, 6.0)
 	await get_tree().create_timer(0.8, false).timeout
 

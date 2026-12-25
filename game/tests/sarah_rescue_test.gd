@@ -76,10 +76,13 @@ func _run() -> void:
 		print("RESULT FAIL fails=%d" % (fails + 1))
 		quit(1)
 		return
+	await wait_until(func(): return w.player.controls_enabled and not w.screen_dark() and not w.conversing and game.has_flag("chapter_card_9"), 20.0)      # (the opening card first)
+	await wait_until(func(): return w.player.controls_enabled and not w.screen_dark(), 20.0)
 	for f in ["ch8_power_restored"]:
 		game.flags[f] = true
 	w.player.global_position = c8.ml(Vector3(0.0, 0.1, 9.0))
 	w.player.controls_enabled = true
+	root.get_node("Dialogue").auto_confirm = true
 	c8._run_attack()
 	var bit := await wait_until(func(): return c8.bite_report.get("started", false), 75.0)
 	ok("S3_victim_is_sarah", bit and game.has_flag("ch8_temp_survivor_died") and c8.sarah != null)

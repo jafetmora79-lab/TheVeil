@@ -375,6 +375,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - The front doors stay broken open through `chapter5.gd::doors_smashed` (Chapter 6's tick used to pull them shut, and the Hounds never got in).
 - Test: `siege_test -- 9 | 9_ignore | 9_lose | 10 | 10_leave | 10_lose | 10_david | 10_stand | 10_die`: watches every frame for jumps, things that come or go in view, sliding or idle dogs, a view that whips round. **Run all nine after any change there.**
 
+## The player sees what a scene is about (2026-12-25, build 28) - on branch `claude/confident-archimedes-l9gzf1`
+- **The owner's rule:** when something happens, the player stands where it is in plain view and looks at it, and everybody has a place of their own. `game/world/scene_gaze.gd` (`VeilSceneGaze`): `await face(world, at, secs, {"id": ..})` walks
+  the player to the nearest spot with a clear line when there is none from here, then turns; `stand` = only the walk; `mark(world, id, at)` = noted (and printed as `GAZE id seen / NOT SEEN: what is in the way` in headless tests). **Every new
+  scene, scare or attack that holds the player starts with `face` / `stand` and has a `mark` at the beat it is made for.** Used in Chapters 8 - 13. Never only turn the view towards something: it may be behind a wall.
+- **Chapter 9** (`chapter8.gd`): the barricade is built by hand (`_repair`: pallets with [W], then `_nail_boards`: three boards lifted and nailed; the tape is for the cable at the panel). After the lights, setting foot in the store takes the player to
+  `STAGE`, the others to `PRE_*`; Eddie speaks there, then the blows come down the corridor in front of them. Stage and seats are measured: `siege_test -- 9_at_X_Z` starts from anywhere in the store and checks sight and that nobody stands in anybody.
+- The far light of Chapter 12's end (`FAR_LIGHT`) stands behind a window of HOUSE_19: move it with the house.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

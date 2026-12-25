@@ -8,6 +8,8 @@ var c8: Node
 var c9: Node
 var args: PackedStringArray
 var hand: Node
+var close := {}
+var close_worst := {}
 var last := {}
 var seen := {}
 var jumps := {}
@@ -121,7 +123,7 @@ func watch(dt: float) -> void:
 				if not in_it.is_empty() and not in_it[0]["collider"] is VeilSurvivorBody and in_it[0]["collider"] != c8._blocker:
 					walls[k] = float(walls.get(k, 0.0)) + dt
 					var l: Vector3 = w.market.to_local(p)
-					where_wall["%s %.1f %.1f %s" % [k.right(1), snappedf(l.x, 0.5), snappedf(l.z, 0.5), String(in_it[0]["collider"].name).left(22)]] = true
+					where_wall["%.0fs %s %.1f %.1f %s" % [t, k.right(1), snappedf(l.x, 0.5), snappedf(l.z, 0.5), String(in_it[0]["collider"].name).left(22)]] = true
 				idle[k] = float(idle.get(k, 0.0)) + dt if near else 0.0
 				idle_worst[k] = maxf(float(idle_worst.get(k, 0.0)), idle[k])
 		elif iv and k != "Player" and not first:
@@ -135,6 +137,22 @@ func watch(dt: float) -> void:
 				pops.append("%.1fs %s is taken away in view" % [t, k])
 			seen.erase(k)
 			last.erase(k)
+	# nobody stands in anybody: two people, both at rest, nearer than their shoulders are wide
+	var ppl := things.keys().filter(func(k): return not "Hound" in k and (things[k] as Node3D).is_visible_in_tree())
+	for i in ppl.size():
+		for j in range(i + 1, ppl.size()):
+			var a2: Vector3 = (things[ppl[i]] as Node3D).global_position
+			var b2: Vector3 = (things[ppl[j]] as Node3D).global_position
+			var k2 := "%s+%s" % [ppl[i], ppl[j]]
+			var still: bool = ["Player", "Eddie", "Marcus", "Ruth", "Sarah", "Survivor"].all(func(_x): return true) and _rest(ppl[i], a2, dt) and _rest(ppl[j], b2, dt)
+			if still and absf(a2.y - b2.y) < 1.0 and ((a2 - b2) * Vector3(1, 0, 1)).length() < 0.5:
+				close[k2] = float(close.get(k2, 0.0)) + dt
+				if close[k2] > float(close_worst.get(k2, [0.0])[0]):
+					close_worst[k2] = [snappedf(close[k2], 0.1), snappedf(((a2 - b2) * Vector3(1, 0, 1)).length(), 0.01), "%.0fs" % t, w.market.to_local(a2).snapped(Vector3.ONE * 0.1)]
+			else:
+				close[k2] = 0.0
+	for k in ppl:
+		rest_p[k] = (things[k] as Node3D).global_position
 	var cam := root.get_viewport().get_camera_3d()
 	if w.player.controls_enabled:
 		yaw = INF                                 # (the robot's own turning)
@@ -145,6 +163,11 @@ func watch(dt: float) -> void:
 			if a > 520.0:
 				turns.append("%.1fs %.0f deg/s" % [t, a])
 		yaw = e.y
+
+
+var rest_p := {}
+func _rest(k: String, p: Vector3, dt: float) -> bool:
+	return rest_p.has(k) and (p - rest_p[k]).length() / dt < 0.3
 
 
 var _was_push := false
@@ -195,6 +218,9 @@ func verdict() -> void:
 	ok("no_dog_slides", slide.values().all(func(v): return v < 0.6), str(slide))
 	ok("no_dog_in_a_wall", walls.values().all(func(v): return v < 0.35), "%s %s" % [walls, where_wall.keys().slice(0, 30)])
 	ok("no_dog_stands_about", idle_worst.values().all(func(v): return v < 1.6), str(idle_worst))
+	ok("nobody_stands_in_anybody", close_worst.values().all(func(v): return v[0] < 1.0), str(close_worst))
+	var gz: Array = load("res://game/world/scene_gaze.gd").log
+	ok("the_player_sees_it", not gz.is_empty() and gz.all(func(g): return g["seen"]), str(gz.map(func(g): return g["id"] + ("" if g["seen"] else " NOT SEEN: " + g["why"]))))
 	ok("the_view_turns_smoothly", turns.is_empty(), str(turns.slice(0, 8)))
 
 
@@ -266,7 +292,11 @@ func _nine() -> void:
 	for i in 1200:
 		if w.player.controls_enabled and not w.screen_dark() and not dlg_busy() and i > 120: break
 		await process_frame
-	w.player.global_position = c8.ml(Vector3(11.6, 0.1, 12.4))
+	# (anywhere in the store: `9_at_-9_9` = from there)
+	var at := Vector3(11.6, 0.1, 12.4)
+	if "at" in args:
+		at = Vector3(float(args[args.find("at") + 1]), 0.1, float(args[args.find("at") + 2]))
+	w.player.global_position = c8.ml(at)
 	hand.clicking = not "ignore" in args and not "lose" in args
 	for i in 5: await process_frame
 	# down the aisle, as anybody would
