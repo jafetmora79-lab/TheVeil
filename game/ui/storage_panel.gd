@@ -7,8 +7,8 @@ signal closed(group: bool)
 const COLS := 5
 const ROWS := 5
 const SLOT := 64
-const STORE_KINDS := ["food", "water", "medical", "batteries"]
-const SUPPLY_ITEM := {"food": "canned_food", "water": "water_bottle", "medical": "painkillers", "batteries": "batteries"}
+const STORE_KINDS := ["food", "water", "medical", "batteries", "boards"]
+const SUPPLY_ITEM := {"food": "canned_food", "water": "water_bottle", "medical": "painkillers", "batteries": "batteries", "boards": "barricade_boards"}
 var world: Node
 var p4: Node
 var _root: Control

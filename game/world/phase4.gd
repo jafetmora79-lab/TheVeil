@@ -1584,7 +1584,7 @@ func _open_supplies_text() -> void:
 
 ## One unit of a communal resource back into the player's inventory (food -> canned food, water -> a bottle,
 ## medical -> painkillers; legacy batteries -> one flashlight spare). Counts move, nothing is created.
-const SUPPLY_ITEM := {"food": "canned_food", "water": "water_bottle", "medical": "painkillers", "batteries": "batteries"}
+const SUPPLY_ITEM := {"food": "canned_food", "water": "water_bottle", "medical": "painkillers", "batteries": "batteries", "boards": "barricade_boards"}
 
 
 func _withdraw(r: String) -> void:
@@ -1611,7 +1611,7 @@ func record_night(transition: String) -> Dictionary:
 	if world.expedition and String(world.expedition.cfg.get("sleep_requires_supplies_from_flag", "")) != "" \
 			and Game.has_flag(String(world.expedition.cfg.get("sleep_requires_supplies_from_flag", ""))):
 		extra = 1
-	return Game.record_shelter_night(transition, world.shelter_roster(), cfg.get("shelter_consumption", {}), extra)
+	return Game.record_shelter_night(transition, world.shelter_roster(), cfg.get("shelter_consumption", {}), extra, world.nights.portions() if world.nights else -1)
 
 func _supply_report(report: Dictionary) -> String:
 	# one line per resource: what is left, and what the night cost (it used to print "used" and "remaining" as four separate numbers)
@@ -1622,7 +1622,9 @@ Food: %d left  (-%d)   |   Water: %d left  (-%d)" % [report.food_left, report.fo
 	return text
 
 func show_night_report(report: Dictionary) -> void:
-	if not report.is_empty():
+	if world.nights and world.nights.planned:
+		world.nights.morning(report)
+	elif not report.is_empty():
 		hud.location_caption(_supply_report(report), 5.0)
 
 

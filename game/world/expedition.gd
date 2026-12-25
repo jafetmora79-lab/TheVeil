@@ -27,7 +27,7 @@ const STRUGGLE := preload("res://game/encounters/struggle.gd")
 const CAR_QUEST := preload("res://game/world/car_quest.gd")
 const EXIT_SPOT := Vector3(0.0, 1.4, 0.2)              # market-local: at the front doors themselves (from Cline)
 const OUTSIDE_SPOT := Vector3(0.0, 1.3, -0.9)          # market-local: just outside the front doors
-const SUPPLY_ITEMS := ["canned_food", "water_bottle", "energy_snack", "chocolate_bar", "cola_bottle", "painkillers", "batteries"]
+const SUPPLY_ITEMS := ["canned_food", "water_bottle", "energy_snack", "chocolate_bar", "cola_bottle", "painkillers", "batteries", "barricade_boards"]
 
 var world: Node
 var cfg := {}

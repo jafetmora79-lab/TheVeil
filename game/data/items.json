@@ -118,6 +118,14 @@
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_FoldedNote.glb",
    "description": "I couldn't stay there.\nA man said he knew somewhere safer, outside town.\nHe said there's a house near the farms.\nI'm going with him.\n— Noah"
   },
+  "barricade_boards": {
+   "shelter_resource": "boards",
+   "name": "Loose Boards",
+   "category": "tool",
+   "description": "Good solid planks. One goes across the back door before the night.",
+   "model": "res://game/prototypes/boards/barricade_boards.tscn",
+   "weight": 2.0
+  },
   "repair_boards": {
    "name": "Wooden Boards",
    "category": "tool",

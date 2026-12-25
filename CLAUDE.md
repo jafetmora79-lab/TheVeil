@@ -464,6 +464,15 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Eyebrows** are painted anew by `make_face_maps.py` (`brows`) as a layer of their own (`<slug>_brow.png`) that moves in one piece; the patch of `living_face.gd` is therefore always drawn (up to `FAR`).
 - Tests: `hunt_test -- arts` (all of the above), `-- roofs`, `living_face_test`.
 
+## The nights in the supermarket (2026-12-25, build 38, supplies step 1) - on branch `claude/confident-archimedes-l9gzf1`
+- `game/world/nights.gd` (`world.nights`) + the sheet `game/ui/evening_panel.gd` ("TONIGHT"): before bed the player settles who eats (one food + one water each), medicine, who keeps watch, boards on the back door. It takes the place of the couch's plain
+  questions from Chapter 6's evening to Chapter 9's (`running()`); hung into `rest_point.gd` (`evening`, `the_night`, `morning`). Without a screen it is OFF (`VeilNights.on`), so the older tests keep the plain questions.
+- **How a night goes** (`holds()`): boards (0 - 3) + watch (2, or 1 when tired / hungry / hurt) + Scare intensity (Low +1, High -1) against `THREAT` (3, 4, 5; Chapter 9's evening 0: the story had its attack). Enough = only heard; one short = hold the door;
+  less = hold it longer, then nail a board by hand. Lost = a Skitter is on the player (`moments.on_you`), stores lost, the guard hurt. All of it begins and ends on black, everybody put back where they were.
+- **Hunger** is its own thing (`survivors.gd`: `hunger`, `weak`, `feed`), never health: nobody dies of it. Weak or hurt: limps, hurt face (free time only, `_show_it`), says so, cannot go on trips.
+- Boards: item `barricade_boards`, stock `boards`, six places in `expedition.json`. In code David is "Survivor": show him by `VeilNights.called(n)`. Test: `nights_test -- quiet | hold | lose | nail | story | last | places`.
+- Not built yet (step 2): what one can carry, requests, what each companion is good at, going out late, Skitters above doorways, bite strength by Scare intensity.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

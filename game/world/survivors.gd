@@ -71,7 +71,7 @@ static func fresh(c: Dictionary) -> Dictionary:
 		health[n] = "healthy"
 	return {"trust": trust, "morale": int(c.get("start_morale", 50)), "health": health,
 		"treated_since_night": {}, "memory": {}, "applied": {}, "events": [], "pending_event": "", "nights": 0,
-		"companion": "", "activities": {}, "free": false, "empty_trips": 0, "good_trip": false, "requests": {}}
+		"companion": "", "activities": {}, "free": false, "empty_trips": 0, "good_trip": false, "requests": {}, "hunger": {}}
 
 
 # ------------------------------------------------------------------ public hooks
@@ -115,6 +115,61 @@ func award(key: String, who: Dictionary, morale_delta := 0) -> bool:
 			s["trust"][n] = clampi(trust(String(n)) + int(who[n]), 0, 100)
 	s["morale"] = clampi(morale() + morale_delta, 0, 100)
 	return true
+
+
+## Nights in a row without food (nights.gd). Weak: nobody who is hungry or hurt goes out, and it shows while nothing else is going on (`_show_it`).
+func hunger(n: String) -> int:
+	return int((st().get("hunger", {}) as Dictionary).get(n, 0))
+
+
+func set_hunger(n: String, k: int) -> void:
+	var h: Dictionary = st().get("hunger", {})
+	h[n] = k
+	st()["hunger"] = h
+
+
+func weak(n: String) -> bool:
+	return hunger(n) > 0 or health(n) in ["injured", "serious"]
+
+
+## Something to eat now, out of the stores: they are themselves again.
+func can_feed(n: String) -> bool:
+	return hunger(n) > 0 and int(Game.shelter_stock().get("food", 0)) > 0 and int(Game.shelter_stock().get("water", 0)) > 0
+
+
+func feed(n: String) -> void:
+	if not can_feed(n):
+		return
+	var stock := Game.shelter_stock()
+	for r in ["food", "water"]:
+		stock[r] = int(stock[r]) - 1
+	Game.world_state["shelter_stock"] = stock
+	set_hunger(n, 0)
+	award("fed:%s:%d" % [n, int(st()["nights"])], {n: 3})
+
+
+var _show_t := 0.0
+func _show_it(delta: float) -> void:
+	_show_t -= delta
+	if _show_t > 0.0:
+		return
+	_show_t = 0.7
+	var free: bool = bool(st()["free"]) and world.expedition != null and world.expedition.shelter() == "supermarket" and String(st()["companion"]) == ""
+	for n in NAMES + ["Survivor"]:
+		if not world.animators.has(n):
+			continue
+		var an = world.animators[n]
+		var it: bool = free and n in world.shelter_roster() and weak(n)
+		if it and not an.has_meta("sv_weak"):
+			an.set_meta("sv_weak", an.limp)
+			an.limp = maxf(an.limp, 0.55)
+		elif not it and an.has_meta("sv_weak"):
+			an.limp = float(an.get_meta("sv_weak"))
+			an.remove_meta("sv_weak")
+		if it:
+			var f = world.faces.get(n)
+			if f != null and is_instance_valid(f) and f.has_method("feel") and not Dialogue.is_busy():
+				f.feel("hurt", 1.2)
 
 
 func set_health(n: String, h: String) -> void:
@@ -335,6 +390,8 @@ func status_text() -> String:
 		var warn := ""
 		if h == "injured" and not st()["treated_since_night"].get(n, false):
 			warn = " (getting worse without medicine)"
+		if hunger(n) > 0:
+			warn += ", weak from hunger"
 		t += "\n%s  -  %s%s  -  %s  -  %s" % [n, HEALTH_TEXT[h], warn, where, trust_text(n)]
 	return t
 
@@ -351,6 +408,9 @@ func open_panel(choice: Node) -> void:
 			if tr != "":
 				opts.append(tr)
 				acts.append(["treat", n])
+			if _available(n) and can_feed(n):
+				opts.append("Give %s Something to Eat (1 food, 1 water)" % n)
+				acts.append(["feed", n])
 		for n in NAMES:
 			if _available(n):
 				opts.append("Talk to " + n)
@@ -359,7 +419,10 @@ func open_panel(choice: Node) -> void:
 		var i: int = await choice.ask(status_text(), opts, world.player)
 		if i < 0 or i >= acts.size():
 			break
-		if acts[i][0] == "treat":
+		if acts[i][0] == "feed":
+			feed(acts[i][1])
+			Sfx.play("pickup", world.player.global_position, -8.0, 0.8)
+		elif acts[i][0] == "treat":
 			if treat(acts[i][1]):
 				Sfx.play("pickup", world.player.global_position, -8.0, 0.8)
 		else:
@@ -373,6 +436,8 @@ func open_panel(choice: Node) -> void:
 func remark_for(n: String) -> String:
 	var s := st()
 	var m := memory(n)
+	if hunger(n) > 0:
+		return "sv_%s_hungry" % n
 	if n == "Marcus" and "rescued" in m and not s["applied"].has("said:mem_rescued"):
 		return "sv_mem_rescued_Marcus"
 	if n == "Ruth" and int(s["empty_trips"]) >= 2 and not s["applied"].has("said:ruth_empty"):
@@ -406,7 +471,7 @@ func talk(n: String) -> void:
 func companion_options() -> Array:
 	var out := []
 	for n in NAMES:
-		if _available(n) and not (health(n) in ["serious", "injured"]):      # the hurt stay at the shelter (review note #110)
+		if _available(n) and not weak(n):      # the hurt stay at the shelter (review note #110)
 			out.append(n)
 	return out
 
@@ -989,7 +1054,7 @@ func activity(n: String) -> String:
 	var s := st()
 	if not alive(n):
 		return ""
-	if health(n) in ["injured", "serious"]:
+	if weak(n):
 		return "rest"
 	for m in NAMES:
 		if n == "Ruth" and m != n and alive(m) and health(m) in ["injured", "serious"]:
@@ -1061,6 +1126,7 @@ func _process(delta: float) -> void:
 	if world == null or not Game.world_state.has("survivors"):
 		return
 	_deliver_event(delta)
+	_show_it(delta)
 	_companion_tick(delta)
 	_activities(delta)
 

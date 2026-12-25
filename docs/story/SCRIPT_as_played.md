@@ -219,6 +219,8 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
 
 ### Your car (optional, Chapters 6 to 10)
+*Every evening in the supermarket, from here to Chapter 9, you settle the night: who eats, who gets medicine, who keeps watch, how many boards go on the back door. Something tries that door each night (not after Chapter 9's attack). It holds, or you hold it yourself, or one gets in and it costs supplies and perhaps hurts whoever kept watch. Whoever went hungry while you ate says so in the morning, trusts you less, and is too weak to go out until fed. Nobody dies of it.*
+
 *Your car was stripped in the night. Eddie found out while you slept, and brings it up again at the doors.*
 
 > **EDDIE:** Hey. Your car. I keep thinking about it.  

@@ -250,7 +250,13 @@
     0.2,
     -48.0
    ]
-  }
+  },
+  {"id": "boards_lot", "item": "barricade_boards", "label": "Boards", "pos": [-9.0, 0.2, -41.0]},
+  {"id": "boards_east", "item": "barricade_boards", "label": "Boards", "pos": [36.1, 0.2, -47.4]},
+  {"id": "boards_west", "item": "barricade_boards", "label": "Boards", "pos": [-44.9, 0.2, -28.9]},
+  {"id": "boards_road", "item": "barricade_boards", "label": "Boards", "pos": [21.0, 0.2, -32.0]},
+  {"id": "boards_far", "item": "barricade_boards", "label": "Boards", "pos": [54.6, 0.2, -49.6]},
+  {"id": "boards_gas", "item": "barricade_boards", "label": "Boards", "pos": [150.0, 0.2, -8.0]}
  ],
  "vehicle_parts": [
   {

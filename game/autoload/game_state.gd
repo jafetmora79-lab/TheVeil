@@ -211,7 +211,7 @@ func item_info(id: String) -> Dictionary:
 
 
 # ------------------------------------------------------------------ communal shelter supplies
-const SUPPLY_TYPES := ["food", "water", "medical", "batteries"]
+const SUPPLY_TYPES := ["food", "water", "medical", "batteries", "boards"]
 
 func shelter_resource(id: String) -> String:
 	var resource: String = item_info(id).get("shelter_resource", "")
@@ -220,8 +220,9 @@ func shelter_resource(id: String) -> String:
 func shelter_stock() -> Dictionary:
 	return world_state.get("shelter_stock", {"food": 0, "water": 0, "medical": 0, "batteries": 0})
 
+## portions: how many were given something (nights.gd; -1 = everybody, as far as it goes).
 ## extra: people who eat but are not in the NPC roster (the protagonist, under the survival rule).
-func record_shelter_night(transition: String, roster: Array, rates: Dictionary, extra := 0) -> Dictionary:
+func record_shelter_night(transition: String, roster: Array, rates: Dictionary, extra := 0, portions := -1) -> Dictionary:
 	var history: Dictionary = world_state.get("shelter_nights", {})
 	if history.has(transition):
 		return {}
@@ -230,6 +231,8 @@ func record_shelter_night(transition: String, roster: Array, rates: Dictionary, 
 	for resource in ["food", "water"]:
 		var demand := maxi(0, int(rates.get(resource, 1))) * (roster.size() + extra)
 		var used := mini(demand, int(stock[resource]))
+		if portions >= 0:
+			used = mini(used, portions)
 		stock[resource] = int(stock[resource]) - used
 		report[resource + "_used"] = used
 		report[resource + "_left"] = stock[resource]

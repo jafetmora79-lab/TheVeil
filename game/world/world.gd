@@ -122,6 +122,10 @@ func _ready() -> void:
 	survivors.name = "Survivors"
 	add_child(survivors)
 	survivors.setup.call_deferred(self)
+	nights = load("res://game/world/nights.gd").new()                  # (who eats, who keeps watch, the back door)
+	nights.name = "Nights"
+	add_child(nights)
+	nights.setup.call_deferred(self)
 	# a hidden Easter egg in the woods before town (isolated: game/easter_egg/)
 	var egg: Node = load("res://game/easter_egg/golden_peek.gd").new()
 	egg.name = "EasterEggGolden"
@@ -777,6 +781,7 @@ var expedition: Node
 ## survivor trust / health / morale / companions (game/world/survivors.gd)
 const SURVIVORS := preload("res://game/world/survivors.gd")
 var survivors: Node
+var nights: Node                          ## game/world/nights.gd
 var sidearm: Node
 var screen_fx: Node
 var throwing: Node
@@ -5317,7 +5322,7 @@ func deposit_shelter_item(id: String) -> bool:
 	else:
 		Game.remove_item(id)
 	var stock := Game.shelter_stock()
-	stock[resource] = int(stock[resource]) + 1
+	stock[resource] = int(stock.get(resource, 0)) + 1
 	Game.world_state["shelter_stock"] = stock
 	save()
 	return true

@@ -12823,5 +12823,125 @@
     "time": 2.1
    }
   ]
+ },
+ "sv_Eddie_hungry": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I'm fine. My stomach's doing all the talking, that's all.",
+    "time": 4.0
+   }
+  ]
+ },
+ "sv_Marcus_hungry": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "I can stand. Don't ask me to run.",
+    "time": 2.9
+   }
+  ]
+ },
+ "sv_Ruth_hungry": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "I've been dizzy since I got up. I need to eat something.",
+    "time": 4.0
+   }
+  ]
+ },
+ "sv_Sarah_hungry": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "I keep having to sit down. Is there really nothing left?",
+    "time": 4.0
+   }
+  ]
+ },
+ "sv_door_Eddie": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "It's at the back door! Help me, it's coming through!",
+    "time": 3.8
+   }
+  ]
+ },
+ "sv_door_Marcus": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Back door! Get your weight on it, now!",
+    "time": 3.1
+   }
+  ]
+ },
+ "sv_door_Ruth": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Wake up! It's trying to get in, the door's giving!",
+    "time": 3.7
+   }
+  ]
+ },
+ "sv_door_Sarah": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "It's right behind the door! Hold it, please hold it!",
+    "time": 3.8
+   }
+  ]
+ },
+ "sv_hungry_morning_Eddie": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "So you ate last night. No, it's fine. I just noticed, that's all.",
+    "time": 4.5
+   }
+  ]
+ },
+ "sv_hungry_morning_Marcus": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "You ate and we didn't. I'll remember who decided that.",
+    "time": 3.9
+   }
+  ]
+ },
+ "sv_hungry_morning_Ruth": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "If somebody goes hungry, we all ought to have a say in who.",
+    "time": 4.2
+   }
+  ]
+ },
+ "sv_hungry_morning_Sarah": {
+  "source": "nights.gd (supplies, step 1)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "I could hear you eating. I was right there.",
+    "time": 3.3
+   }
+  ]
  }
 }
