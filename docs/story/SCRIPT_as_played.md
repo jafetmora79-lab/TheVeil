@@ -225,7 +225,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** Whoever stripped it left us the hard parts. Battery, fuse, relay, petrol: that's all it needs.  
 > **EDDIE:** If this place ever goes bad, I'd rather not leave on foot.  
 
-*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and if the old pump gets too loud a Skitter is on you from behind: click it off, and start again where you left off. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: spilt petrol is gone, a clamp on the wrong post bites.*
+*Four things are missing. The petrol can at the station is empty: you pump it full, quietly or not, and if the old pump gets too loud a Skitter is on you from behind: click it off, and start again where you left off. The van's battery has to be loosened and heaved out, and then something under the van has your leg. Of six fuses one is whole, and pulling it sets the horn off: tear the wire out before it calls something. The relay is in the pickup the Shellcrawler guards. Then each part is fitted by hand: a clamp on the wrong post bites.*
 
 *The first time you come near the station, Joan runs for the pumps with two Hounds behind her. She falls, the can and a box of rounds fly out of her hands, and before she can get up they have her by the ankles. They drag her, clawing at the concrete, off into the trees.*
 
@@ -331,8 +331,8 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 **CHOICE:**
 - **Bring him.** *He walks back with you. In the store he has a few words for you every day, until the night of Chapter 9.*
-- **Tell him where.** *He goes back in for his things, and comes on his own, two nights later.*
-- **Leave him.** *He goes back in. He still finds his way to his own store. Eddie tells you how it looked.*
+- **Tell him where.** *He goes back in for his things. The next morning he is at the doors, and you decide again.*
+- **Leave him.** *He goes back in. The next morning he is at the doors of his own store all the same, and you decide.*
 
 > **MARCUS:** You're back.  
 > **YOU:** We found some supplies.  
@@ -372,6 +372,28 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 ## Chapter 7. Voices in the Mist
 **The next day. The bungalow two lots further on.**
 
+*If David did not walk back with you yesterday, there is a knock at the front doors before anything else. (The same scene is played for Ruth and Sarah in Chapter 8 or 9.)*
+
+> **MARCUS:** Listen. ...Somebody's at the doors.  
+> **EDDIE:** Those things don't knock. Do they?  
+
+> **DAVID:** It's me. David, from the house. You said you were open.  
+> **EDDIE:** He came. He actually came.  
+> **DAVID:** They were on the roofs all night. I ran from car to car. Please. It's my store.  
+
+
+**CHOICE - let him in, or do not.** *Let in, he is one of you from now on.*
+
+> **DAVID:** Thank you. Oh God. Thank you.  
+> **MARCUS:** Sit down before you fall down. You're all right now.  
+
+*Turned away, he walks back into the mist and is never seen again. In Chapter 10 there is nobody for the Hounds to drag out of the front of the store.*
+
+> **YOU:** We can't take anyone else.  
+> **DAVID:** I've got a key to this door on my belt. It doesn't even lock any more.  
+> **DAVID:** ...Leave the lights on, then. So I can see where I'm not going.  
+
+
 > **MARCUS:** I heard someone outside earlier.  
 > **YOU:** Someone?  
 > **MARCUS:** A voice. Calling for help.  
@@ -397,7 +419,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** Safer than being out here.  
 
 
-**CHOICE:** invite Ruth and Sarah (they walk with you now), give them directions, or leave them. *In the last two cases they arrive by themselves before Chapter 9.*
+**CHOICE:** invite Ruth and Sarah (they walk with you now), give them directions, or leave them. *In the last two cases they come to the doors by themselves: told the way, the next morning; left there, the morning after.*
 
 *A voice, deeper in the houses.*
 
@@ -554,6 +576,27 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 ---
 
 # ACT THREE - THE SHELTER BREAKS
+
+*If Ruth and Sarah did not come with you, they are at the doors now, or one day later.*
+
+> **SARAH:** Hello? It's us. From the bungalow.  
+> **RUTH:** You gave us directions. We waited for it to get light. It never got light.  
+> **SARAH:** So we followed the road, like you said. We just kept walking.  
+> **EDDIE:** Ruth and Sarah. They made it.  
+
+**CHOICE - let them in, or do not.**
+
+> **SARAH:** Thank you. Really. Thank you.  
+> **RUTH:** So you meant it.  
+> **MARCUS:** Come and sit. There's water.  
+
+*Turned away:*
+
+> **YOU:** We can't take anyone else.  
+> **SARAH:** But you said... you told us the way.  
+> **RUTH:** Come on, Sarah. Don't look at them. Come on.  
+
+*Without them the story goes on with whoever is left: Marcus gives you the gun, Eddie is the one the Hound bites, and only Eddie, Marcus and Noah can still be there at the end. With nobody let in and Marcus lost, it is Eddie and you.*
 
 ## Chapter 9. Something at the Doors
 **The supermarket. Everyone is here: Eddie, Marcus, Ruth, Sarah, David.**
@@ -1171,7 +1214,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 6. **Ch 15 and 16:** you could leave Marcus to die in front of Noah and Noah never mentioned it. He does now: at the fence, at the station, and in ending A.
 7. **Ch 10:** if you chose to leave Marcus, everyone behaved as if he had just been unlucky. Eddie now asks you where he is.
 8. **Ch 10:** right after David was dragged off, Marcus said "All of us" made it. David is now named.
-9. **Ch 9:** Ruth, Sarah and David were simply in the store, even after you left them behind. Eddie now says how they got in.
+9. **Ch 9:** Ruth, Sarah and David were simply in the store, even after you left them behind. They now come to the doors, and you let them in or turn them away; turned away, the rest of the story goes on without them.
 10. **Ch 9:** David was "she" and "her" in seven lines and two prompts. In Ch 6 you told the store's own clerk that "there's a supermarket nearby". He now says who he is.
 11. **Ch 16:** people left behind at the fence could still speak in the last scenes. Their lines go to someone who is there.
 12. **Ch 15:** Eddie thanked you for saving him in the passage even when it was someone else you saved.
@@ -1190,6 +1233,6 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 - **A. Sarah and David in Ch 9 and 10.** David always dies in Chapter 10, even if you saved him in Chapter 9. Saving him buys one day. It is sad on purpose or it is unfair; a version where he survives is possible, but he would need lines in six more chapters.
 - **B. "First light. Together."** In Ch 5 they promise Marcus to look for Noah in the morning. In Ch 6 you go for food with Eddie, and Marcus only says "I know". Marcus could come along, or object.
 - **C. The cashier.** She runs into the fog in Chapter 3 and nobody mentions her again.
-- **D. The voice.** It is heard in Ch 7 and copies a friend in Ch 14, and is never explained. I think it should stay that way, but one line linking the two would show it is deliberate.
+- **D. The voice.** It is heard in Ch 7 and copies a friend in Ch 14, and now it is clear what does it in Chapter 7: the Hound itself. What copies the friend in Chapter 14 is not shown.
 - **E. The farmer never comes back.** It is left open. A trace of him in Chapter 14 or 16 would close it.
 - **F. Nobody you leave can turn up again.** Whoever is left at the fence is "not known". That is the one loose end the ending admits to.

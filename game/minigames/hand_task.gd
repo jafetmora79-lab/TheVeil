@@ -8,7 +8,7 @@ class_name VeilHandTask
 ##   await h.view(eye2, look2)
 ##   await h.close()                                      # back into the head, control given back
 ## Jobs: click (one thing), work (several things clicked until they are right), unscrew (a nut or a cap, led round), slide (anything along a way: a lid, a lever, a battery out of its tray; it can weigh, slip back and jam), place (a thing carried to one of several places, one of
-## them right), pour (hold to tip, the mouse steers), fill (hold; it makes a noise), crank (hold the key, let go as it fires).
+## them right), empty (hold to pour, shake it when it stops), fill (hold; it makes a noise), crank (hold the key, let go as it fires).
 ## A hunter keeps off meanwhile like in any scene (world.player_held()).      Tests: hand_task_test
 static var auto := ""                     ## tests: "good" does everything properly by itself
 const REACH := 74.0                       ## px round a handle in which it is taken

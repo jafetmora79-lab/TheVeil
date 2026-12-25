@@ -383,6 +383,20 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   `STAGE`, the others to `PRE_*`; Eddie speaks there, then the blows come down the corridor in front of them. Stage and seats are measured: `siege_test -- 9_at_X_Z` starts from anywhere in the store and checks sight and that nobody stands in anybody.
 - The far light of Chapter 12's end (`FAR_LIGHT`) stands behind a window of HOUSE_19: move it with the house.
 
+## Who is with you, the voice in the mist, runs (2026-12-25, build 29) - on branch `claude/confident-archimedes-l9gzf1`
+- **Who was taken in is asked in ONE place: `game/world/who.gd` (`VeilWho`: `rs()`, `david()`, `gone(k)`, `here([...])`, `hurt()`).** Never assume Ruth, Sarah, David or Marcus is there. A dialogue with somebody absent plays its `<id>_nors` version
+  (`game/tools/nors_lines.py`), and a line of somebody who is not there is never spoken. Whoever was not brought back comes to the front doors (`game/world/door_call.gd`): the player lets them in or turns them away for good (`rs_refused`,
+  `david_refused`), and the later chapters go on without them (who is bitten, who gives the gun, who can be a partner). **Every new scene is run with `-- alone`, `-- nors`, `-- nodavid`** (TheVeil_AloneTest.bat). Tests: `door_call_test`, `siege_test -- 9_nors | 10_alone ...`.
+- **The voice in the mist IS the Hound** (`chapter6.gd::_mimic`, only when the player checks): its back to them, the voice out of it, it turns, runs without a sound, has the leg, then the run. Test: `mimic_test [-- lose]`.
+- **Click-to-run chases** (`game/encounters/run_struggle.gd`): `prepare()` plans the way round every wall before the run; hurdles are jumped with [SPACE] (missed: slower and a bruise). Test: `run_path_test -- 7 | 8 | 7_bad`. The struggle's box is one slim line at the
+  top of the screen (`struggle.gd::PLACE`): nothing may cover the words.
+- **Grimtalon dives** (`bird_snatch.gd`): 1.45 s, from behind to the front or the other way round.
+- **Car:** the van's tentacle comes up through the road beside the player (`car_quest.gd::_under_the_van`); the wreck's door is opened by hand and stays open; petrol: hold to pour (`VeilHandTask.empty`), nothing is spilt; the fuse goes into the box under the
+  steering wheel (`VeilCarInsides.DASH_FUSES`). The player's dead car says one short line unless they are out scavenging (`expedition.dead_car`).
+- **The couch** offers the night whenever there is one (`phase4.gd::_couch_tick`): [E] Sleep after a finished chapter, [E] Rest Until Tomorrow on other days. Test: `couch_test -- 6 | 7`.
+- **Joan** is in the gas mart from the start (`living_town.gd::JOAN_INSIDE`) and comes out by its door. Test: `joan_test`.
+- **A shelf that is moved** (`gondola_aisle.gd`) takes its products and its price labels along (`store_merch.detach_labels`); `shed()` drops a few on the floor.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.
