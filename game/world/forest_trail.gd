@@ -11,7 +11,7 @@ class_name VeilForestTrail
 
 const DATA := "res://game/data/forest_trail.json"
 const NEAR := 16.0                         ## this near the way counts as on it
-const GAP := Vector2(48.0, 85.0)          ## seconds between two silences
+const GAP := Vector2(44.0, 66.0)          ## between two silences: seconds, and every metre of the way counts for 0.42 more (45 - 80 m at a walk)
 const WARNING := [3.6, 2.8, 2.1]           ## seconds from the last bird to the moment it listens (Settings > Scare intensity)
 const STILL := 1.5                         ## metres a second: slower than this is still enough
 const DECK := 12.0                         ## the platform
@@ -43,6 +43,7 @@ var _next := 40.0
 var _t := 0.0
 var _busy := false
 var _laid := false
+var _last := 0                             ## the point of the way the last look found them at
 var _trees: Array = []                     ## [trunk, the nearest point of the way (its number)]
 var _tree_at := -99
 var _tree_n := 0
@@ -445,6 +446,9 @@ func _tick() -> void:
 	for k in ["camp", "cabin"]:
 		if (spots[k] as Node3D).global_position.distance_to(world.player.global_position) < 7.0:
 			Game.set_flag("trail_" + String(k))
+	if not Game.has_flag("trail_told") and not Game.has_flag("trail_found") and VeilWho.here(["Marcus"]) and not world.in_talk() and _calm() and world.expedition.shelter_safe(world.player.global_position):
+		Game.set_flag("trail_told")                                # (called after them from the doors, the first time out)
+		Dialogue.say("trail_told", false, true)
 	if in_cabin(world.player.global_position) and not Game.has_flag("trail_inside") and not world.in_talk() and _calm():
 		Game.set_flag("trail_inside")
 		Dialogue.say("trail_cabin", false, true)
@@ -452,7 +456,12 @@ func _tick() -> void:
 	_tree_tick()
 	if off > NEAR or at < 12 or at > pts.size() - 14 or _busy:
 		return
-	_next -= 0.2 * (1.0 if world.fear == null else world.fear.often())
+	for k in ["camp", "cabin", "tower"]:                            # (a place is something by itself)
+		if (spots[k] as Node3D).global_position.distance_to(world.player.global_position) < 15.0:
+			return
+	var gone := maxf(absf(at - _last) * 3.0, 0.0)                    # by the metres walked more than by the clock: no 90 m with nothing in them
+	_last = at
+	_next -= (0.2 + minf(gone, 6.0) * 0.42) * (1.0 if world.fear == null else world.fear.often())
 	if (_next <= 0.0 or force == "quiet") and _calm() and not in_cabin(world.player.global_position) and world.player.global_position.y < 1.5:
 		_quiet()
 
@@ -592,6 +601,7 @@ func _tree_tick() -> void:
 		if _sees(up):
 			continue
 		_tree_n += 1
+		_next = maxf(_next, 24.0)
 		tree.hang(Transform3D(Basis(o.cross(Vector3.DOWN), o, Vector3.DOWN), up), Vector3(way.x, g.y, way.y), g)
 		return
 

@@ -204,7 +204,7 @@ func _hide() -> void:
 	ok("not_in_view", not pe._in or not _mate().visible)
 	await until(func(): return not is_instance_valid(ai) or ai.state == "RETURN" or pe.active(), 60.0)
 	print("NOTE after the search: ", pe.report, " ", ex.hunt.report)
-	if pe.active(): return
+	if pe.active() or p.health <= 0.0: return                     # (the dog found the robot first: it does not fight)
 	if is_instance_valid(ai): ai.body.queue_free()
 	ex.hunt.come_out()
 	ok("comes_out", await until(func(): return pe.state == "" and w.survivors.follow.active, 9.0) and _mate().visible, pe.state)

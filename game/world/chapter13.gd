@@ -62,6 +62,7 @@ const BEAM := Vector3(13.6, 0.0, 38.4)
 const DOORWAY := Vector3(12.0, 2.0, 40.0)
 const PLAQUE := Vector3(4.4, 1.5, 34.0)
 const EVIDENCE := Vector3(17.0, 0.05, 38.8)
+const FARMER := Vector3(6.2, 0.0, 13.01)              # against the wall of the second gallery: how far the farmer of Noah's journal got
 const CRAWL := Vector3(4.0, 0.0, 30.0)                  # the damaged passage out (west wall)
 const LADDER := Vector3(-3.82, 0.0, 30.0)               # the red rungs at the end of it, up the shaft (note #159)
 const PINNED := Vector3(6.6, 0.0, 30.2)                # where the timber comes down on the companion: in the open, in front of the broken wall
@@ -555,11 +556,12 @@ func _build_under() -> void:
 	_gallery_dressing()
 	slab_hoist = VeilPlaces.put(under, "slab_hoist", Transform3D(Basis(Vector3.UP, -PI * 0.5), UL(WINCH)), true)
 	VeilPlaces.put(world, "evidence", Transform3D(Basis(Vector3.UP, 0.4), UL(Vector3(EVIDENCE.x, 0.0, EVIDENCE.z))), true).name = "C13_Evidence"
+	VeilPlaces.put(under, "farmer", Transform3D(Basis(Vector3.UP, PI), UL(FARMER)), true).name = "C13_Farmer"
 	joist = VeilPlaces.put(under, "joist", Transform3D(Basis(Vector3.UP, 0.25), UL(PINNED + Vector3(0.0, 0.12, 0.45))), true)
 	joist.visible = false
 	for k in [["winch", WINCH + Vector3(-0.4, 1.0, 0), Vector3(0.8, 1.4, 1.2), _use_winch], ["beam", BEAM + Vector3(0, 1.0, 0), Vector3(1.2, 1.6, 2.6), _move_beam],
 			["plaque", PLAQUE, Vector3(0.6, 1.0, 1.6), _examine.bind("plaque")], ["markings", Vector3(19.6, 2.0, 28.0), Vector3(0.6, 1.6, 1.6), _examine.bind("markings")],
-			["fragments", Vector3(9.0, 0.6, 36.0), Vector3(1.2, 1.0, 1.2), _examine.bind("fragments")], ["evidence", EVIDENCE + Vector3(0, 0.3, 0), Vector3(0.9, 0.9, 0.9), _take_evidence],
+			["fragments", Vector3(9.0, 0.6, 36.0), Vector3(1.2, 1.0, 1.2), _examine.bind("fragments")], ["farmer", FARMER + Vector3(0, 0.5, -0.35), Vector3(1.4, 1.3, 0.8), _examine.bind("farmer")], ["evidence", EVIDENCE + Vector3(0, 0.3, 0), Vector3(0.9, 0.9, 0.9), _take_evidence],
 			["crawl", LADDER + Vector3(0.35, 1.2, 0), Vector3(0.7, 2.4, 1.6), _use_crawl], ["help", PINNED + Vector3(0, 0.6, 0), Vector3(1.6, 1.4, 1.6), _help_companion]]:
 		its[k[0]] = _spot("C13_" + String(k[0]), UL(k[1]), k[2], k[3])
 	c12._light(UL(LADDER + Vector3(0.45, 3.6, 0)), 1.5, 7.0, Color(0.78, 0.86, 1.0))         # daylight, down the shaft
@@ -814,6 +816,7 @@ func _refresh_prompts() -> void:
 	_set_prompt("passage", "[E] Go Down the Stairs" if Game.has_flag("ch13_crab_seen") and not _busy.get("crab", false) and not Game.has_flag("ch13_in_passage") else "")
 	var u := Game.has_flag("ch13_in_passage")
 	var seen: Dictionary = st().get("clues", {})
+	_set_prompt("farmer", "[E] Look at What Was Left" if u and not Game.has_flag("ch13_collapsed") and not seen.get("farmer", false) else "")
 	for k in ["plaque", "markings", "fragments"]:
 		_set_prompt(k, ("[E] Examine the " + k.capitalize()) if u and Game.has_flag("ch13_chamber_reached") and not seen.get(k, false) else "")
 	_set_prompt("winch", "[E] Turn the Hoist Wheel" if Game.has_flag("ch13_chamber_reached") and not Game.has_flag("ch13_winch_turned") else "")
@@ -1406,7 +1409,7 @@ func _examine(_b: Node, k: String) -> void:
 		return
 	seen[k] = true
 	st()["clues"] = seen
-	Dialogue.say("c13_clue_" + k, false, true)
+	Dialogue.say("c13_clue_" + k + ("_known" if k == "farmer" and Game.has_item("farmers_journal") else ""), false, true)
 	_refresh_prompts()
 
 

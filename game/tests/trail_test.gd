@@ -303,3 +303,41 @@ func _maps() -> void:
 	w.nav.view = "north"
 	ok("own_sheet", w.nav._next_view() == "woods" and w.nav.VIEWS["woods"].has_point(ft.pts[0]) and w.nav.VIEWS["woods"].has_point(ft.pts[-1]))
 	ok("inside_the_picture", w.nav.AERIAL.encloses(w.nav.VIEWS["woods"]))
+
+
+## The cabin as it is drawn: from where a person stands in it one looks out by the two windows only.
+func _shell() -> void:
+	var c: Node3D = ft.spots["cabin"]
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 1 << 19
+	c.add_child(sb)
+	for m in c.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree(): continue
+		var cs := CollisionShape3D.new()
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(m.mesh.get_faces())
+		cs.shape = sh
+		sb.add_child(cs)
+		cs.global_transform = m.global_transform
+	await physics_frame
+	await physics_frame
+	var bad := {}
+	var out := 0
+	for s in [Vector3(-1.2, 1.8, 0.8), Vector3(0.5, 1.8, 0), Vector3(1.4, 1.2, 0.6)]:
+		for i in 3000:
+			var y := 1.0 - 2.0 * (i + 0.5) / 3000.0
+			var a := i * 2.39996
+			var d := Vector3(cos(a) * sqrt(1 - y * y), y, sin(a) * sqrt(1 - y * y))
+			if w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c.to_global(s), c.to_global(s + d * 9.0), 1 << 19)).is_empty():
+				out += 1
+				# where it goes through the walls
+				var k := INF
+				for ax in [[d.x, s.x, 2.85], [d.z, s.z, 2.25], [d.y, s.y - 1.5, 1.45]]:
+					if absf(ax[0]) > 0.001: k = minf(k, (signf(ax[0]) * ax[2] - ax[1]) / ax[0])
+				var h: Vector3 = s + d * k
+				if absf(h.z) > 2.1 and h.x > 0.5 and h.x < 1.85 and h.y > 0.9 and h.y < 2.4: continue
+				var key := "%.1f %.1f %.1f" % [h.x, h.y, h.z]
+				bad[key] = bad.get(key, 0) + 1
+	print("NOTE looks out ", out, " elsewhere ", bad)
+	ok("shell_closed", bad.is_empty(), bad.size())

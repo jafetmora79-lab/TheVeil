@@ -13043,5 +13043,55 @@
     "time": 3.4
    }
   ]
+ },
+ "c13_clue_farmer": {
+  "source": "The farmer's trace (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "A lamp, burnt dry. A fuel can, still full. Somebody left a cap on it.",
+    "time": 3.6
+   },
+   {
+    "speaker": "",
+    "text": "They got what they came for, and never went back up.",
+    "time": 3.2
+   }
+  ]
+ },
+ "c13_clue_farmer_known": {
+  "source": "The farmer's trace (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "An oil lamp, burnt dry. A fuel can, full. His cap.",
+    "time": 3.0
+   },
+   {
+    "speaker": "",
+    "text": "The farmer. He got the fuel. He was on his way back to Noah.",
+    "time": 3.6
+   },
+   {
+    "speaker": "",
+    "text": "The same mark, in chalk. And an arrow. Not down. Across.",
+    "time": 3.6
+   }
+  ]
+ },
+ "trail_told": {
+  "source": "The farmer's trace (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "There's a path through the woods. South of Main Street, where the short road just stops.",
+    "time": 4.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Comes out behind your house. Half the way, and no petrol. I wouldn't do it alone.",
+    "time": 4.4
+   }
+  ]
  }
 }

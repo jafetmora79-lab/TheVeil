@@ -264,6 +264,26 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 **WHAT IT CHANGES:** with the car running, Chapter 11 is a drive instead of a walk.
 
+### The way through the woods (optional, supply runs of Chapters 6 to 9)
+The first time you go out for supplies Marcus calls after you from the doors:
+> **MARCUS:** There's a path through the woods. South of Main Street, where the short road just stops.  
+> **MARCUS:** Comes out behind your house. Half the way, and no petrol. I wouldn't do it alone.  
+
+
+A dirt path runs from the dead end south of Main Street to the back of your house: half as far as by road, and no petrol. It goes on the map once you have walked on it.
+- **The old camp.** A torn tent, a cold fire, something dragged off between the trees, and a name badge.
+> **YOU:** A name badge from the supermarket. The name strip has come off.  
+> **YOU:** The cashier. She ran out into the fog, that first night. She got this far.  
+
+- **The hunting cabin.** The door shuts, and there is a cot to hide under. The window at the back is broken inwards.
+> **YOU:** Somebody lived here.  
+> **YOU:** The glass is all on the inside. It came in through the window.  
+
+  Two notes lie there. The hunter's: he found a girl from the market at the camp and gave her the bed; things sit in the trees; stand still when the birds stop; his brother, four years dead, calls him from the path at night. Hers: he went out in the morning, now he is at the window asking to be let in, with his own voice, and he does not use his key.
+- **The lookout.** From the top you see over the mist, and what is worth fetching goes on the map. Whoever is with you waits below. On the way down a Skitter comes up the stairs.
+- **The quiet.** The birds stop. Stand still, or go slowly, until they start again. Run, and what listens comes for you. Sarah hears it coming before you do.
+- **In the trees.** A Skitter waits up a trunk by the path. Seen in time it comes down and hunts; walk under it and it is on you.
+
 ## Chapter 6. The First Search
 **Morning. The supermarket, then the cottage behind it.**
 
@@ -1324,11 +1344,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 18. **Ch 12 to 13:** they looked at the farmhouse light, then were suddenly back at the mill house. They now say they are going back.
 19. **Ch 15:** "It's Friday" was wrong by the game's own days.
 20. **Ending:** Noah carried "his father's backpack". It is his own; his father bought it.
+21. **The cashier** ran into the fog in Chapter 3 and nobody mentioned her again. Her badge lies at the old camp in the woods, and what became of her is in the hunting cabin (optional, Chapters 6 to 9).
+22. **The farmer** never came back and it was left open. In Chapter 14 his lamp, his cap and the full can stand in the second gallery, under the mark he showed Noah.
 
 ## Your call
 - **A. Sarah and David in Ch 9 and 10.** David always dies in Chapter 10, even if you saved him in Chapter 9. Saving him buys one day. It is sad on purpose or it is unfair; a version where he survives is possible, but he would need lines in six more chapters.
 - **B. "First light. Together."** In Ch 5 they promise Marcus to look for Noah in the morning. In Ch 6 you go for food with Eddie, and Marcus only says "I know". Marcus could come along, or object.
-- **C. The cashier.** She runs into the fog in Chapter 3 and nobody mentions her again.
 - **D. The voice.** It is heard in Ch 7 and copies a friend in Ch 14, and now it is clear what does it in Chapter 7: the Hound itself. What copies the friend in Chapter 14 is not shown.
-- **E. The farmer never comes back.** It is left open. A trace of him in Chapter 14 or 16 would close it.
 - **F. Nobody you leave can turn up again.** Whoever is left at the fence is "not known". That is the one loose end the ending admits to.

@@ -176,6 +176,7 @@ def cabin():
     for i in range(12):                                          # glass and splinters under the window: it came in
         x, z = 1.1 + r.uniform(-.6, .6), -2.0 + r.random() * .9
         m2.face([(x, F + .01, z), (x + r.uniform(.04, .12), F + .012, z + .02), (x + .03, F + .01, z + r.uniform(.04, .1))], "glass", None, Y)
+    m.home(); m.box((-1.25, 2.27, 2.385), (1.1, .1, .05), "wood_dark")      # over the top of the door leaf, outside: no slit of light
     P.add("House", m)
     P.add("Blood", m2)
     m = M(75); m.at(1.1, f0 + 1.45, -oz - .1)                    # the shutter that was before the back window
@@ -390,7 +391,28 @@ def trail_bar():
     P.save()
 
 
+def farmer():
+    """what the farmer left in the galleries of Chapter 14: the lamp burnt dry, the full can he came for, his cap, and the mark on the wall. Its back (-z) is the wall"""
+    P = Place("farmer")
+    m = M(91)
+    m.at(-.28, 0, .1)                                             # the can
+    m.box((0, .2, 0), (.34, .38, .17), "red", bevel=.03); m.box((0, .2, .087), (.26, .28, .006), "rust"); m.tube([(-.09, .39, 0), (-.09, .45, 0), (.09, .45, 0), (.09, .39, 0)], .012, "black", 6); m.tube([(.13, .38, 0), (.15, .43, 0)], .028, "black", 8)
+    m.home(); m.at(.16, 0, .16)                                   # the lamp
+    m.tube([(0, 0, 0), (0, .08, 0)], .075, "tin", 10); m.tube([(0, .08, 0), (0, .24, 0)], .05, "glass", 10); m.tube([(0, .24, 0), (0, .3, 0)], .06, "tin", 10); m.tube([(-.07, .1, 0), (-.08, .28, 0), (0, .37, 0), (.08, .28, 0), (.07, .1, 0)], .006, "black", 5)
+    m.home(); m.at(-.28, .45, .1, .3)                             # the cap, on the can
+    m.ball((0, .02, 0), .1, "cloth", 10, 5, (1, .55, 1.1)); m.box((0, .012, .13), (.15, .012, .09), "cloth", bevel=.004)
+    m.home()                                                      # chalk: a ring with a line through it, and an arrow along the gallery
+    Z = -.035
+    ring = [(.13 * math.cos(math.tau * i / 14) - .05, 1.28 + .13 * math.sin(math.tau * i / 14), Z) for i in range(15)]
+    m.tube(ring, .007, "white", 4); m.tube([(-.05, 1.08, Z), (-.05, 1.48, Z)], .007, "white", 4)
+    m.tube([(-.27, 1.28, Z), (-.72, 1.27, Z)], .007, "white", 4); m.tube([(-.62, 1.35, Z), (-.72, 1.27, Z), (-.62, 1.2, Z)], .007, "white", 4)
+    P.solid((-.28, .2, .1), (.36, .4, .2))
+    P.add("Farmer", m)
+    P.save()
+
+
 def woods():
+    farmer()
     cabin()
     camp()
     tower()

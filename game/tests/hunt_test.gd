@@ -145,7 +145,7 @@ func _reach(s) -> void:
 			var pts: Array = hu._route(n, from, goals[g])
 			if pts.is_empty() or (pts[-1] as Vector2).distance_to(goals[g]) > 1.3:
 				miss.append("%s (%s)" % [g, "no way" if pts.is_empty() else "%.1f m short" % (pts[-1] as Vector2).distance_to(goals[g])])
-		if hides < 2:
+		if hides < (1 if "Cabin" in String(s.house.name) else 2):                       # (the hunting cabin is one room)
 			miss.append("%d places to hide" % hides)
 	ok("reach_" + String(s.house.name), miss.is_empty(), str(miss))
 

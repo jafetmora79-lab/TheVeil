@@ -510,6 +510,18 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **The woods** are grown by `python3 game/tools/regrow_forest.py` (stands, groves, thickets, clearings, a wandering edge up to the back gardens) > `make_ground_map.py` > `--import` > the picture. Trees within `KEEP` of a road and in the west stay as they
   were: the story was made round them. A tree is solid within 52 m of anything built. `fill_forest.py` / `densify_trees.py` are history.
 
+## Whoever comes along is prey too (2026-12-25, build 44) - on branch `claude/confident-archimedes-l9gzf1`
+- `game/world/peril.gd` (`VeilPeril`, `world.peril`): on a supply trip a creature chooses between the player and the companion (`choose`; `hound_ai.gd::prey`, null = the player). They hide when the player hides, bend down when the player does (`crouch`), are caught,
+  dragged off and bleed (`HOLD`, `BLEED`): pull it off (click struggle) or shoot it. Too late: Ruth or Sarah is dead for good (`VeilWho.lose_rs`, the other goes after her); Eddie or Marcus = the end, back to the last save (the story needs them). Shutting
+  the doors on whoever is still held loses them. **Any new attacker of a supply trip asks `peril.choose`; never `ai.prey` = somebody in a scene.** Not taken yet by: birds, tentacles, night attacks. Test: `peril_test -- hunted | shot | drag | hide | crouch | ruth | eddie | left`.
+
+## The way through the woods (2026-12-25, build 44) - on branch `claude/confident-archimedes-l9gzf1`
+- `game/world/forest_trail.gd` (`VeilForestTrail`, `world.forest`): 595 m on foot from the dead end south of Main Street to behind the player's house; optional, supply trips only (the way itself is always there). Header = what stands there and what happens.
+  Where it runs: `python3 game/tools/make_trail.py` > `regrow_forest.py` > `make_ground_map.py` > `--import` > the aerial picture. Models: `game/tools/blender/make_places_c.py` (`make_places.py woods`).
+- **The quiet:** birds stop (`woods_LOOP.wav`, made by `game/tools/make_woods_audio.py`), stand still (< `STILL`) or it comes. By metres walked, so no 90 m are empty (`GAP`). **Up in the trees:** `door_ambush.gd` with `trees = true`. The cabin is a house to `hunt.gd` (class `Cabin`).
+- The lookout: stairs and rails are colliders made in `_lookout` (`stair(s)` = a place on them); from the platform the four nearest things left are marked (`leads`). Third sheet of the map: `VIEWS["woods"]`.
+- The farmer's trace of Chapter 14: `chapter13.gd::FARMER`. Test: `trail_test -- walk | cabin | shell | tower | climber | still | run | tree | maps`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.
