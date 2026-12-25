@@ -278,7 +278,7 @@ func _field_scare() -> void:
 	VeilCreatureLook.skitter_anim(n, "scuttle", 9.0)
 	var run := n.create_tween()
 	run.tween_property(n, "global_position", away, 5.0)
-	run.tween_callback(n.queue_free)
+	run.tween_callback(VeilCreatureLook.leave.bind(n))
 	var out := lamp.create_tween()
 	out.tween_property(lamp, "light_energy", 0.0, 0.6)
 	out.tween_callback(lamp.queue_free)
@@ -792,7 +792,7 @@ func _run_tick(p: Vector3) -> void:
 			return
 		if c11.far_farm.to_local(p).z > 2.6:
 			return                                             # still indoors
-		_flock = VeilGrimtalon.flock(world, 5, p, player, Vector2(13.0, 24.0), Vector2(12.0, 19.0), Vector2(15.0, 20.0))
+		_flock = VeilGrimtalon.flock(world, 5, p, player, Vector2(13.0, 24.0), Vector2(12.0, 19.0), Vector2(15.0, 20.0), VeilGrimtalon.SCALE, 60.0)      # (they come flying in, out of the mist)
 		_out_t = 0.0
 		Sfx.play("grimtalon", p + Vector3(0, 18, 0), 4.0, 0.97)
 		Dialogue.say("c12_run", false, true)

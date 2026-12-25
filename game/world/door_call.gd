@@ -69,7 +69,8 @@ func _body(k: String) -> Node3D:
 	return c5().survivor if k == "Survivor" else (c5().chapter6.ruth if k == "Ruth" else c5().chapter6.sarah)
 
 
-## Nothing else to do in the store until they have been answered: the talks and the way out rest.
+## Nothing else to do in the store until they have been answered: the talks and the way out rest. NEVER the doors inside the store: a chapter begins in the back office, and with its door dead the player
+## sat in there while somebody knocked at the front (owner's note of 2026-12-25).
 func _quiet(on: bool) -> void:
 	if on:
 		_held.clear()
@@ -78,7 +79,7 @@ func _quiet(on: bool) -> void:
 			for it in world.animators[k].root.find_children("*", "Interactable", true, false) if world.animators.has(k) else []:
 				all.append(it)
 		for it in all:
-			if it is Interactable and is_instance_valid(it) and (it as Interactable).collision_layer != 0 and not _held.any(func(h): return h[0] == it):
+			if it is Interactable and is_instance_valid(it) and not (it.is_in_group("veil_door") and String(it.state_key).begins_with("p4/INT_Door")) and (it as Interactable).collision_layer != 0 and not _held.any(func(h): return h[0] == it):
 				_held.append([it, (it as Interactable).collision_layer])
 				(it as Interactable).collision_layer = 0
 		return

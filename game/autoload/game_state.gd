@@ -159,8 +159,17 @@ func current_step() -> Dictionary:
 		if o.has("when") and not has_flag(String(o["when"])):
 			continue                                       # a step that only applies while its `when` flag is set (e.g. the Noah rescue)
 		if not has_flag(o["flag"]):
-			return o
+			return _step_words(o)
 	return {}
+
+
+## The step in words that fit who is with us: "text_nors" without Ruth and Sarah.
+func _step_words(o: Dictionary) -> Dictionary:
+	if not o.has("text_nors") or not has_flag("rs_refused"):
+		return o
+	var w := o.duplicate()
+	w["text"] = o["text_nors"]
+	return w
 
 
 func current_goal() -> String:

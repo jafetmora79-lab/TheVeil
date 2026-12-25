@@ -220,7 +220,7 @@ func _tick_darts(delta: float) -> void:
 		var g := _ray_down(p)
 		sk.global_position = Vector3(p.x, (g["position"] as Vector3).y if g else p.y, p.z)    # on the ground
 		if k >= 1.0:
-			sk.queue_free()
+			VeilCreatureLook.leave(sk)
 			continue
 		keep.append(d)
 	darts = keep

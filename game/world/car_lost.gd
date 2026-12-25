@@ -74,5 +74,5 @@ func _spawn() -> void:
 func _free() -> void:
 	for sk in _sk:
 		if is_instance_valid(sk):
-			sk.queue_free()
+			VeilCreatureLook.leave(sk)
 	_sk.clear()

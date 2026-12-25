@@ -397,6 +397,15 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Joan** is in the gas mart from the start (`living_town.gd::JOAN_INSIDE`) and comes out by its door. Test: `joan_test`.
 - **A shelf that is moved** (`gondola_aisle.gd`) takes its products and its price labels along (`store_merch.detach_labels`); `shed()` drops a few on the floor.
 
+## Nothing pops, nobody who is gone is there (2026-12-25, build 30) - on branch `claude/confident-archimedes-l9gzf1`
+- **No creature comes or goes in plain sight.** `VeilCreatureLook.apply_skitter` / `apply_ground` let anything made more than 12 m off come out of the mist by itself (`mist_k` in the shader); take a creature away with `VeilCreatureLook.leave(n)`, never with
+  `queue_free()`, unless the screen is black. The fear director's shapes check their whole body, legs too (`_body_seen`), stand only where there is cover to run to (`_way_out`) and go only when wholly hidden or lost in the mist.
+- **`game/tests/line_watch.gd`** runs along with ANY test when the environment has `VEIL_LINES=1`: prints every line spoken, `WHO ...` (somebody who is gone speaks, stands there, is named on the screen, speaks from far off) and `POP ...` (a creature that is there
+  or gone from one frame to the next in view). **After any change to a scene run its chapter test with it, plain and with `-- alone`, `-- nors`, `-- nodavid`, `-- nomarcus`.** (Marcus is named after his death on purpose.)
+- **Never switch off a door inside a shelter** to keep the player at a scene (`door_call.gd::_quiet` did: whoever began Chapter 7 in the back office was shut in while somebody knocked). Test: `start_free_test -- 6 | 7 | 8 | 9 | 10`
+  (starts the chapter, walks out of the office to the front like a person).
+- `VeilWho.gone(k)` also knows who was left at the fence in Chapter 15. Words: `<id>_solo` = only Eddie is left; an objective may have `text_nors`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

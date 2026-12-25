@@ -407,6 +407,24 @@ func _seen(p: Vector3) -> bool:
 	return _in_line(p)
 
 
+## Any part of it, its legs too, not only the middle: what decides that it may come or go. (Its middle was behind a corner while the legs still stuck out, and it went out like a lamp.)
+const BODY := 0.8
+
+
+func _body_seen(p: Vector3, turned := false) -> bool:       # turned: wherever the player may be looking by then
+	if (_in_line(p) if turned else _seen(p)):
+		return true
+	var cam: Camera3D = world.player.camera
+	var eye := cam.global_position
+	var side := ((p - eye) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * BODY
+	for o in [side, -side, Vector3.ZERO]:
+		for h in [0.12, 0.6, 1.2]:
+			var q: Vector3 = p + o + Vector3(0, h, 0)
+			if (turned or cam.is_position_in_frustum(q)) and _ray(eye, q, true).is_empty():
+				return true
+	return false
+
+
 func _in_line(p: Vector3) -> bool:
 	var eye: Vector3 = world.player.camera.global_position
 	return _ray(eye, p + Vector3(0, 0.5, 0), true).is_empty() or _ray(eye, p + Vector3(0, 1.1, 0), true).is_empty()
@@ -435,15 +453,51 @@ func _plan_crossing() -> Dictionary:
 	return {}
 
 
+## The nearest place to get wholly behind something, however the player turns.
+func _way_out(from: Vector3) -> Vector3:
+	var away: Vector3 = ((from - world.player.global_position) * Vector3(1, 0, 1)).normalized()
+	var best := Vector3.INF
+	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+		var c := _cover(from, away.rotated(Vector3.UP, a), true)
+		if c.is_finite() and (not best.is_finite() or c.distance_to(from) < best.distance_to(from)):
+			best = c
+	return best
+
+
+## So far off that the mist has it: no more than a twentieth of it comes through.
+func _in_the_mist(p: Vector3) -> bool:
+	var env: Environment = world.get_world_3d().environment
+	if world.player.camera.get_environment() != null:
+		env = world.player.camera.get_environment()
+	return env != null and env.fog_enabled and exp(-env.fog_density * p.distance_to(world.player.camera.global_position)) < 0.05
+
+
+## The end of the longest open way from here that does not lead towards the player.
+func _far_off(from: Vector3) -> Vector3:
+	var out: Vector3 = ((from - world.player.global_position) * Vector3(1, 0, 1)).normalized()
+	var best := from
+	for k in 11:
+		var dir := out.rotated(Vector3.UP, (k - 5) * 0.28)
+		var at := from
+		for i in 40:
+			var g := _ground(at + dir)
+			if not g.is_finite() or absf(g.y - at.y) > 0.5 or not _ray(at + Vector3(0, 0.6, 0), g + Vector3(0, 0.6, 0)).is_empty():
+				break
+			at = g
+		if at.distance_to(world.player.global_position) > best.distance_to(world.player.global_position) + 0.5:
+			best = at
+	return best
+
+
 ## From a spot in view along `dir` until out of sight, over open ground all the way (INF: something in the way first).
-func _cover(from: Vector3, dir: Vector3) -> Vector3:
+func _cover(from: Vector3, dir: Vector3, turned := false) -> Vector3:
 	var at := from
 	for i in 34:
 		var g := _ground(at + dir)
 		if not g.is_finite() or absf(g.y - at.y) > 0.5 or not _ray(at + Vector3(0, 0.6, 0), g + Vector3(0, 0.6, 0)).is_empty():
 			return Vector3.INF
 		at = g
-		if not _seen(at) and not _seen(at + dir * 0.8):
+		if not _body_seen(at, turned) and not _body_seen(at + dir * 0.8, turned) and not _body_seen(at + dir * 0.5, turned):
 			return at + dir * 0.5
 	return Vector3.INF
 
@@ -457,11 +511,13 @@ func _plan_watcher() -> Dictionary:
 	for i in 30:
 		var ang := randf_range(0.9, 2.2) * (1.0 if randf() < 0.5 else -1.0)
 		var g := _ground(cam.global_position + look.rotated(Vector3.UP, ang) * (randf_range(5.0, 11.0) if inside else randf_range(12.0, 19.0)))
-		if not g.is_finite() or _seen(g) or not _in_line(g):
+		if not g.is_finite() or _body_seen(g) or not _in_line(g):
 			continue
 		if _company(40.0).any(func(s): return s.global_position.distance_to(g) < 5.0):
 			continue
-		return {"from": g}
+		var exit := _way_out(g)                                        # (it stands only where there is something to get behind)
+		if exit.is_finite():
+			return {"from": g, "exit": exit}
 	return {}
 
 
@@ -469,6 +525,8 @@ func _spawn_shape(plan: Dictionary) -> void:
 	if _scene == null:
 		_scene = ResourceLoader.load_threaded_get(_path) as PackedScene
 	if _scene == null:
+		return
+	if _body_seen(plan["from"]):                                       # (the player has turned round since: not now)
 		return
 	var sk := _scene.instantiate() as Node3D
 	sk.name = "FEAR_Shape"
@@ -488,6 +546,7 @@ func _spawn_shape(plan: Dictionary) -> void:
 		if randf() < 0.6:
 			Sfx.bank_at("sk_stalk", sk.global_position + Vector3(0, 0.5, 0), -6.0, 8.0)
 	else:
+		_shape["exit"] = plan["exit"]
 		VeilCreatureLook.skitter_anim(sk, "idle")
 		_face(sk, world.player.global_position)
 
@@ -507,20 +566,19 @@ func _shape_tick(delta: float) -> void:
 	var seen := _seen(n.global_position)
 	if seen:
 		_shape["seen"] += delta
+	_shape["hid"] = 0.0 if _body_seen(n.global_position) else float(_shape.get("hid", 0.0)) + delta
+	var away_now: bool = _shape["hid"] > 0.4                           # wholly out of sight, and for a moment
 	if _shape["mode"] == "watcher":
 		if _shape["seen"] > 0.9 and not _shape.has("to"):              # noticed: away with it
-			var away: Vector3 = ((n.global_position - world.player.global_position) * Vector3(1, 0, 1)).normalized()
-			var best := Vector3.INF
-			for a in [1.2, -1.2, 0.8, -0.8, 1.6, -1.6, 0.4, -0.4, 0.0]:
-				var c := _cover(n.global_position, away.rotated(Vector3.UP, a))
-				if c.is_finite() and (not best.is_finite() or c.distance_to(n.global_position) < best.distance_to(n.global_position)):
-					best = c
-			_shape["to"] = best if best.is_finite() else n.global_position
+			var best: Vector3 = _shape["exit"]
+			if _body_seen(best, true):                                 # (the player has moved: that is no cover any more)
+				best = _way_out(n.global_position)
+			_shape["to"] = best if best.is_finite() else _far_off(n.global_position)
 			_shape["speed"] = 10.0
 			VeilCreatureLook.skitter_anim(n, "scuttle", 10.0)
 			_face(n, _shape["to"])
 			Sfx.bank_at("sk_stalk", n.global_position, -4.0, 8.0)
-		if not seen and (_shape["t"] > 25.0 or _shape["seen"] > 0.15 or n.global_position.distance_to(world.player.global_position) < 5.0):
+		if away_now and (_shape["t"] > 25.0 or _shape["seen"] > 0.15 or n.global_position.distance_to(world.player.global_position) < 5.0):
 			_drop()                                                    # looked again: nothing there
 			return
 	if _shape.has("to"):
@@ -531,17 +589,23 @@ func _shape_tick(delta: float) -> void:
 			var h := _ray(n.global_position + Vector3(0, 0.7, 0), n.global_position - Vector3(0, 0.9, 0))
 			if not h.is_empty():
 				n.global_position.y = (h["position"] as Vector3).y
-		elif not seen:
+		elif away_now:
 			_drop()
 			return
-		else:                                                          # the player moved and still sees it: on to the next cover
+		elif _shape["hid"] == 0.0:                                                          # the player moved and still sees it: on to the next cover
 			var away: Vector3 = ((n.global_position - world.player.global_position) * Vector3(1, 0, 1)).normalized()
 			for a in [0.0, 0.7, -0.7, 1.4, -1.4]:
-				var c := _cover(n.global_position, away.rotated(Vector3.UP, a))
+				var c := _cover(n.global_position, away.rotated(Vector3.UP, a), true)
 				if c.is_finite():
 					_shape["to"] = c
 					_face(n, c)
 					break
+				if a == -1.4:                                          # nowhere to hide: off into the mist, as far as the ground goes
+					_shape["to"] = _far_off(n.global_position)
+					_face(n, _shape["to"])
+			if _in_the_mist(n.global_position):
+				_drop()
+				return
 
 
 func _drop() -> void:

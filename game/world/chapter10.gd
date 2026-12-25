@@ -964,7 +964,7 @@ func _followed() -> void:
 			if _hound_visible():
 				seen += get_process_delta_time()
 	if is_instance_valid(h):
-		h.queue_free()
+		VeilCreatureLook.leave(h)
 	hound = null
 	if seen < 0.8:
 		report["view_failures"] = int(report.get("view_failures", 0)) + 1            # reported: the silhouette was not seen long enough

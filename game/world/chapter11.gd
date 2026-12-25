@@ -797,7 +797,7 @@ func _attack() -> void:
 	h.rotation.z = 0.0
 	var out := h.create_tween()
 	out.tween_property(h, "global_position", outside + (outside - inside) * 0.8, 0.3)
-	out.tween_callback(h.queue_free)
+	out.tween_callback(VeilCreatureLook.leave.bind(h))
 	if bd:
 		create_tween().tween_property(bd, "transform", Transform3D(t0.basis * Basis(Vector3.UP, deg_to_rad(inward * 6.0)), t0.origin), 0.5).set_delay(0.2)
 	create_tween().tween_property(lamp, "light_energy", 0.0, 0.5)

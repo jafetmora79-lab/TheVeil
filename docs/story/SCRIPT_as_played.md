@@ -1219,6 +1219,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 11. **Ch 16:** people left behind at the fence could still speak in the last scenes. Their lines go to someone who is there.
 12. **Ch 15:** Eddie thanked you for saving him in the passage even when it was someone else you saved.
 13. **Ch 14:** Ruth asked what happened in the passage even when she had been there with you.
+14. **Ch 10 and 11:** Ruth and Sarah walked into the meeting house at the end of Chapter 10 even after you had turned them away, and the objective still said "Decide what to do for Sarah". Neither happens any more. With only Eddie left, nobody says "everyone" to him.
 
 ## Fixed: plot holes
 14. **Ch 5:** after standing face to face with a Skitter, Marcus said it was "too big for a dog".

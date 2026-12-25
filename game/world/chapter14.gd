@@ -921,7 +921,7 @@ func _check_prep_done() -> void:
 	if _prep_done() and not Game.has_flag("ch14_prepared"):
 		Game.set_flag("ch14_prepared")
 		world.save_checkpoint("chapter15_prepared")
-		_hint("Ready as you'll ever be. Talk to the others, or keep watch at the window.")
+		_hint("Ready as you'll ever be. Talk to %s, or keep watch at the window." % ("the others" if present().size() > 1 else "Eddie"))
 		_refresh_prompts()
 
 
@@ -980,7 +980,7 @@ func _end_run() -> void:
 	Game.set_flag("ch14_run_done")
 	st()["run"] = "back"
 	if run_hound and is_instance_valid(run_hound):
-		run_hound.queue_free()                       # the door is shut on it; out in the fog
+		VeilCreatureLook.leave(run_hound)                       # the door is shut on it; out in the fog
 		run_hound = null
 	if "Eddie" in present():
 		(c9.follows["Eddie"] as VeilCompanionFollow).stop()
@@ -1181,9 +1181,11 @@ func _free_unseen(list: Array) -> void:
 			continue
 		var cam := world.get_viewport().get_camera_3d()
 		if cam == null or not cam.is_position_in_frustum((c as Node3D).global_position + Vector3(0, 0.5, 0)) \
-				or (c as Node3D).global_position.distance_to(player.global_position) > 24.0:
+				or (world.fear != null and world.fear._in_the_mist((c as Node3D).global_position)):
 			(c as Node3D).queue_free()
 			list.erase(c)
+	if not list.is_empty():                                         # still in sight: look again in a moment
+		get_tree().create_timer(0.5, false).timeout.connect(func(): _free_unseen(list))
 
 
 ## Which door goes first: the one that was not barricaded (the front if both or neither were).
@@ -1446,6 +1448,7 @@ func _evac_tick() -> void:
 		if cam and (not cam.is_position_in_frustum(n.global_position + Vector3(0, 1, 0)) or n.global_position.distance_to(p) > 30.0):
 			n.visible = false
 			st()["left_pending"] = ""
+			_chasers_off(n.global_position)
 
 
 ## Two Hounds and a Skitter come out of the fog and close in on the one caught behind the fence: the ring tightens, they snap and lunge, the survivor backs against the fence.
@@ -1476,6 +1479,17 @@ func _surround(k: String) -> void:
 	_play("claw", c, 1.0)
 	await get_tree().create_timer(1.2, false).timeout
 	_hold(false)
+
+
+## They are beaten off (or have what they came for): away into the mist, and gone once nobody can see them.
+func _chasers_off(from: Vector3) -> void:
+	var them := _chasers.filter(func(h): return is_instance_valid(h))
+	_chasers = []
+	for h in them:
+		_anim(h, "scuttle" if h.name.ends_with("2") else "run")
+		_move(h, [h.global_position + ((h.global_position - from) * Vector3(1, 0, 1)).normalized() * 28.0], 7.0)
+	await get_tree().create_timer(4.2, false).timeout
+	_free_unseen(them)
 
 
 func _tragedy(k: String) -> void:
@@ -1545,6 +1559,7 @@ func _separation() -> void:
 		await hud.fade_to(0.85, 0.4)
 		player.hurt_in_scene(15.0, player.global_position + Vector3(0, 0, -2))
 		await get_tree().create_timer(1.2, false).timeout
+		_chasers_off(_node(k).global_position)
 		await hud.fade_to(0.0, 0.4)
 		_hold(false)
 		c9._start_follow(k)

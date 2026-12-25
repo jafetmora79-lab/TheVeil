@@ -6070,6 +6070,15 @@
    }
   ]
  },
+ "c14_go_solo": {
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Out the back! Don't you lose me!",
+    "time": 2.6
+   }
+  ]
+ },
  "c14_go": {
   "source": "Chapter 15: supporting lines (implementation)",
   "lines": [
@@ -6572,6 +6581,20 @@
     "speaker": "",
     "text": "Everybody down!",
     "time": 1.7
+   }
+  ]
+ },
+ "c15_colossus_alt_solo": {
+  "lines": [
+   {
+    "speaker": "@1",
+    "text": "No. Not that thing again.",
+    "time": 2.4
+   },
+   {
+    "speaker": "",
+    "text": "Get down!",
+    "time": 1.8
    }
   ]
  },
@@ -9864,6 +9887,20 @@
     "speaker": "Eddie",
     "text": "It got us across town. Best car I ever pushed. Bags are fine, I've got the bags.",
     "time": 5.1
+   }
+  ]
+ },
+ "c10_car_died_solo": {
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "No, no, no. That's it. That's all she had.",
+    "time": 3.0
+   },
+   {
+    "speaker": "",
+    "text": "Out! Stay with me!",
+    "time": 2.0
    }
   ]
  },

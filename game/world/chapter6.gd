@@ -648,6 +648,7 @@ func _hound_entrance(spot: Vector3) -> void:
 	var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
 	# wait until the player is actually near (the area was reached when this spawns, but be sure it is not in view of nothing)
 	h.visible = true
+	VeilCreatureLook.arrive(h)
 	if ap and ap.has_animation("Run"):
 		ap.play("Run", 0.1)
 	h.rotation.y = atan2(spot.x - from.x, spot.z - from.z)
@@ -920,7 +921,7 @@ func _complete_encounter() -> void:
 		hound_ai.set_physics_process(false)
 		var tw := hound.create_tween()
 		tw.tween_interval(3.0)
-		tw.tween_callback(hound.queue_free)
+		tw.tween_callback(VeilCreatureLook.leave.bind(hound))
 
 
 func _los(a: Vector3, b: Vector3) -> bool:

@@ -505,7 +505,8 @@
    "away": true,
    "flag": "ch10_choice_made",
    "goal": "act3_road",
-   "text": "Decide what to do for Sarah"
+   "text": "Decide what to do for Sarah",
+   "text_nors": "Stay together. Keep to the road"
   },
   {
    "id": "c10_stretch",

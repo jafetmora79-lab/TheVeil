@@ -126,7 +126,7 @@ func _run_off(n: Node3D, pts: Array, speed: float) -> void:
 			break
 		await Game.clock.frame
 	if is_instance_valid(n):
-		n.queue_free()
+		VeilCreatureLook.leave(n)
 
 
 # ------------------------------------------------------------------ Chapter 6: the kitchen window
@@ -161,7 +161,7 @@ func window(glass: Vector3, out: Vector3, roof: Array) -> void:
 	Sfx.bank_at("sk_chitter", glass, 0.0, 6.0)
 	var go := n.create_tween()
 	go.tween_property(n, "global_position", stand.origin + up * 3.4 + out * 0.3, 0.55)
-	go.tween_callback(n.queue_free)
+	go.tween_callback(VeilCreatureLook.leave.bind(n, 0.35))
 	await _t(0.6)
 	for i in roof.size():
 		Sfx.bank_at("ev_roof", roof[i], 2.0 - i * 1.2, 7.0)

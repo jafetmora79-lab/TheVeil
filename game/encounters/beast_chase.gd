@@ -230,4 +230,4 @@ func leave(play: Callable) -> void:
 		if d > 34.0 or d > 20.0 and not player.camera.is_position_in_frustum(beast.global_position + Vector3(0, 1, 0)):
 			break
 	if is_instance_valid(beast):
-		beast.queue_free()
+		VeilCreatureLook.leave(beast)

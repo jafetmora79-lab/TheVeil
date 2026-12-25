@@ -1140,7 +1140,7 @@ func _frank() -> void:
 	body.visible = false
 	p["state"] = "taken"
 	_unregister(body)
-	sk.queue_free()
+	VeilCreatureLook.leave(sk)
 	report["frank_pin"] = pin
 	await _retreat_player()
 	_end("frank")

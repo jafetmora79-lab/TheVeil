@@ -64,6 +64,13 @@ static func spawn(parent: Node, at: Vector3, yaw := 0.0, scale := SCALE) -> Veil
 	g.global_position = at
 	g.rotation.y = yaw
 	g._build(scale)
+	var cam := g.get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_to(at) > 24.0:         # far off: from a speck in the mist, not all at once
+		g.set_meta("mist", 1.0)
+		g.create_tween().tween_method(func(k: float):
+			g.set_meta("mist", 1.0 - k)
+			g.model.scale = Vector3.ONE * scale * maxf(k, 0.05), 0.05, 1.0, 0.5)
+		g.model.scale = Vector3.ONE * scale * 0.05
 	return g
 
 
@@ -151,7 +158,11 @@ func _process(delta: float) -> void:
 			_screech_t = 8.0
 
 
+var _far := 0.0                       ## still this much further out: it comes flying in to its circle
+
+
 func _fly(delta: float) -> void:
+	_far = move_toward(_far, 0.0, maxf(_far * 0.9, 5.0) * delta)
 	var c := _centre
 	if _follow != null and is_instance_valid(_follow):
 		c = _follow.global_position
@@ -159,7 +170,8 @@ func _fly(delta: float) -> void:
 	var w := _speed / maxf(_radius, 1.0)
 	_ang += w * delta
 	var gy := c.y
-	var p := Vector3(c.x + cos(_ang) * _radius, gy + _height + sin(_ang * 1.7 + _ph) * 3.0, c.z + sin(_ang) * _radius)
+	var r := _radius + _far
+	var p := Vector3(c.x + cos(_ang) * r, gy + _height + _far * 0.25 + sin(_ang * 1.7 + _ph) * 3.0, c.z + sin(_ang) * r)
 	var vel := p - global_position
 	if _last != Vector3.ZERO and vel.length() > 0.001:
 		var v := vel / maxf(delta, 0.0001)
@@ -225,13 +237,14 @@ func _pose() -> void:
 
 # ------------------------------------------------------------------ swarms
 ## `count` birds that all circle `centre` (or `follow`), each with its own radius, height, speed and phase: one swarm that weaves in and out of itself.
-static func flock(parent: Node, count: int, centre: Vector3, follow: Node3D, radius: Vector2, height: Vector2, speed: Vector2, scale := SCALE) -> Array:
+static func flock(parent: Node, count: int, centre: Vector3, follow: Node3D, radius: Vector2, height: Vector2, speed: Vector2, scale := SCALE, from_far := 0.0) -> Array:
 	var out: Array = []
 	for i in count:
 		var r := randf_range(radius.x, radius.y)
-		var g := spawn(parent, centre + Vector3(r, randf_range(height.x, height.y), 0.0), randf() * TAU, scale * randf_range(0.8, 1.15))
+		var g := spawn(parent, centre + Vector3(r + from_far, randf_range(height.x, height.y), 0.0), randf() * TAU, scale * randf_range(0.8, 1.15))
 		g.flap_rate = randf_range(1.9, 2.8)
 		g.fly_circle(centre, r, randf_range(height.x, height.y), randf_range(speed.x, speed.y) * (1.0 if i % 2 == 0 else -1.0), follow)
+		g._far = from_far
 		out.append(g)
 	return out
 

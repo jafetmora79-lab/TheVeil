@@ -57,18 +57,20 @@ func _watch_shape() -> Dictionary:
 	var n: Node3D = f._shape.get("node")
 	if n == null:
 		return {}
-	var out := {"in_view_at_start": f._seen(n.global_position), "seen": 0, "t": 0, "jump": 0.0, "gone": false, "in_view_at_end": false}
+	var out := {"in_view_at_start": f._body_seen(n.global_position), "seen": 0, "t": 0, "jump": 0.0, "gone": false, "in_view_at_end": false}
 	var was: Vector3 = n.global_position
 	var vis := false
+	var misty := false
 	for i in 60 * 40:
 		await process_frame
 		out["t"] = i
 		if not is_instance_valid(n) or n.is_queued_for_deletion() or f._shape.is_empty():
 			out["gone"] = true
-			out["in_view_at_end"] = vis
+			out["in_view_at_end"] = vis and not misty
 			break
-		vis = f._seen(n.global_position)
-		out["seen"] += 1 if vis else 0
+		vis = f._body_seen(n.global_position)
+		misty = f._in_the_mist(n.global_position)
+		out["seen"] += 1 if f._seen(n.global_position) else 0
 		out["jump"] = maxf(out["jump"], n.global_position.distance_to(was))
 		was = n.global_position
 		if f._shape["mode"] == "watcher" and i > 30:          # the player turns towards it, as one does

@@ -16,15 +16,64 @@ static func apply_colossus(c: Node3D, ground_y: float) -> int:
 ## Street-level creatures (Hounds): the same controlled look - their own textures, dim fixed moonlight instead of
 ## lamp blow-out, fading into the mist with distance - but no height concealment (they are never tall).
 static func apply_ground(c: Node3D, ground_y: float) -> int:
-	return _apply(c, ground_y, {"conceal_start": 50.0, "conceal_end": 60.0, "dissolve_start": 900.0, "dissolve_end": 1000.0,
+	var n := _apply(c, ground_y, {"conceal_start": 50.0, "conceal_end": 60.0, "dissolve_start": 900.0, "dissolve_end": 1000.0,
 		"albedo_mul": 0.8, "key_energy": 0.6, "ambient": 0.3, "emission_energy": 0.2})
+	_arrive(c)
+	return n
 
 
 ## The Skitter: its own textures pushed down to charcoal / dirty dark bone (its atlas reads pale grey-white under
 ## the street lamps), dim fixed moonlight, no emission glow; it reads in the fog by silhouette and movement.
 static func apply_skitter(c: Node3D, ground_y: float) -> int:
-	return _apply(c, ground_y, {"conceal_start": 50.0, "conceal_end": 60.0, "dissolve_start": 900.0, "dissolve_end": 1000.0,
+	var n := _apply(c, ground_y, {"conceal_start": 50.0, "conceal_end": 60.0, "dissolve_start": 900.0, "dissolve_end": 1000.0,
 		"albedo_mul": 0.3, "key_energy": 0.42, "ambient": 0.2, "emission_energy": 0.0, "distance_fade": 0.045})
+	_arrive(c)
+	return n
+
+
+# ------------------------------------------------------------------ nothing comes or goes in plain sight
+const FAR := 12.0                             ## from here on a creature comes out of the mist, and goes back into it
+
+
+## 0 = there, 1 = the mist has it.
+static func mist(c: Node3D, k: float) -> void:
+	c.set_meta("mist", k)
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for i in m.get_surface_override_material_count():
+			var sm := m.get_surface_override_material(i) as ShaderMaterial
+			if sm:
+				sm.set_shader_parameter("mist_k", k)
+
+
+## Newly made, some way off: it comes out of the mist (within FAR it is there at once: a scare).
+static func _arrive(c: Node3D) -> void:
+	if not c.has_meta("mist"):
+		arrive(c)
+
+
+static func arrive(c: Node3D) -> void:
+	if not c.is_inside_tree():
+		return
+	var cam := c.get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(c.global_position) < FAR:
+		c.set_meta("mist", 0.0)
+		return
+	mist(c, 1.0)
+	c.create_tween().tween_method(func(k: float): mist(c, k), 1.0, 0.0, 1.1)
+
+
+## In place of queue_free for anything that may still be in view: back into the mist, then gone.
+static func leave(c: Node, secs := 1.0) -> void:
+	if c == null or not is_instance_valid(c) or c.is_queued_for_deletion() or c.has_meta("leaving"):
+		return
+	if not (c is Node3D) or not c.is_inside_tree() or not (c as Node3D).is_visible_in_tree():
+		c.queue_free()
+		return
+	c.set_meta("leaving", true)
+	var tw := c.create_tween()
+	tw.tween_method(func(k: float): mist(c, k), float(c.get_meta("mist", 0.0)), 1.0, secs)
+	tw.tween_callback(c.queue_free)
 
 
 ## A Skitter on somebody's face: seen by the light in their hand, not by the moon (0.0 - 1.0; its look ignores real lamps). `eye`: whose face.

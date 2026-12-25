@@ -30,6 +30,8 @@ func _ready() -> void:
 	var f := FileAccess.open("res://game/data/dialogue.json", FileAccess.READ)
 	if f:
 		data = JSON.parse_string(f.get_as_text())
+	if OS.is_debug_build() and OS.has_environment("VEIL_LINES") and ResourceLoader.exists("res://game/tests/line_watch.gd"):      # (tests: who speaks although they are not there)
+		add_child(load("res://game/tests/line_watch.gd").new())
 
 
 ## Queue an entry. once=true plays it only the first time in a playthrough (tracked as a Game flag).
@@ -53,8 +55,10 @@ func say(id: String, once := false, interrupt := false) -> void:
 		_queue.append({"choices": data[id]["choices"], "id": id})
 
 
-## Who is with us decides the words: "<id>_nors" is the same scene without Ruth and Sarah (game/world/who.gd).
+## Who is with us decides the words: "<id>_nors" is the same scene without Ruth and Sarah (game/world/who.gd), "<id>_solo" the one with nobody left but Eddie.
 func cast_id(id: String) -> String:
+	if Game.has_flag("rs_refused") and data.has(id + "_solo") and (Game.has_flag("ch9_marcus_lost") or Game.has_flag("ch14_marcus_missing")):
+		return id + "_solo"
 	return id + "_nors" if Game.has_flag("rs_refused") and data.has(id + "_nors") else id
 
 

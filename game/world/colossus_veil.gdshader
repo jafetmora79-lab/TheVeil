@@ -25,6 +25,8 @@ uniform float albedo_mul = 0.55;                // the atlas's bone / plate colo
 uniform float distance_fade = 0.035;            // extra fade into the mist with distance (on top of the scene fog)
 uniform float far_hide = 100000.0;              // beyond this distance (m) the surface dissolves into the mist (staging)
 
+uniform float mist_k : hint_range(0.0, 1.0) = 0.0;   // the mist has it: 1 = nothing left to be seen (coming out of it / going into it)
+
 varying float world_y;
 
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -37,6 +39,7 @@ void fragment() {
 	float h = world_y - ground_y;
 	float d = clamp((h - dissolve_start) / max(dissolve_end - dissolve_start, 0.001), 0.0, 1.0);
 	d = max(d, clamp((length(VERTEX) - far_hide) / 12.0, 0.0, 1.0));
+	d = max(d, clamp((mist_k - 0.35) / 0.65, 0.0, 1.0));
 	int idx = int(mod(FRAGCOORD.x, 4.0)) + int(mod(FRAGCOORD.y, 4.0)) * 4;
 	if (d > (BAYER[idx] + 0.5) / 16.0) {
 		discard;
@@ -52,5 +55,6 @@ void fragment() {
 	col = mix(col, mist_col, c * 0.85);                  // sinking into the mist colour (never brighter than it)
 	float dist = length(VERTEX);                         // view space: distance from the camera
 	col = mix(col, mist_col, clamp(1.0 - exp(-distance_fade * dist), 0.0, 0.9));
+	col = mix(col, mist_col, clamp(mist_k * 1.6, 0.0, 1.0));    // first a shape without detail, then nothing
 	ALBEDO = col;
 }

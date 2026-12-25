@@ -2872,7 +2872,7 @@ func _tripod_encounter() -> void:
 	tc.set_walking(true, TRIPOD_WALK)
 	if VeilMeshyNpcs.monsters_enabled():
 		# the Grimtalons come with it: a swarm wheeling round the tripod, high in the mist, wherever it walks
-		_tc_birds = VeilGrimtalon.flock(self, 9, A, tc, Vector2(26.0, 62.0), Vector2(14.0, 70.0), Vector2(8.0, 13.0))
+		_tc_birds = VeilGrimtalon.flock(self, 9, A, tc, Vector2(26.0, 62.0), Vector2(14.0, 70.0), Vector2(8.0, 13.0), VeilGrimtalon.SCALE, 40.0)
 	tc.eye.search_on = true
 	tc.eye.aim_direct = true
 	var scan := Node3D.new()

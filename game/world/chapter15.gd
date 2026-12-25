@@ -222,7 +222,7 @@ func _cast(id: String) -> String:
 	var absent := func(sp: String) -> bool: return sp in ["Eddie", "Ruth", "Sarah", "Marcus"] and not (sp in here)
 	if not lines.any(func(l): return String(l.get("speaker", "")).begins_with("@") or absent.call(String(l.get("speaker", "")))):
 		return id
-	var cast := {"@1": voice(), "@2": _second() if _second() != voice() else ""}      # (only one left: the player answers)
+	var cast := {"@1": voice(), "@2": _second()}      # (only one left: they say both)
 	var out := e.duplicate(true)
 	var prev := ""
 	for i in out["lines"].size():
@@ -1827,13 +1827,17 @@ func epilogue_lines(ending: String) -> Array:
 	var out := []
 	var ch14s: Dictionary = Game.world_state.get("ch14", {})
 	if ending == "C":
-		out.append("They waited at the tunnel mouth until morning. Nobody came out.")
+		out.append(("They" if present().size() > 1 or Game.has_flag("ch12_noah_found") else "Eddie") + " waited at the tunnel mouth until morning. Nobody came out.")
 	if not VeilWho.rs():
 		out.append("Ruth and Sarah knocked at the supermarket doors, once. Nobody knows how far they got." if not Game.has_flag("ch10_voice_went")
 			else "Ruth and Sarah knocked at the supermarket doors, once. Their bag was still lying beside the road.")
 	if not VeilWho.david():
 		out.append("David asked to be let into his own store. The lights were left on for him.")
-	for k in VeilWho.here(["Eddie", "Ruth", "Sarah"]) + ["Marcus"]:
+	elif Game.has_flag("ch9_clerk_dead") or Game.has_flag("ch8_temp_survivor_died"):
+		out.append("David never left his own store.")
+	for k in ["Eddie", "Ruth", "Sarah", "Marcus"]:
+		if k in ["Ruth", "Sarah"] and not VeilWho.rs():
+			continue
 		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
 			out.append("Marcus did not leave the supermarket. He never stopped looking for Noah.")
 			continue

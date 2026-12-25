@@ -1735,7 +1735,7 @@ func _return_tick() -> void:
 	_busy["return"] = true
 	Game.set_flag("ch12_returned")
 	if hound and is_instance_valid(hound):
-		hound.queue_free()
+		VeilCreatureLook.leave(hound)
 		hound = null
 	var k := companion()
 	(c9.follows[k] as VeilCompanionFollow).stop()

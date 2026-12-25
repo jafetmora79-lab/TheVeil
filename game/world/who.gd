@@ -17,6 +17,8 @@ static func david() -> bool:
 
 ## Not part of the group any more, or never was.
 static func gone(k: String) -> bool:
+	if k in Game.world_state.get("ch14", {}).get("missing", []):            # (left behind at the fence in Chapter 15)
+		return true
 	match k:
 		"Ruth", "Sarah":
 			return not rs()
@@ -71,3 +73,9 @@ static func as_told() -> void:
 	if ("alone" in a or "nomarcus" in a) and Game.has_flag("ch10_started"):
 		Game.flags["ch9_marcus_lost"] = true
 		Game.flags.erase("ch9_marcus_saved")
+	for k in ["Ruth", "Sarah", "Marcus"]:                                        # `-- leftruth` ...: left behind at the fence (Chapter 16 on)
+		if "left" + k.to_lower() in a and Game.has_flag("chapter_14_complete") and not gone(k):
+			var c: Dictionary = Game.world_state.get("ch14", {})
+			c["missing"] = c.get("missing", []) + [k]
+			Game.world_state["ch14"] = c
+			Game.flags["ch14_%s_missing" % k.to_lower()] = true

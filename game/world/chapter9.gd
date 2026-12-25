@@ -838,7 +838,7 @@ func _prowl() -> void:
 ## A shape pacing beyond the front glass (outside; never inside the store).
 func _front_threat() -> void:
 	if front_hound and is_instance_valid(front_hound):
-		front_hound.queue_free()                      # the warning's shape has gone; a new one comes past the doors
+		VeilCreatureLook.leave(front_hound)                      # the warning's shape has gone; a new one comes past the doors
 	p4._spawn_hound()
 	if p4.hound and is_instance_valid(p4.hound):
 		front_hound = p4.hound
@@ -955,7 +955,7 @@ func _rendezvous() -> void:
 	var dl := _rv_door_local()
 	var acts := {}
 	for k in RV_ORDER:
-		if k == "Marcus" and Game.has_flag("ch9_marcus_lost"):
+		if VeilWho.gone(k):                               # (dead, or turned away at the doors)
 			continue
 		if not spots.has(k):
 			continue

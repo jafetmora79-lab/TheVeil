@@ -352,6 +352,8 @@ func _apply() -> void:
 			survivor.visible = _survivor_met() and not Game.has_flag("c5_survivor_helped") and not Game.has_flag("ch6_started")      # (from then on he is on his way: door_call.gd)
 			if Game.has_flag("c5_david_called") and not Game.has_flag("c5_david_met"):
 				_david_out(true)                          # (a load: he is on his porch, calling)
+	if VeilWho.gone("David") and Game.has_flag("ch6_started"):
+		survivor.visible = false                      # (turned away: nowhere to be seen, whatever the save says)
 	_refresh_prompts()
 	if Game.has_flag("c5_prepared") and not Game.has_flag("c5_house_reached"):
 		world._beacon("c5", hl(Vector3(-1.6, 2.8, 3.0)), Color(0.8, 0.9, 1.0))

@@ -313,4 +313,4 @@ func leave(points: Array, speed := 6.4) -> void:
 		await Game.clock.frame
 		t += get_process_delta_time()
 	if alive():
-		h.queue_free()
+		VeilCreatureLook.leave(h)
