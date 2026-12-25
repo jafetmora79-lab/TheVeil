@@ -234,6 +234,10 @@ func _ready() -> void:
 	if tg:
 		tg.position.y -= GROUND_DROP
 		ground_dropped = true
+	var grass = load("res://game/world/grass_field.gd").new()      # the ground's paint and the blades of grass on it
+	grass.name = "GrassField"
+	add_child(grass)
+	grass.paint(self)
 	get_tree().node_added.connect(_on_node_added)
 	Game.flag_set.connect(_on_flag)
 	Sfx.start_ambience()

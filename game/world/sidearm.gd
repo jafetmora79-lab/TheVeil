@@ -496,7 +496,7 @@ func _auto_handover(delta: float) -> void:
 	for s in load("res://game/world/fear_director.gd").SET_PIECES:                       # not in the middle of an attack
 		if Game.has_flag(s[0]) and s[1] != "" and not Game.has_flag(s[1]):
 			return
-	if not handover_pending() or world.in_car or world.conversing or Dialogue.is_busy() or not world.player.controls_enabled:
+	if report_first() or not handover_pending() or world.in_car or world.conversing or Dialogue.is_busy() or not world.player.controls_enabled:
 		return
 	var ex = world.get("expedition")
 	if ex != null and (ex.active() or not ex.in_store()):
@@ -528,6 +528,11 @@ func presenter() -> String:
 	if never and "Marcus" in roster:
 		return "Marcus"
 	return ""
+
+
+## Just home from Chapter 7 with nothing told yet: "You're back" comes first, and the gun at the end of that talk (chapter6.gd::_report), never the other way round.
+func report_first() -> bool:
+	return Game.has_flag("ch6_ruth_sarah_met") and not Game.has_flag("chapter_6_complete")
 
 
 func handover_pending() -> bool:

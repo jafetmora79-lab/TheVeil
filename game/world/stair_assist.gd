@@ -17,6 +17,9 @@ const GUARD_T := 0.1            ## thickness
 const GUARD_IN := 0.08          ## inner face this far in from the stair's edge (2 cm inside the old one-sided face)
 const GUARD_FOOT := 0.3         ## clear of the first step
 const GUARD_TOP := 0.05         ## clear of the landing
+const LINER_IN := 0.0           ## the wall side: a smooth solid face at the stair's edge, from the first step to over the landing. The house's walls stop between the ceiling below and the floor above (0.4 m
+                                ## of nothing behind the plaster): on the way down head and shoulders went into that slot and held whoever leaned on the wall
+const SLAB := 0.3               ## the underside of the floor above, where the opening begins: solid (it was a face that lets a head in from below and keeps it)
 
 
 static func apply(houses: Node) -> int:
@@ -71,6 +74,24 @@ static func _add(house: Node3D, flights: Array) -> void:
 			var p2 := Vector3(x_out, y1, z1)
 			var p3 := Vector3(x_out, y0, z0)
 			_prism(body, xf, PackedVector3Array([p0, p1, p2, p3, p0 + up, p1 + up, p2 + up, p3 + up]))
+
+
+		for side in ["l", "r"]:
+			if side in f["open"]:
+				continue
+			var k := 1.0 if side == "r" else -1.0
+			var fx := w - LINER_IN if side == "r" else LINER_IN
+			var ox := fx + k * 0.12
+			var up := Vector3.UP * (h + 2.2)
+			_prism(body, xf, PackedVector3Array([Vector3(fx, -0.02, 0.3), Vector3(fx, -0.02, l - 0.3), Vector3(ox, -0.02, l), Vector3(ox, -0.02, 0.0),
+				Vector3(fx, -0.02, 0.3) + up, Vector3(fx, -0.02, l - 0.3) + up, Vector3(ox, -0.02, l) + up, Vector3(ox, -0.02, 0.0) + up]))
+		var vz := float(f.get("void", 0.0))
+		var box := PackedVector3Array()
+		for x in [0.0, w]:
+			for y in [h - SLAB, h - 0.02]:
+				for z in [vz - 0.7, vz]:
+					box.append(Vector3(x, y, z))
+		_prism(body, xf, box)
 
 
 static func _prism(body: StaticBody3D, xf: Transform3D, points: PackedVector3Array) -> void:

@@ -1789,7 +1789,10 @@ func _aftermath() -> void:
 	if p4.rest:
 		p4.rest.get_parent().visible = true
 		p4.rest.interactable.prompt_text = "[E] Sleep"
+	_hold(true)                                      # nobody goes out after this: straight to bed, with nothing to look for
 	await hud.chapter_complete(9)
+	if p4.rest and not Game.has_flag("ch8_rested"):
+		await p4.rest.bedtime()
 
 
 func _on_rest(_id: String) -> void:

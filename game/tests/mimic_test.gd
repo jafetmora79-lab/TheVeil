@@ -38,7 +38,8 @@ func _go() -> void:
 	var was := Vector3.INF
 	var most := 0.0
 	var scale0 := 0.0
-	while t < 75.0 and not game.has_flag("ch6_hound_encounter_complete"):
+	root.get_node("Dialogue").auto_confirm = true
+	while t < 120.0 and not game.has_flag("ch6_hound_encounter_complete"):
 		await process_frame
 		t += 1.0 / 60.0
 		var sg = w.get_node_or_null("Struggle")
@@ -56,6 +57,8 @@ func _go() -> void:
 	ok("it_had_the_leg", c.mimic_report.get("held", false) and c.mimic_report.get("won", null) == not lose, str(c.mimic_report))
 	ok("it_never_jumps_in_view", most < 1.2, "%.2f m" % most)
 	ok("run_over_hurdles", int(c.run_report.get("jumped", 0)) >= 1 and int(c.run_report.get("through", 1)) == 0, str(c.run_report))
+	ok("ends_in_the_store", w.phase4.chapter5._in_store(w.market.to_local(p.global_position)) and not w.phase4.chapter5._doors_open and w.phase4.chapter5._in_store(w.market.to_local(c.eddie.global_position)), "%s eddie %s" % [w.market.to_local(p.global_position), w.market.to_local(c.eddie.global_position)])
+	ok("hound_at_the_doors", int(w.get_node("StoreRun").report["hits"]) >= 2 and int(w.get_node("StoreRun").report["seen"]) >= 2, str(w.get_node("StoreRun").report))
 	ok("alive_and_free", p.health > 0.0 and (w.conversing or (p.controls_enabled and p.look_enabled)), "%.0f talk %s" % [p.health, w.conversing])
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit()

@@ -65,6 +65,7 @@ func setup(w: Node) -> void:
 	add_child(quest)
 	quest.setup(self)
 	VeilRestPoint.supply_gate = sleep_gate
+	VeilRestPoint.may_go_out = scavenge_available
 	HOUND_AI.chase_gate = _may_chase                 # one hunter at a time, at the moment a chase would start
 	# between story nights the shelter can wait out a day (supermarket era): supplies eaten, a new day in town
 	VeilRestPoint.extra_night = _extra_night_ok
@@ -179,7 +180,7 @@ func _use_exit(_b: Node) -> void:
 		return
 	var p4 := _p4()
 	var sa = world.get("sidearm")
-	if sa and sa.handover_pending():
+	if sa and sa.handover_pending() and not sa.report_first():
 		_busy_menu = true                            # "before you go back out there": the handgun first
 		await sa.handover(p4.choice)
 		_busy_menu = false
@@ -443,7 +444,7 @@ func start(kind: String, vehicle: bool) -> void:
 	if c5:
 		c5._set_doors(true)
 	var need := supply_need()
-	_hint("Supply run. Tonight the group needs %d food and %d water (stored: %d / %d)." % [need["need"], need["need"], need["food"], need["water"]]
+	_hint("Supply run: bring back %d food and %d water for tonight." % [maxi(int(need["need"]) - int(need["food"]), 0), maxi(int(need["need"]) - int(need["water"]), 0)]
 		+ (" The car is in the lot." if vehicle else ""))
 	world.save()
 	_refresh()
@@ -480,7 +481,7 @@ func secure() -> void:
 	world.hud.location_caption("TRIP OVER  -  " + (", ".join(parts) if not parts.is_empty() else "nothing found"), 3.0)
 	Dialogue.say("exp_secured", false, true)
 	var need := supply_need()
-	_hint("Deposit what you found at the shelter supplies. Tonight: %d food, %d water needed (stored %d / %d)." % [need["need"], need["need"], need["food"], need["water"]])
+	_hint("Put what you found on the shelter supplies.")
 	world.save()
 	_refresh()
 	_trip_summary.call_deferred(got)
@@ -539,6 +540,7 @@ func _exit_tree() -> void:
 	VeilRestPoint.extra_night = Callable()             # (never a call into a freed controller)
 	VeilRestPoint.record_extra = Callable()
 	VeilRestPoint.supply_gate = Callable()
+	VeilRestPoint.may_go_out = Callable()
 	HOUND_AI.chase_gate = Callable()
 
 

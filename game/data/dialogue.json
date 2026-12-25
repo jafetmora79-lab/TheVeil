@@ -233,7 +233,7 @@
   "lines": [
    {
     "speaker": "",
-    "text": "Soup, water, something to snack on. In and out.",
+    "text": "Something to drink, something to snack on, something sweet. In and out.",
     "time": 3.0
    }
   ]
@@ -243,7 +243,7 @@
   "lines": [
    {
     "speaker": "Cashier",
-    "text": "Still shopping? Soup, water and snacks are in aisles one, two and four, hon.",
+    "text": "Still shopping? A snack, something sweet and a drink, you said. It's all out there in the aisles, hon.",
     "time": 3.8
    }
   ]
@@ -2268,7 +2268,7 @@
   "lines": [
    {
     "speaker": "Marcus",
-    "text": "Hold on. Before you go out there, take this.",
+    "text": "Before you go out there, take this.",
     "time": 2.8
    },
    {
@@ -2409,37 +2409,37 @@
    {
     "speaker": "Marcus",
     "text": "He could've gone this way.",
-    "time": 2.5
-   },
-   {
-    "speaker": "",
-    "text": "Maybe.",
-    "time": 1.8
-   },
-   {
-    "speaker": "Marcus",
-    "text": "We should keep going.",
     "time": 2.2
    },
    {
     "speaker": "",
-    "text": "We don't know what's out there.",
-    "time": 2.8
+    "text": "Maybe.",
+    "time": 1.6
    },
    {
     "speaker": "Marcus",
-    "text": "We know Noah might be.",
-    "time": 2.3
+    "text": "It ends up there, at the barrier. Just that far. Please.",
+    "time": 3.0
+   },
+   {
+    "speaker": "",
+    "text": "We've been out here a while. Something will have heard us.",
+    "time": 3.0
+   },
+   {
+    "speaker": "Marcus",
+    "text": "He might have stood right there.",
+    "time": 2.4
    }
   ],
   "choices": [
    {
-    "text": "\"We'll find him. But we need to prepare first.\"",
+    "text": "\"Just to the barrier.\"  (Marcus will remember it. Whatever is out here gets closer.)",
     "next": "c7_road_promise",
     "flag": "marcus_trust_search"
    },
    {
-    "text": "\"We can't keep going without supplies and a plan.\"",
+    "text": "\"No. We go home now.\"  (A better start on whatever is out here.)",
     "next": "c7_road_safety",
     "flag": "marcus_cautious_search"
    }
@@ -2450,8 +2450,8 @@
   "lines": [
    {
     "speaker": "",
-    "text": "We'll find him. But we need to prepare first.",
-    "time": 3.7
+    "text": "Just to the barrier. And we'll find him, Marcus.",
+    "time": 3.0
    },
    {
     "speaker": "Marcus",
@@ -2461,17 +2461,12 @@
    {
     "speaker": "",
     "text": "Yes.",
-    "time": 1.8
+    "time": 1.4
    },
    {
     "speaker": "Marcus",
-    "text": "Okay.",
-    "time": 1.8
-   },
-   {
-    "speaker": "Marcus",
-    "text": "Then I'll wait.",
-    "time": 1.8
+    "text": "Okay. ...Okay. Come on.",
+    "time": 2.0
    }
   ]
  },
@@ -2480,23 +2475,23 @@
   "lines": [
    {
     "speaker": "",
-    "text": "We can't keep going without supplies and a plan.",
-    "time": 3.9
+    "text": "No. We go home now. We can't keep going without supplies and a plan.",
+    "time": 3.6
    },
    {
     "speaker": "Marcus",
     "text": "Every hour we wait, he could be in danger.",
-    "time": 3.5
+    "time": 2.8
    },
    {
     "speaker": "",
     "text": "And if we die out here, nobody finds him.",
-    "time": 3.4
+    "time": 2.8
    },
    {
     "speaker": "Marcus",
     "text": "...Fine.",
-    "time": 1.8
+    "time": 1.6
    }
   ]
  },
@@ -2896,6 +2891,11 @@
     "speaker": "Eddie",
     "text": "Those doors aren't going to hold another night.",
     "time": 3.5
+   },
+   {
+    "speaker": "Marcus",
+    "text": "I went out at first light. The officer's gun was still lying in the road. Six rounds. It won't be enough either.",
+    "time": 3.4
    },
    {
     "speaker": "Ruth",
@@ -5915,7 +5915,7 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "You know, I really thought buying a video game was going to be the worst decision I made that day.",
+    "text": "You know, I really thought selling you that game was going to be the worst thing I did that day.",
     "time": 4.2
    },
    {
@@ -6339,7 +6339,7 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "Remember when all this started? We were just trying to buy a game.",
+    "text": "Remember when all this started? You just came in to buy a game.",
     "time": 4.4
    },
    {
@@ -6349,7 +6349,7 @@
    },
    {
     "speaker": "Eddie",
-    "text": "I would've picked something less scary if I'd known.",
+    "text": "I'd have sold you something less scary if I'd known.",
     "time": 3.8
    }
   ]
@@ -6359,7 +6359,7 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "Remember when all this started? We were just trying to buy a game.",
+    "text": "Remember when all this started? You just came in to buy a game.",
     "time": 4.4
    },
    {
@@ -7289,7 +7289,7 @@
   "lines": [
    {
     "speaker": "Marcus",
-    "text": "Hold on. You're not going out there with nothing.",
+    "text": "One more thing. You're not going out there again with nothing.",
     "time": 2.6
    },
    {
@@ -7759,7 +7759,21 @@
    {
     "speaker": "Marcus",
     "text": "Shove it back across! Block it behind them!",
-    "time": 2.2
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "You push! I've got the officer's gun. I'll keep them off you!",
+    "time": 2.6
+   }
+  ]
+ },
+ "c9_marcus_empty": {
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "That's it, it's shut! Go, I've got... it's empty. It's EMPTY!",
+    "time": 1.6
    }
   ]
  },
@@ -7890,7 +7904,7 @@
   "lines": [
    {
     "speaker": "Cashier",
-    "text": "Rung those up for you. Soup, water and snacks are still on your list, hon.",
+    "text": "Rung those up for you. There's still something on that list of yours, hon.",
     "time": 3.8
    }
   ]
@@ -9655,18 +9669,18 @@
   "lines": [
    {
     "speaker": "Marcus",
-    "text": "Did it get you? Did it get you?",
-    "time": 2.5
+    "text": "Did it get you? Are you bitten?",
+    "time": 2.2
    },
    {
     "speaker": "",
-    "text": "No. It was just sitting there.",
-    "time": 2.5
+    "text": "Scratches. Just scratches.",
+    "time": 2.0
    },
    {
     "speaker": "Marcus",
-    "text": "It let you bend down first.",
-    "time": 2.3
+    "text": "It let you bend down first. It WAITED.",
+    "time": 2.6
    }
   ]
  },
@@ -11147,6 +11161,11 @@
     "time": 3.5
    },
    {
+    "speaker": "Marcus",
+    "text": "I went out at first light. The officer's gun was still lying in the road. Six rounds. It won't be enough either.",
+    "time": 3.4
+   },
+   {
     "speaker": "",
     "text": "Then we need a way out.",
     "time": 2.2
@@ -12600,6 +12619,63 @@
     "speaker": "Noah",
     "text": "I know the route. I drew it.",
     "time": 2.4
+   }
+  ]
+ },
+ "c7_road_end": {
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Somebody left this. For whoever came after them.",
+    "time": 2.8
+   },
+   {
+    "speaker": "",
+    "text": "There are tyre marks. A truck. It went round the barrier and on.",
+    "time": 3.2
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Toward the farms. Like the note says.",
+    "time": 2.4
+   },
+   {
+    "speaker": "Marcus",
+    "text": "He didn't walk, then. He got a ride.",
+    "time": 2.6
+   },
+   {
+    "speaker": "",
+    "text": "Marcus. Listen.",
+    "time": 1.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "...Yeah. I hear them too. Home. Now.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c7_pack_gone": {
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "...Are they gone? Tell me they're gone.",
+    "time": 2.4
+   },
+   {
+    "speaker": "Marcus",
+    "text": "They're gone. For now.",
+    "time": 1.8
+   }
+  ]
+ },
+ "c6_run_on": {
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "The store! Don't stop, don't look at it!",
+    "time": 2.2
    }
   ]
  }

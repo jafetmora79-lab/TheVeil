@@ -13,7 +13,8 @@
    "height": 3.0,
    "open": [
     "l"
-   ]
+   ],
+   "void": 0.0855
   }
  ],
  "TwoStorey_Mirror": [
@@ -29,7 +30,8 @@
    "height": 3.0,
    "open": [
     "r"
-   ]
+   ],
+   "void": 0.0855
   }
  ],
  "Farmhouse": [
@@ -45,7 +47,8 @@
    "height": 3.0,
    "open": [
     "l"
-   ]
+   ],
+   "void": 0.0855
   },
   {
    "origin": [
@@ -59,7 +62,8 @@
    "height": 2.55,
    "open": [
     "r"
-   ]
+   ],
+   "void": 0.0
   }
  ],
  "Farmhouse_Mirror": [
@@ -75,7 +79,8 @@
    "height": 3.0,
    "open": [
     "r"
-   ]
+   ],
+   "void": 0.0855
   },
   {
    "origin": [
@@ -89,7 +94,8 @@
    "height": 2.55,
    "open": [
     "l"
-   ]
+   ],
+   "void": 0.0
   }
  ],
  "Abandoned": [
@@ -105,7 +111,8 @@
    "height": 3.0,
    "open": [
     "r"
-   ]
+   ],
+   "void": 0.026
   }
  ],
  "Abandoned_Mirror": [
@@ -121,13 +128,14 @@
    "height": 3.0,
    "open": [
     "l"
-   ]
+   ],
+   "void": 0.026
   }
  ],
  "SplitLevel": [
   {
    "origin": [
-    2.0,
+    1.75,
     0.02,
     4.0
    ],
@@ -137,13 +145,14 @@
    "height": 2.7,
    "open": [
     "l"
-   ]
+   ],
+   "void": 0.0
   }
  ],
  "SplitLevel_Mirror": [
   {
    "origin": [
-    -2.95,
+    -2.7,
     0.02,
     4.0
    ],
@@ -153,39 +162,42 @@
    "height": 2.7,
    "open": [
     "r"
-   ]
+   ],
+   "void": 0.0
   }
  ],
  "MillWorker": [
   {
    "origin": [
-    -2.95,
+    -3.55,
     0.6,
     4.3
    ],
    "yaw": 0.0,
-   "width": 0.95,
+   "width": 1.05,
    "run": 4.08,
    "height": 3.0,
    "open": [
     "r"
-   ]
+   ],
+   "void": 0.026
   }
  ],
  "MillWorker_Mirror": [
   {
    "origin": [
-    2.0,
+    2.5,
     0.6,
     4.3
    ],
    "yaw": 0.0,
-   "width": 0.95,
+   "width": 1.05,
    "run": 4.08,
    "height": 3.0,
    "open": [
     "l"
-   ]
+   ],
+   "void": 0.026
   }
  ]
 }

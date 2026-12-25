@@ -585,6 +585,7 @@ func _process(delta: float) -> void:
 		var kw := smoothstep(0.0, 1.0, 1.0 - _settle / 0.4)
 		for i in skel.get_bone_count():
 			skel.set_bone_pose_rotation(i, _rest[i].get_rotation_quaternion().slerp(skel.get_bone_pose_rotation(i), kw))
+	_pose_aim(delta)
 	if _hang > 0.01:
 		_pose_hang()
 
@@ -1111,6 +1112,40 @@ func _update_hands(delta: float) -> void:
 		_hand[k] = (_hand[k] as Vector3) + v * minf(delta, 0.05)
 
 
+## Holding a gun on something (npc_gun.gd): a world point, INF = the arms down. `recoil` 1 = just fired.
+var aim_at := Vector3.INF
+var recoil := 0.0
+var _aim := 0.0
+var _aim_to := Vector3.ZERO
+
+
+func aimed() -> float:
+	return _aim
+
+
+## The wrist, in the world.
+func hand_at(side: String) -> Transform3D:
+	return skel.global_transform * _gp(side + "Hand")
+
+
+func _pose_aim(dt: float) -> void:
+	_aim = move_toward(_aim, 1.0 if aim_at.is_finite() and not seated and downed == "" and _jump_t < 0.0 else 0.0, dt * 4.0)
+	recoil = move_toward(recoil, 0.0, dt * 5.0)
+	if _aim <= 0.0:
+		return
+	if aim_at.is_finite():
+		_aim_to = aim_at
+	var r := _gp("RightUpperArm").origin
+	var l := _gp("LeftUpperArm").origin
+	var from := (r + l) * 0.5
+	var to := (skel.global_transform.affine_inverse() * _aim_to - from).normalized()
+	to = (to * Vector3(1, 1, 1) + U * 0.22 * recoil).normalized()
+	var reach := r.distance_to(_gp("RightLowerArm").origin) + _gp("RightLowerArm").origin.distance_to(_gp("RightHand").origin)
+	var at := from + to * reach * (0.86 - 0.1 * recoil) + (r - from) * 0.16
+	_arm_goal("Right", at, smoothstep(0.0, 1.0, _aim))
+	_arm_goal("Left", at - (r - from) * 0.3 - U * 0.03 * reach, smoothstep(0.0, 1.0, _aim))
+
+
 ## The hand of `side` at the place _hand says, the elbow bent where elbows bend (`w` = how much of it).
 func _arm_to(side: String, at: Vector3, w: float) -> void:
 	var ua := bone(side + "UpperArm")
@@ -1128,7 +1163,22 @@ func _arm_to(side: String, at: Vector3, w: float) -> void:
 	var l1 := sh.distance_to(_gp(side + "LowerArm").origin)
 	var l2 := _gp(side + "LowerArm").origin.distance_to(_gp(side + "Hand").origin)
 	var reach := l1 + l2
-	var goal := mid + out * at.x * hw + U * at.y * reach + fwd * at.z * reach
+	_arm_goal(side, mid + out * at.x * hw + U * at.y * reach + fwd * at.z * reach, w)
+
+
+## The same for a place in the skeleton's own space.
+func _arm_goal(side: String, goal: Vector3, w: float) -> void:
+	var ua := bone(side + "UpperArm")
+	var la := bone(side + "LowerArm")
+	if ua < 0 or la < 0 or w <= 0.001:
+		return
+	var sh := _gp(side + "UpperArm").origin
+	var out := sh - (_gp("LeftUpperArm").origin + _gp("RightUpperArm").origin) * 0.5
+	out = (out - U * out.dot(U)).normalized()
+	var fwd := (F - out * F.dot(out)).normalized()
+	var l1 := sh.distance_to(_gp(side + "LowerArm").origin)
+	var l2 := _gp(side + "LowerArm").origin.distance_to(_gp(side + "Hand").origin)
+	var reach := l1 + l2
 	var d := goal - sh
 	var len := clampf(d.length(), absf(l1 - l2) + 0.02 * reach, reach * 0.992)
 	var dir := d.normalized()

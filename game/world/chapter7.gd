@@ -31,6 +31,7 @@ const CAR_YAW := 1.71                                   # broadside to the road,
 const CAR_AREA := [Vector3(-58.0, 1.5, 1.5), Vector3(12.0, 3.0, 9.0)]
 const ROAD_AREA := [Vector3(-100.0, 1.5, 0.0), Vector3(8.0, 3.0, 16.0)]
 const BARRIER_X := -112.0
+const CACHE_POS := Vector3(-110.4, 0.15, 1.6)
 
 var world: Node
 var c6: Node
@@ -181,6 +182,7 @@ func _setup_route() -> void:
 	its["backpack"] = it
 	# review note #118: the cabin's collision sits between the eye and the backpack: the player's aim assist (a pickup near the crosshair, within reach) sees through the car's own colliders
 	it.add_to_group("veil_pickup")
+	_setup_cache()
 	for co in car.find_children("*", "CollisionObject3D", true, false):
 		it.los_ignore.append((co as CollisionObject3D).get_rid())
 	if Game.has_flag("ch7_backpack_found"):           # already taken (continue / load): gone from the seat
@@ -203,6 +205,63 @@ func _setup_route() -> void:
 	var sign := DEAD_END.instantiate() as Node3D
 	road.add_child(sign)
 	sign.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5).rotated(Vector3(0, 0, 1), 0.18), Vector3(BARRIER_X + 0.8, 0.15, 8.6))
+
+
+## What somebody left at the end of the old road for whoever came after them: there only for the player who goes on that far with Marcus (the choice of _road).
+var cache: Node3D
+
+
+func _setup_cache() -> void:
+	cache = Node3D.new()
+	cache.name = "C7_RoadCache"
+	world.add_child(cache)
+	cache.global_position = CACHE_POS
+	for p in [["res://THE_VEIL_ASSETS_V2/03_Residential/Furniture/RES_CardboardBox_Open.glb", Vector3.ZERO, 0.35], ["res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_WaterBottle.glb", Vector3(0.46, 0, 0.12), 0.0],
+			["res://THE_VEIL_ASSETS_V2/08_Inventory/Food_And_Supplies/INV_CannedFood.glb", Vector3(0.42, 0, -0.16), 0.8]]:
+		var n := (load(p[0]) as PackedScene).instantiate() as Node3D
+		n.name = String(p[0]).get_file().get_basename()
+		cache.add_child(n)
+		n.position = p[1]
+		n.rotation.y = p[2]
+	var it := Interactable.new()
+	it.name = "Interact"
+	it.kind = "custom"
+	it.label = "Box"
+	it.prompt_text = ""
+	it.collision_layer = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1.5, 1.2, 1.5)
+	cs.shape = bs
+	it.add_child(cs)
+	cache.add_child(it)
+	it.position = Vector3(0.1, 0.5, 0)
+	it.used.connect(_search_cache)
+	its["cache"] = it
+
+
+## Going on: Marcus and the player as far as the barrier. True until the box there has been looked at.
+func _going_on() -> bool:
+	return Game.has_flag("marcus_trust_search") and Game.has_flag("ch7_road_reached") and not Game.has_flag("ch7_road_investigation_complete")
+
+
+func _search_cache(_b: Node) -> void:
+	if not _going_on() or _busy.get("cache", false):
+		return
+	_busy["cache"] = true
+	its["cache"].prompt_text = ""
+	its["cache"].collision_layer = 0
+	Sfx.play("pickup", cache.global_position, -4.0, 0.9)
+	for n in ["INV_WaterBottle", "INV_CannedFood"]:
+		(cache.get_node(n) as Node3D).visible = false
+	for i in ["water_bottle", "canned_food", "painkillers"]:
+		Game.add_item(i)
+	hud.location_caption("WATER, A CAN, PAINKILLERS", 3.0)
+	await c5._talk("c7_road_end", marcus)
+	Game.set_flag("ch7_road_investigation_complete")
+	_busy["cache"] = false
+	_refresh_prompts()
+	_guide()
 
 
 func _setup_rest() -> void:
@@ -250,6 +309,12 @@ func _refresh_prompts() -> void:
 		var on: bool = _alarm_ready() and not _skitters_done() and not _busy.get("alarm", false)
 		its["alarm"].prompt_text = "[E] Pick Up the Bottle" if on else ""
 		its["alarm"].collision_layer = 8 if on else 0
+	if its.has("cache"):
+		its["cache"].prompt_text = "[E] Look in the Box" if _going_on() and not _busy.get("cache", false) else ""
+		its["cache"].collision_layer = 8 if _going_on() and not _busy.get("cache", false) else 0
+		if Game.has_flag("ch7_road_investigation_complete") and Game.has_flag("marcus_trust_search"):
+			for n in ["INV_WaterBottle", "INV_CannedFood"]:
+				(cache.get_node(n) as Node3D).visible = false
 	if doors:
 		doors.prompt_text = "[E] Open the Doors" if _doors_wanted() and not c5._doors_open else ""
 
@@ -299,12 +364,16 @@ func _guide() -> void:
 	elif not Game.has_flag("noah_clue_backpack"):
 		t = null
 		if hud.has_method("set_hint") and not Game.has_flag("ch7_note_read"):
-			hud.set_hint("CHECK THE BAG:  TAB  -  select Noah's backpack  -  OPEN THE BACKPACK")      # review note #121: no pointer back to the shelter
+			hud.set_hint("TAB: open Noah's backpack")      # review note #121: no pointer back to the shelter
 	elif not Game.has_flag("ch7_road_investigation_complete"):
 		t = ROAD_AREA[0] + Vector3(0, 0.3, 0)
 		label = "SERVICE ROAD"
 		if not Game.has_flag("ch7_road_reached"):
 			beacon = ROAD_AREA[0] + Vector3(0, 1.5, 0)
+		elif _going_on():
+			t = CACHE_POS + Vector3(0, 0.5, 0)
+			label = "THE BARRIER"
+			beacon = CACHE_POS + Vector3(0, 1.8, 0)
 	elif not Game.has_flag("ch7_returned_to_supermarket"):
 		t = c5.ml(Vector3(0, 1.4, -1.5)) if not c5._in_store(market.to_local(player.global_position)) else c5.ml(Vector3(0, 1.4, 5.0))
 		label = "SUPERMARKET"
@@ -375,7 +444,7 @@ func _examine_backpack(_b: Node) -> void:
 	its["backpack"].collision_layer = 0
 	Game.set_flag("ch7_backpack_found")
 	if hud.has_method("set_hint"):
-		hud.set_hint("TAB  -  INVENTORY: select Noah's backpack and OPEN it")
+		hud.set_hint("TAB: open Noah's backpack")
 	_busy["bag"] = false
 	_refresh_prompts()
 
@@ -419,7 +488,7 @@ func _road() -> void:
 
 
 func _on_choices(id: String, choices: Array) -> void:
-	if id != "c7_road" or Game.has_flag("ch7_road_investigation_complete") or _busy.get("choice", false):
+	if id != "c7_road" or Game.has_flag("ch7_road_investigation_complete") or _going_on() or _busy.get("choice", false):
 		return
 	_busy["choice"] = true
 	var texts: Array = []
@@ -430,7 +499,9 @@ func _on_choices(id: String, choices: Array) -> void:
 	st()["marcus_choice"] = "trust" if c["flag"] == "marcus_trust_search" else "cautious"
 	Game.set_flag(c["flag"])                         # mutually exclusive: only one of the two is ever set
 	await c5._say_wait(c["next"])
-	Game.set_flag("ch7_road_investigation_complete")
+	# on to the barrier: what is there, and Marcus will not forget it (he holds on longer in Chapter 10); it also gives what hunts here the time to come closer. Or home now, with a better start
+	if c["flag"] != "marcus_trust_search":
+		Game.set_flag("ch7_road_investigation_complete")
 	_busy["choice"] = false
 	_refresh_prompts()
 	_guide()
@@ -480,7 +551,7 @@ func _process(delta: float) -> void:
 	if Game.has_flag("noah_clue_backpack") and not Game.has_flag("ch7_road_reached") and _road_area.overlaps_body(player):
 		_road()
 	# a load between reaching the road and the choice: Marcus's lines and the choice come again
-	if Game.has_flag("ch7_road_reached") and not Game.has_flag("ch7_road_investigation_complete") and not _busy.get("choice", false) \
+	if Game.has_flag("ch7_road_reached") and not Game.has_flag("ch7_road_investigation_complete") and not _going_on() and not _busy.get("choice", false) \
 			and not _busy.get("road_reoffer", false) and not Dialogue.is_busy() and not p4.choice.is_open():
 		_busy["road_reoffer"] = true
 		Dialogue.say("c7_road", false, true)
@@ -566,7 +637,7 @@ func _pack_cinematic() -> void:
 	tw.tween_method(func(k: float): player.set_yaw_pitch(lerp_angle(yaw0, yaw1, k), lerpf(pitch0, 0.0, k)), 0.0, 1.0, 0.9)
 	await tw.finished
 	Sfx.jumpscare("burst")
-	Sfx.play("grimtalon", p0 + Vector3(-30, 6, 0), 2.0, 1.03)
+	Sfx.bank_at("sk_fury", p0 + Vector3(-12, 1, 0), 4.0, 12.0)
 	if ps:
 		for i in 3:
 			var sk := ps.instantiate() as Node3D
@@ -683,7 +754,7 @@ func _pack_run_go(rs: Node, pts: Array, door_i: int, dz: float) -> void:
 		c5._reparent(marcus, world)
 		allies.append({"anim": ma, "side": 0.9, "behind": 1.3})
 		_marcus_shout()
-	var r: Dictionary = await rs.run(world, pts, _pack, {"allies": allies, "music": "res://game/audio/library/music_skitter_chase_LOOP.wav", "from_dir": Vector3(-1, 0, 0), "lead": 34.0, "chase_speed": 5.0, "spacing": 3.0, "seconds": 12.0,
+	var r: Dictionary = await rs.run(world, pts, _pack, {"allies": allies, "music": "res://game/audio/library/music_skitter_chase_LOOP.wav", "sound": "ss_hold", "from_dir": Vector3(-1, 0, 0), "lead": 26.0 if Game.has_flag("marcus_trust_search") else 34.0, "chase_speed": 5.0, "spacing": 3.0, "seconds": 12.0,
 		"title": "RUN!  CLICK RAPIDLY", "hint": "LEFT CLICK, AGAIN AND AGAIN  -  GET TO THE STORE", "cap_index": door_i, "cap_gap": 0.9})
 	rs.queue_free()
 	if bool(r.get("won", false)):
@@ -728,7 +799,7 @@ func _pack_caught() -> void:
 				j += 1, 0.0, 1.0, 2.8)
 	for i in 5:
 		world._shake(cam, 0.4, 0.05)
-		Sfx.play("grimtalon", player.global_position, 1.0, 1.03)
+		Sfx.bank_at("ss_hiss", player.global_position, 1.0, 6.0)
 		await get_tree().create_timer(0.5, false).timeout
 	await hud.fade_to(1.0, 0.6)
 	follow = false
@@ -742,16 +813,11 @@ func _pack_caught() -> void:
 	player.damage(9999.0, away)                        # the death scene: YOU DIED, RETRY
 
 
-## Inside: the player turns, Eddie shoves the doors shut, the skitters hit the glass three times, then run back the way they came.
+## Inside: the player turns, Eddie shoves the doors shut, and they are on the glass (store_run.gd): seen, heard, and off into the mist.
 func _pack_door_finish(dz: float) -> void:
 	var door_w: Vector3 = market.to_global(Vector3(0, 0, dz))
 	player.set_physics_process(true)
 	player.velocity = Vector3.ZERO
-	var y0: float = player.rotation.y
-	var dback: Vector3 = door_w - player.global_position
-	dback.y = 0.0
-	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(func(k: float): player.set_yaw_pitch(lerp_angle(y0, atan2(-dback.x, -dback.z), k), lerpf(player.head.rotation.x, 0.0, k)), 0.0, 1.0, 0.45)
 	var ea = world.animators.get("Eddie")
 	if ea:
 		ea.face_towards(door_w)
@@ -761,29 +827,12 @@ func _pack_door_finish(dz: float) -> void:
 		mam.face_towards(door_w)
 		mam.react(0.9, 1.0)
 	Dialogue.say("c7_pack_door", false, true)
-	await get_tree().create_timer(0.5, false).timeout
-	c5._set_doors(false)                         # Eddie shoves the doors shut
-	for i in 3:                                  # the slams
-		for sk in _pack:
-			if is_instance_valid(sk):
-				sk.rotation.y = atan2(0.0, 1.0)
-				VeilCreatureLook.skitter_anim(sk, "attack", 0.0, 0.05)
-		Sfx.play("impact", door_w + Vector3(0, 1.0, 0), 4.0, 0.8 + i * 0.1)
-		world._shake(get_viewport().get_camera_3d(), 0.3, 0.04)
-		await get_tree().create_timer(0.45, false).timeout
-	# they give up and run back west, the way they came
-	var k := 0
-	for sk in _pack:
-		if is_instance_valid(sk):
-			var away: Vector3 = sk.global_position + Vector3(-50.0, 0.0, (k - 1) * 10.0)
-			sk.rotation.y = atan2(away.x - sk.global_position.x, away.z - sk.global_position.z)
-			VeilCreatureLook.skitter_anim(sk, "scuttle", 12.0)
-			var mv: Tween = sk.create_tween()
-			mv.tween_property(sk, "global_position", away, 5.0)
-			mv.tween_callback(_leave_unseen.bind(sk))
-		k += 1
+	var sr = load("res://game/encounters/store_run.gd").of(world)
+	door_report = sr.report
+	var pack := _pack.duplicate()
 	_pack.clear()
-	await get_tree().create_timer(0.8, false).timeout
+	await sr.spiders(pack)
+	Dialogue.say("c7_pack_gone", false, true)
 	player.controls_enabled = true
 	if hud.has_method("set_hint"):
 		hud.set_hint("")
@@ -792,6 +841,9 @@ func _pack_door_finish(dz: float) -> void:
 		ea.walk_to([Vector3(1.1, 0.04, 1.4), Vector3(1.5, 0.04, 3.0), _eddie_prev], 1.6)
 	_pack_on = false
 	_pack_cine = false
+
+
+var door_report := {}                        ## (tests)
 
 
 func _pack_run(delta: float) -> void:
@@ -1014,7 +1066,7 @@ func _skitter_intro() -> void:
 	player.controls_enabled = true
 	Game.set_flag("ch7_vehicle_reached")             # the car is found; the way to it now goes through the noise
 	if hud.has_method("set_hint"):
-		hud.set_hint("Skitters at the car. Stay back: throw something at the parked car up the road from where they cannot see you.")
+		hud.set_hint("Stay back. Throw something at the parked car up the road.")
 	_busy["intro"] = false
 	_refresh_prompts()
 	_guide()

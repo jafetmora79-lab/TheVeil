@@ -53,6 +53,7 @@ func _run() -> void:
 		if which == "window":
 			await mo.window(h.to_global(Vector3(-3.0, 2.12, 11.4)), h.global_basis.z.normalized(), [h.to_global(Vector3(-2.6, 3.4, 8.8)), h.to_global(Vector3(-1.6, 3.2, 3.6))])
 		elif which == "car":
+			load("res://game/encounters/moments.gd").auto_on_you = "good"
 			var bag := [false]
 			await mo.on_the_car(w.get_node("C7_AbandonedSedan") if w.has_node("C7_AbandonedSedan") else _car(w), Vector3(-58.0, 0.8, 4.2) + Basis(Vector3.UP, 1.71) * Vector3(0.4, 0.0, 0.8), func(): bag[0] = true)
 			ok("car_bag_taken", bag[0])

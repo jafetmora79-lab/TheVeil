@@ -431,18 +431,10 @@ func _run() -> void:
 	ok("c8_flags", game.has_flag("ch8_aftermath_complete") and game.has_flag("shelter_evacuation_concern") and game.has_flag("ch8_temp_survivor_died")
 		and game.has_flag("ch8_power_restored") and game.has_flag("ch8_entrance_secured"))
 	ok("c8_no_chapter9", not game.has_flag("ch9_started") and game.current_step().get("id", "") == "c8_complete")
-	ok("c8_control_after", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 60 * 20))
-	await reload()
-	ok("c8_load_complete", game.has_flag("chapter_8_complete") and not c8.temp.visible and c8.hound == null and c8.deaths == 0
-		and c8.st()["barricade"] == "broken" and c8.st()["power"] == "partial" and p4.rest.interactable.prompt_text == "[E] Sleep"
-		and game.inventory.count("painkillers") == pk0 - 1 and world.find_children("Sarah", "", true, false).size() == 1)
-	# the survival rule: enough food and water for everyone tonight (deposited supplies)
-	game.world_state["shelter_stock"] = {"food": 12, "water": 12, "medical": int(game.shelter_stock().get("medical", 0)), "batteries": 0}
-	p4.rest.interactable.interact(world.player)
-	ok("c8_rest_confirm", await wait_until(func(): return p4.choice.is_open(), 60))
-	p4.choice.pick(0)
-	ok("c8_rest_starts_next", await wait_until(func(): return game.has_flag("ch8_rested"), 60 * 20) and game.has_flag("ch9_started")
-		and c8.chapter9 != null and game.world_state["shelter_nights"].has("ch8_rested") and game.chapter_number() == 10)
+	# straight to bed: nothing asked, no supplies to go for
+	ok("c8_rest_starts_next", await wait_until(func(): return game.has_flag("ch8_rested") and c8.chapter9 != null, 60 * 25) and game.has_flag("ch9_started") and not p4.choice.is_open()
+		and game.world_state["shelter_nights"].has("ch8_rested") and game.chapter_number() == 10)
+	ok("c8_control_after", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 60 * 30))
 
 	# ---- scene 7 B: no medical supplies (Sarah stays seriously hurt; the chapter still completes)
 	await restore(help_snap, func():

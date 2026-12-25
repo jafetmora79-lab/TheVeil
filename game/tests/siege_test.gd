@@ -126,6 +126,7 @@ func watch(dt: float) -> void:
 					var l: Vector3 = w.market.to_local(p)
 					where_wall["%.0fs %s %.1f %.1f %s" % [t, k.right(1), snappedf(l.x, 0.5), snappedf(l.z, 0.5), String(in_it[0]["collider"].name).left(22)]] = true
 				idle[k] = float(idle.get(k, 0.0)) + dt if near else 0.0
+				if idle[k] > 1.5 and idle[k] - dt <= 1.5: print("IDLE %s %.1f %s %s" % [k, t, phase, w.market.to_local(p).snapped(Vector3.ONE * 0.1)])
 				idle_worst[k] = maxf(float(idle_worst.get(k, 0.0)), idle[k])
 		elif iv and k != "Player" and not first:
 			pops.append("%.1fs %s is made in view" % [t, k])
@@ -345,6 +346,7 @@ func _ten() -> void:
 	if "leave" in args: hand.answers["MARCUS"] = 1
 	c9._check_prepared()
 	await until(func(): return c9.evac != null and c9.evac.phase >= c9.EVAC.Phase.MARCUS_ATTACK, 90.0)
+	ok("marcus_shot_at_them", (func(): var g = w.animators["Marcus"].root.get_node_or_null("NpcGun"); return g != null and g.shots >= 3).call())
 	hand.clicking = not "lose" in args
 	ok("marcus", await until(func(): return game.has_flag("ch9_marcus_saved") or game.has_flag("ch9_marcus_lost"), 60.0) and game.has_flag("ch9_marcus_lost") == ("leave" in args or "lose" in args or "stand" in args))
 	hand.clicking = true
@@ -362,7 +364,7 @@ func _ten() -> void:
 		await _load()
 		ok("begins_again", await until(func(): return c9.evac != null and c9.evac.phase >= c9.EVAC.Phase.PULL and c9.evac.phase < c9.EVAC.Phase.DONE, 60.0))
 		ok("all_of_them", dogs().size() == 3, str(dogs().size()))
-	ok("out", await until(func(): return game.has_flag("ch9_lookback_done") and w.player.controls_enabled, 130.0))
+	ok("out", await until(func(): return game.has_flag("ch9_lookback_done") and w.player.controls_enabled, 130.0), "health %.0f at %s free %s" % [w.player.health, w.market.to_local(w.player.global_position), c9.evac._player_free])
 	ok("nothing_went_wrong", c9.report.get("failures", []).is_empty(), str(c9.report.get("failures", [])))
 	await until(func(): return false, 4.0)
 	verdict()

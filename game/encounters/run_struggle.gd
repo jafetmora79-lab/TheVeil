@@ -10,6 +10,7 @@ var world: Node
 var player: Node3D
 const JUMP_FROM := 4.6                       ## metres before a hurdle from which [SPACE] counts
 const JUMP_HIGH := 0.78
+const APART := 14.0                           ## metres between two hurdles: a stumble over one is long over at the next
 const LOW := 1.0                             ## what is lower than this can be jumped
 const HURDLES := [["res://THE_VEIL_ASSETS_V2/02_Town/Street_Props/SP_RoadBarrier.glb", 0.0, 0.0], ["res://THE_VEIL_ASSETS_V2/02_Town/Street_Props/SP_TrashBin_Public.glb", 90.0, 0.0], ["res://THE_VEIL_ASSETS_V2/02_Town/Street_Props/SP_Bench_Wood.glb", 0.0, 0.0]]
 static var auto := ""                        ## (tests) "good" jumps everything, "bad" nothing
@@ -56,8 +57,9 @@ func _at(u: float) -> Array:
 	return [_path[n - 1], Vector3.FORWARD]
 
 
-func _go(sg: Node, title: String, hint: String, seconds: float, per_click: float) -> void:
-	_won = await sg.rescue(title, hint, seconds, "hs_hold", per_click)
+## `sound`: what is behind the player (a Hound's growl by default; "ss_hold": spiders).
+func _go(sg: Node, title: String, hint: String, seconds: float, per_click: float, sound: String) -> void:
+	_won = await sg.rescue(title, hint, seconds, sound, per_click)
 	_over = true
 
 
@@ -180,7 +182,7 @@ func _set_up(end: float, most: int, first: float) -> void:
 	while u < end - 5.0 and report["set"] < most:
 		var pd := _at(u)
 		var p: Vector3 = pd[0]
-		var room: bool = hurdles.all(func(h): return absf(h["u"] - u) > 8.0) and absf((_at(u - 3.0)[1] as Vector3).dot(pd[1])) > 0.97 and absf((_at(u + 2.0)[1] as Vector3).dot(pd[1])) > 0.97 and _solid(p, 0.45) == 0
+		var room: bool = hurdles.all(func(h): return absf(h["u"] - u) > APART) and absf((_at(u - 3.0)[1] as Vector3).dot(pd[1])) > 0.97 and absf((_at(u + 2.0)[1] as Vector3).dot(pd[1])) > 0.97 and _solid(p, 0.45) == 0
 		if not room or (cam != null and cam.is_position_in_frustum(p + Vector3(0, 0.5, 0)) and cam.global_position.distance_to(p) < 34.0):
 			u += 1.5
 			continue
@@ -193,14 +195,19 @@ func _set_up(end: float, most: int, first: float) -> void:
 		var across := atan2(pd[1].x, pd[1].z)
 		n.global_transform = Transform3D(Basis(Vector3.UP, across) * Basis(Vector3.BACK, deg_to_rad(d[1])), p)
 		var box := _box(n)
-		if box.size.x < box.size.z:                                    # its long side across the way
+		if _reach(box, pd[1]) > _reach(box, Vector3(-pd[1].z, 0.0, pd[1].x)):         # its long side lies ACROSS the way, whichever way that runs
 			n.global_transform = Transform3D(Basis(Vector3.UP, across + PI * 0.5) * Basis(Vector3.BACK, deg_to_rad(d[1])), p)
 			box = _box(n)
 		var by: float = player.global_position.y if player.is_on_floor() else p.y
 		n.global_position += Vector3(p.x - box.get_center().x, by - box.position.y, p.z - box.get_center().z)
 		hurdles.append({"p": p, "u": u, "n": n, "state": 0})
 		report["set"] += 1
-		u += 13.0
+		u += APART + 1.0
+
+
+## How far a box goes in the direction `d`.
+static func _reach(b: AABB, d: Vector3) -> float:
+	return b.size.x * absf(d.x) + b.size.z * absf(d.z)
 
 
 static func _box(n: Node3D) -> AABB:
@@ -343,7 +350,7 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 		vmax = minf(vmax, (total - lead) / float(o["min_time"]))      # a short path still takes a few seconds
 	var t_run: float = (total - lead) / vmax
 	var events: Array = o.get("events", [])                       # [{"at": 0..1 of the way, "call": Callable}]: fired once, in passing
-	_go(sg, String(o.get("title", "RUN!  CLICK RAPIDLY")) + ("   -   SPACE JUMPS" if not hurdles.is_empty() else ""), String(o.get("hint", "LEFT CLICK, AGAIN AND AGAIN")), t_run * 1.45 + 2.0, 1.0 / (t_run * 3.1))
+	_go(sg, String(o.get("title", "RUN!  CLICK RAPIDLY")) + ("   -   SPACE JUMPS" if not hurdles.is_empty() else ""), String(o.get("hint", "LEFT CLICK, AGAIN AND AGAIN")), t_run * 1.45 + 2.0, 1.0 / (t_run * 3.1), String(o.get("sound", "hs_hold")))
 	var u_p := lead
 	var t := 0.0
 	var caught := false
@@ -366,27 +373,19 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 				(ev["call"] as Callable).call()
 		_place_player(u_p, t, dt)
 		var front := minf(t * speed, cap_u)
-		for i in chasers.size():
-			var ch := chasers[i] as Node3D
-			if not is_instance_valid(ch):
-				continue
-			var ui := minf(front - i * spacing, cap_u - i * 0.6)
-			var pd := _at(ui)
-			var side := Vector3(-pd[1].z, 0.0, pd[1].x) * ((i % 3) - 1) * 0.9
-			var sk: float = move_toward(float(ch.get_meta("run_side", 1.0)), _beside(pd[0] + side) if side.length() > 0.1 else 1.0, dt * 3.0)
-			ch.set_meta("run_side", sk)
-			var pp: Vector3 = pd[0] + side * sk
-			ch.global_position = Vector3(pp.x, base_y[i] + _leap(ui), pp.z)
-			ch.global_rotation.y = atan2(pd[1].x, pd[1].z)
+		_run_chasers(chasers, front, spacing, cap_u, base_y, dt)
 		if front >= u_p - 1.6 and front < cap_u:
 			caught = true
 			sg.abort_rescue()
 			_over = true
 	if _won:
-		while u_p < total - 0.15:                       # the last metres after the bar fills
+		var front2 := minf(t * speed, cap_u)
+		while u_p < total - 0.15:                       # the bar is full: they make it. What is behind them comes on all the same, and closes up without getting there
 			await Game.clock.frame
 			var d2 := get_process_delta_time()
 			t += d2
+			front2 = maxf(front2, minf(minf(front2 + (speed + maxf(u_p - front2 - 7.0, 0.0) * 0.45) * d2, u_p - 4.5), cap_u))
+			_run_chasers(chasers, front2, spacing, cap_u, base_y, d2)
 			_u = u_p
 			_hurdles(u_p, d2)
 			u_p = minf(u_p + vmax * d2 * (0.3 if _slow > 0.0 else 1.0), total)
@@ -412,6 +411,21 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 		else:
 			Sfx.stop_music(1.0)
 	return {"won": _won and not caught, "caught": caught, "u": u_p}
+
+
+func _run_chasers(chasers: Array, front: float, spacing: float, cap_u: float, base_y: Array, dt: float) -> void:
+	for i in chasers.size():
+		var ch := chasers[i] as Node3D
+		if not is_instance_valid(ch):
+			continue
+		var ui := minf(front - i * spacing, cap_u - i * 0.6)
+		var pd := _at(ui)
+		var side := Vector3(-pd[1].z, 0.0, pd[1].x) * ((i % 3) - 1) * 0.9
+		var sk: float = move_toward(float(ch.get_meta("run_side", 1.0)), _beside(pd[0] + side) if side.length() > 0.1 else 1.0, dt * 3.0)
+		ch.set_meta("run_side", sk)
+		var pp: Vector3 = pd[0] + side * sk
+		ch.global_position = Vector3(pp.x, base_y[i] + _leap(ui), pp.z)
+		ch.global_rotation.y = atan2(pd[1].x, pd[1].z)
 
 
 ## Whoever else comes to a hurdle goes over it: how high they are at `u`.

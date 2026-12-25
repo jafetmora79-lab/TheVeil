@@ -294,6 +294,7 @@ func _run() -> void:
 	load("res://game/world/bird_snatch.gd").auto = "duck"            # (the two dives on the way to the car: long_walks_test has them missed)
 	root.add_child(load("res://game/tests/choice_hand.gd").new())
 	game = root.get_node("Game")
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
 	ps = load("res://game/scenes/World.tscn")
 	root.get_node("Dialogue").auto_confirm = true     # the "player" confirms each conversation line
 	root.get_node("Dialogue").line_started.connect(func(_s, t, _d): said.append(t))
@@ -414,7 +415,14 @@ func _run() -> void:
 	ok("c7_road_choice_offered", await wait_talk(func(): return p4.choice.is_open(), 60.0) and game.has_flag("ch7_road_reached"))
 	var road_snap := snapshot()
 	p4.choice.pick(0)
-	ok("c7_choice_trust", await wait_talk(func(): return game.has_flag("ch7_road_investigation_complete"), 40.0)
+	ok("c7_goes_on", await wait_talk(func(): return c7._going_on() and world.player.controls_enabled, 40.0))
+	await frames(30)
+	await reload()
+	_eddie_prev = c7.marcus.global_position
+	ok("c7_load_going_on", c7._going_on() and c7.its["cache"].collision_layer == 8 and not p4.choice.is_open())
+	await walk_world([Vector3(-108.9, 0.2, 1.4)])
+	c7.its["cache"].interact(world.player)
+	ok("c7_choice_trust", await wait_talk(func(): return game.has_flag("ch7_road_investigation_complete"), 40.0) and game.has_item("painkillers")
 		and game.has_flag("marcus_trust_search") and not game.has_flag("marcus_cautious_search")
 		and game.current_step().get("id", "") == "c7_return")
 	# ---- scene 8: home through the doors
@@ -422,6 +430,7 @@ func _run() -> void:
 	ok("c7_pack_run", await wait_until(func(): return game.has_flag("ch7_returned_to_supermarket") or (game.has_flag("ch7_pack_chase") and not c7._pack_cine and world.player.controls_enabled), 60 * 90))
 	# the run ends inside, with the doors shut behind them
 	await wait_until(func(): return not c7._pack_cine and world.player.controls_enabled, 60 * 30)
+	ok("c7_spiders_on_the_glass", int(c7.door_report.get("hits", 0)) >= 6 and int(c7.door_report.get("seen", 0)) >= 5 and int(c7.door_report.get("left", 0)) == 3, str(c7.door_report))
 	ok("c7_doors_closed_on_return", not c5._doors_open and c5._in_store(world.market.to_local(world.player.global_position)))
 	ok("c7_returned", await wait_until(func(): return game.has_flag("ch7_returned_to_supermarket"), 60 * 20)
 		and game.current_step().get("id", "") == "c7_report")

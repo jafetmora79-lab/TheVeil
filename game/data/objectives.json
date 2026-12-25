@@ -215,7 +215,7 @@
    "id": "c5_complete",
    "flag": "ch6_started",
    "goal": "act2_search",
-   "text": "Chapter 6 complete - The First Search"
+   "text": "Get some sleep on the couch in the back office"
   },
   {
    "id": "c6_marcus",
@@ -286,7 +286,7 @@
    "id": "c6_complete",
    "flag": "ch7_started",
    "goal": "act2_voices",
-   "text": "Chapter 7 complete - Voices in the Mist"
+   "text": "Get some sleep on the couch in the back office"
   },
   {
    "id": "c7_marcus",
@@ -351,7 +351,7 @@
    "id": "c7_complete",
    "flag": "ch8_started",
    "goal": "act2_trace",
-   "text": "Chapter 8 complete - A Trace of Noah"
+   "text": "Get some sleep on the couch in the back office"
   },
   {
    "id": "c8_eddie",
@@ -411,7 +411,7 @@
    "id": "c8_complete",
    "flag": "ch9_started",
    "goal": "act3_doors",
-   "text": "Chapter 9 complete - Something at the Doors"
+   "text": "Get some sleep on the couch in the back office"
   },
   {
    "id": "c9_marcus",

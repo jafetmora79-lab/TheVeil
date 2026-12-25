@@ -88,7 +88,52 @@ func _case(name: String, start: Vector3, to: Vector3, sprint := false, stop_afte
 		print("  FAIL %s: %.2f m short, stopped at %s  touching:%s" % [name, miss, str(p.global_position), what])
 
 
+## The way a person comes down: against the walls, over the rail, jumping, running into corners, backwards. After it both floors must still be in reach.
+func _mess(name: String, xf: Transform3D, wd: float, l: float, ht: float, foot: Vector3, top: Vector3) -> void:
+	await _place(top)
+	var worst := 0
+	for k in 14:
+		var at := p.global_position
+		var lp := xf.affine_inverse() * at
+		p.rotation.y = randf() * TAU
+		Input.action_press("move_forward")
+		if randf() < 0.4:
+			Input.action_press("sprint")
+		if randf() < 0.3:
+			Input.action_press("crouch")
+		for i in randi_range(20, 60):
+			if i % 23 == 5 and randf() < 0.4:
+				Input.action_press("jump")
+			else:
+				Input.action_release("jump")
+			await physics_frame
+		for a in ["move_forward", "sprint", "crouch", "jump"]:
+			Input.action_release(a)
+		await physics_frame
+		lp = xf.affine_inverse() * p.global_position
+		if lp.z < -1.6 or lp.z > l + 1.6 or absf(lp.x - wd * 0.5) > 2.2:           # off into the house: back to the stairs
+			await _place(xf * Vector3(wd * 0.5, ht * 0.5, l * 0.5))
+			continue
+		# can it still go anywhere from here?
+		var here := p.global_position
+		var far := 0.0
+		for d in 8:
+			p.rotation.y = TAU * d / 8.0
+			Input.action_press("move_forward")
+			for i in 14:
+				await physics_frame
+			Input.action_release("move_forward")
+			far = maxf(far, p.global_position.distance_to(here))
+		if far < 0.12:
+			runs += 1
+			fails += 1
+			print("  FAIL %s: STUCK at stair-local %s, world %s" % [name, str(lp.snapped(Vector3.ONE * 0.01)), str(p.global_position)])
+			return
+	runs += 1
+
+
 func _run() -> void:
+	seed(7)
 	var game = root.get_node("Game")
 	root.get_node("Dialogue").auto_confirm = true
 	DEV.prepare(game)
@@ -134,6 +179,8 @@ func _run() -> void:
 			await _case(tag + " crouched up", foot, top)
 			await _case(tag + " crouched down", top, foot)
 			crouch = false
+			for side in 6:
+				await _mess(tag + " pushing about, then down and up again %d" % side, xf, wd, l, ht, foot, top)
 		print("HOUSE %s %s: %s" % [h.name, key, "ok" if fails == before else "%d failing case(s)" % (fails - before)])
 	print("STAIRS houses=%d cases=%d fails=%d" % [houses, runs, fails])
 	quit(1 if fails > 0 else 0)

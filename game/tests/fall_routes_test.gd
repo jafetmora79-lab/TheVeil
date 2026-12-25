@@ -124,13 +124,13 @@ func _run() -> void:
 	var eye := m.to_global(EVAC.VIEW_ROUTE[1] + Vector3(0, 1.62, 0))
 	ok("los_viewpoint_to_walt", ev._line_clear(eye, m.to_global(EVAC.DAVID_FREEZE + Vector3(0, 1.1, 0))))
 	ok("los_viewpoint_to_hound_A", ev._line_clear(eye, m.to_global(EVAC.HOUND_A_POST + Vector3(0, 0.7, 0))))
-	var half := Vector3(10.4, 0.0, EVAC.AISLE_Z)
+	var half := Vector3(EVAC.AISLE_CLOSED_X, 0.0, EVAC.AISLE_Z)
 	aisle.position = half
 	for i in 6: await physics_frame
 	var eye3 := m.to_global(Vector3(EVAC.RECOIL.x, 1.62, EVAC.RECOIL.z))
 	ok("los_recoil_to_marcus_down", ev._line_clear(eye3, m.to_global(EVAC.MARCUS_DOWN + Vector3(0, 0.5, 0))))
 	ok("recoil_marker_free", ev._free_at(EVAC.RECOIL, EVAC.PLAYER_R, EVAC.HEIGHTS_PERSON))
-	_leg("recoil_step", Vector3(13.12, 0.04, 13.78), EVAC.RECOIL, EVAC.PLAYER_R, EVAC.HEIGHTS_PERSON)
+	_leg("recoil_step", EVAC.PLAYER_CLOSED, EVAC.RECOIL, EVAC.PLAYER_R, EVAC.HEIGHTS_PERSON)
 	# the mover itself: an actor really walks the directed route (swept every frame), and a blocked doorway stops it instead of being walked through
 	var gs := GDScript.new()
 	gs.source_code = "extends Node

@@ -21,6 +21,8 @@ var extra_nights := 0                 ## tests
 ## Survival rule shared by every rest point (set by the expedition controller): returns "" when the group has
 ## enough to eat and drink tonight, otherwise the reason (shown as a hint; sleeping is refused).
 static var supply_gate: Callable = Callable()
+## True when a supply trip can still be made today (expedition.scavenge_available).
+static var may_go_out: Callable = Callable()
 var supply_refusals := 0
 var hungry_nights := 0                ## tests
 var interactable: Interactable
@@ -72,10 +74,11 @@ func request() -> void:
 			supply_refusals += 1                   # (the panel below says it; the long reason is no longer thrown on screen as a hint on top of it)
 			# never a dead end: sleeping hungry is allowed (the night's shortfall costs morale)
 			_busy = true
-			var k: int = await choice.ask("NOT ENOUGH FOR EVERYONE TONIGHT", ["Find More Supplies", "Sleep Anyway - Some Survivors Go Hungry"], player)
+			var out: bool = not may_go_out.is_valid() or bool(may_go_out.call())      # (never told to go and find some on a day when nobody goes out any more)
+			var k: int = await choice.ask("NOT ENOUGH FOR EVERYONE TONIGHT", ["Find More Supplies" if out else "Not Yet", "Sleep Anyway - Some Survivors Go Hungry"], player)
 			_busy = false
 			if k != 1:
-				if hud and hud.has_method("set_hint"):
+				if out and hud and hud.has_method("set_hint"):
 					hud.set_hint(why.get_slice(". ", 0) + ".")          # just the first sentence: what is missing
 				return
 			hungry_nights += 1
@@ -88,6 +91,16 @@ func request() -> void:
 		_busy = false
 		return
 	_sleep_now()
+
+
+## The end of a chapter that goes straight to bed: nothing is asked (the player has nothing left to do that day).
+func bedtime() -> void:
+	if _busy:
+		return
+	var hungry: bool = supply_gate.is_valid() and String(supply_gate.call()) != ""
+	if hungry:
+		hungry_nights += 1
+	await _sleep_now(hungry)
 
 
 ## A night's sleep heals: fully after a fed night, a little when the group went to bed hungry - and hungry nights

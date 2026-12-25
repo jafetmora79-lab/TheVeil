@@ -227,6 +227,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_past_people(dir.length() > 0.1, was, speed * delta, delta)
 	_debug_pushed_back(delta)
+	_wedged(dir, was, delta)
 	_update_hold(delta)
 	_fall_guard(delta)
 	# eye height + head bob
@@ -248,6 +249,43 @@ func _physics_process(delta: float) -> void:
 	head.rotation.z = _kick.y
 	head.position.x = cos(_bob_t) * amp * 0.6
 	_update_focus()
+
+
+## Wedged: pushed at least four of eight ways for 1.5 s in all and got nowhere. Nobody has to start the game again for a crack in a wall: back to the last place that let them walk.
+var _free_at: Array = []                 ## the last places walked through, newest last
+var _wedge_t := 0.0
+var _wedge_go := 0.0
+var _wedge_ways := {}
+var unwedged := 0                        ## tests
+
+
+func _wedged(dir: Vector3, was: Vector3, delta: float) -> void:
+	if dir.length() < 0.1 or not controls_enabled or leash.is_valid():
+		return
+	if was.distance_to(global_position) > delta * 0.4:
+		_wedge_go += delta
+		if _wedge_go > 0.25:
+			_wedge_t = 0.0
+			_wedge_ways.clear()
+		if is_on_floor() and (_free_at.is_empty() or (_free_at[-1] as Vector3).distance_to(global_position) > 0.5):
+			_free_at.append(global_position)
+			if _free_at.size() > 8:
+				_free_at.pop_front()
+		return
+	_wedge_go = 0.0
+	_wedge_t += delta
+	_wedge_ways[posmod(roundi(atan2(dir.x, dir.z) / (TAU / 8.0)), 8)] = true
+	if _wedge_t < 1.5 or _wedge_ways.size() < 4:
+		return
+	_wedge_t = 0.0
+	_wedge_ways.clear()
+	while not _free_at.is_empty():
+		var p: Vector3 = _free_at.pop_back()
+		if p.distance_to(global_position) > 0.3 and p.distance_to(global_position) < 6.0:
+			global_position = p + Vector3.UP * 0.03
+			velocity = Vector3.ZERO
+			unwedged += 1
+			return
 
 
 ## Developer diagnostic (debug builds only): walking forward but being carried BACKWARDS for a moment means something is

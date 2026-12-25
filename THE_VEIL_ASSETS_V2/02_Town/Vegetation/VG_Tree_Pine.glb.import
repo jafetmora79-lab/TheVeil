@@ -37,9 +37,9 @@ _subresources={
 "use_external/enabled": true,
 "use_external/path": "res://THE_VEIL_ASSETS_V2/Materials_Godot/Ground/M_Grnd_TreeBark.tres"
 },
-"M_Town_PineNeedles": {
+"M_Town_PineCards": {
 "use_external/enabled": true,
-"use_external/path": "res://THE_VEIL_ASSETS_V2/02_Town/Materials/M_Town_PineNeedles.tres"
+"use_external/path": "res://THE_VEIL_ASSETS_V2/02_Town/Materials/M_Town_PineCards.tres"
 }
 }
 }

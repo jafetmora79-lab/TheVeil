@@ -17,6 +17,26 @@ func _initialize() -> void:
 	_go.call_deferred()
 
 
+## What lies in the way lies ACROSS it, and there is room to get up from one before the next.
+var lengthwise := 0
+var close := 0
+
+
+func _across(rs: Node) -> void:
+	var us: Array = []
+	for h in rs.hurdles:
+		us.append(h["u"])
+		if h["n"] != null:
+			var d: Vector3 = rs._at(h["u"])[1]
+			var b: AABB = rs._box(h["n"])
+			if rs._reach(b, d) > rs._reach(b, Vector3(-d.z, 0, d.x)):
+				lengthwise += 1
+	us.sort()
+	for i in range(1, us.size()):
+		if us[i] - us[i - 1] < 13.0:
+			close += 1
+
+
 func _plan(from: Vector3, pts: Array, cap := -1) -> Dictionary:
 	world.player.global_position = from
 	world.player.set_yaw_pitch(PI * 0.5, 0.0)
@@ -29,6 +49,7 @@ func _plan(from: Vector3, pts: Array, cap := -1) -> Dictionary:
 	var r: Dictionary = rs.report.duplicate()
 	r["way"] = (rs._planned["pts"] as Array).map(func(p): return Vector2(p.x, p.z).snapped(Vector2(0.1, 0.1)))
 	r["u"] = rs.hurdles.map(func(h): return snappedf(h["u"], 0.1))
+	_across(rs)
 	for h in rs.hurdles:
 		if h["n"] != null:
 			h["n"].queue_free()
@@ -78,16 +99,16 @@ func _go() -> void:
 			r = c.run_report.duplicate()
 			r["way"] = c._run_rs._path.map(func(p): return Vector2(p.x, p.z).snapped(Vector2(0.1, 0.1)))
 			r["u"] = c._run_rs.hurdles.map(func(h): return snappedf(h["u"], 0.1))
+			_across(c._run_rs)
 			for h in c._run_rs.hurdles:
 				if h["n"] != null: h["n"].free()
 			c._run_rs.free()
 		else:
-			var pts: Array = []
-			for q in c.CHASE_ROUTE:
-				if q.x >= s.x - 1.0 or not pts.is_empty():
-					pts.append(q)
-			r = await _plan(s, pts)
+			var rp: Dictionary = c.run_points(s)
+			r = await _plan(s, rp["pts"].slice(1), rp["door"] - 1)
 		ok("way_%d_%d" % [s.x, s.z], int(r["through"]) == 0, str(r))
+	ok("hurdles_lie_across_the_way", lengthwise == 0, str(lengthwise))
+	ok("room_between_the_hurdles", close == 0, str(close))
 	# one of them run through
 	var p: Node3D = world.player
 	p.health = 100.0
@@ -107,8 +128,9 @@ func _go() -> void:
 	else:
 		rs = RS.new()
 		world.add_child(rs)
-		pts2 = [p.global_position] + c.CHASE_ROUTE
-		cap = pts2.size() - 1
+		var rp2: Dictionary = c.run_points(p.global_position)
+		pts2 = rp2["pts"]
+		cap = rp2["door"] - 1
 	var res := [{}]
 	(func(): res[0] = await rs.run(world, pts2, [beast], {"from_dir": Vector3(-1, 0, 0), "lead": 34.0 if w8 else 7.0, "chase_speed": 5.0 if w8 else 4.6, "cap_index": cap, "cap_gap": 0.9})).call()
 	var t := 0.0
@@ -117,7 +139,7 @@ func _go() -> void:
 	var was := p.global_position
 	var top := 0.0
 	var pane := Rect2()
-	while res[0].is_empty() and t < 40.0:
+	while res[0].is_empty() and t < 60.0:
 		await process_frame
 		t += 1.0 / 60.0
 		var sg = world.get_node_or_null("Struggle")

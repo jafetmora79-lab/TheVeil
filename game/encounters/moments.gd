@@ -197,19 +197,8 @@ func on_the_car(car: Node3D, seat: Vector3, take: Callable) -> void:
 	_lamp(c.global_position + Vector3(0, 0.2, 0))
 	world._shake(c, 0.6, 0.06)
 	await _t(0.42)
-	# over the head and away
-	var from := n.global_position
-	var side := out.cross(Vector3.UP)
-	var land := _floor(player.global_position + out * 2.6 + side * 0.9)
-	var t := 0.0
-	while t < 0.45:
-		t += get_process_delta_time()
-		var k := clampf(t / 0.45, 0.0, 1.0)
-		n.global_position = from.lerp(land, k) + Vector3(0, sin(k * PI) * 1.25, 0)
-		await Game.clock.frame
-	VeilCarSounds.play("thud", land, 0.0, 1.3)
-	_run_off(n, [land + out * 12.0 + side * 4.0, land + out * 40.0 + side * 12.0], 8.5)
-	await look(func() -> Vector3: return n.global_position + Vector3(0, 0.4, 0) if is_instance_valid(n) else Vector3.INF, 0.35, 1.4)
+	# and on them: down on the road with it on top, clicked off
+	await on_you(n)
 
 
 # ------------------------------------------------------------------ Chapter 11: the ceiling of the empty house
@@ -324,8 +313,8 @@ static var auto_on_you := ""                 ## (tests) "good" clicks it off, "b
 
 
 ## It comes from where the player is not looking: made behind their back, already in the air, it hits them as the view is torn round. On the ground with it on top: click it off (a lost one costs health, never the
-## life). Then it is thrown off, turns, and is gone. The caller has the hold.
-func on_you() -> void:
+## life). Then it is thrown off, turns, and is gone. The caller has the hold. `sk`: one that is already there and looked at (the roof of the car): it jumps from where it is.
+func on_you(sk: Node3D = null) -> void:
 	report["on_you"] = int(report.get("on_you", 0)) + 1
 	var cam: Camera3D = player.camera
 	var eye0 := cam.global_position
@@ -338,12 +327,15 @@ func on_you() -> void:
 		if open.call((-ahead).rotated(Vector3.UP, k), 3.2):
 			d = (-ahead).rotated(Vector3.UP, k)
 			break
+	if sk != null:
+		d = ((sk.global_position - eye0) * Vector3(1, 0, 1)).normalized()
 	var yaw := atan2(-d.x, -d.z)
-	Sfx.hush(4.0)
-	Sfx.bank_at("sk_stalk", eye0 + d * 5.0 + Vector3(0, 1.6, 0), 0.0, 5.0)
-	await _t(0.5)
+	if sk == null:
+		Sfx.hush(4.0)
+		Sfx.bank_at("sk_stalk", eye0 + d * 5.0 + Vector3(0, 1.6, 0), 0.0, 5.0)
+		await _t(0.5)
 	var born := eye0 + d * 4.2 + Vector3(0, 0.7, 0)
-	var n := _make(Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)), born))
+	var n := sk if sk != null else _make(Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)), born))
 	report["on_you_unseen"] = not cam.is_position_in_frustum(born) and rad_to_deg(ahead.angle_to(d)) > 100.0
 	var size := n.global_basis.get_scale()
 	var from := n.global_transform
@@ -358,7 +350,10 @@ func on_you() -> void:
 		sg.name = "Struggle"
 		world.add_child(sg)
 		sg.setup(world)
-	Sfx.jumpscare("skitter")
+	if sk == null:
+		Sfx.jumpscare("skitter")
+	else:
+		Sfx.bank_at("ss_rush", n.global_position, 3.0, 6.0)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(0.86, 0.9, 1.0)
 	lamp.light_energy = 1.8
@@ -412,6 +407,10 @@ func on_you() -> void:
 	Sfx.bank_at("ss_thrown", n.global_position, 4.0, 6.0)
 	var b0 := n.global_transform
 	var land := _floor(player.global_position + d * 2.5)
+	if sk != null:                                                                  # (the car stands there: off to the side, on to the road)
+		land = _floor(player.global_position + d.rotated(Vector3.UP, 1.75) * 2.6)
+		d = d.rotated(Vector3.UP, 1.75)
+		get_tree().create_timer(0.05, false).timeout.connect(func(): look(func() -> Vector3: return n.global_position + Vector3(0, 0.3, 0) if is_instance_valid(n) else Vector3.INF, 0.35, 0.7))
 	var b1 := Basis(Vector3.UP, atan2(-d.x, -d.z)).scaled(size)
 	t = 0.0
 	while t < 0.36:

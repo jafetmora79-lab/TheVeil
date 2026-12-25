@@ -608,11 +608,9 @@ func _mimic(spot: Vector3) -> void:
 	goal.y = from.y
 	var tw := h.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(h, "global_position", goal, 0.6)
-	_group_flees()
 	_play("bark", h.global_position + Vector3(0, 1.0, 0), 2.0)
 	Dialogue.say("c6_hound_noticed", false, true)
 	await get_tree().create_timer(0.55, false).timeout
-	_busy["mimic"] = false
 	_hound_struggle()
 
 
@@ -691,13 +689,14 @@ var scripted_chase := true                                    ## the investigate
 ## runs; too slow and it pounces: the bad-bite checkpoint (fade, the group at the edge of the encounter, the Hound back on patrol).
 func _hound_struggle() -> void:
 	var h := hound
+	_busy["mimic"] = true                                     # (it is over inside the store, not when the Hound happens to fall behind)
 	var p0: Vector3 = player.global_position
-	var pts: Array = [p0]
-	for q in CHASE_ROUTE:
-		if q.x >= p0.x - 1.0 or pts.size() > 1:
-			pts.append(q)
-	if pts.size() == 1:
-		pts.append(CHASE_ROUTE[CHASE_ROUTE.size() - 1])
+	var sr = load("res://game/encounters/store_run.gd").of(world)
+	var rp := run_points(p0)
+	var pts: Array = rp["pts"]
+	var door_i: int = rp["door"]
+	c5._set_doors(true)
+	var allies := _run_along()
 	var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
 	if ap and ap.has_animation("Run"):
 		ap.play("Run", 0.1)
@@ -707,15 +706,21 @@ func _hound_struggle() -> void:
 	add_child(rs)
 	_chase_leg = CHASE_ROUTE.size()                           # the marker is not needed: the route is the cinematic's
 	run_report = rs.report
-	var r: Dictionary = await rs.run(world, pts, [h], {"music": "res://game/audio/library/music_hound_chase_LOOP.wav", "from_dir": away.normalized() if away.length() > 0.5 else Vector3(-1, 0, 0), "lead": maxf(away.length(), 6.0),
-		"chase_speed": 4.6, "spacing": 3.0, "seconds": 10.0, "title": "RUN!  CLICK RAPIDLY", "hint": "LEFT CLICK, AGAIN AND AGAIN  -  GET TO THE STREET",
-		"cap_index": pts.size() - 1, "cap_gap": 2.5})
+	var r: Dictionary = await rs.run(world, pts, [h], {"allies": allies, "events": [{"at": 0.45, "call": func(): Dialogue.say("c6_run_on", false, true)}], "music": "res://game/audio/library/music_hound_chase_LOOP.wav", "from_dir": away.normalized() if away.length() > 0.5 else Vector3(-1, 0, 0), "lead": maxf(away.length(), 6.0),
+		"chase_speed": 4.6, "spacing": 3.0, "seconds": 10.0, "title": "RUN!  CLICK RAPIDLY", "hint": "LEFT CLICK, AGAIN AND AGAIN  -  GET TO THE STORE",
+		"cap_index": door_i - 1, "cap_gap": 0.4})
 	rs.queue_free()
 	player.set_physics_process(true)
 	if bool(r.get("won", false)):
+		player.velocity = Vector3.ZERO
+		await sr.hound(h)
+		Game.set_flag("ch6_return_said")                      # (said here, inside, with the doors shut, not out on the road)
+		await c5._talk("c6_return", eddie)
+		_busy["mimic"] = false
 		player.set("controls_enabled", true)
 		_complete_encounter()
 		return
+	_busy["mimic"] = false
 	# caught: it pounces
 	if is_instance_valid(h):
 		if ap and ap.has_animation("Attack_Bite"):
@@ -725,8 +730,41 @@ func _hound_struggle() -> void:
 	Sfx.play("hurt", player.global_position, 4.0)
 	world._shake(get_viewport().get_camera_3d(), 0.45, 0.06)
 	await get_tree().create_timer(0.7, false).timeout
+	c5._set_doors(false)
+	for f in [c5.eddie_follow, ruth_follow, sarah_follow]:
+		if f != null and is_instance_valid(f) and f.get_meta("ran", false):
+			f.set_meta("ran", false)
+			f.start()
 	await _checkpoint()
 	hound_ai.set_physics_process(true)
+
+
+## The way of the run: out past the last house, straight on over the low fence, across the open ground beside the supermarket, along its front and in through the doors.
+func run_points(p0: Vector3) -> Dictionary:
+	var pts: Array = [p0]
+	for q in RUN_ROUTE:
+		if q.z > p0.z - 1.5 and (q.x >= p0.x - 1.0 or pts.size() > 1 or q.z > -60.0):
+			pts.append(q)
+	var w: Dictionary = load("res://game/encounters/store_run.gd").of(world).way_in(0.2)
+	var n := pts.size()
+	pts.append_array(w["pts"])
+	return {"pts": pts, "door": n + int(w["door"])}
+
+
+## Whoever is with the player runs with them, all the way in: nobody is sent ahead, nobody is left behind.
+func _run_along() -> Array:
+	var out: Array = []
+	var slots := [[1.0, 1.0], [-0.95, 1.8], [0.35, 2.8]]
+	for f in [c5.eddie_follow, ruth_follow, sarah_follow]:
+		if f == null or not is_instance_valid(f) or not f.active or f.anim == null:
+			continue
+		f.stop()
+		f.set_meta("ran", true)
+		c5._reparent(f.npc, world)
+		out.append({"anim": f.anim, "side": slots[out.size()][0], "behind": slots[out.size()][1]})
+	return out
+
+
 var flee_enabled := true                                      ## (tests turn it off: they walk a fixed route)
 var _fled := false
 
@@ -780,6 +818,7 @@ func _on_noticed() -> void:
 ## squeeze through the gap after the player: it leaps the fence beside it.
 const CHASE_ROUTE := [Vector3(55.0, 0.2, -76.6), Vector3(55.0, 0.2, -62.0), Vector3(49.0, 0.2, -59.6), Vector3(49.0, 0.2, -55.0),
 	Vector3(57.0, 0.2, -40.0), Vector3(57.0, 0.2, -24.0)]
+const RUN_ROUTE := [Vector3(55.0, 0.2, -76.6), Vector3(55.0, 0.2, -61.0), Vector3(56.0, 0.2, -48.0), Vector3(56.8, 0.2, -30.0), Vector3(55.5, 0.2, -19.4)]
 const FENCE_Z := -58.25
 var _chase_leg := -1
 var fence_jumps := 0

@@ -51,6 +51,9 @@ func _ready() -> void:
 		var is_tree: bool = m.begins_with("VG_Tree")
 		for it in by_model[m]:
 			var t := Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[1], y, it[2]))
+			if is_tree:                               # no two trees the same size (the look only: the trunk's collision stays as it is)
+				var k := absf(fposmod(sin(float(it[1]) * 12.99 + float(it[2]) * 78.23) * 43758.55, 1.0))
+				t.basis = t.basis.scaled(Vector3(lerpf(0.88, 1.12, fposmod(k * 7.3, 1.0)), lerpf(0.82, 1.2, k), lerpf(0.88, 1.12, fposmod(k * 7.3, 1.0))))
 			var e := {"model": m, "x": float(it[1]), "z": float(it[2]), "yaw": float(it[3]), "hides": [], "cols": [], "alive": true}
 			if it.size() < 5:                         # (the deep-forest fill has a 5th field: no collision, the world edge keeps the player out)
 				xs.append(t)
@@ -134,10 +137,11 @@ func _make_sway(mesh: Mesh, bend_k: float) -> void:
 		sm.set_shader_parameter("albedo_tex", mat.albedo_texture)
 		sm.set_shader_parameter("tint", mat.albedo_color)
 		sm.set_shader_parameter("height", h)
+		sm.set_shader_parameter("uv_scale", Vector2(mat.uv1_scale.x, mat.uv1_scale.y))
+		sm.set_shader_parameter("limbs", 1.0 if (mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR) != 0 else 0.0)
 		sm.set_shader_parameter("scissor", mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR)
 		if bend_k > 0.0:
-			sm.set_shader_parameter("bend", 0.09)
-			sm.set_shader_parameter("flutter", 0.1)
+			sm.set_shader_parameter("bend", 0.16)
 		mesh.surface_set_material(i, sm)
 
 

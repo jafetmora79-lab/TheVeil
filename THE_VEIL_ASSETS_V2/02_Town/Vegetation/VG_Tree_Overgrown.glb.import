@@ -33,17 +33,13 @@ animation/import_rest_as_RESET=false
 import_script/path=""
 _subresources={
 "materials": {
-"M_Grnd_DeadVegetation": {
-"use_external/enabled": true,
-"use_external/path": "res://THE_VEIL_ASSETS_V2/Materials_Godot/Ground/M_Grnd_DeadVegetation.tres"
-},
-"M_Grnd_HedgeFoliage": {
-"use_external/enabled": true,
-"use_external/path": "res://THE_VEIL_ASSETS_V2/Materials_Godot/Ground/M_Grnd_HedgeFoliage.tres"
-},
 "M_Grnd_TreeBark": {
 "use_external/enabled": true,
 "use_external/path": "res://THE_VEIL_ASSETS_V2/Materials_Godot/Ground/M_Grnd_TreeBark.tres"
+},
+"M_Town_LeafCards": {
+"use_external/enabled": true,
+"use_external/path": "res://THE_VEIL_ASSETS_V2/02_Town/Materials/M_Town_LeafCards.tres"
 },
 "M_Town_Ivy": {
 "use_external/enabled": true,

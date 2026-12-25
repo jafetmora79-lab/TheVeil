@@ -36,10 +36,6 @@ _subresources={
 "M_Grnd_TreeBark": {
 "use_external/enabled": true,
 "use_external/path": "res://THE_VEIL_ASSETS_V2/Materials_Godot/Ground/M_Grnd_TreeBark.tres"
-},
-"M_Hor_WoodDarkened": {
-"use_external/enabled": true,
-"use_external/path": "res://THE_VEIL_ASSETS_V2/Materials_Godot/Horror/M_Hor_WoodDarkened.tres"
 }
 }
 }

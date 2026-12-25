@@ -59,23 +59,27 @@ func _ready() -> void:
 	step_l = VeilUI.label("", 19)
 	obj_box.add_child(goal_l)
 	obj_box.add_child(step_l)
-	sub = _centered_label("", 21, 0.5, 0.86)
+	sub = _centered_label("", 21, 0.5, 0.82)                # (its last row ends above the health and stamina bars)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.anchor_left = 0.2                                  # long lines wrap well inside the screen, clear of the hotbar
 	sub.anchor_right = 0.8
 	sub.add_theme_color_override("font_color", Color(1, 1, 1, 1))     # white pixel text, black outline
-	speaker_l = _centered_label("", 15, 0.5, 0.80)         # who is talking, above the line
+	speaker_l = _centered_label("", 15, 0.5, 0.76)         # who is talking, above the line
 	speaker_l.add_theme_color_override("font_color", Color(0.93, 0.83, 0.55, 1))
 	confirm_l = _centered_label("", 13, 0.5, 0.925)
 	confirm_l.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
 	confirm_l.visible = false
-	caption_l = _centered_label("", 17, 0.5, 0.74)         # small location caption (never over a sign)
+	caption_l = _centered_label("", 17, 0.5, 0.70)         # small location caption (never over a sign)
 	caption_l.modulate.a = 0.0
 	title = _centered_label("", 34, 0.5, 0.42)
 	title.modulate.a = 0.0
 	chapter_l = _centered_label("", 26, 0.5, 0.17)        # chapter titles: upper screen, clear of signs and subtitles
 	chapter_l.modulate.a = 0.0
 	hint = _centered_label("", 15, 0.5, 0.965)
+	hint.anchor_left = 0.0                                  # between the bars on the left (to x 356) and the hotbar on the right (from -300): never under either
+	hint.anchor_right = 1.0
+	hint.offset_left = 376
+	hint.offset_right = -376
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN               # extra lines grow upward, off the bottom edge
 	hint.add_theme_color_override("font_color", VeilUI.MUTED)
 	speed_l = VeilUI.label("", 16, VeilUI.MUTED)
@@ -290,7 +294,7 @@ func at_work(on: bool) -> void:
 		return
 	_working = on
 	film(on)
-	for q in [[speaker_l, 0.085], [sub, 0.085], [confirm_l, 0.085], [caption_l, 0.54]]:
+	for q in [[speaker_l, 0.085], [sub, 0.085], [confirm_l, 0.085], [caption_l, 0.50]]:
 		q[0].anchor_top += -q[1] if on else q[1]
 		q[0].anchor_bottom += -q[1] if on else q[1]
 
