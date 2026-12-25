@@ -55,7 +55,7 @@ func _ready() -> void:
 				var k := absf(fposmod(sin(float(it[1]) * 12.99 + float(it[2]) * 78.23) * 43758.55, 1.0))
 				t.basis = t.basis.scaled(Vector3(lerpf(0.88, 1.12, fposmod(k * 7.3, 1.0)), lerpf(0.82, 1.2, k), lerpf(0.88, 1.12, fposmod(k * 7.3, 1.0))))
 			var e := {"model": m, "x": float(it[1]), "z": float(it[2]), "yaw": float(it[3]), "hides": [], "cols": [], "alive": true}
-			if it.size() < 5:                         # (the deep-forest fill has a 5th field: no collision, the world edge keeps the player out)
+			if it.size() < 5 or int(it[4]) == 0:      # (a 5th field that is not 0: no collision, the world edge keeps the player out)
 				xs.append(t)
 				xs_entries.append(e)
 			var key := Vector2i(floori(it[1] / CHUNK), floori(it[2] / CHUNK))

@@ -59,15 +59,25 @@ func _run() -> void:
 	var nm = w.get("nav_map")
 	if nm == null:
 		nm = w.find_child("*NavMap*", true, false)
-	ok("map_textures", nm != null and nm._tex.has("town") and nm._tex.has("north") and nm._tex["town"] is Texture2D, str(nm._tex.keys() if nm else []))
+	ok("map_textures", nm != null and nm.aerial_tex is Texture2D)
 	if nm:
-		var t: Texture2D = nm._tex.get("town")
-		var v: Rect2 = nm.VIEWS["town"]
-		ok("map_aspect_town", t != null and absf(float(t.get_width()) / t.get_height() - v.size.x / v.size.y) < 0.01)
-		nm.view = "north"
-		var nt: Texture2D = nm._tex.get("north")
-		var nv: Rect2 = nm.VIEWS["north"]
-		ok("map_aspect_north", nt != null and absf(float(nt.get_width()) / nt.get_height() - nv.size.x / nv.size.y) < 0.01)
+		var t: Texture2D = nm.aerial_tex
+		var v: Rect2 = nm.AERIAL
+		ok("map_aspect", t != null and absf(float(t.get_width()) / t.get_height() - v.size.x / v.size.y) < 0.002)
+		ok("views_inside", v.encloses(nm.VIEWS["town"]) and v.encloses(nm.VIEWS["north"]))
+		# the picture lies where the world is: the middle of every road is no lawn on it, and beside the county road it is green
+		var im := t.get_image()
+		var bad := 0
+		var n := 0
+		for r: Rect2 in nm._roads:
+			if not v.encloses(r):
+				continue
+			n += 1
+			var c := im.get_pixelv(Vector2i((r.get_center() - v.position) / v.size * Vector2(im.get_size())))
+			if c.g > c.r * 1.08 and c.g > c.b * 1.08:
+				bad += 1
+		var g := im.get_pixelv(Vector2i((Vector2(160, 120) - v.position) / v.size * Vector2(im.get_size())))
+		ok("picture_in_place", n > 50 and bad < n * 0.06 and g.g > g.b, "%d of %d road pieces off" % [bad, n])
 	# Maple Ave: the new explorable houses open (single storey, furnished, loot inside)
 	var opened: Array = MAPLE.filter(func(z): return ex.houses.has(z) and ex.houses[z] != null)
 	ok("maple_houses_open", opened.size() == MAPLE.size(), str(opened))

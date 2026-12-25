@@ -14,7 +14,8 @@ class_name VeilNavMap
 ##     it is simply there by Chapter 11. M or Esc closes it; the player cannot move while it is open.
 ## State: flags map_acquired / map_tutorial_done, world_state "map_houses" and "map_dest". Secrets are never shown.
 
-const VIEWS := {"town": Rect2(-172.0, -136.0, 380.0, 218.0), "north": Rect2(24.0, 372.0, 322.0, 192.0)}
+const VIEWS := {"town": Rect2(-160.0, -136.0, 368.0, 218.0), "north": Rect2(24.0, 372.0, 322.0, 192.0)}
+const AERIAL := Rect2(-160.0, -140.0, 520.0, 732.0)       ## what greyhaven_aerial.webp shows (world x / z; game/tests/render_aerial.gd)
 const WEST_ROADS := [
 	[Vector2(-24, 0), Vector2(-46, 0), Vector2(-60, 2), Vector2(-92, 5), Vector2(-104, 2)],
 	[Vector2(-92, 8), Vector2(-100, 2), Vector2(-108, -16), Vector2(-113, -36), Vector2(-104, -70), Vector2(-96, -88)],
@@ -27,10 +28,9 @@ const PLACES := [["Home", "Residential/Houses/PLAYER_HOME", ""], ["Video Game Sh
 	["Old District", Vector2(-125, 50), "ch13_started"]]
 const INK := Color(0.2, 0.18, 0.15)
 const LIGHT := Color(0.94, 0.91, 0.82)
-## The town seen from above (orthographic captures of the real 3D town, pixelated): one per view, drawn under
-## everything else. Without one the old paper sheet is drawn.
-const MAP_TEX := {"town": "res://game/ui/map/greyhaven_town.png", "north": "res://game/ui/map/greyhaven_north.png"}
-var _tex := {}
+## The whole town seen from above: one picture of the real 3D town, under this map and under the small one (minimap.gd). Without it the old paper sheet is drawn.
+const MAP_TEX := "res://game/ui/map/greyhaven_aerial.webp"
+var aerial_tex: Texture2D
 var ink := INK                         ## the marking colour of the sheet being drawn (light over the aerial view)
 const PAPER := Color(0.66, 0.62, 0.51)
 const ROAD := Color(0.36, 0.34, 0.3)
@@ -43,6 +43,7 @@ var dest_mark: Control
 var open := false
 var view := "town"
 var _held := {}
+var _stopped := false                  ## opened at the wheel: the game stands still
 var _route: Array = []
 var _roads: Array = []                 ## Rect2 (world x/z) of every road piece
 var _junctions: Array = []             ## intersection centres (world x/z)
@@ -77,10 +78,9 @@ func setup(w: Node) -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.visible = false
 	panel.draw.connect(_draw_map)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for k in MAP_TEX:
-		if ResourceLoader.exists(MAP_TEX[k]):
-			_tex[k] = load(MAP_TEX[k])
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if ResourceLoader.exists(MAP_TEX):
+		aerial_tex = load(MAP_TEX)
 	panel.gui_input.connect(_on_map_input)
 	add_child(panel)
 	_btn_mark = VeilUI.button("MARK AS DESTINATION")
@@ -349,8 +349,20 @@ func _acquired(extra: String) -> void:
 
 
 # ------------------------------------------------------------------ the map
+func at_the_wheel() -> bool:
+	return world.in_car and world.sedan != null and world.sedan.driven and not world.sedan.drive_script.is_valid() and not world.has_meta("road_loop")
+
+
+## Where the player is: on foot, or their car.
+func here() -> Vector3:
+	return world.sedan.global_position if world.in_car and world.sedan != null else world.player.global_position
+
+
 func can_open() -> bool:
 	var p = world.player
+	if p != null and at_the_wheel():
+		return not (world.conversing or Dialogue.confirm_mode or world._choice_open() or get_tree().paused or world.screen_dark()) \
+			and get_viewport().get_camera_3d() == world.sedan.driver_cam
 	if p == null or not p.visible or not p.controls_enabled or world.in_car or world.conversing:
 		return false
 	if Dialogue.confirm_mode or world._choice_open() or world.hud.is_paused() or world.hud.inv_panel.visible:
@@ -377,12 +389,16 @@ func _input(e: InputEvent) -> void:                  # (_input, not _unhandled_i
 
 func show_map() -> void:
 	open = true
+	if at_the_wheel():                                   # (nobody reads a map and drives: everything stands still until it is folded up)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
+		_stopped = true
 	var p = world.player
 	_held = {"controls": p.controls_enabled, "look": p.look_enabled}
 	p.controls_enabled = false
 	p.look_enabled = false
 	p.velocity = Vector3.ZERO
-	var pp: Vector3 = p.global_position
+	var pp := here()
 	view = "north" if VIEWS["north"].grow(30.0).has_point(Vector2(pp.x, pp.z)) else "town"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	panel.visible = true
@@ -394,6 +410,10 @@ func show_map() -> void:
 
 func close() -> void:
 	open = false
+	if _stopped:
+		_stopped = false
+		get_tree().paused = false
+		process_mode = Node.PROCESS_MODE_INHERIT
 	panel.visible = false
 	var p = world.player
 	if p:
@@ -554,13 +574,14 @@ func _draw_map() -> void:
 	var r := _map_rect()
 	var font: Font = VeilUI.font()
 	panel.draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.72))
-	var aerial: Texture2D = _tex.get(view)
+	var aerial := aerial_tex
 	ink = LIGHT if aerial else INK
 	var v: Rect2 = VIEWS[view]
 	var clip := func(rr: Rect2) -> bool: return v.intersects(rr)
 	if aerial:
 		panel.draw_rect(r.grow(10), Color(0.08, 0.09, 0.08))
-		panel.draw_texture_rect(aerial, r, false)
+		var px := aerial.get_size() / AERIAL.size
+		panel.draw_texture_rect_region(aerial, r, Rect2((v.position - AERIAL.position) * px, v.size * px))
 	else:
 		panel.draw_rect(r.grow(10), PAPER.darkened(0.25))
 		panel.draw_rect(r, PAPER)
@@ -649,7 +670,7 @@ func _draw_map() -> void:
 	var tp: Variant = (t as Node3D).global_position if t is Node3D and is_instance_valid(t) else (t if t is Vector3 else null)
 	if tp != null and v.has_point(Vector2(tp.x, tp.z)):
 		_diamond(_to_map(r, Vector2(tp.x, tp.z)), 7.0, STORY)
-	var pp: Vector3 = world.player.global_position
+	var pp := here()
 	var fwd: Vector3 = -world.player.global_transform.basis.z
 	var ang := atan2(fwd.z, fwd.x) + (v.size.x * 0.0)
 	if v.has_point(Vector2(pp.x, pp.z)):

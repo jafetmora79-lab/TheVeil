@@ -82,6 +82,19 @@ func _out() -> void:
 	ok("street_names", mm.street(Vector2(184, 120)) == "COUNTY ROAD" and mm.street(Vector2(68, 500)) == "MAPLE AVE")
 	var vs: Vector2 = root.get_visible_rect().size
 	ok("on_the_screen", Rect2(Vector2.ZERO, vs).encloses(mm.get_global_rect()), str(mm.get_global_rect()))
+	# ---- the big map at the wheel: everything stands still
+	game.flags["map_acquired"] = true
+	await frames(5)
+	ok("note_full_map", mm.report.get("full_map_note") == true)
+	var press_m := InputEventKey.new()
+	press_m.physical_keycode = KEY_M
+	press_m.pressed = true
+	w.nav._input(press_m)
+	ok("full_map_in_the_car", w.nav.open and paused and w.nav.panel.visible and w.nav.view == "town")
+	for i in 5: await process_frame
+	w.nav._input(press_m)
+	await frames(5)
+	ok("folded_up", not w.nav.open and not paused and w.in_car and car.driven and mm.visible)
 	# ---- every road out brings one back in
 	w.road_loop.find_exits()
 	print("NOTE exits ", w.road_loop.exits.size())

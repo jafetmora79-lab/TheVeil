@@ -104,6 +104,13 @@ def main():
     g = ground_cells()
     paved = blur(half(g < 0), 1)
     woods = half((g >= 1) & (g <= 3))
+    # litter lies where trees stand (not in squares): how thick they are within some 9 m
+    stand = np.zeros((H, W), np.float32)
+    for name, x, z, forest in trees():
+        i, j = int(x - X0), int(z - Z0)
+        if forest and 0 <= i < W and 0 <= j < H:
+            stand[j, i] += 1
+    woods = np.clip(blur(stand, 7) * 60.0, 0, 1) * (half(g >= 0) > 0.5)
     R = woods * 0.5
     G = np.maximum(half(g == 4) * 0.9, np.clip(paved * 1.5, 0, 0.55) * (g.reshape(H, 2, W, 2)[:, 0, :, 0] >= 0))
     B = half(g >= 5) * 1.0

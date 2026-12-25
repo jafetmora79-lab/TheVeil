@@ -2,26 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qa28vfpxjd21"
-path="res://.godot/imported/greyhaven_town.png-cf1fc82187010dce0d0e9f7610795977.ctex"
+uid="uid://bl7yuwgukaj3l"
+path="res://.godot/imported/greyhaven_aerial.webp-42e7cf5da7c512295a1eae0d8b7df304.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://game/ui/map/greyhaven_town.png"
-dest_files=["res://.godot/imported/greyhaven_town.png-cf1fc82187010dce0d0e9f7610795977.ctex"]
+source_file="res://game/ui/map/greyhaven_aerial.webp"
+dest_files=["res://.godot/imported/greyhaven_aerial.webp-42e7cf5da7c512295a1eae0d8b7df304.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

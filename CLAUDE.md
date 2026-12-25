@@ -504,6 +504,12 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   supply-trip creatures only; use it for any new attacker out there.
 - Without a screen requests and late runs are off (`VeilNights.on`). Test: `trips_test -- bag | request | late | gun | ruth | seen | caught | places`.
 
+## The picture of the town, the woods (2026-12-25, build 43) - on branch `claude/confident-archimedes-l9gzf1`
+- **Both maps lie on one picture of the real town from above** (`game/ui/map/greyhaven_aerial.webp`; its place: `VeilNavMap.AERIAL`). After houses, roads, trees or ground changed: `game/tests/render_aerial.gd` (needs a screen: its header) > `--import` (its
+  `.import`: lossy, mipmaps on). `ch6_supplies_map_test` checks that it lies where the roads are. The small map says "[M] Full map" whenever [M] works; [M] works at the wheel too: the game stands still until the map is folded up (`nav_map.gd::at_the_wheel`).
+- **The woods** are grown by `python3 game/tools/regrow_forest.py` (stands, groves, thickets, clearings, a wandering edge up to the back gardens) > `make_ground_map.py` > `--import` > the picture. Trees within `KEEP` of a road and in the west stay as they
+  were: the story was made round them. A tree is solid within 52 m of anything built. `fill_forest.py` / `densify_trees.py` are history.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

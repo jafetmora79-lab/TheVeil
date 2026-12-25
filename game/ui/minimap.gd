@@ -1,12 +1,13 @@
 extends Control
 class_name VeilMinimap
 ## THE VEIL - the small map in the corner (top right). In the car always; on foot once the town map has been found. It turns with the player, so what is up on it is ahead.
-## Drawn out of what the town map knows (nav_map.gd: roads, buildings, houses), with the way to where the yellow diamond points laid along the roads, the shelter, the
+## Under it lies the same picture of the town from above as on the town map (nav_map.gd::AERIAL), with the way to where the yellow diamond points laid along the roads, the shelter, the
 ## car, home and the petrol pump. Things out of its reach stand on its edge. It never shows creatures: that is what ears are for.
 ## Settings > Minimap, or [N].
 
 const FOOT := 176.0                       ## pixels a side
 const DRIVE := 236.0
+const FOOT_LINE := 24.0                    ## the strip under the picture: "[M] Full map"
 const CELL := 4.0                         ## metres of a square of the road grid
 const ROAD := Color(0.47, 0.49, 0.5)
 const HOUSE := Color(0.2, 0.225, 0.24)
@@ -37,6 +38,7 @@ func setup(w: Node) -> void:
 	visible = false
 	sheet = _layer(_draw_sheet)
 	sheet.clip_contents = true
+	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	over = _layer(_draw_over)
 	_size(FOOT)
 	for i in 8:                              # (after the town map has collected its roads)
@@ -207,12 +209,17 @@ func to_sheet(p: Vector2, edge := 0.0) -> Vector2:
 func _draw() -> void:
 	if over == null:
 		return
-	VeilMiniUI.round_box(self, Rect2(Vector2.ZERO, over.size), Color(0.03, 0.036, 0.042, 0.88), 10, VeilMiniUI.LINE, 1, 12)
+	var more: bool = world.nav != null and Game.has_flag("map_acquired") and world.nav.can_open()
+	report["full_map_note"] = more
+	var low := FOOT_LINE if more else 0.0
+	VeilMiniUI.round_box(self, Rect2(Vector2.ZERO, over.size + Vector2(0, low)), Color(0.03, 0.036, 0.042, 0.88), 10, VeilMiniUI.LINE, 1, 12)
+	if more:
+		VeilMiniUI.text(self, Vector2(over.size.x * 0.5, over.size.y + 10.0), "[M]  Full map", Color(VeilMiniUI.BONE, 0.85), over.size.x, 14)
 	var words := street(_at)
 	if goal != null:
 		words += ("  ·  " if words != "" else "") + "%d m" % roundi(_at.distance_to(goal))
 	if words != "":
-		var c := Vector2(over.size.x * 0.5, over.size.y + 18.0)
+		var c := Vector2(over.size.x * 0.5, over.size.y + low + 18.0)
 		VeilMiniUI.text(self, c, words, VeilMiniUI.BONE, over.size.x, 16)
 
 
@@ -223,23 +230,26 @@ func _draw_sheet(c: Control) -> void:
 	c.draw_set_transform_matrix(Transform2D(turn, Vector2(s, s), 0.0, h) * Transform2D(0.0, -_at))
 	var see := Rect2(_at, Vector2.ZERO).grow(_span * 1.5)
 	var nav = world.nav
-	for r in nav._roads:
+	var town: Texture2D = nav.aerial_tex
+	if town != null:
+		c.draw_texture_rect(town, VeilNavMap.AERIAL, false)
+	for r in ([] if town else nav._roads):
 		if see.intersects(r):
 			c.draw_rect((r as Rect2).grow(0.15), ROAD)
 	if Game.has_flag("ch10_started") or driving():
 		for line in VeilNavMap.WEST_ROADS:
 			c.draw_polyline(PackedVector2Array(line), ROAD, 5.0)
-	for b in nav._blocks:
+	for b in ([] if town else nav._blocks):
 		if see.intersects(b[0]):
 			var r: Rect2 = b[0]
 			c.draw_rect(r.grow_individual(-r.size.x * 0.12, -r.size.y * 0.12, -r.size.x * 0.12, -r.size.y * 0.12), BIG)
-	for z in nav.houses:
+	for z in ([] if town else nav.houses):
 		var r: Rect2 = nav.houses[z]["rect"]
 		if see.intersects(r):
 			c.draw_rect(r.grow(-1.0), HOUSE)
 	if way.size() > 1:
-		c.draw_polyline(way, Color(0.05, 0.04, 0.02, 0.7), 3.4)
-		c.draw_polyline(way, WAY, 2.0)
+		c.draw_polyline(way, Color(0.05, 0.04, 0.02, 0.85), 4.4)
+		c.draw_polyline(way, WAY, 2.4)
 	c.draw_set_transform_matrix(Transform2D())
 
 
