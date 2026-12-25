@@ -56,7 +56,15 @@ func _go() -> void:
 	var worst := 0.0
 	var last := {}
 	var popped := [""]
+	var through := [""]
+	var was := [Vector3.INF]
 	var watch := func() -> bool:
+		var pp: Vector3 = w.player.global_position + Vector3(0, 0.9, 0)
+		if was[0].is_finite() and pp.distance_to(was[0]) > 0.001 and pp.distance_to(was[0]) < 1.0:
+			var hit: Dictionary = w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(was[0], pp, 1, [w.player.get_rid()]))
+			if hit and not hit["collider"] is VeilSurvivorBody:
+				through[0] += "%s at %s; " % [hit["collider"].name, w.market.to_local(pp).snapped(Vector3.ONE * 0.1)]
+		was[0] = pp
 		root.get_node("Dialogue").advance()
 		for k in names:
 			var b: Node3D = dc._body(k)
@@ -79,6 +87,7 @@ func _go() -> void:
 	ok("answered", done, str(dc.report))
 	ok("seen_at_the_glass", dc.report.get("at_the_glass", false))
 	ok("talk_framed", dc.report.get("talked", false))
+	ok("player_through_no_wall", through[0] == "", through[0])
 	ok("nobody_pops", popped[0] == "", popped[0])
 	var who_l = load("res://game/world/who.gd")
 	if no:

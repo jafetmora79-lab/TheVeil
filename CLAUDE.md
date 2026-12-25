@@ -404,6 +404,7 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   or gone from one frame to the next in view). **After any change to a scene run its chapter test with it, plain and with `-- alone`, `-- nors`, `-- nodavid`, `-- nomarcus`.** (Marcus is named after his death on purpose.)
 - **Never switch off a door inside a shelter** to keep the player at a scene (`door_call.gd::_quiet` did: whoever began Chapter 7 in the back office was shut in while somebody knocked). Test: `start_free_test -- 6 | 7 | 8 | 9 | 10`
   (starts the chapter, walks out of the office to the front like a person).
+- `VeilSceneWalk.lead` moves the player with the collisions off; it goes round walls by itself, but give it `way(...)` and an end point in the open. The wall inside the supermarket's doors (x -0.6..0.6, z 3.2) has its openings at x = +-1.6.
 - `VeilWho.gone(k)` also knows who was left at the fence in Chapter 15. Words: `<id>_solo` = only Eddie is left; an objective may have `text_nors`.
 
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"

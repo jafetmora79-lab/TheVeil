@@ -9,6 +9,37 @@ static func way(world: Node, to: Vector3) -> Array:
 	return r.map(func(q): return world.to_global(q)) if not r.is_empty() else [to]
 
 
+## The collisions are off while a scene walks the player: a straight line through a wall is taken round it instead (the wall inside the supermarket's doors: owner's note of 2026-12-25).
+static func _round_walls(world: Node, pts: Array) -> Array:
+	var out: Array = []
+	var from: Vector3 = world.player.global_position
+	for q in pts:
+		if walled(world, from, q):
+			var r: Array = world.npc_route(world, world.to_local(from), world.to_local(q), null, true)
+			r = r.map(func(x): return world.to_global(x))
+			if r.size() > 1 and ((r[-1] - q) * Vector3(1, 0, 1)).length() < 0.6:
+				out.append_array(r)
+				from = r[-1]
+				continue
+		out.append(q)
+		from = q
+	return out
+
+
+## Is there something solid (not a person) on the straight line?
+static func walled(world: Node, a: Vector3, b: Vector3) -> bool:
+	var ex: Array[RID] = [world.player.get_rid()]
+	for h in [0.6, 1.2]:
+		for i in 6:
+			var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3(0, h, 0), Vector3(b.x, a.y, b.z) + Vector3(0, h, 0), 1, ex))
+			if hit.is_empty():
+				break
+			if not (hit["collider"] is VeilSurvivorBody):
+				return true
+			ex.append(hit["rid"])
+	return false
+
+
 static func lead(world: Node, pts: Array, look := Vector3.INF, speed := 1.7, low := 0.0) -> void:
 	var p: Node3D = world.player
 	p.velocity = Vector3.ZERO
@@ -18,7 +49,7 @@ static func lead(world: Node, pts: Array, look := Vector3.INF, speed := 1.7, low
 	var t := 0.0
 	var v := 0.0
 	var step_at := 0.35
-	for q in pts:
+	for q in _round_walls(world, pts):
 		while p.is_inside_tree() and p.health > 0.0:
 			var d: Vector3 = (q - p.global_position) * Vector3(1, 0, 1)
 			if d.length() < 0.06:

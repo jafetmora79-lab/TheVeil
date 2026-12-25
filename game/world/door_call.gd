@@ -7,7 +7,8 @@ class_name VeilDoorCall
 ## Let in: they walk in and are there as if they had been brought.  Turned away: they go back into the mist, for good (flags rs_refused / david_refused: game/world/who.gd has what follows from it).
 ## It starts by itself once the player is free in the store; while it is on (`live`) the chapters wait. Tests: door_call_test.
 const PLAYER_AT := Vector3(0.0, 0.04, 2.0)
-const EDDIE_AT := Vector3(-1.75, 0.04, 2.9)
+const EDDIE_AT := Vector3(-2.3, 0.04, 2.2)                  ## (clear of the left opening: the player steps back through it)
+const ASIDE := Vector3(-1.35, 0.04, 4.25)                   ## past the left opening of the wall inside the doors, with the way in still in sight
 const MARCUS_AT := Vector3(1.75, 0.04, 2.9)
 const OUT := {"Survivor": Vector3(0.15, 0.04, -1.35), "Ruth": Vector3(0.62, 0.04, -1.45), "Sarah": Vector3(-0.5, 0.04, -1.35)}
 const JUST_IN := {"Survivor": Vector3(1.0, 0.04, 5.0), "Ruth": Vector3(1.9, 0.04, 4.6), "Sarah": Vector3(0.8, 0.04, 5.4)}
@@ -226,7 +227,7 @@ func _in(who: String, names: Array) -> void:
 	var left: bool = _line(who) == "door_rs_left"
 	# the player steps out of the doorway first, then it opens
 	var m: Node3D = world.market
-	await VeilSceneWalk.lead(world, [m.to_global(Vector3(-0.9, 0.04, 4.3))], m.to_global(Vector3(0, 1.4, 0.2)), 2.2)
+	await VeilSceneWalk.lead(world, VeilSceneWalk.way(world, m.to_global(ASIDE)), m.to_global(Vector3(0, 1.4, 0.2)), 2.2)
 	c5()._set_doors(true)
 	await get_tree().create_timer(0.9, false).timeout
 	var spots := {"Survivor": c5().SURVIVOR_SPOT, "Ruth": c5().chapter6.RUTH_SPOT, "Sarah": c5().chapter6.SARAH_SPOT}
