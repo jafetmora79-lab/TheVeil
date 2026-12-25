@@ -495,6 +495,7 @@ func _mimic(spot: Vector3) -> void:
 	h.collision_layer = 0
 	h.global_position = spot + Vector3(-1.0, 0, 0)
 	h.rotation.y = -PI * 0.5                                    # its back to them
+	VeilCreatureLook.arrive(h)
 	var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
 	var clip := func(n: String, speed := 1.0):
 		if ap and ap.has_animation(n):

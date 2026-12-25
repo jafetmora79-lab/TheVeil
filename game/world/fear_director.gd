@@ -588,7 +588,7 @@ func _shape_tick(delta: float) -> void:
 			n.global_position += d.normalized() * minf(d.length(), float(_shape["speed"]) * delta)
 			var h := _ray(n.global_position + Vector3(0, 0.7, 0), n.global_position - Vector3(0, 0.9, 0))
 			if not h.is_empty():
-				n.global_position.y = (h["position"] as Vector3).y
+				n.global_position.y = move_toward(n.global_position.y, (h["position"] as Vector3).y, 5.0 * delta)      # (up or down a step, not in one frame)
 		elif away_now:
 			_drop()
 			return
