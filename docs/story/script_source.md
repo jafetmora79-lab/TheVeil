@@ -420,6 +420,19 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 {{c10_refuge_alive}}
 
+*You rest. A few hours later it is your turn at the window, beside Marcus (Eddie, if Marcus is dead).*
+
+{{c10_watch_quiet}}
+*Something puts a foot down, far off. The panes hum. Then again.*
+
+{{c10_watch_felt}}
+*The Colossus is crossing the fields: three legs in the mist. Its light comes over the yard, in through the window and along the floor to your shoes, and stops.*
+
+{{c10_watch_still}}
+*It moves on.*
+
+{{c10_watch_after}}
+
 ---
 
 # ACT FOUR - NOAH, AND WHAT IS UNDERNEATH

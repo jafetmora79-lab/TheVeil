@@ -101,7 +101,7 @@ func _ready() -> void:
 	sedan = SEDAN_SCRIPT.new()
 	sedan.radio_changed.connect(func(station: String):
 		hud.set_hint("RADIO — " + (station if station != "" else "OFF"))
-		get_tree().create_timer(2.5, false).timeout.connect(func(): if in_car and hud: hud.set_hint("W accelerate · S brake / reverse · A/D steer · Space handbrake · Q radio · E exit")))
+		get_tree().create_timer(2.5, false).timeout.connect(func(): if in_car and hud and hud.hint.text.begins_with("RADIO"): hud.set_hint("")))
 	sedan.name = "Sedan"
 	add_child(sedan)
 	sedan.global_transform = (home.get_node("Markers/Sedan_Driveway") as Node3D).global_transform
@@ -5200,8 +5200,16 @@ func enter_car() -> void:
 	Game.set_flag("left_house")
 	Game.set_flag("entered_car")
 	Dialogue.say("in_car", true)
-	hud.set_hint("W accelerate · S brake / reverse · A/D steer · Space handbrake · Q radio · E exit · mouse look"
-		+ ("\n" + sedan.status_text() if sedan.survival else ""))
+	_drive_hint()
+
+
+## The keys of the car, the same every time one gets in, and out of the way of the instruments after a while.
+const DRIVE_KEYS := "W accelerate · S brake / reverse · A/D steer · Space handbrake · Q radio · E exit"
+func _drive_hint() -> void:
+	hud.set_hint(DRIVE_KEYS)
+	get_tree().create_timer(9.0, false).timeout.connect(func():
+		if hud and hud.hint.text == DRIVE_KEYS:
+			hud.set_hint(""))
 
 
 func exit_car() -> void:
@@ -5342,7 +5350,7 @@ func _restore() -> bool:
 		in_car = true
 		player.activate(false)
 		sedan.set_driven(true)
-		hud.set_hint("W accelerate · S brake / reverse · A/D steer · Space handbrake · Q radio · E exit")
+		_drive_hint()
 	player.health = clampf(float(ps.get("health", VeilPlayer.MAX_HEALTH)), 0.0, VeilPlayer.MAX_HEALTH)
 	player.health_changed.emit(player.health, VeilPlayer.MAX_HEALTH)
 	_restore_survivor_story.call_deferred()

@@ -12703,5 +12703,125 @@
     "time": 2.6
    }
   ]
+ },
+ "c10_watch_quiet": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "You should have slept longer.",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "I tried.",
+    "time": 1.7
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Nothing's moved out there. Not for an hour.",
+    "time": 3.1
+   }
+  ]
+ },
+ "c10_watch_quiet_eddie": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "You should have slept longer.",
+    "time": 2.5
+   },
+   {
+    "speaker": "",
+    "text": "I tried.",
+    "time": 1.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Nothing's moved out there. Not for an hour.",
+    "time": 3.1
+   }
+  ]
+ },
+ "c10_watch_felt": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "...Did you feel that?",
+    "time": 2.0
+   }
+  ]
+ },
+ "c10_watch_felt_eddie": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "...Did you feel that?",
+    "time": 2.0
+   }
+  ]
+ },
+ "c10_watch_still": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Don't move. Don't even breathe.",
+    "time": 2.5
+   }
+  ]
+ },
+ "c10_watch_still_eddie": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Don't move. Don't even breathe.",
+    "time": 2.5
+   }
+  ]
+ },
+ "c10_watch_after": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "It was looking for something.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Marcus",
+    "text": "Or for someone.",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "At first light, we go.",
+    "time": 2.1
+   }
+  ]
+ },
+ "c10_watch_after_eddie": {
+  "source": "The owner's note on the end of Chapter 11 (2026-12-25): the look out of the window shows something",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "It was looking for something.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Or for someone.",
+    "time": 1.8
+   },
+   {
+    "speaker": "",
+    "text": "At first light, we go.",
+    "time": 2.1
+   }
+  ]
  }
 }

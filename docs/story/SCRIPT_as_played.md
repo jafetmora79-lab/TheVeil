@@ -831,6 +831,27 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** We will.  
 
 
+*You rest. A few hours later it is your turn at the window, beside Marcus (Eddie, if Marcus is dead).*
+
+> **MARCUS:** You should have slept longer.  
+> **YOU:** I tried.  
+> **MARCUS:** Nothing's moved out there. Not for an hour.  
+
+*Something puts a foot down, far off. The panes hum. Then again.*
+
+> **MARCUS:** ...Did you feel that?  
+
+*The Colossus is crossing the fields: three legs in the mist. Its light comes over the yard, in through the window and along the floor to your shoes, and stops.*
+
+> **MARCUS:** Don't move. Don't even breathe.  
+
+*It moves on.*
+
+> **YOU:** It was looking for something.  
+> **MARCUS:** Or for someone.  
+> **YOU:** At first light, we go.  
+
+
 ---
 
 # ACT FOUR - NOAH, AND WHAT IS UNDERNEATH

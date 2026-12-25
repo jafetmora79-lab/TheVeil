@@ -58,7 +58,7 @@ const SARAH_POCKET := {"Player": Vector3(-60.5, 0.15, 1.2), "Sarah": Vector3(-62
 const ENTRY_ORDER := ["Eddie", "Ruth", "Sarah", "Marcus"]
 const DOOR_LINE_Z := 4.0                                ## house-local: past this the whole body is inside the front door
 const WAKE_POS := Vector3(1.4, 0.61, 5.6)               ## house-local: where the player wakes (beside the rest spot)
-const WINDOW_VIEW := Vector3(-1.3, 0.61, 4.6)           ## house-local: a short walk from the bed to the front window
+const WINDOW_VIEW := Vector3(-0.7, 0.61, 4.5)           ## house-local: at the front window, taking a turn on watch beside whoever stands at SPOTS["Marcus"]
 
 ## The directed moments (one owner at a time; normal travel is the player's). activation / actors / camera / input / completion / save-load:
 ##  PLAN        Eddie talked to at the rendezvous / the group / the talk camera / talk / the plan said -> flag ch10_plan_done (a load before it replays the talk)
@@ -76,7 +76,9 @@ enum Scene { NONE, PLAN, CAR, ROADBLOCK, HOUND, SKITTER, SARAH, OUTSKIRTS, ENTER
 const PORCH := Vector3(0.6, 0.0, 0.4)                  # in front of the porch steps (ground)
 const ROOM := [Vector3(0.0, 1.6, 6.0), Vector3(6.6, 2.0, 4.2)]
 const SPOTS := {"Eddie": Vector3(-1.6, 0.61, 7.3), "Ruth": Vector3(0.05, 0.61, 7.25), "Sarah": Vector3(1.7, 0.61, 7.3),
-	"Marcus": Vector3(-1.4, 0.61, 4.6)}
+	"Marcus": Vector3(-1.85, 0.61, 4.7)}           # (at the window, not IN it: the player looks out past them)
+const ENTRY_MARCUS := Vector3(-1.75, 0.61, 5.7)         # where he stops when they first come in (the spider lies in the corner by the window)
+const ENTRY_PLAYER := Vector3(1.6, 0.61, 4.4)           # beside the door, out of everybody's way in
 const REST_SPOT := [Vector3(1.4, 1.0, 6.0), Vector3(1.0, 0.9, 1.3)]
 const WINDOW := Vector3(-1.4, 1.5, 3.2)                 # the front window of the living room (toward the fields)
 
@@ -660,7 +662,7 @@ func _track_camera(delta: float) -> void:
 		return
 	v = v.normalized()
 	var k := 1.0 - exp(-_look_rate * delta)
-	player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), k), lerpf(player.head.rotation.x, clampf(asin(clampf(v.y, -1.0, 1.0)), -0.55, 0.4), k))
+	player.set_yaw_pitch(lerp_angle(player.rotation.y, atan2(-v.x, -v.z), k), lerpf(player.head.rotation.x, clampf(asin(clampf(v.y, -1.0, 1.0)), -0.8, 0.4), k))
 
 
 func _fl(p: Vector3) -> Vector3:                      ## a marker on its real floor
@@ -995,7 +997,7 @@ func window_target(eye: Vector3) -> Vector3:
 	var best := eye + out_dir * 14.0
 	for y in [2.0, 1.7, 1.4, 1.1, 0.8]:
 		var tp: Vector3 = Vector3(c.x, eye.y - (2.25 - y) * 0.15, c.z) + out_dir * 14.0
-		tp = eye + (Vector3(c.x, eye.y, c.z) + out_dir * 14.0 - eye).normalized() * 14.0 + Vector3(0, y - 1.4, 0)
+		tp = eye + (Vector3(c.x, eye.y, c.z) - eye).normalized() * 14.0 + Vector3(0, y - 1.4, 0)      # (through the middle of the glass, from wherever one stands)
 		if _see(eye, tp):
 			return tp
 	return best
@@ -1213,8 +1215,7 @@ func _check_room() -> void:
 	if inside_room(player) and not world.player_held():                        # it was on the ceiling (moments.gd)
 		_hold(true)
 		await VeilMoments.of(world).ceiling(hl(Vector3(0, 3.17, 0)).y, hl(Vector3(-1.85, 0.6, 4.5)))      # (it ends up in the corner, off everybody's way in)
-		_hold(false)
-		await c5._say_wait("c10_ceiling")
+		_busy["ceiling"] = true                                                # (they have heard it, and come running: _gather)
 	Game.set_flag("ch10_refuge_checked")
 	_busy["room"] = false
 	_release_soft(Scene.ENTER)
@@ -1230,8 +1231,8 @@ func _release_soft(sc: int) -> void:
 		st()["scene"] = 0
 
 
-## The companions come in through the open door in a set order, one through the doorway at a time, each along a route over the real floor and steps; the next starts when the last has MEASURABLY crossed
-## the door line. Nothing is placed: a failure re-opens the door and re-routes, and is reported. The talk begins when everybody is inside, at their places, stopped.
+## The player steps aside, and the companions come in through the open door in single file, the nearest first, at one pace and a good step apart: from the door their ways fan out, so nobody crosses anybody.
+## Each follows a route over the real floor and steps. Nothing is placed: a failure re-opens the door and re-routes, and is reported. The talk begins when everybody is inside, at their places, stopped.
 func _gather() -> void:
 	if not _acquire(Scene.ENTER, false):
 		return
@@ -1241,17 +1242,31 @@ func _gather() -> void:
 	if door and not door.is_open:
 		door.set_open(true)                                                    # the door stands open for them
 		await get_tree().create_timer(door.anim_time + 0.1, false).timeout
+	_hold(true)
 	var crossed := {}
 	var acts := {}
 	for k in ENTRY_ORDER:
 		if group().has(k):
 			(c9.follows[k] as VeilCompanionFollow).stop()
 			acts[k] = _actor(k)
-	for k in ENTRY_ORDER:                                                      # they all come in together, a short stagger apart (no queue: they pass one another, never a wall)
-		if not acts.has(k):
-			continue
-		mover.go(acts[k], _hfloor(SPOTS[k]), 3.4 if k == "Sarah" else 4.4)
-		await get_tree().create_timer(0.35, false).timeout
+	if inside_room(player):
+		await VeilSceneWalk.lead(world, VeilSceneWalk.way(world, _hfloor(ENTRY_PLAYER)), hl(Vector3(0.45, 1.9, 2.6)), 1.9)
+		_hold(true)
+	if _busy.get("ceiling", false):
+		Dialogue.say("c10_ceiling", false, true)
+	var line: Array = acts.keys()
+	var at_door := hl(Vector3(0.6, 0.61, 2.6))
+	line.sort_custom(func(a, b): return _node(a).global_position.distance_to(at_door) < _node(b).global_position.distance_to(at_door))
+	var stop_at := func(k: String) -> Vector3: return _hfloor(ENTRY_MARCUS if k == "Marcus" else SPOTS[k])
+	for i in line.size():
+		mover.go(acts[line[i]], stop_at.call(line[i]), 3.0)
+		if i + 1 < line.size():                                                # the next one when there is a good step between them, and nearer the door than the last
+			var a := _node(line[i])
+			var b := _node(line[i + 1])
+			var w := 0.0
+			while w < 3.0 and (a.global_position.distance_to(b.global_position) < 1.5 or w < 0.5):
+				await Game.clock.frame
+				w += get_process_delta_time()
 	var t := 0.0
 	var retried := {}
 	while t < 40.0:
@@ -1265,7 +1280,7 @@ func _gather() -> void:
 				retried[k] = retried.get(k, 0) + 1
 				if door:
 					door.set_open(true, true)
-				mover.go(a, _hfloor(SPOTS[k]), 2.4)
+				mover.go(a, stop_at.call(k), 2.4)
 				report["entry_failures"] = int(report.get("entry_failures", 0)) + 1
 		if all_in:
 			break
@@ -1278,6 +1293,7 @@ func _gather() -> void:
 				push_warning("[chapter10] %s never crossed the front door" % k)
 		_busy["gather"] = false
 		world.stay.done("c10_room")
+		_hold(false)
 		_release_soft(Scene.ENTER)
 		return
 	for k in acts:
@@ -1293,6 +1309,7 @@ func _gather() -> void:
 		npcs.append(marcus)
 	await c9._talk_group("c10_refuge_alive" if alive() else "c10_refuge_lost", npcs)
 	Game.set_flag("ch10_refuge_talk_done")
+	_hold(false)
 	world.stay.done("c10_room")
 	_busy["gather"] = false
 	_release_soft(Scene.ENTER)
@@ -1323,27 +1340,22 @@ func _rest(_b: Node) -> void:
 	await hud.fade_to(1.0, 1.2)
 	player.heal(30.0)
 	Game.set_flag("ch10_refuge_rested")
-	hud.location_caption("A FEW HOURS LATER", 2.0)
-	await get_tree().create_timer(2.0, false).timeout
-	# black screen: the waking place is a valid spot beside the rest area, eyes level, looking along the room; then a short walk to the window
-	var wake := _hfloor(WAKE_POS)
-	player.global_position = wake
+	# behind black: everybody is where the next morning finds them, and the player is on watch at the window beside the one whose turn it was. Nobody walks anywhere after this.
+	_place_inside()
+	var by := "Marcus" if alive() else "Eddie"
+	if by != "Marcus":
+		world.place_survivor(_node(by), _hfloor(SPOTS["Marcus"]))
+	world.animators[by].face_towards(hl(WINDOW + Vector3(0, 0, -4.0)))
+	shut_doors()
+	player.global_position = _hfloor(WINDOW_VIEW)
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
-	var room_dir := hl(Vector3(0.0, 1.5, 6.0))
-	player.set_yaw_pitch(atan2(-(room_dir.x - wake.x), -(room_dir.z - wake.z)), 0.0)
-	await hud.fade_to(0.0, 1.6)
-	var pa := _player_actor()
-	var view := _hfloor(WINDOW_VIEW)
-	await mover.move(pa, view, 1.3)                                              # a slow, groggy walk
-	var out := window_target(player.camera.global_position)
-	await _look(out, 3.0)
-	if not _see(player.camera.global_position, out):
-		report["view_failures"] = int(report.get("view_failures", 0)) + 1
+	var wv: Vector3 = hl(WINDOW + Vector3(0, 0.3, -6.0)) - player.camera.global_position
+	player.set_yaw_pitch(atan2(-wv.x, -wv.z), -0.04)
+	hud.location_caption("A FEW HOURS LATER", 2.0)
+	await get_tree().create_timer(2.0, false).timeout
+	await _watch(by)
 	player.set_physics_process(true)
-	await get_tree().create_timer(1.2, false).timeout
-	_play_call()
-	await get_tree().create_timer(3.4, false).timeout                                   # let it land
 	Game.set_flag("chapter_10_complete")             # the next chapter is NOT started here
 	st()["completed"] = {"roster": group(), "choice": st().get("choice", ""), "sarah": st().get("sarah", ""),
 		"refuge": HOUSE}
@@ -1352,8 +1364,168 @@ func _rest(_b: Node) -> void:
 	_refresh_prompts()
 	_guide()
 	world.save_checkpoint("chapter11_end")             # its own file, never the player's save slot
+	_place_inside()                                  # (black)
+	var ed: Vector3 = _node("Eddie").global_position - player.global_position
+	player.set_yaw_pitch(atan2(-ed.x, -ed.z), 0.0)
 	await hud.chapter_complete(CHAPTER)
 	_start_chapter11(false)                          # the farm road starts at the refuge (displayed 12)
+
+
+## On watch. Two people at a window, and out in the fields the Colossus goes by: first in the floor, then its legs in the mist, then its light, that comes over the yard, in through the window and along the
+## boards to their shoes, and stops there. It moves on. Begins and ends on black.
+var _giant: Node3D
+func _watch(by: String) -> void:
+	var cam: Camera3D = player.camera
+	var far0 := cam.far
+	cam.far = maxf(far0, 400.0)
+	# thinner air for as long as this lasts (it begins and ends on black): at fifty metres the usual mist leaves nothing of anything
+	var env: Environment = cam.environment if cam.environment != null else world.get_world_3d().environment
+	var fog0: float = world.fog_zones.base_density(env) if world.get("fog_zones") else env.fog_density
+	env.fog_density = 0.015
+	var face := func() -> Vector3: return _node(by).global_position + Vector3(0, 1.5, 0)
+	var out := hl(WINDOW + Vector3(0.2, 0.7, -7.0))
+	var gy := hl(Vector3.ZERO).y
+	_giant = Node3D.new()
+	_giant.name = "C10_Giant"
+	world.add_child(_giant)
+	var tc := VeilTripodColossus.new()
+	_giant.add_child(tc)
+	tc.build(60.0, gy)
+	tc.rotation.y = PI                                                           # (its model faces -Z; the holder walks +Z)
+	tc.set_walking(true, 0.58)
+	for mi in tc.model.find_children("*", "MeshInstance3D", true, false):       # a shape in the mist, black against it
+		var vm := (mi as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+		if vm:
+			vm.set_shader_parameter("distance_fade", 0.009)
+			vm.set_shader_parameter("albedo_mul", 0.6)
+			vm.set_shader_parameter("mist_col", Color(env.fog_light_color * 0.12, 1.0))
+	var from := hl(Vector3(-34.0, 0.0, -58.0))
+	var to := hl(Vector3(2.0, 0.0, -44.0))
+	from.y = gy
+	to.y = gy
+	_giant.global_position = from
+	_giant.rotation.y = atan2(to.x - from.x, to.z - from.z)
+	var gaze := Node3D.new()
+	_giant.add_child(gaze)
+	gaze.top_level = true
+	gaze.global_position = hl(Vector3(22.0, 0.0, -30.0))
+	tc.eye.target = gaze
+	tc.eye.search_on = true
+	tc.eye.level = 1.2
+	var beam := SpotLight3D.new()                                                # what falls in through the window
+	beam.light_color = Color(0.86, 0.93, 1.0)
+	beam.light_energy = 0.0
+	beam.spot_range = 7.0
+	beam.spot_angle = 17.0
+	beam.spot_angle_attenuation = 0.7
+	beam.shadow_enabled = false
+	_giant.add_child(beam)
+	beam.top_level = true
+	beam.global_position = hl(Vector3(WINDOW.x, 2.65, WINDOW.z + 0.12))
+	var glow := OmniLight3D.new()
+	glow.light_color = beam.light_color
+	glow.light_energy = 0.0
+	glow.omni_range = 4.5
+	glow.shadow_enabled = false
+	_giant.add_child(glow)
+	glow.top_level = true
+	glow.global_position = hl(WINDOW + Vector3(0, 0.6, 0.35))
+	var patch := {"k": 0.0}
+	var shine := func(k: float) -> void:                                        # k -1 .. 1: along the boards, 0 = in front of their shoes
+		patch["k"] = k
+		var on := hl(Vector3(WINDOW.x + 0.1 + k * 1.5, 0.61, 4.05 + absf(k) * 0.25))
+		beam.look_at(on, Vector3.UP)
+		beam.light_energy = 9.0 * smoothstep(1.0, 0.55, absf(k))
+		glow.light_energy = 0.7 * smoothstep(1.0, 0.4, absf(k))
+	shine.call(-1.0)
+	var step := func(db: float, amount: float) -> void:
+		Sfx.play("colossus_step", _giant.global_position + Vector3(0, 2, 0), db, 0.7)
+		if world.phase4 != null:
+			p4._play("rattle", hl(WINDOW), -12.0 + db)
+		world._shake(cam, 0.9, amount)
+	await hud.fade_to(0.0, 1.6)
+	await _look(face, 2.6)
+	await _say_by("c10_watch_quiet", by)
+	await _look(out, 2.2)
+	await get_tree().create_timer(1.2, false).timeout
+	Sfx.stop_ambience()
+	step.call(-6.0, 0.006)                                                       # in the floor, before there is anything to see
+	await get_tree().create_timer(2.2, false).timeout
+	step.call(-2.0, 0.012)
+	await _say_by("c10_watch_felt", by)
+	# it comes out of the mist, across the fields
+	var walk := create_tween()
+	walk.tween_property(_giant, "global_position", to, from.distance_to(to) / tc.ground_speed())
+	_look(func() -> Vector3:
+		var p := _giant.global_position + Vector3(0, 7.0, 0)
+		var d := (p - cam.global_position).normalized()
+		var o := (out - cam.global_position).normalized()
+		return cam.global_position + o.slerp(d, clampf(0.35 / maxf(o.angle_to(d), 0.01), 0.0, 1.0)) * 20.0, 1.6, false)      # (as far as the window lets one see)
+	_play_call()
+	var sw := create_tween()                                                    # its light goes over the yard, towards the house
+	sw.tween_property(gaze, "global_position", hl(Vector3(-8.0, 0.0, -16.0)), 5.0).set_trans(Tween.TRANS_SINE)
+	sw.tween_property(gaze, "global_position", hl(Vector3(WINDOW.x, 1.0, -1.0)), 3.2).set_trans(Tween.TRANS_SINE)
+	var t := 0.0
+	while t < 8.0:
+		await get_tree().create_timer(2.0, false).timeout
+		t += 2.0
+		step.call(0.0 + t * 0.4, 0.012 + t * 0.001)
+		if t == 4.0:
+			report["giant_seen"] = _giant_points(cam)
+	Dialogue.say("c10_watch_still" if by == "Marcus" else "c10_watch_still_eddie", false, true)
+	_look(hl(Vector3(WINDOW.x + 0.15, 0.9, 4.0)), 3.0, false)                    # down: it is in the room
+	var tb := create_tween()
+	tb.tween_method(shine, -1.0, 0.0, 1.9).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(1.9, false).timeout
+	Sfx.hush(4.0)
+	report["light_at"] = beam.light_energy
+	await get_tree().create_timer(2.3, false).timeout                            # it stops there
+	tb = create_tween()
+	tb.tween_method(shine, 0.0, 1.0, 1.5).set_trans(Tween.TRANS_SINE)
+	var sg := create_tween()
+	sg.tween_property(gaze, "global_position", hl(Vector3(26.0, 0.0, -34.0)), 3.5).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(1.3, false).timeout
+	await _look(out, 2.0)
+	step.call(0.0, 0.01)
+	await get_tree().create_timer(2.2, false).timeout
+	step.call(-5.0, 0.005)
+	await _look(face, 2.4)
+	world.animators[by].face_towards(player.global_position)
+	await _say_by("c10_watch_after", by)
+	await hud.fade_to(1.0, 1.4)
+	_look_target = Callable()
+	cam.far = far0
+	env.fog_density = fog0
+	if walk.is_running():
+		walk.kill()
+	_giant.queue_free()
+	_giant = null
+	Sfx.start_ambience()
+
+
+func _say_by(id: String, by: String) -> void:
+	Dialogue.say(id if by == "Marcus" else id + "_eddie", false, true)
+	await Game.clock.frame
+	while Dialogue.is_busy():
+		await Game.clock.frame
+
+
+## How much of its legs can be seen through the glass (tests).
+func _giant_points(cam: Camera3D) -> int:
+	var n := 0
+	var sk := _giant.find_children("*", "Skeleton3D", true, false)
+	if sk.is_empty():
+		return 0
+	var s := sk[0] as Skeleton3D
+	for i in s.get_bone_count():
+		var a := s.global_transform * s.get_bone_global_pose(i).origin
+		var pi := s.get_bone_parent(i)
+		var b := s.global_transform * s.get_bone_global_pose(pi).origin if pi >= 0 else a
+		for k in 6:
+			var p := a.lerp(b, k / 6.0)
+			if p.y > 0.5 and cam.is_position_in_frustum(p) and _see(cam.global_position, p):
+				n += 1
+	return n
 
 
 ## The next chapter (displayed CHAPTER 12 "The Farm Road", internally chapter11.gd) starts in the refuge.

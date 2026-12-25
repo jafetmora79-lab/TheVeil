@@ -431,6 +431,15 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   (a watcher that is seen charges, a crossing comes round from behind; `ATTACK_REST` = 200 s between two; off in headless tests unless `fear.attacks = true`).
 - Tests: `moments_test`, `fear_director_test`, `fear_soak_test`, `mailbox_carlost_test`, `road_home_test`. A robot sets `moments.gd::auto_on_you = "good"` AFTER the world is made (before it, other scripts' `auto` can be lost).
 
+## The car's dashboard, the end of Chapter 11 (2026-12-25, build 34) - on branch `claude/confident-archimedes-l9gzf1`
+- **The dashboard works and is the same before and after the repair:** `game/vehicles/car_dash.gd` (child `Dash` of the sedan); model: `game/tools/blender/make_car_dash.py` > `--import`; it takes the place of the plain box cut out of the body
+  (`car_insides.gd::CUT`). The numbers of `CLUSTER` / `RADIO` stand in both files. Instruments and radio face are drawn live on two sheets. No fuel box or km/h on the screen any more: the dash shows it.
+- **The radio is worked by hand** ([Q] leans over to it, one can go on driving): knobs, presets, search, 88 - 108 MHz (`player_sedan.gd`: `STATIONS`, `set_freq`, `radio_tuned`). Under the Veil only noise, louder when something is near, and one spot where
+  something calls (`HAUNT`). While it is on the game's own music STANDS STILL (`sfx.gd::_apply_duck`), new music too.
+- Every start of the car is the same (key, starter, lamps, needles); `hot_start` = it has just been started by hand. Before the Veil the tank runs low as one drives (`gauge_fuel`): display only.
+- **The end of Chapter 11** (`chapter10.gd`): the others come in one by one, each to their own place, while the player is held beside the door; the watch at the window (`_watch`) begins and ends on black, everybody already where they stand, and shows the
+  Colossus going by (thinner mist while it lasts). Tests: `mill_watch_test [-- lost | nors]`, `car_dash_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

@@ -407,7 +407,7 @@ func _run() -> void:
 		npcs_ok() + str(c10.group().map(func(k): return "%s %s %s" % [k, c10.inside_room(c10._node(k)), c10.house.to_local(c10._node(k).global_position).snapped(Vector3.ONE * 0.1)])))
 	ok("c10_rest_reach", await aim_w(c10.its["rest"], [Vector3(-1, 0, 0).rotated(Vector3.UP, c10.house.rotation.y), Vector3(0, 0, -1)], 1.0))
 	c10.its["rest"].interact(world.player)
-	ok("c10_complete", await wait_until(func(): return game.has_flag("chapter_10_complete"), 60 * 20) and c10.report["rest_runs"] == 1)
+	ok("c10_complete", await wait_until(func(): return game.has_flag("chapter_10_complete"), 60 * 75) and c10.report["rest_runs"] == 1)
 	ok("c10_complete_card", await wait_until(func(): return world.hud.chapter_l.text == "CHAPTER 11 COMPLETE  —  NO SAFE ROAD", 60 * 20), world.hud.chapter_l.text)
 	var slot := FileAccess.get_file_as_string(game.SAVE_PATH)
 	world.save_checkpoint("probe")

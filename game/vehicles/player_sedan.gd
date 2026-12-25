@@ -68,6 +68,9 @@ var _engine: AudioStreamPlayer3D
 var _gen: AudioStreamGeneratorPlayback
 var _phase := 0.0
 var entry_area: Interactable
+var dash: Node3D                                ## the instruments and the radio (car_dash.gd)
+var hot_start := false                          ## it has just been started by hand: no second turn of the key
+var early_m := 0.0                              ## metres driven before the Veil: the tank was never full (gauge_fuel)
 
 
 func _ready() -> void:
@@ -80,9 +83,13 @@ func _ready() -> void:
 	car.name = "Car"
 	add_child(car)
 	model = car.get_node("Model")
-	for part in ["Bay_Sedan", "UnderDash", "DashLid"]:             # under its hood and under its wheel
+	for part in ["Bay_Sedan", "UnderDash", "DashLid"]:   # (the dashboard: car_dash.gd)             # under its hood and under its wheel
 		load("res://game/world/car_insides.gd").fit(car, part)
 	driver_cam = car.get_node("DriverCamera")
+	dash = load("res://game/vehicles/car_dash.gd").new()
+	dash.name = "Dash"
+	add_child(dash)
+	dash.setup(self)
 	_setup_mirrors()
 	driver_cam.far = 700.0
 	# move the imported convex hulls onto this body, drop their static bodies (they would block the car itself)
@@ -147,6 +154,7 @@ func set_driven(on: bool) -> void:
 	driver_cam.current = on
 	_mirrors_on(on)
 	_radio_apply()                                   # the radio plays only while driving (station remembered)
+	dash.driven(on)
 	_look_yaw = 0.0
 	driver_cam.rotation = Vector3.ZERO
 	var lights := car.get_node_or_null("Lights")
@@ -212,10 +220,17 @@ func exit_spot(space: PhysicsDirectSpaceState3D, player_rid: RID) -> Variant:
 
 # ------------------------------------------------------------------ driving
 # ------------------------------------------------------------------ car radio (Q while driving): off -> 3 stations
-const STATIONS := [["", ""], ["LAST EXIT — ROCK", "res://game/audio/radio/last_exit_rock.wav"],
-	["NEON HEARTS — POP", "res://game/audio/radio/neon_hearts_pop.wav"],
-	["MIDNIGHT DRIVE — LO-FI", "res://game/audio/radio/midnight_drive_lofi.wav"]]
-var radio_station := 0
+const STATIONS := [["", "", 0.0], ["LAST EXIT — ROCK", "res://game/audio/radio/last_exit_rock.wav", 92.3],
+	["NEON HEARTS — POP", "res://game/audio/radio/neon_hearts_pop.wav", 98.7],
+	["MIDNIGHT DRIVE — LO-FI", "res://game/audio/radio/midnight_drive_lofi.wav", 104.1]]
+const DIAL := Vector2(88.0, 108.0)              ## MHz
+const REACH := 0.55                             ## MHz either side in which a station comes through, weaker towards the edge
+const HAUNT := 101.9                            ## under the Veil: something calls there
+var radio_station := 0                          ## 0 = off; the station nearest on the dial (car_dash.gd works it)
+var radio_freq := 92.3
+var radio_vol := 0.75
+var _hiss: AudioStreamPlayer
+var _haunt_t := 2.0
 var _radio: AudioStreamPlayer
 const NO_SIGNAL := "NO SIGNAL"
 static var _static_loop: AudioStreamWAV
@@ -232,6 +247,8 @@ func next_station() -> void:
 		radio_station = 0 if radio_station > 0 else 1       # off <-> static
 	else:
 		radio_station = (radio_station + 1) % STATIONS.size()
+		if radio_station > 0:
+			radio_freq = STATIONS[radio_station][2]
 	Sfx.play("static", global_position + Vector3(0, 1, 0), -18.0, 1.6)   # the dial click / static
 	_radio_apply()
 	radio_changed.emit(radio_label())
@@ -243,6 +260,47 @@ func radio_label() -> String:
 	return NO_SIGNAL if radio_veiled() else String(STATIONS[radio_station][0])
 
 
+## The dial is turned: which station is nearest, how well it comes in.
+func set_freq(f: float) -> void:
+	radio_freq = clampf(f, DIAL.x, DIAL.y)
+	if radio_station > 0 and not radio_veiled():
+		for i in range(1, STATIONS.size()):
+			if absf(radio_freq - float(STATIONS[i][2])) < absf(radio_freq - float(STATIONS[radio_station][2])):
+				radio_station = i
+	_radio_apply()
+
+
+## 0 = nothing but noise, 1 = right on the station.
+func radio_tuned() -> float:
+	if radio_station <= 0 or radio_veiled():
+		return 0.0
+	return clampf(1.25 - absf(radio_freq - float(STATIONS[radio_station][2])) / REACH * 1.25, 0.0, 1.0)
+
+
+func radio_haunted() -> bool:
+	return radio_veiled() and radio_station > 0 and absf(radio_freq - HAUNT) < 0.25
+
+
+## Under the Veil the noise swells when something is close (car_dash.gd, four times a second); and on one spot of the dial something calls.
+func radio_near(k: float) -> void:
+	if not (driven and radio_station > 0 and radio_veiled()) or _radio == null:
+		return
+	_radio.volume_db = _db(-20.0 + 11.0 * k)
+	_haunt_t -= 0.25
+	if radio_haunted() and _haunt_t <= 0.0:
+		_haunt_t = randf_range(7.0, 11.0)
+		Sfx.bank_at("co_distant", global_transform * Vector3(0, 0.8, -0.4), linear_to_db(radio_vol) - 6.0, 2.0)
+
+
+func _db(at_full: float) -> float:
+	return at_full + linear_to_db(maxf(radio_vol, 0.03) / 0.75)
+
+
+## What the fuel gauge shows. Before the Veil the tank was a quarter full, and it goes down as one drives: that is why it needs petrol later.
+func gauge_fuel() -> float:
+	return fuel if survival else maxf(0.29 - early_m / 6500.0, 0.05)
+
+
 func radio_playing_path() -> String:
 	return String(_radio.get_meta("path", "")) if _radio and _radio.playing else ""
 
@@ -251,24 +309,37 @@ func _radio_apply() -> void:
 	if _radio == null:
 		_radio = AudioStreamPlayer.new()
 		_radio.name = "CarRadio"
+		_radio.bus = "Music"
 		add_child(_radio)
+		_hiss = AudioStreamPlayer.new()                 # what is between the stations
+		_hiss.name = "CarRadioHiss"
+		_hiss.bus = "Music"
+		add_child(_hiss)
 	var on := driven and radio_station > 0
+	var clear := radio_tuned()
+	if on and (radio_veiled() or clear < 0.98) and _static_loop == null:
+		_static_loop = Sfx._make(2.4, func(t, i): return Sfx._noise(i) * 0.3 * (0.7 + 0.3 * sin(t * 47.0)) \
+			* (0.35 if fmod(t * 1.3, 1.0) < 0.08 else 1.0), true)
+	if on and not radio_veiled() and clear < 0.98:
+		if not _hiss.playing:
+			_hiss.stream = _static_loop
+			_hiss.play()
+		_hiss.volume_db = _db(-17.0) + linear_to_db(1.0 - clear * 0.9)
+	else:
+		_hiss.stop()
 	if on and radio_veiled():
 		if not (_radio.playing and _radio.get_meta("path", "") == "static"):
-			if _static_loop == null:
-				_static_loop = Sfx._make(2.4, func(t, i): return Sfx._noise(i) * 0.3 * (0.7 + 0.3 * sin(t * 47.0)) \
-					* (0.35 if fmod(t * 1.3, 1.0) < 0.08 else 1.0), true)
 			_radio.stream = _static_loop
 			_radio.set_meta("path", "static")
-			_radio.volume_db = -16.0
+			_radio.volume_db = _db(-18.0)
 			_radio.play()
 	elif on:
 		var path: String = STATIONS[radio_station][1]
 		if not (_radio.playing and _radio.has_meta("path") and _radio.get_meta("path") == path):
 			_radio.stream = Sfx._looped(path, true)
 			_radio.set_meta("path", path)
-			_radio.volume_db = -6.0
-			_radio.play()
+			_radio.play(fmod(Time.get_ticks_msec() * 0.001, maxf(_radio.stream.get_length(), 1.0)))      # (it goes on playing while nobody listens)
+		_radio.volume_db = _db(-6.0) + linear_to_db(maxf(clear, 0.001))
 	else:
 		_radio.stop()
 		_radio.remove_meta("path")
@@ -277,7 +348,7 @@ func _radio_apply() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if driven and event.is_action_pressed("car_radio"):
-		next_station()
+		dash.toggle()
 		get_viewport().set_input_as_handled()
 		return
 	if driven and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -382,8 +453,11 @@ func _physics_process(delta: float) -> void:
 		fuel = maxf(fuel - absf(moved) / FUEL_RANGE_M, 0.0)   # by distance driven (idling uses none)
 		_status_warn()
 	_animate(delta)
+	if driven and not survival:
+		early_m += absf(moved)
 	if driven:
 		driver_cam.rotation.y = lerp_angle(driver_cam.rotation.y, _look_yaw, delta * 10.0)
+		dash.lean(delta)
 		speed_changed.emit(absf(speed) * 3.6)
 	_audio()
 	_wear_tick()
@@ -704,7 +778,7 @@ static func _puff() -> Texture2D:
 
 func state() -> Dictionary:
 	var p := global_position
-	return {"pos": [p.x, p.y, p.z], "yaw": rotation.y, "fuel": fuel, "condition": condition}
+	return {"pos": [p.x, p.y, p.z], "yaw": rotation.y, "fuel": fuel, "condition": condition, "early": early_m}
 
 
 func drivable() -> bool:
@@ -749,6 +823,7 @@ func monster_hit(amount: float) -> void:
 func restore(d: Dictionary) -> void:
 	fuel = clampf(float(d.get("fuel", 1.0)), 0.0, 1.0)
 	condition = clampf(float(d.get("condition", 1.0)), 0.0, 1.0)
+	early_m = float(d.get("early", 0.0))
 	if d.has("pos"):
 		global_position = Vector3(d["pos"][0], d["pos"][1] + 0.05, d["pos"][2])
 		rotation.y = d.get("yaw", rotation.y)

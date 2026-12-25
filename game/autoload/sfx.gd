@@ -289,7 +289,8 @@ func play_music(path: String, loop := true, db := -10.0, fade := 1.2, then_loop 
 		_music.stream = _looped(path, loop)
 		_music.set_meta("path", path)
 		_music.volume_db = -50.0
-		_music.play())
+		_music.play()
+		_music.stream_paused = _radio_on)
 	_music_tw.tween_property(_music, "volume_db", db + _music_duck, fade * 0.5)
 
 
@@ -325,14 +326,19 @@ func duck_music(on: bool) -> void:
 ## The base music gives way to the radio or to an encounter cue, and comes back after.
 func _apply_duck() -> void:
 	var d := -40.0 if _radio_on or _cue != "" else 0.0
+	if _music and not _radio_on:
+		_music.stream_paused = false
 	if d == _music_duck:
+		if _radio_on and _music:
+			_music.stream_paused = true
 		return
 	_music_duck = d
 	if _music and _music.playing:
 		if _music_tw:
 			_music_tw.kill()
 		_music_tw = create_tween()
-		_music_tw.tween_property(_music, "volume_db", _music_db + _music_duck, 0.8)
+		_music_tw.tween_property(_music, "volume_db", _music_db + _music_duck, 0.5 if _radio_on else 0.8)
+		_music_tw.tween_callback(func(): _music.stream_paused = _radio_on)      # with the radio on there is no other music at all: it stops, and goes on from there afterwards
 
 
 func stop_ambience() -> void:

@@ -138,7 +138,7 @@ func _go(v: float, room: float, at: Vector3) -> void:
 	_hold_speed = 0.0
 	car.drive_script = Callable()                                             # the drive is the player's again
 	if car._radio != null and car.radio_station > 0:
-		car._radio.volume_db = -6.0
+		car._radio_apply()
 	report["seconds"] = (Time.get_ticks_msec() - t0) / 1000.0
 	life.report["scare_done"] = true
 	await _t(6.0)

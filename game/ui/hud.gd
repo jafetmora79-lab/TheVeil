@@ -88,6 +88,7 @@ func _ready() -> void:
 	speed_l.anchor_top = 1.0
 	speed_l.anchor_bottom = 1.0
 	speed_l.position = Vector2(-150, -48)
+	speed_l.self_modulate.a = 0.0
 	root.add_child(speed_l)
 	click_hint = _centered_label("Click to look around", 18, 0.5, 0.5)
 	click_hint.visible = false
@@ -385,38 +386,7 @@ func hide_list() -> void:
 
 
 func set_speed(kmh: float) -> void:
-	speed_l.text = "%d km/h" % roundi(kmh) if kmh >= 0.0 else ""
-	var w := get_tree().get_first_node_in_group("veil_world")
-	var car = w.get("sedan") if w else null
-	var on: bool = kmh >= 0.0 and car != null and car.survival        # the gauges, once the car counts fuel
-	if on and _gauge == null:
-		_gauge = Control.new()
-		_gauge.name = "CarGauge"
-		_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_gauge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_gauge.set_anchors_preset(Control.PRESET_FULL_RECT)
-		speed_l.get_parent().add_child(_gauge)
-		_gauge.draw.connect(_draw_gauge)
-	if _gauge != null:
-		_gauge.visible = on
-		if on and absf(_gauge_was.x - car.fuel) + absf(_gauge_was.y - car.condition) > 0.002:
-			_gauge_was = Vector2(car.fuel, car.condition)
-			_gauge.queue_redraw()
-
-
-var _gauge: Control
-var _gauge_was := Vector2(-1, -1)
-
-
-## What is left in the tank, and of the engine.
-func _draw_gauge() -> void:
-	var U := VeilMiniUI
-	var r := Rect2(U.snap(_gauge.size - Vector2(270, 122)), Vector2(250, 66))
-	U.plate(_gauge, r)
-	U.text(_gauge, r.position + Vector2(50, 20), "FUEL", U.BONE, 74)
-	U.text(_gauge, r.position + Vector2(50, 46), "ENGINE", U.BONE, 74)
-	U.meter(_gauge, Rect2(r.position + Vector2(94, 12), Vector2(142, 16)), _gauge_was.x, U.GREEN if _gauge_was.x > 0.2 else U.RED)
-	U.meter(_gauge, Rect2(r.position + Vector2(94, 38), Vector2(142, 16)), _gauge_was.y, U.GREEN if _gauge_was.y > 0.35 else U.RED)
+	speed_l.text = "%d km/h" % roundi(kmh) if kmh >= 0.0 else ""      # (not shown: the dashboard shows it, car_dash.gd)
 
 
 ## Objectives wait for the scene that unlocked them: a flag set at the start of a cinematic, a conversation, a

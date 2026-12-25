@@ -1713,54 +1713,26 @@ func ignite(tries: int, title := "START THE ENGINE", door := true) -> bool:
 	var key := _key(car)
 	if door:
 		await car.swing_door(true, 0.4)
+	key.visible = true
+	key.rotation = Vector3.ZERO
 	var k0 := key.transform
 	var eye: Vector3 = (car.driver_cam as Node3D).global_position
-	var h := VeilHandTask.open(world, eye.lerp(key.global_position, 0.25), key.global_position + car.global_basis.x * -0.06 + Vector3(0, 0.04, 0))
+	var h := VeilHandTask.open(world, eye.lerp(key.global_position, 0.25) + car.global_basis.x * 0.17, key.global_position + car.global_basis.x * -0.06 + Vector3(0, 0.04, 0))
 	await h.ready_()
 	var ok: bool = await h.crank({"engine": car.global_transform * Vector3(0, 0.8, -1.5), "at": key.global_position, "tries": tries, "title": title, "band": 0.2 if car.condition > 0.35 else 0.14,
 		"pose": func(k: float): key.transform = Transform3D(k0.basis * Basis(Vector3.BACK, -1.0 * k), k0.origin),
 		"dead": func(why: String): _say({"died": "It caught! Again. Come on...", "flooded": "Too long. Give it a second.", "early": "Nearly. Longer."}[why], 1.8)})
 	key.transform = k0
+	key.visible = ok
+	car.hot_start = ok
 	await h.close()
 	if door:
 		await car.swing_door(false, 0.4)
 	return ok
 
 
-## The ignition lock beside the wheel, the key and its fob in it.
 func _key(car: Node3D) -> Node3D:
-	var n := car.get_node_or_null("CQ_Key") as Node3D
-	if n != null:
-		return n
-	n = Node3D.new()
-	n.name = "CQ_Key"
-	car.add_child(n)
-	var sw := (car.get("model") as Node3D).find_child("SteeringWheel", true, false) as Node3D
-	n.position = car.to_local(sw.global_position) + Vector3(0.235, -0.07, 0.03) if sw else Vector3(-0.13, 0.78, -0.42)
-	var steel := _flat(Color(0.6, 0.6, 0.62), 0.4)
-	steel.metallic = 0.5
-	for d in [[0.021, 0.05, Vector3(0, 0, -0.026), Color(0.05, 0.05, 0.055)], [0.013, 0.012, Vector3(0, 0, 0.002), Color(0.55, 0.55, 0.57)]]:
-		var c := CylinderMesh.new()
-		c.top_radius = d[0]
-		c.bottom_radius = d[0]
-		c.height = d[1]
-		c.radial_segments = 12
-		c.material = _flat(d[3], 0.5)
-		var mi := MeshInstance3D.new()
-		mi.mesh = c
-		mi.rotation.x = PI * 0.5
-		mi.position = d[2]
-		n.add_child(mi)
-	for b in [[Vector3(0.004, 0.012, 0.02), Vector3(0, 0, 0.016), steel], [Vector3(0.008, 0.034, 0.028), Vector3(0, 0, 0.038), _flat(Color(0.07, 0.07, 0.08))],
-			[Vector3(0.006, 0.05, 0.022), Vector3(0, -0.045, 0.045), _flat(Color(0.5, 0.12, 0.08))]]:
-		var bm := BoxMesh.new()
-		bm.size = b[0]
-		bm.material = b[2]
-		var mi := MeshInstance3D.new()
-		mi.mesh = bm
-		mi.position = b[1]
-		n.add_child(mi)
-	return n
+	return VeilCarInsides.key(car)
 
 
 ## Why the repaired car will not go right now ("" when it will).
