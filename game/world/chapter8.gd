@@ -1602,8 +1602,13 @@ func _shove_aisle() -> void:
 		ea.set_mood("scared")
 	world.npc_walk(helper(), _pusher_spot(0.0, -0.75), 3.2)
 	var hits := [0.5, 0.8]
+	var drops := [0.05, 0.2, 0.36, 0.55, 0.72, 0.9]                  # where a few things come off the shelves
+	var aisle = load("res://game/world/gondola_aisle.gd")
 	var there := [false]
 	var tick := func(dt: float, share: float) -> void:
+		if not drops.is_empty() and share >= float(drops[0]):
+			drops.pop_front()
+			aisle.shed(_secure_pallet, 4)
 		var es := ml(_pusher_spot(share, -0.75))
 		if ea and (there[0] or not ea.is_walking()):
 			if not there[0]:
@@ -1623,6 +1628,7 @@ func _shove_aisle() -> void:
 				if live != null and is_instance_valid(live) and not hits.is_empty() and live.share > float(hits[0]) - 0.12:
 					hits.pop_front()
 					live.shove_back(0.09)
+					aisle.shed(_secure_pallet, 7)
 				elif live == null:
 					_jolt()})
 	await VeilPushTask.run(world, {"thing": _secure_pallet, "pose": func(s: float, rock: float): _aisle_pose(s, rock), "feet": func(s: float) -> Vector3: return ml(_pusher_spot(s, 0.8)), "len": 2.5,

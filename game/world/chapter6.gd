@@ -492,6 +492,7 @@ func _mimic(spot: Vector3) -> void:
 	var h := hound
 	hound_ai.set_physics_process(false)
 	h.scale *= 1.25
+	h.collision_layer = 0
 	h.global_position = spot + Vector3(-1.0, 0, 0)
 	h.rotation.y = -PI * 0.5                                    # its back to them
 	var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
@@ -575,6 +576,7 @@ func _mimic(spot: Vector3) -> void:
 			Dialogue.clear()
 		sg._since = 99.0
 		hound_ai.set_meta("struggle_force", true)
+		hound_ai.set_meta("struggle_kind", "hound")
 		player.set("controls_enabled", true)
 		var held: bool = sg.try_start(hound_ai)
 		mimic_report["held"] = held

@@ -324,7 +324,7 @@ func _run() -> void:
 	await reload()
 	ok("c9_load_supplies_once", game.inventory.count("painkillers") == int(stock0["medical"]) and game.shelter_stock()["medical"] == 0
 		and c9.its["medical"].prompt_text == "" and c9.its["food"].prompt_text == "")
-	for k in ["Eddie", "Ruth", "Sarah"]:
+	for k in load("res://game/world/who.gd").here(["Eddie", "Ruth", "Sarah"]):
 		var it: Interactable = c9.its["npc_" + k]
 		ok("c9_reach_" + k, await aim(it, [-Z, Z, X, -X], 1.3))
 		it.interact(world.player)

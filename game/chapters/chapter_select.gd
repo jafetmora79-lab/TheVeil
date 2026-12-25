@@ -163,6 +163,9 @@ static func _carry_over(game: Node, n: int) -> void:
 	if n >= 6 and "car_ready" in OS.get_cmdline_user_args():     # TheVeil_CarTest.bat: as if the car had been repaired
 		for f in ["vehicle_found", "vehicle_repaired"]:
 			game.flags[f] = true
+	if n == 7:                                         # David was told the way in Chapter 6: he comes to the doors this morning, and the player decides (door_call.gd)
+		game.flags.erase("david_let_in")
+		game.world_state["c5"] = {"eddie": "shelter", "survivor": "house"}
 	# the handgun: Sarah hands it over at the end of Chapter 7 (six rounds in it, a few to spare)
 	if n >= 8:
 		if not game.has_item("handgun"):

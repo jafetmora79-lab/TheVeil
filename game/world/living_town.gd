@@ -449,8 +449,7 @@ func _restore_after_veil() -> void:
 	if Game.has_flag("lt_joan_done"):
 		_joans_rounds.call_deferred(true)
 	else:
-		_person("Joan", CASHIER, "T_Face_Cashier.png", Vector3(152.0, 0.2, -27.5), Color(1.0, 0.85, 0.85))
-		people["Joan"]["body"].visible = false
+		_person("Joan", CASHIER, "T_Face_Cashier.png", JOAN_INSIDE, Color(1.0, 0.85, 0.85))      # inside the gas mart, where she has been since it began
 	if Game.world_state.has("lt_crash"):
 		var c: Array = Game.world_state["lt_crash"]
 		var car := _car_node(int(c[4]))
@@ -1365,6 +1364,7 @@ func _police() -> void:
 ## to the pumps and goes down on her face, and the can and the box go flying; the two dogs do not stop: they have her by the ankles before she is up, one each, and drag her off, clawing at the concrete, over the road and into the trees.
 ## What she dropped is what the player finds there: the can (car_quest.gd) and the rounds (_joans_rounds).
 const HOUND_GAIT := preload("res://game/prototypes/monsters_meshy/hound_gait.gd")
+const JOAN_INSIDE := Vector3(153.6, 0.2, -28.6)
 const JOAN_FALL := Vector3(147.7, 0.2, -16.6)
 const JOAN_AMMO := Vector3(147.15, 0.2, -14.2)
 
@@ -1409,12 +1409,16 @@ func _joan() -> void:
 	if _busy != "":
 		return
 	if not people.has("Joan") or not is_instance_valid(people["Joan"]["body"]):
-		_person("Joan", CASHIER, "T_Face_Cashier.png", Vector3(152.0, 0.2, -27.5), Color(1.0, 0.85, 0.85))
+		_person("Joan", CASHIER, "T_Face_Cashier.png", JOAN_INSIDE, Color(1.0, 0.85, 0.85))
 	_begin("joan")
 	var p: Dictionary = people["Joan"]
 	var jb: Node3D = p["body"]
 	var ja = p["anim"]
 	var door := _under(Vector3(152.0, 0.2, -25.7))
+	var leaf: Interactable = null                                   # the shop's own front door: she is in there, she throws it open and comes out through it
+	for d in world.find_children("INT_Door_Entrance", "MeshInstance3D", true, false):
+		if (d as Node3D).global_position.distance_to(door) < 3.0:
+			leaf = d.get_node_or_null("Interact") as Interactable
 	var fall := _under(JOAN_FALL)
 	var pl = world.player
 	var cine: Camera3D = null
@@ -1435,18 +1439,26 @@ func _joan() -> void:
 	if cq != null and cq.sites.has("fuel_can") and not cq.acquired("fuel_can"):
 		quest_can = cq.sites["fuel_can"]["root"]
 		quest_can.visible = false
-	# 1. the door, from low down by the pumps. Barking, nearer and nearer; then she is out
+	jb.global_position = _under(JOAN_INSIDE)
+	jb.visible = true
+	if leaf != null and leaf.is_open:
+		leaf.set_open(false, true)
+	# 1. the door, from low down by the pumps: somebody behind the glass. Barking, nearer and nearer; the door flies open and she is out
 	_snd("hound_bark", door + Vector3(-9, 1, -14), -2.0)
 	if world.hud and cine:
 		world.hud.fade_to(0.0, 0.25)
-	await _follow(cine, func() -> Vector3: return door + Vector3(0, 1.0, 0), 0.9, Vector3(0, 0, -0.25))
-	Sfx.play("door_close", door + Vector3.UP, 6.0, 0.8)
-	jb.global_position = door
-	jb.visible = true
 	ja.set_process(true)
 	ja.free_walk = true
 	ja.set_mood("scared")
 	p["state"] = "event"
+	var sill := _under(Vector3(152.0, 0.2, -27.0))
+	ja.walk_to([sill], 3.4)
+	await _follow(cine, func() -> Vector3: return door + Vector3(0, 1.0, 0), 0.75, Vector3(0, 0, -0.25))
+	if leaf != null:
+		leaf.open_deg = -leaf.open_deg                               # (it is hung to swing in; pushed by somebody running for their life it goes out)
+		leaf.set_open(true)
+	report["joan_from"] = jb.global_position
+	Sfx.play("door_close", door + Vector3.UP, 6.0, 0.8)
 	var can := (load("res://game/props/car_parts/GasCanister.tscn") as PackedScene).instantiate() as Node3D
 	can.name = "LT_JoanCan"
 	world.add_child(can)
@@ -1460,7 +1472,7 @@ func _joan() -> void:
 			await Game.clock.frame
 	carry.call()
 	_say("lt_joan_scream")
-	ja.walk_to([_under(door + Vector3(-0.6, 0, 2.4)), _under(Vector3(149.6, 0.2, -20.2)), fall], 4.3)
+	ja.walk_to([sill, door, _under(door + Vector3(-0.6, 0, 2.4)), _under(Vector3(149.6, 0.2, -20.2)), fall], 4.3)
 	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 1.1, 0), 1.0, Vector3(0, 0, 0.3))
 	# 2. the corner of the building: the pack
 	var pack: Array = []

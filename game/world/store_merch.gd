@@ -211,10 +211,38 @@ const LABEL := Vector2(0.066, 0.0252)
 var label_count := 0
 
 
+var _label_recs: Array = []
+
+
 func _hang_labels(recs: Array) -> void:
+	_label_recs = recs
+	var mesh := _label_mesh(recs)
+	if mesh == null:
+		return
+	label_count = recs.size()
+	var mi := MeshInstance3D.new()
+	mi.name = "PriceLabels"
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = VIEW_RANGE
+	add_child(mi)
+
+
+## The labels of a shelf that is taken away (gondola_aisle.gd): off the store's, and handed over as a mesh of their own (store space). They used to stay hanging in the air where it had stood.
+func detach_labels(box: AABB) -> Mesh:
+	var inside := _label_recs.filter(func(r): return box.has_point(Vector3(r[1], r[2], r[3])))
+	var mi := get_node_or_null("PriceLabels") as MeshInstance3D
+	if inside.is_empty() or mi == null:
+		return null
+	_label_recs = _label_recs.filter(func(r): return not box.has_point(Vector3(r[1], r[2], r[3])))
+	mi.mesh = _label_mesh(_label_recs)
+	return _label_mesh(inside)
+
+
+func _label_mesh(recs: Array) -> Mesh:
 	var info = JSON.parse_string(FileAccess.get_file_as_string(PRODUCTS + "labels.json")) if FileAccess.file_exists(PRODUCTS + "labels.json") else null
 	if info == null or recs.is_empty():
-		return
+		return null
 	var sheet := Vector2(info["size"][0], info["size"][1])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -232,18 +260,12 @@ func _hang_labels(recs: Array) -> void:
 			st.set_normal(b.z)
 			st.set_uv(quad[k][1])
 			st.add_vertex(o + b * Vector3(q.x * LABEL.x * 0.5, q.y * LABEL.y * 0.5, 0.0))
-		label_count += 1
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load(PRODUCTS + "tex/_labels.png")
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.roughness = 0.8
 	st.set_material(m)
-	var mi := MeshInstance3D.new()
-	mi.name = "PriceLabels"
-	mi.mesh = st.commit()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = VIEW_RANGE
-	add_child(mi)
+	return st.commit()
 
 
 ## Remove the visible instance nearest `near` (store-space world position) by swapping it to the end.

@@ -277,7 +277,7 @@ func sleep_available() -> bool:
 	var rest = p4.get("rest") if p4 else null
 	if rest == null or rest.get("_busy") == true:
 		return false
-	if rest.interactable and rest.interactable.prompt_text == "[E] Sleep":
+	if rest.interactable and rest.interactable.prompt_text == "[E] Sleep" and (not rest.can_rest.is_valid() or rest.can_rest.call()):
 		return true
 	return _extra_night_ok()
 

@@ -58,8 +58,65 @@ static func detach(market: Node3D, center: Vector3, yaw_deg: float) -> Node3D:
 			mmi.multimesh = mm
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			prop.add_child(mmi)
+	if merch != null and merch.has_method("detach_labels"):
+		var lm: Mesh = merch.detach_labels(box)
+		if lm != null:
+			var li := MeshInstance3D.new()
+			li.name = "Labels"
+			li.mesh = lm
+			li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			prop.add_child(li)
+			li.transform = prop.transform.affine_inverse() * (merch as Node3D).transform
 	market.set_meta("aisle_prop", prop)
 	return prop
+
+
+## A jolt: a few of its products come off the shelves and drop to the floor (real ones: they are gone from the shelf). Returns how many.
+static func shed(prop: Node3D, n: int) -> int:
+	var all: Array = []
+	for c in prop.get_children():
+		var mmi := c as MultiMeshInstance3D
+		if mmi != null:
+			for i in mmi.multimesh.instance_count:
+				if mmi.multimesh.get_instance_transform(i).basis.x.length() > 0.5:
+					all.append([mmi, i])
+	all.shuffle()
+	var out := 0
+	for a in all.slice(0, n):
+		var mm: MultiMesh = (a[0] as MultiMeshInstance3D).multimesh
+		var t := mm.get_instance_transform(a[1])
+		mm.set_instance_transform(a[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), t.origin + Vector3(0, -80, 0)))
+		var rb := RigidBody3D.new()
+		rb.name = "Fallen"
+		rb.collision_layer = 0
+		rb.collision_mask = 1
+		rb.mass = 0.4
+		var bb := mm.mesh.get_aabb()
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = bb.size.max(Vector3.ONE * 0.03)
+		cs.shape = bx
+		cs.position = bb.get_center()
+		rb.add_child(cs)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mm.mesh
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rb.add_child(mi)
+		prop.get_parent().add_child(rb)
+		rb.global_transform = prop.global_transform * t
+		var body := prop.get_node_or_null("AisleBody") as PhysicsBody3D
+		if body != null:
+			rb.add_collision_exception_with(body)
+		var side := signf(t.origin.z) if absf(t.origin.z) > 0.05 else 1.0                # (off the side it stands on)
+		rb.linear_velocity = prop.global_basis * Vector3(randf_range(-0.3, 0.3), 0.5, side * randf_range(0.7, 1.3))
+		rb.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-3, 3), randf_range(-4, 4))
+		prop.get_tree().create_timer(5.0, false).timeout.connect(func():
+			if is_instance_valid(rb):
+				rb.freeze = true)
+		out += 1
+	if out > 0:
+		Sfx.play("pickup", prop.global_position + Vector3(0, 0.5, 0), -4.0, 0.6)
+	return out
 
 
 static func _cut_mesh(market: Node3D, box: AABB) -> void:

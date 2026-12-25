@@ -5,7 +5,7 @@ extends SceneTree
 const CS := preload("res://game/chapters/chapter_select.gd")
 ## Where the player's own choices make a real play-through differ: the start takes one consistent way (left side: may be missing, right side: may be there)
 const MAY_MISS := ["c5_survivor_following", "c5_survivor_helped", "ch8_sarah_bitten", "ch12_supplies_taken", "ch14_marcus_missing", "ch14_run_done", "ch14_run_started", "ch14_run_warned", "p3_fled_together"]
-const MAY_HAVE := ["c5_survivor_left", "ch12_left_now", "ch9_light_checked", "intro_seen", "map_tutorial_done", "auto_parked", "parked", "p4_started"]
+const MAY_HAVE := ["david_let_in", "c5_survivor_left", "ch12_left_now", "ch9_light_checked", "intro_seen", "map_tutorial_done", "auto_parked", "parked", "p4_started"]
 const SUPPLIES := ["canned_food", "water_bottle", "painkillers", "batteries"]
 var fails := 0
 var game: Node

@@ -318,8 +318,10 @@ func _couch_tick() -> void:
 		return
 	var it: Interactable = rest.interactable
 	var ex = world.get("expedition")
-	var story: bool = it.prompt_text == "[E] Sleep"
-	if not story:
+	var story: bool = rest.can_rest.is_valid() and rest.can_rest.call()        # (the chapter is done: the night that goes on with the story)
+	if story:
+		it.prompt_text = "[E] Sleep"
+	else:
 		it.prompt_text = EXTRA if ex != null and ex._extra_night_ok() and not world.conversing else ""
 	it.collision_layer = 8 if it.prompt_text != "" else 0
 	if story and ex != null and ex.shelter() == "supermarket":
