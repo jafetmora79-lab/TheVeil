@@ -35,7 +35,8 @@ static func lead(world: Node, pts: Array, look := Vector3.INF, speed := 1.7, low
 			var to: Vector3 = (look - cam.global_position) if look.is_finite() else d + Vector3(0, -0.05, 0)
 			to = to.normalized()
 			var k := 1.0 - exp(-5.0 * dt)
-			p.set_yaw_pitch(lerp_angle(p.rotation.y, atan2(-to.x, -to.z), k), lerpf(p.head.rotation.x, clampf(asin(clampf(to.y, -1.0, 1.0)), -0.6, 0.5), k))
+			var turn := clampf(angle_difference(p.rotation.y, atan2(-to.x, -to.z)) * k, -4.2 * dt, 4.2 * dt)      # (never a jerk round)
+			p.set_yaw_pitch(p.rotation.y + turn, lerpf(p.head.rotation.x, clampf(asin(clampf(to.y, -1.0, 1.0)), -0.6, 0.5), k))
 			cam.v_offset = lerpf(cam.v_offset, sin(t * 4.4) * 0.022 - low, minf(1.0, dt * 8.0))
 			if t > step_at:
 				step_at = t + 0.72
