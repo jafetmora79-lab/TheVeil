@@ -181,6 +181,8 @@ func _furnish() -> void:
 			_dress_fridge(n, false)
 		elif model == "RES_Toilet":
 			_dress_toilet(n)
+		if model == "RES_Wardrobe" or model.begins_with("RES_Bed_"):
+			VeilHideSpot.add(house, n, model)
 		var mv: Dictionary = moving.get(model, {})
 		for part in mv:
 			var node := n.find_child(part, true, false) as Node3D
@@ -203,6 +205,8 @@ func _furnish() -> void:
 			if model in LOOT_PIECES and String(e.get("veil_interact", "")) != "lift":
 				_containers.append({"it": it, "model": model, "room": String(p.get("room", "")), "drawer": String(e.get("veil_interact", "")) == "slide", "part": part})
 			parts["%s#%d/%s" % [model, counts[model], part]] = it
+			if n.has_node("Hide"):
+				n.get_node("Hide").doors.append(it)
 			if counts[model] == 1:
 				parts["%s/%s" % [model, part]] = it
 

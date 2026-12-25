@@ -201,9 +201,92 @@ func reset_to_patrol(far_from: Vector3) -> void:
 	_unseen = 0.0
 
 
+## --- a creature with a mind (the supply trips: game/world/hunt.gd). It only knows what it saw or heard. ---
+var mind: Node = null
+var sure := false                   ## it knows they are in there: a shut door is broken in
+var way := {}                       ## its way through a house (hunt.guide)
+var _plan: Array = []               ## the places it still looks at
+var _plan_t := 0.0
+var _sniff_t := 0.0
+var _go_t := 0.0
+var _hear_t := 0.0
+var _run_dir := Vector3.ZERO        ## which way they ran when it last saw them
+const HOUSE_PACE := 3.3             ## in a house it cannot run flat out
+
+
+func sees_player() -> bool:
+	return _can_see(_flat(body.global_position, _tp()))
+
+
+## Something made a noise there.
+func told(at: Vector3, inside: bool) -> void:
+	_go_t = 0.0
+	sure = inside
+	awareness = maxf(awareness, 0.5)
+	_plan = []
+	_suspect(at)
+
+
+func begin_search(at: Vector3) -> void:
+	state = "SEARCH"
+	awareness = minf(awareness, 0.5)
+	_plan = mind.plan(self, at, sure)
+	_plan_t = 0.0
+	_sniff_t = randf_range(1.6, 2.8)
+
+
+## A door that is shut to it.
+func shut_out() -> void:
+	if state == "SEARCH":
+		_plan_t = 99.0
+	else:
+		sure = false
+		begin_search(body.global_position)
+
+
+## It is as near as it gets (a way through a house ends before what stands there).
+func stands_before(at: Vector3) -> bool:
+	return _flat(body.global_position, at) < 2.2 and (way.get("pts", []) as Array).size() == 1 and _flat(body.global_position, way["n"].out(way["pts"][0])) < 0.35
+
+
+func at_door(at: Vector3) -> void:
+	_idle(0.0, "Attack_Bite")
+	_face(at - body.global_position)
+
+
+func _search_plan(delta: float, sees: bool, hears: bool, dist: float) -> void:
+	if sees:
+		_last_seen = _tp()
+		awareness = minf(awareness + delta * lerpf(3.5, 1.0, clampf(dist / sight_range, 0.0, 1.0)), 1.0)
+		if awareness >= 1.0:
+			_start_chase()
+			return
+	elif hears:
+		told(mind.fuzz(_tp(), dist), mind.nav_at(_tp()) != null)
+		return
+	if _plan.is_empty():
+		state = "RETURN"
+		awareness = 0.0
+		sure = false
+		lost.emit()
+		return
+	_plan_t += delta
+	if _flat(body.global_position, _plan[0]) > 1.0 and _plan_t < 11.0:
+		_move_to(_plan[0], walk_speed * 1.7, delta, "Walk")
+		return
+	_idle(delta, "Sniff")
+	_sniff_t -= delta
+	if _sniff_t <= 0.0:
+		_plan.pop_front()
+		_plan_t = 0.0
+		_sniff_t = randf_range(1.6, 2.8)
+
+
 func _physics_process(delta: float) -> void:
 	if body == null or player == null or not body.is_inside_tree():
 		return
+	if mind != null:
+		body.collision_mask = 1
 	if hold:
 		body.velocity = Vector3.ZERO
 		return
@@ -260,6 +343,19 @@ func _physics_process(delta: float) -> void:
 			if sees:
 				awareness = minf(awareness + delta * lerpf(2.2, 0.7, clampf(dist / sight_range, 0.0, 1.0)), 1.0)
 				_last_seen = _tp()
+			elif mind != null:
+				_go_t += delta
+				_hear_t -= delta
+				if hears and _hear_t <= 0.0:
+					_hear_t = 0.7
+					_go_t = 0.0
+					sure = mind.nav_at(_tp()) != null
+					_last_seen = mind.fuzz(_tp(), dist)
+					awareness = minf(awareness + 0.25, 1.0 if dist < 4.0 else 0.85)       # (right beside it: that is them)
+				if awareness < 1.0 and (_flat(body.global_position, _last_seen) < 1.3 or _go_t > 28.0):
+					begin_search(_last_seen)
+					return
+				awareness = maxf(awareness, 0.05)
 			elif hears:
 				_last_seen = _tp()
 				awareness = minf(awareness + delta * 0.35, 1.0)
@@ -270,13 +366,24 @@ func _physics_process(delta: float) -> void:
 			elif awareness <= 0.0:
 				state = "RETURN"
 			elif _flat(body.global_position, _last_seen) > 1.2:
-				_move_to(_last_seen, walk_speed * 1.4, delta, "Walk")
+				_move_to(_last_seen, walk_speed * (1.4 if mind == null else 1.9), delta, "Walk")
 			else:
 				_idle(delta, "Alert")
 		"CHASE":
 			if sees:
+				if mind != null:
+					var step := (_tp() - _last_seen) * Vector3(1, 0, 1)
+					if step.length() > 0.01:
+						_run_dir = _run_dir.lerp(step.normalized(), 0.1)
+					sure = true
 				_last_seen = _tp()
 				_unseen = 0.0
+			elif mind != null and mind.seen_by == self:
+				_last_seen = mind.front                                  # it saw them get in there
+				_unseen = 0.0
+			elif mind != null and hears and dist < 8.0:
+				_last_seen = _tp()
+				_unseen = maxf(_unseen - delta, 0.0)
 			else:
 				_unseen += delta
 			# reach is measured from the jaws: the body origin sits ~1.2 m behind the head (CRT_Hound HeadShape)
@@ -301,7 +408,9 @@ func _physics_process(delta: float) -> void:
 						var hp = player.get("health")
 						var dmg := bite_damage if hp == null else minf(bite_damage, maxf(float(hp) - 5.0, 0.0))
 						player.damage(dmg, body.global_position)
-			elif _unseen > 3.2 or dist > 24.0 or far_home:
+			elif mind != null and (dist > 30.0 or (_unseen > 1.0 and (_unseen > 14.0 or _flat(body.global_position, _last_seen) < 1.2))):
+				begin_search(_last_seen + (_run_dir * 3.0 if mind.nav_at(_last_seen) == null else Vector3.ZERO))      # on the way they were running
+			elif mind == null and (_unseen > 3.2 or dist > 24.0 or far_home):
 				state = "SEARCH"
 				_search_t = 4.5
 			else:
@@ -342,6 +451,7 @@ func _physics_process(delta: float) -> void:
 					state = "SUSPICIOUS"
 					_last_seen = _tp()
 					awareness = 0.99
+					sure = true
 					_start_chase()
 		"INVESTIGATE":
 			# a noise somewhere (a car alarm): it walks over, looks about for a while, then goes home. Seeing or
@@ -363,7 +473,10 @@ func _physics_process(delta: float) -> void:
 				_inv_t -= delta
 				_inv_search += delta
 				_idle(delta, "Sniff")                 # looking about: short sniffing bursts, the paws planted
-				if _inv_hunt > 0.0 and _inv_search >= _inv_hunt:
+				if mind != null and _inv_search >= 3.0:
+					sure = mind.nav_at(_inv_at) != null
+					begin_search(_inv_at)                # nothing there: it looks round the place (it does not know where they are)
+				elif _inv_hunt > 0.0 and _inv_search >= _inv_hunt:
 					_inv_hunt = 0.0
 					awareness = 1.0                    # the noise's spot is searched: it comes for the player, wherever they are now
 					_last_seen = _tp()
@@ -372,6 +485,9 @@ func _physics_process(delta: float) -> void:
 					state = "RETURN"
 					awareness = 0.0
 		"SEARCH":
+			if mind != null:
+				_search_plan(delta, sees, hears, dist)
+				return
 			_search_t -= delta
 			if sees and dist < sight_range * 0.8 and not far_home:
 				_start_chase()
@@ -455,6 +571,8 @@ func _tp() -> Vector3:
 
 
 func _can_see(dist: float) -> bool:
+	if player.get("hiding") == true:
+		return false
 	var crouch: bool = player.get("crouching") == true
 	var rng := sight_range_crouch if crouch else sight_range
 	if dist > rng:
@@ -473,17 +591,29 @@ func _can_see(dist: float) -> bool:
 
 
 func _can_hear(dist: float) -> bool:
+	if player.get("hiding") == true:
+		return false
 	if _car():
 		return dist < 14.0                              # an engine carries
 	var v := Vector2(player.velocity.x, player.velocity.z).length()
 	if v < 0.3:
 		return false
 	var crouch: bool = player.get("crouching") == true
-	var r := 1.8 if crouch else (11.0 if v > 3.6 else 4.5)
+	var r := 1.8 if crouch else ((11.0 if mind == null else 16.0) if v > 3.6 else 4.5)
 	return dist < r
 
 
 func _move_to(goal: Vector3, speed: float, delta: float, clip: String) -> void:
+	if mind != null:
+		var before := state
+		goal = mind.guide(self, goal, delta)
+		if not goal.is_finite():
+			body.velocity = Vector3.ZERO
+			if state != before or anim == null or _anim_cur != String(clip_map.get("Attack_Bite", "Attack_Bite")):
+				_idle(delta, "Alert")
+			return
+		if body.collision_mask == 0:
+			speed = minf(speed, HOUSE_PACE)
 	var d := (goal - body.global_position) * Vector3(1, 0, 1)
 	var v := Vector3.ZERO
 	if d.length() > 0.05:

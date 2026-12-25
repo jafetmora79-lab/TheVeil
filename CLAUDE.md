@@ -149,7 +149,7 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   police_redhair, teen_blue_jacket, store_clerk, police_cap, elderly_woman). They are listed in `MIXAMO` / `PLAIN` in `game/npc/meshy_npcs.gd`. `NpcAnimator` "native mode" plays their Walking / Running / Jump /
   Chair_Sit_Idle_M clips while they move, jump or sit and poses everything else (idle, talk, scared, look-at) through bone aliases. Test: `game/tests/native_clip_test.gd`.
 - Their faces are the painted neutral face only (`VeilPlainFace`): the expression work (face textures, movable brows, baked patches) was tried and removed; it is in git history (commits of 2026-11-20 up to 8eeb2075)
-  if it is resumed. The older non-Mixamo NPCs (Protagonist, Sarah, Lena, the cashier, plaid man) use the procedural gait blended with the retargeted Mixamo walk/run (`game/animation/mixamo_gait.gd`).
+  if it is resumed (it was, another way, in build 35: "living faces"). The older non-Mixamo NPCs (Protagonist, Sarah, Lena, the cashier, plaid man) use the procedural gait blended with the retargeted Mixamo walk/run (`game/animation/mixamo_gait.gd`).
 - Known: `gait_test` reports foot slip for those retargeted gaits; `chapter5_test` fails (also with the Mixamo swaps turned off: not caused by them, not investigated).
 
 ## Wildlife, wind, intro camera (2026-11-21) - on branch `story/noah-rescue`
@@ -439,6 +439,17 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Every start of the car is the same (key, starter, lamps, needles); `hot_start` = it has just been started by hand. Before the Veil the tank runs low as one drives (`gauge_fuel`): display only.
 - **The end of Chapter 11** (`chapter10.gd`): the others come in one by one, each to their own place, while the player is held beside the door; the watch at the window (`_watch`) begins and ends on black, everybody already where they stand, and shows the
   Colossus going by (thinner mist while it lasts). Tests: `mill_watch_test [-- lost | nors]`, `car_dash_test`.
+
+## The hunt, hiding, living faces (2026-12-25, build 35) - on branch `claude/confident-archimedes-l9gzf1`
+- **A creature of a supply trip knows only what it saw or heard** (`game/world/hunt.gd`, `world.expedition.hunt`; the brain stays `hound_ai.gd`, which asks `ai.mind`; story creatures have no mind and are as they were). Never write the player's place into
+  `_last_seen`: use `ai.told(at, sure)`. Lost: it runs to the last place, then looks at a `plan` of places (behind corners and cars, the rooms of a house, before the hiding places), then goes.
+- **Anything the player does that makes a noise** calls `get_tree().call_group("veil_hunt", "heard", at, reach)`. Doors 14 m, drawers 8 m; crouched 4 / 2.5 m (`interactable.gd`).
+- **Houses** (the 22 of `scavenge_houses.json`): each has a grid made when the player is near (`Nav`); `guide()` leads along it with the collisions off, so nothing gets wedged; a shut door is broken (`SMASH`), and stays open. The crab is too broad:
+  it stays at the door. After a change to houses or furniture: `hunt_test`, `hunt_test -- walk=0 | 1 | 2`; the hunt itself: `-- hunt`.
+- **Hiding** (`game/world/hide_spots.gd`): every wardrobe (open it first) and bed. `player.hiding`; whoever saw them get in drags them out into a struggle.
+- **Living faces** (`game/npc/living_face.gd` + `.gdshader`): 13 people blink, talk with their voice (`syllable`), and have moods (`MOODS`; `feel(mood, seconds)`; per line: `world._line_mood`). Nothing is painted: a skin-thin copy of the front of the
+  head shows their OWN face bent a little, and is not drawn at all while the face is at rest. Pictures and marks (eyes, brows, mouth): `python3 game/tools/make_face_maps.py` > `--import`: **run it after any change to a character's GLB**, and add a new
+  person to its `MARKS`. Test: `living_face_test`. The protagonist's and Lena's keep their own systems (Noah has a living one).
 
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.

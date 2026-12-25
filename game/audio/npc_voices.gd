@@ -149,6 +149,10 @@ func _say(e: Array) -> void:
 	p.pitch_scale = e[2]
 	p.volume_db = DB + float(e[3])
 	p.play()
+	var w := get_tree().get_first_node_in_group("veil_world")
+	var f = w.faces.get(_speaker) if w != null and "faces" in w else null
+	if f != null and is_instance_valid(f) and f.has_method("syllable"):
+		f.syllable(randf_range(0.55, 1.0) + maxf(float(e[3]), 0.0) * 0.5)
 
 
 ## Where the mouth is, when the person stands somewhere in the world (INF: heard from nowhere in particular).

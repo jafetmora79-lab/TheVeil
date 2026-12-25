@@ -215,8 +215,11 @@ func interact(by: Node) -> void:
 	match kind:
 		"hinge", "slide":
 			set_open(not is_open)
-			Sfx.play("door_open" if is_open else "door_close", global_position, -4.0 if kind == "slide" else 0.0,
+			var low: bool = by != null and by.get("crouching") == true          # bent low it is done with care: quieter, and heard less far (hunt.gd)
+			var small := kind == "slide" or label in ["Drawer", "Cabinet"]
+			Sfx.play("door_open" if is_open else "door_close", global_position, (-4.0 if kind == "slide" else 0.0) - (9.0 if low else 0.0),
 				1.3 if label in ["Drawer", "Cabinet"] else 1.0)
+			get_tree().call_group("veil_hunt", "heard", global_position, (2.5 if low else 8.0) if small else (4.0 if low else 14.0))
 		"pickup":
 			Game.add_item(item_id)
 			_take(false)

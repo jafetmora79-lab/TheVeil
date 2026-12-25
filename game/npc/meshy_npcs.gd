@@ -20,11 +20,11 @@ const MAP := {
 	"Res_Walker": "plaid_man", "Res_Neighbour": "tan_jacket", "Res_Driveway": "bomber",
 	"LT_Driver": "bomber", "LT_Window": "woman_red_plaid",
 }
-## Characters that have only their painted neutral face (no expression sheet): plain rigged GLBs `CHR_<slug>_Meshy.glb`, a VeilPlainFace as their face controller.
+## Characters that have only their painted neutral face (no expression sheet): plain rigged GLBs `CHR_<slug>_Meshy.glb`, living_face.gd as their face controller.
 const PLAIN := ["bomber", "clerk_burgundy", "woman_red_plaid", "tan_jacket", "plaid_man",
 	"eddie", "bearded_man", "police_officer", "police_redhair", "teen_blue_jacket", "store_clerk", "police_cap", "elderly_woman"]
-## Played by the Mixamo-rigged models (CHR_<slug>_Mixamo.glb): they play their own Walking / Running / Jump / Sit clips (NpcAnimator native mode). Their faces are the painted neutral face only
-## for now (VeilPlainFace): the expression work is on hold. The old expression-face models (CHR_<slug>_FaceTex.glb) are still in the repo for when it resumes.
+## Played by the Mixamo-rigged models (CHR_<slug>_Mixamo.glb): they play their own Walking / Running / Jump / Sit clips (NpcAnimator native mode). Their faces are their own painted face, bent
+## by game/npc/living_face.gd (brows, lids, mouth). The old expression-face models (CHR_<slug>_FaceTex.glb) are still in the repo for when it resumes.
 const MIXAMO := ["bomber", "woman_red_plaid", "tan_jacket", "eddie", "bearded_man", "police_officer", "police_redhair", "teen_blue_jacket", "store_clerk", "police_cap", "elderly_woman"]
 const EXTRAS := ["bomber", "woman_red_plaid", "tan_jacket", "plaid_man"]     # the town's neighbours, walkers and drivers (LT_*)
 const PROTAGONIST_GLB := "res://game/prototypes/protagonist_meshy/face/CHR_Protagonist_FaceTex.glb"
@@ -95,9 +95,11 @@ static func _plain(slug: String) -> Node3D:
 		return null
 	var pn := ps.instantiate() as Node3D
 	VeilSarahMeshyProto.psx_look(pn)
-	var pf := VeilPlainFace.new()
+	var pf: Node = load("res://game/npc/living_face.gd").new()      # (their own face, bent: brows, lids, mouth)
 	pf.name = "FaceTex"
 	pn.add_child(pf)
+	if not pf.setup(pn, slug):
+		push_warning("no living face for " + slug)
 	return pn
 
 

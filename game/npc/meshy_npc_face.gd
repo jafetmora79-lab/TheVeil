@@ -67,6 +67,20 @@ func blink() -> void:
 		face.blink()
 
 
+## How a line is said, on the face for as long as it lasts and a moment after; what a scene has set (set_expression) comes back then.
+func feel(name: String, seconds: float) -> void:
+	if face == null or not face.has_method("syllable"):
+		return
+	_override_left = seconds
+	face.expression = name
+
+
+## The mouth opens with the voice (npc_voices.gd), as far as the syllable is loud.
+func syllable(k := 1.0) -> void:
+	if face and face.has_method("syllable"):
+		face.syllable(k)
+
+
 func look(_direction: String, _seconds := 1.0) -> void:
 	pass                                          # the eyes are painted into the face texture: glances are done by the head (NpcAnimator)
 
@@ -85,6 +99,8 @@ func current_cells() -> Dictionary:
 
 ## Sarah's decal face and the protagonist's texture face know fewer expressions than the NPCs': what they lack becomes neutral.
 func _for_controller(expr: String) -> String:
+	if face.has_method("syllable"):
+		return "shocked" if expr == "scared" and (expression in ["shocked", "surprised"] or _override_left > 0.0) else expr      # (a living face knows them all)
 	if expr == "worried" and not (face is VeilNpcFaceTex):
 		return "neutral"
 	if expr == "angry" and face is VeilProtagonistFaceTex:

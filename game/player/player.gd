@@ -53,6 +53,7 @@ var controls_enabled := true
 var leash := Callable()                  ## (place, velocity) -> velocity: how far a scene lets the player walk off (game/world/scene_stay.gd)
 var look_enabled := true
 var crouching := false
+var hiding := false                    ## in a wardrobe or under a bed (game/world/hunt.gd)
 var force_crouch := false              ## a scene holds the player crouched (a low gap in a wall: review note #75)
 var auto_sprint := false                ## a scene walking the player (auto_input) has them run
 var _pitch := 0.0

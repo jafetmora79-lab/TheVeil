@@ -42,6 +42,9 @@ var _closed_t := 0.0
 var _streams := {}
 
 
+var hunt: VeilHunt                   ## what they know, where they look, the houses, hiding (game/world/hunt.gd)
+
+
 func setup(w: Node) -> void:
 	world = w
 	var f := FileAccess.open(CFG, FileAccess.READ)
@@ -64,6 +67,9 @@ func setup(w: Node) -> void:
 	quest = CAR_QUEST.new()
 	add_child(quest)
 	quest.setup(self)
+	hunt = VeilHunt.new()
+	add_child(hunt)
+	hunt.setup(w, self)
 	VeilRestPoint.supply_gate = sleep_gate
 	VeilRestPoint.may_go_out = scavenge_available
 	HOUND_AI.chase_gate = _may_chase                 # one hunter at a time, at the moment a chase would start
@@ -1263,62 +1269,20 @@ func _role_count(role: String) -> int:
 	return n
 
 
-## The player in one of the town's houses: the creatures stay outside and keep at it - the hunter walks the yard
-## and the street in front (its give-up clock waits), roamers keep patrolling. The moment the player is out again,
-## whatever is still about and near hears the door and comes to look (its own sight and hearing do the rest).
+## The player in one of the town's houses (only counted here: what is about finds its own way in, hunt.gd).
 var _was_in_house := false
-var _yard_t := 0.0
-var house_report := {"entered": 0, "exited": 0, "alerted_on_exit": 0}
+var house_report := {"entered": 0, "exited": 0}
 
 
-func _house_state(el: float) -> void:
+func _house_state() -> void:
 	var p := _player().global_position
 	var inside: bool = not world.in_car and in_house(p)
 	if inside and not _was_in_house:
 		house_report["entered"] += 1
-		_dbg("player went into a house: the creatures wait outside")
+		_dbg("player went into a house")
 	elif _was_in_house and not inside and not world.in_car:
 		house_report["exited"] += 1
-		for c in creatures:
-			var ai = c.get("ai")
-			var b: Node3D = c["node"]
-			if ai == null or not is_instance_valid(ai) or not is_instance_valid(b) or String(c.get("role", "")) == "leaving":
-				continue
-			if b.global_position.distance_to(p) < 40.0 and String(ai.state) in ["PATROL", "SUSPICIOUS", "SEARCH", "RETURN"]:
-				ai.home = b.global_position
-				ai.set("_last_seen", p)
-				ai.state = "SUSPICIOUS"
-				ai.set("awareness", maxf(float(ai.get("awareness")), 0.75))
-				c["born_el"] = el                             # a fresh start on the hunt
-				house_report["alerted_on_exit"] += 1
-				_dbg("%s heard the player come out (%.1f m)" % [c["kind"], b.global_position.distance_to(p)])
 	_was_in_house = inside
-	if not inside:
-		return
-	# inside: nobody gives up while the player hides; the hunter walks the yard (a new spot every few seconds)
-	_yard_t -= 1.0
-	for c in creatures:
-		var ai = c.get("ai")
-		if ai == null or not is_instance_valid(ai) or String(c.get("role", "")) == "leaving":
-			continue
-		c["born_el"] = float(c.get("born_el", el)) + 1.0
-		if String(c.get("role", "")) == "hunter" and _yard_t <= 0.0 and _last_out.is_finite() \
-				and String(ai.state) in ["SUSPICIOUS", "SEARCH"]:
-			var spot := _yard_spot(_last_out)
-			if spot.is_finite():
-				ai.set("_last_seen", spot)
-	if _yard_t <= 0.0:
-		_yard_t = 5.0
-
-
-## A point on open ground 3-7 m from where the player went in (the yard, the path, the street), never indoors.
-func _yard_spot(around: Vector3) -> Vector3:
-	for i in 8:
-		var a := randf() * TAU
-		var c := around + Vector3(cos(a), 0.0, sin(a)) * randf_range(3.0, 7.0)
-		if _outdoors_at(c) and not in_house(c, 1.0):
-			return c
-	return around
 
 
 func _direct(lv: int) -> void:
@@ -1327,9 +1291,8 @@ func _direct(lv: int) -> void:
 	var tgt := threat_target()
 	if emergency():
 		return
-	_house_state(el)
-	# the hunter keeps coming: refresh where it thinks the player is (never while it is chasing, recovering or
-	# already going home - a handgun shot or a lost trail sends it off for good)
+	_house_state()
+	# the hunter goes by its own eyes and ears; a handgun shot or a lost trail sends it off for good
 	var chasing := 0
 	for c in creatures:
 		var ai = c.get("ai")
@@ -1342,11 +1305,7 @@ func _direct(lv: int) -> void:
 		match String(c.get("role", "")):
 			"hunter":
 				if st_s in ["PATROL", "SUSPICIOUS", "SEARCH"]:
-					ai.home = b.global_position              # it is hunting: no leash back to where it came in
-					ai.set("_last_seen", tgt)
-					if st_s != "SUSPICIOUS":
-						ai.state = "SUSPICIOUS"
-					ai.set("awareness", maxf(float(ai.get("awareness")), 0.6))
+					ai.home = b.global_position              # it is hunting: no leash back to where it came in (where the player is it must find out by itself: hunt.gd)
 				elif st_s == "RETURN":
 					_leave(c, "hunter lost the trail or was driven off")
 				elif st_s == "CHASE" and not c.get("engaged", false):
@@ -1372,6 +1331,10 @@ func _direct(lv: int) -> void:
 		if not _promote_roamer(tgt):
 			var kind := _pick_kind(lv)
 			if _spawn_creature(kind, "hunter", tgt):
+				if not Game.has_flag(VeilHunt.TIP) and not world.in_car:
+					Game.set_flag(VeilHunt.TIP)
+					world.hud.set_hint("Something is looking for you. It goes by what it sees and hears: stay low, open doors crouched, hide in a wardrobe or under a bed.")
+					get_tree().create_timer(9.0, false).timeout.connect(func(): if is_instance_valid(world): world.hud.set_hint(""))
 				_next_hunt = el + _lvv("encounter_cooldown_s", lv, [60, 50, 40, 30, 22])
 			else:
 				_next_hunt = el + 3.0                     # no good spot this second: try again shortly
@@ -1460,10 +1423,18 @@ func _promote_roamer(tgt: Vector3) -> bool:
 		if String(c.get("role", "")) == "roamer" and c.get("ai") and is_instance_valid(c["ai"]) \
 				and (c["node"] as Node3D).global_position.distance_to(tgt) < 70.0:
 			c["role"] = "hunter"
+			if not String(c["ai"].state) in ["CHASE", "RECOVER"]:
+				_scent(c["ai"], tgt)
 			c["born_el"] = float(st().get("elapsed", 0.0))
 			_dbg("roamer %s promoted to hunter (%.1f m off)" % [c["kind"], (c["node"] as Node3D).global_position.distance_to(tgt)])
 			return true
 	return false
+
+
+## A hunter comes because something drew it to this part of the town: it knows the neighbourhood, not the player's place.
+func _scent(ai: Node, tgt: Vector3) -> void:
+	var a := randf() * TAU
+	ai.told(tgt + Vector3(cos(a), 0.0, sin(a)) * randf_range(5.0, 12.0), false)
 
 
 func _v(p: Vector3) -> String:
@@ -1585,6 +1556,7 @@ func _spawn_creature(kind: String, role: String, tgt: Vector3) -> bool:
 			return false
 		if kind == "skitter":
 			report["skitters"] += 1
+	ai.mind = hunt
 	var body: Node3D = ai.body
 	var el := float(st().get("elapsed", 0.0))
 	if role == "roamer":
@@ -1597,9 +1569,7 @@ func _spawn_creature(kind: String, role: String, tgt: Vector3) -> bool:
 		ai.state = "PATROL"
 		ai.set("_target", mid + side)
 	else:
-		ai.set("_last_seen", tgt)
-		ai.state = "SUSPICIOUS"
-		ai.set("awareness", 0.6)
+		_scent(ai, tgt)
 	creatures.append({"node": body, "ai": ai, "kind": kind, "role": role, "exit": at, "born_el": el, "born": Game.play_time,
 		"ref": body.global_position, "ref_t": 0.0})
 	report["spawned"] += 1

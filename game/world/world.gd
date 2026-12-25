@@ -905,7 +905,7 @@ func player_held() -> bool:
 		return false
 	if in_talk():
 		return true
-	if player.controls_enabled or Sfx.struggling:
+	if player.controls_enabled or Sfx.struggling or player.hiding:
 		return false
 	return not (hud != null and hud.inv_panel != null and hud.inv_panel.visible) and not (nav != null and nav.get("open") == true)
 
@@ -1073,10 +1073,27 @@ func _on_line(speaker: String, _t: String, dur: float) -> void:
 	var st: Array = TALK_STYLE.get(speaker, ["neutral", "idle"])
 	if Game.has_flag("p3_mist") and speaker == "Eddie":
 		st = ["scared", "scared"]
+	if f.has_method("feel") and Game.has_flag("p3_mist") and speaker == "Eddie":
+		st = ["neutral", "scared"]                    # (their faces go with what is said now: no fright frozen on one for the rest of the game)
 	f.set_expression(st[0])
 	f.say(dur * 0.85, st[1])
+	if f.has_method("feel"):
+		f.feel(_line_mood(speaker, _t), dur + 1.2)
 	if animators.has(speaker):
 		animators[speaker].talk(dur * 0.9)
+
+
+## What a face does with a line: a shout, a doubt, a question.
+func _line_mood(speaker: String, text: String) -> String:
+	var t := text.strip_edges()
+	var dark := Game.has_flag("p3_mist")
+	if t.ends_with("!"):
+		return ("angry" if speaker == "Marcus" else "scared") if dark else "warm"
+	if "..." in t or "…" in t or (dark and t.ends_with("?")):
+		return "worried"
+	if dark:
+		return "worried" if speaker in ["Eddie", "Noah"] and t.length() % 2 == 0 else "neutral"
+	return "warm" if speaker == "Eddie" else "neutral"
 
 
 ## Instance an approved Pack 06 character as an NPC: procedural body animation (NpcAnimator) + VeilFace.
@@ -5332,6 +5349,8 @@ func save(path := "") -> void:
 	if Game.has_flag("p4_started"):
 		Game.world_state["shelter_roster"] = shelter_roster()
 	var p := player.global_position
+	if player.hiding:
+		p = VeilHunt.of(self).front              # (a save never starts inside a wardrobe)
 	Game.player_state = {"in_vehicle": in_car, "pos": [p.x, p.y, p.z], "yaw": player.rotation.y, "health": player.health}
 	Game.vehicle_state = sedan.state()
 	Game.save_game(path if path != "" else Game.SAVE_PATH)
