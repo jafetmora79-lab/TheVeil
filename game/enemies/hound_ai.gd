@@ -211,6 +211,12 @@ var _sniff_t := 0.0
 var _go_t := 0.0
 var _hear_t := 0.0
 var _run_dir := Vector3.ZERO        ## which way they ran when it last saw them
+var tracking := false               ## a Hound with its nose on a trail (hunt.scent)
+var nose_i := 0                     ## how far along the trail it has got
+var _track_t := 0.0
+var over := {}                      ## a Skitter's way over a roof (hunt._pick_windows)
+var climbing := false
+var blind_t := -20.0                ## the torch in its eyes (hunt.dazzled)
 const HOUSE_PACE := 3.3             ## in a house it cannot run flat out
 
 
@@ -249,6 +255,48 @@ func stands_before(at: Vector3) -> bool:
 	return _flat(body.global_position, at) < 2.2 and (way.get("pts", []) as Array).size() == 1 and _flat(body.global_position, way["n"].out(way["pts"][0])) < 0.35
 
 
+## It stands with its nose at something for that long.
+func stay_put(secs: float) -> void:
+	if state == "SEARCH":
+		_plan_t = 99.0
+		_sniff_t = secs
+		tracking = false
+		if _plan.is_empty():
+			_plan = [body.global_position]
+
+
+## Along the trail; false = it has no scent of them.
+func _follow_scent(delta: float) -> bool:
+	if sound_kind != "hound" or _track_t > 45.0:
+		return false
+	var c: Dictionary = mind.scent(body.global_position, nose_i)
+	if not c.is_empty() and (_scent_to.is_empty() or _flat(body.global_position, _scent_to["p"]) < 1.1):
+		_scent_to = c
+	if _scent_to.is_empty():
+		return false
+	if _flat(body.global_position, _scent_to["p"]) < 1.1:
+		nose_i = maxi(nose_i, int(_scent_to["i"]))
+		_scent_to = {}
+		return not mind.scent(body.global_position, nose_i).is_empty()
+	tracking = true
+	sure = true                                                      # (its nose tells it they went in there)
+	_track_t += delta
+	_go_t += delta
+	_move_to(_scent_to["p"], walk_speed * 2.0, delta, "Walk")
+	if _flat(body.global_position, _scent_ref) > 0.6:
+		_scent_ref = body.global_position
+		_go_t = 0.0
+	elif _go_t > 6.0:                                                # no way through there
+		nose_i = int(_scent_to["i"])
+		_scent_to = {}
+		_go_t = 0.0
+	return true
+
+
+var _scent_to := {}
+var _scent_ref := Vector3.ZERO
+
+
 func at_door(at: Vector3) -> void:
 	_idle(0.0, "Attack_Bite")
 	_face(at - body.global_position)
@@ -264,10 +312,22 @@ func _search_plan(delta: float, sees: bool, hears: bool, dist: float) -> void:
 	elif hears:
 		told(mind.fuzz(_tp(), dist), mind.nav_at(_tp()) != null)
 		return
+	if _plan_t < 50.0 and _follow_scent(delta):
+		return
+	if tracking:                                                     # the end of it: it looks round there
+		tracking = _track_t < 45.0 and mind.player.hiding and _flat(body.global_position, mind.front) < 2.6
+		if tracking:
+			_plan = [mind.front]
+			_plan_t = 0.0
+		else:
+			begin_search(body.global_position)
+			return
 	if _plan.is_empty():
+		mind.gave_up(self)
 		state = "RETURN"
 		awareness = 0.0
 		sure = false
+		_track_t = 0.0
 		lost.emit()
 		return
 	_plan_t += delta
@@ -302,6 +362,10 @@ func _physics_process(delta: float) -> void:
 	var sees := _can_see(dist)
 	var hears := _can_hear(dist)
 	var far_home := Vector2(body.global_position.x - home.x, body.global_position.z - home.z).length() > leash
+	if mind != null and state in ["CHASE", "SUSPICIOUS", "SEARCH"] and mind.dazzled(self, delta):
+		_idle(delta, "Alert")
+		_face(to_p)
+		return
 	match state:
 		"PATROL", "RETURN":
 			if far_home or (flee and state == "RETURN"):
@@ -516,6 +580,8 @@ func recoil(seconds: float, mode: String) -> void:
 func investigate(at: Vector3, linger: float, hunt_after := 0.0) -> bool:
 	if hold or state in ["CHASE", "RECOVER"]:
 		return false
+	if mind != null and hunt_after == 20.0 and linger > 6.5 and mind.fooled_before(self):       # (a thing thrown, throwing.gd; not a shot)
+		return true
 	state = "INVESTIGATE"
 	_inv_at = at
 	_inv_t = maxf(linger, hunt_after)
@@ -553,6 +619,8 @@ func _start_chase() -> void:
 	_unseen = 0.0
 	awareness = 1.0
 	chases += 1
+	if mind != null and chases == 1:
+		VeilYells.companion()
 	if chases == 1:
 		noticed.emit()
 
@@ -575,6 +643,10 @@ func _can_see(dist: float) -> bool:
 		return false
 	var crouch: bool = player.get("crouching") == true
 	var rng := sight_range_crouch if crouch else sight_range
+	if mind != null:
+		rng *= mind.sight(self)
+		if mind.overlooks(self, dist):
+			return false
 	if dist > rng:
 		return false
 	var fwd := body.global_transform.basis.z         # the model faces +Z
@@ -600,6 +672,8 @@ func _can_hear(dist: float) -> bool:
 		return false
 	var crouch: bool = player.get("crouching") == true
 	var r := 1.8 if crouch else ((11.0 if mind == null else 16.0) if v > 3.6 else 4.5)
+	if mind != null:
+		r *= mind.hearing(self)
 	return dist < r
 
 

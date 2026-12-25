@@ -470,6 +470,7 @@ func on_you(sk: Node3D = null, lie := Vector3.INF) -> void:
 		Sfx.jumpscare("skitter")
 	else:
 		Sfx.bank_at("ss_rush", n.global_position, 3.0, 6.0)
+	VeilYells.player("fear", -1.0)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(0.86, 0.9, 1.0)
 	lamp.light_energy = 1.8

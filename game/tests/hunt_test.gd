@@ -2,6 +2,8 @@ extends SceneTree
 ## How the creatures of a supply trip hunt (game/world/hunt.gd).
 ##   (default)  the houses' grids: every room and hiding place can be reached from the front door
 ##   -- walk=K  a hunter really goes into a third of the houses (K = 0, 1, 2) through a shut door and to the far end
+##   -- arts    what each kind is good at: the Hound's nose, holding one's breath, the roof and the window, the torch, the crab, what they learn, Scare intensity
+##   -- roofs   a way over the roof of every house for a Skitter
 ##   -- hunt    not told anything it knows nothing; noises; hiding seen and unseen; coming out; leaving again
 const DEV := preload("res://game/chapters/setups/dev_chapter7.gd")
 var fails := 0
@@ -104,6 +106,11 @@ func _run() -> void:
 		for i in houses.size():
 			if i % 3 == k:
 				await _walk(houses[i])
+	elif "arts" in args:
+		await _arts(houses)
+	elif "roofs" in args:
+		for s in houses:
+			await _roofs(s)
 	elif "hunt" in args:
 		await _hunt(houses)
 	else:
@@ -160,17 +167,17 @@ func _walk(s) -> void:
 	var still := 0.0
 	var last: Vector3 = ai.body.global_position
 	var t := 0.0
-	while t < 45.0 and n.local(ai.body.global_position).distance_to(far) > 1.4:
+	while t < 60.0 and (n.local(ai.body.global_position).distance_to(far) > 1.4 or ai.climbing):
 		await physics_frame
 		t += 1.0 / 60
 		still = 0.0 if ai.body.global_position.distance_to(last) > 0.005 else still + 1.0 / 60
 		worst = maxf(worst, still)
 		last = ai.body.global_position
 	var y: float = n.house.to_local(ai.body.global_position).y
-	ok("walk_in_" + String(s.house.name), t < 45.0 and absf(y - n.floor_y) < 0.2, "%s %.1f s, longest stop %.1f s, at %s of %s, %s, floor %.2f" % [kind, t, worst, n.local(ai.body.global_position), far, ai.state, y])
+	ok("walk_in_" + String(s.house.name), t < 60.0 and absf(y - n.floor_y) < 0.2, "%s %.1f s, longest stop %.1f s, at %s of %s, %s, floor %.2f" % [kind, t, worst, n.local(ai.body.global_position), far, ai.state, y])
 	# and out again, over what it left of the doors
 	ex._leave(ex.creatures[0], "test")
-	var t2 := await until(func(): return not is_instance_valid(ai) or not n.in_rooms(n.local(ai.body.global_position), 1.5), 30.0)
+	var t2 := await until(func(): return not is_instance_valid(ai) or (not ai.climbing) and not n.in_rooms(n.local(ai.body.global_position), 1.5), 30.0)
 	ok("walk_out_" + String(s.house.name), t2 >= 0.0, "%.1f s" % t2)
 	p.hiding = false
 	p.set_physics_process(true)
@@ -278,3 +285,221 @@ func _hunt(houses: Array) -> void:
 	put(out + Vector3(0, 0.4, 28.0))
 	t = await until(func(): return ai.state == "SEARCH", 14.0)
 	ok("chase_lost", t >= 0.0 and ai._last_seen.distance_to(p.global_position) > 12.0, "%.1f s, thinks %.1f m wrong" % [t, ai._last_seen.distance_to(p.global_position)])
+
+
+func _roofs(s) -> void:
+	var n = await built(s)
+	await frames(3)
+	var good: Array = n.windows.filter(func(x): return x["eave"] > 0.0)
+	var bad: Array = []
+	var longest := 0
+	for a in good:
+		for b in good:
+			var way: Array = hu.roof_way(a, b)
+			longest = maxi(longest, way.size())
+			if way.is_empty():
+				bad.append("none")
+			for i in range(3, way.size() - 2):
+				if (way[i][0] as Vector3).distance_to(way[i - 1][0]) > 2.6:
+					bad.append("%.1f m" % (way[i][0] as Vector3).distance_to(way[i - 1][0]))
+	var over := 0
+	for a in good:
+		for b in good:
+			over += int(a != b and not hu.roof_way(a, b).is_empty())
+	ok("roof_" + String(s.house.name), good.size() >= 2 and longest > 8 and bad.all(func(x): return x == "none"), "%d windows, %d a way in, %d of %d ways over, longest %d, %s" % [n.windows.size(), good.size(), over, good.size() * (good.size() - 1), longest, bad.filter(func(x): return x != "none").slice(0, 4)])
+
+
+func _arts(houses: Array) -> void:
+	var s = houses.filter(func(h): return get_nodes_in_group("veil_hide").any(func(x): return x.scav_house == h.house and x.kind == "wardrobe"))[0]
+	var n = await built(s)
+	await frames(3)
+	shut(n)
+	var ward = get_nodes_in_group("veil_hide").filter(func(x): return x.scav_house == s.house and x.kind == "wardrobe")[0]
+	var game = root.get_node("Game")
+	var hr = load("res://game/world/hunt.gd")
+	var door: Dictionary = hu._outer_door(n)
+	var porch: Vector2 = hu._porch(n, door)
+	var yard: Vector3 = n.out(porch) + (n.out(porch) - n.out(n.rooms[0].get_center())).normalized() * 6.0
+	# ---- the Skitter: over the roof, on the pane, in; every frame: no jumps
+	p.hiding = true
+	p.set_physics_process(false)
+	var goal: Vector2 = n.at(n.grid.get_closest_point(n.local(ward.front())))
+	put(n.out(goal))
+	ex._last_out = n.out(porch)
+	var ai = hunter("skitter", yard)
+	await frames(5)
+	ai.told(n.out(goal), true)
+	var high := 0.0
+	var wall := ""
+	var jump := 0.0
+	var last: Vector3 = ai.body.global_position
+	var t := 0.0
+	while t < 60.0 and is_instance_valid(ai) and (ai.climbing or not n.in_rooms(n.local(ai.body.global_position))):
+		await process_frame
+		t += 1.0 / 60
+		if ai.climbing and wall == "":
+			for x in n.windows:
+				wall += "%s eave %.1f to: " % [x["o"], x["eave"] - n.house.global_position.y]
+				for y in n.windows:
+					wall += "%d " % (hu.roof_way(x, y).size() if x["eave"] > 0.0 and y["eave"] > 0.0 else -1)
+		jump = maxf(jump, last.distance_to(ai.body.global_position))
+		last = ai.body.global_position
+		high = maxf(high, n.house.to_local(last).y)
+	await frames(60)
+	ok("skitter_over_the_roof", t < 60.0 and high > 3.0 and hu.report.get("roof", 0) == 1 and hu.report.get("windows", 0) == 1 and not door["it"].is_open, "%.1f s, %.1f m up, %s" % [t, high, wall])
+	ok("skitter_never_jumps", jump < 0.25, "%.2f m in a frame" % jump)
+	ok("skitter_on_its_feet", ai.body.global_basis.y.normalized().y > 0.99 and absf(n.house.to_local(ai.body.global_position).y - n.floor_y) < 0.15 and not ai.hold and ai.body.collision_layer != 0, "%.2f" % n.house.to_local(ai.body.global_position).y)
+	# shot off the wall
+	shut(n)
+	ai = hunter("skitter", yard)
+	await frames(5)
+	ai.told(n.out(goal), true)
+	await until(func(): return ai.climbing and ai.body.global_position.y > yard.y + 1.2, 30.0)
+	ai.recoil(1.0, "back")
+	await frames(60)
+	ok("skitter_shot_down", not ai.climbing and not ai.hold and absf(n.house.to_local(ai.body.global_position).y) < 1.0, "%.2f" % n.house.to_local(ai.body.global_position).y)
+	p.hiding = false
+	p.set_physics_process(true)
+	# ---- the torch
+	put(yard)
+	ai = hunter("skitter", yard + Vector3(5, 0, 0))
+	var torch = get_first_node_in_group("veil_flashlight")
+	ok("has_torch", torch != null)
+	await frames(3)
+	p.set_yaw_pitch(-PI * 0.5, -0.12)
+	ai._last_seen = p.global_position
+	ai.awareness = 1.0
+	ai.body.rotation.y = -PI * 0.5
+	if torch:
+		torch.set_on(true)
+		var far0: float = hu.sight(ai)
+		ai._start_chase()
+		await frames(20)
+		ok("torch_stops_it", hu.report.get("dazzled", 0) == 1 and ai.blind_t > 0.0 and ai.body.velocity.length() < 0.1, str(hu.report.get("dazzled", 0)))
+		await frames(120)
+		ok("not_for_long", ai.blind_t < 0.0 and hu.report["dazzled"] == 1)
+		torch.set_on(false)
+		ok("torch_seen_from_far", far0 > hu.sight(ai) * 1.3)
+	var sg = w.get_node_or_null("Struggle")
+	if sg and sg.active:
+		sg._finish(true) if sg.has_method("_finish") else null
+	# ---- the crab: who stands still is not seen; it hears more; it breaks the door and stays outside
+	ai = hunter("crab", yard)
+	put(yard + Vector3(5, 0, 0))
+	await frames(6)
+	ai.body.rotation.y = PI * 0.5
+	p.velocity = Vector3.ZERO
+	ok("crab_overlooks_still", not ai._can_see(5.0))
+	p.velocity = Vector3(2.0, 0, 0)
+	ok("crab_sees_moving", ai._can_see(5.0))
+	p.velocity = Vector3.ZERO
+	shut(n)
+	p.hiding = true
+	put(n.out(goal))
+	ai = hunter("crab", n.out(porch) + (n.out(porch) - n.out(n.rooms[0].get_center())).normalized() * 1.5)
+	await frames(3)
+	ai.told(n.out(goal), true)
+	t = await until(func(): return door["it"].is_open, 40.0)
+	ok("crab_breaks_the_door", t >= 0.0, "%.1f s" % t)
+	await frames(600)
+	ok("crab_stays_outside", not is_instance_valid(ai) or not n.in_rooms(n.local(ai.body.global_position)))
+	p.hiding = false
+	# ---- the Hound: along the way they walked, into the house, to the wardrobe
+	for luck in ["good", "bad"]:
+		shut(n)
+		for d in n.doors:
+			d["it"].set_open(true, true)
+		hr.auto_breath = luck
+		hu.trail.clear()
+		hu.report["nosed"] = 0
+		hu.report["dragged"] = 0
+		p.health = 100.0
+		for c in ex.creatures:
+			if is_instance_valid(c["node"]):
+				c["node"].queue_free()
+		ex.creatures = []
+		put(yard)
+		var way: Array = hu._route(n, porch, n.local(ward.front()))
+		var at: Vector3 = yard
+		for q in [n.out(porch)] + way.map(func(x): return n.out(x)):
+			while at.distance_to(q) > 0.3:
+				at = at.move_toward(q, 0.3)
+				put(at + Vector3(0, 0.1, 0))
+				await physics_frame
+				await process_frame
+		put(ward.front())
+		await frames(20)
+		ward.doors[0].set_open(true, true)
+		hu.hide_in(ward)
+		await until(func(): return p.hiding and not hu._busy, 3.0)
+		ok("trail_laid_" + luck, hu.trail.size() >= 5, "%d" % hu.trail.size())
+		ai = hunter("hound", yard)
+		await frames(2)
+		ai.nose_i = 0
+		ai.sure = false
+		ai.begin_search(yard)
+		t = await until(func(): return hu.report["nosed"] > 0, 45.0)
+		ok("hound_follows_" + luck, t >= 0.0, "%.1f s, stands %.1f m off" % [t, ai.body.global_position.distance_to(hu.front)])
+		if luck == "good":
+			t = await until(func(): return ai.state == "RETURN", 80.0)
+			ok("held_breath", hu.report["dragged"] == 0 and p.hiding and t >= 0.0, "%.1f s until it goes" % t)
+			hu.come_out()
+			await until(func(): return not p.hiding, 3.0)
+		else:
+			t = await until(func(): return not p.hiding and hu.report["dragged"] == 1, 10.0)
+			ok("breathed", t >= 0.0, "%.1f s" % t)
+	# ---- the player's own voice in the microphone
+	var mic = load("res://game/audio/mic.gd")
+	var was_mic = game.settings["microphone"]
+	for c in ex.creatures:
+		if is_instance_valid(c["node"]):
+			c["node"].queue_free()
+	ex.creatures = []
+	mic.fake = 0.0
+	put(yard)
+	ai = hunter("hound", yard + Vector3(16, 0, 0))
+	ai.body.rotation.y = PI * 0.5
+	mic.fake = 0.95
+	game.settings["microphone"] = false
+	await frames(30)
+	ok("mic_off_is_off", int(hu.report.get("voice", 0)) == 0)
+	game.settings["microphone"] = true
+	await frames(30)
+	ok("shout_is_heard", int(hu.report.get("voice", 0)) == 1 and ai.state != "PATROL", str(ai.state))
+	mic.fake = 0.0
+	await frames(5)
+	ok("mic_goes_quiet", mic.level == 0.0)
+	mic.fake = -1.0
+	game.settings["microphone"] = was_mic
+	# ---- they cry out, each in their own voice
+	var yl = load("res://game/audio/yells.gd")
+	yl.cried.clear()
+	yl._last.clear()
+	put(yard)
+	await frames(80)
+	root.get_node("Sfx").play("hurt", p.global_position)
+	ok("player_cries", yl.cried.size() == 1 and yl.cried[0][0] == yl.PLAYER, str(yl.cried))
+	var all := true
+	for v in ["youngman", "sheriff", "widow", "craftswoman", "kid", "hiker", "trapper", "mercer", "collector", "drifter", "decorator", "peddler"]:
+		for k in ["fear_0", "fear_1", "pain_0", "pain_1"]:
+			all = all and ResourceLoader.exists("res://game/audio/yells/%s_%s.wav" % [v, k])
+	ok("every_voice_has_yells", all)
+	# ---- what they learn, and how hard it is
+	var wise: float = hu.wise("hid")
+	ok("learned_hiding", wise >= 1.0, str(wise))
+	game.world_state["hunt_wise"] = {"hid": 4.0, "threw": 0.0, "night": hu._night()}
+	var nights: Dictionary = game.world_state.get("shelter_nights", {})
+	nights["t1"] = {}
+	game.world_state["shelter_nights"] = nights
+	ok("forgets_overnight", hu.wise("hid") == 3.0)
+	var was = game.settings["scare"]
+	var got := []
+	for k in 3:
+		game.settings["scare"] = k
+		got.append([hu.hearing(ai) if is_instance_valid(ai) else 0.0, ex._lvv("encounter_cooldown_s", 2, [60, 50, 40]), w.fear.often() if w.get("fear") else 0.0])
+	game.settings["scare"] = was
+	ok("scare_intensity", got[0][1] > got[1][1] and got[1][1] > got[2][1] and got[0][2] < got[2][2], str(got))
+	var panel = load("res://game/ui/settings_panel.gd").new()
+	root.add_child(panel)
+	var btn = panel.find_child("Scare", true, false)
+	ok("setting_there", btn != null and "Normal" in btn.text)

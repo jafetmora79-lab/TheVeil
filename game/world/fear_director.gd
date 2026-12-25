@@ -83,13 +83,18 @@ func _process(delta: float) -> void:
 	if _far <= 0.0:
 		_far = randf_range(30.0, 75.0)
 		_far_sound()
-	_next -= delta * pace / (SHELTER_GAP if in_shelter() else 1.0)
+	_next -= delta * pace * often() / (SHELTER_GAP if in_shelter() else 1.0)
 	if _next <= 0.0:
 		_next = randf_range(GAP.x, GAP.y)
 		_run()
 
 
 # ------------------------------------------------------------------ when
+## Settings > Scare intensity.
+static func often() -> float:
+	return [0.5, 1.0, 1.6][clampi(int(Game.settings.get("scare", 1)), 0, 2)]
+
+
 func free_play() -> bool:
 	if not Game.has_flag("p3_doors_shut") or not world._world_live or get_tree().paused:
 		return false
@@ -543,7 +548,7 @@ func _clear_run(from: Vector3) -> bool:
 
 ## It has seen them, and it comes. n: the one that stands there (null: from behind).
 func _attack(n: Node3D = null) -> void:
-	_rest_until = _t + ATTACK_REST / pace
+	_rest_until = _t + ATTACK_REST / (pace * often())
 	report["attack"] = int(report.get("attack", 0)) + 1
 	var was := _busy
 	_busy = true

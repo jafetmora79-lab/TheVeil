@@ -4,15 +4,23 @@ class_name VeilHunt
 ##   - `heard(at, reach)`   something made a noise (doors, drawers, interactable.gd): whatever is near enough goes to look, the further off the less exactly
 ##   - `plan(ai, at)`       lost them, or found nobody at a noise: the places it looks at, nearest first (behind the corners and cars round there, a house's rooms, the front of its wardrobes and beds)
 ##   - `guide(ai, goal, d)` the way there, into and through the houses that can be searched: a grid of each house (AStar2D, made over a few frames), so nothing gets wedged on furniture; a shut door is broken in
+##   - smell                a Hound picks up where somebody walked not long ago and follows it (`scent`), as far as a hiding place: then nobody may breathe (`_nose`)
+##   - Skitters             come in over the roof and through a window (`_over_the_roof`); the light of the torch gives the player away from further off, but right in the eyes it stops them for a moment (`dazzled`)
+##   - the crab             hears best and is nearly blind: who stands still is not seen; it breaks the door in
+##   - learning             `wise(k)`: what worked on them too often (hiding, throwing things) works less; every night they forget one
 ##   - hiding               a wardrobe or a bed (game/world/hide_spots.gd): safe unless it saw them get in; then it has the doors off and drags them out into a struggle
 ## The brain itself is game/enemies/hound_ai.gd; what is here only answers it (`ai.mind`). Story creatures have no mind set and are as they were.
 
 const CELL := 0.25
 const AROUND := 3.0                  ## metres of yard round a house in its grid
 const R := 0.33                      ## half the width of what goes in
-const SMASH := {"hound": 4, "skitter": 5}
+const SMASH := {"hound": 4, "skitter": 5, "crab": 2}
 const HIT_EVERY := 0.75
 const TIP := "hunt_tip"
+const HARD := [0.8, 1.0, 1.2]        ## Settings > Scare intensity (Low, Normal, High): how far they see and hear
+const SMELL := [30.0, 55.0, 85.0]    ## seconds a Hound can still smell where somebody walked (bent low: half of it)
+const BREATH := [2.2, 3.0, 4.2]      ## seconds without a breath while something has its nose at the door
+const ROOF_LAYER := 2048             ## the outside of a house as a solid, for the rays that find a Skitter's way over it
 
 var world: Node
 var player: CharacterBody3D
@@ -61,7 +69,7 @@ func heard(at: Vector3, reach: float) -> void:
 		return
 	for ai in hunters():
 		var d: float = ai.body.global_position.distance_to(at)
-		if d > reach or ai.hold or String(ai.state) in ["CHASE", "RECOVER"] or ai.flee:
+		if d > reach * hearing(ai) or ai.hold or String(ai.state) in ["CHASE", "RECOVER"] or ai.flee:
 			continue
 		report["heard"] += 1
 		var n := nav_at(at)
@@ -83,6 +91,7 @@ class Nav:
 	var row := 0
 	var doors: Array = []            ## {it, at: Vector2, hits, t}
 	var rids: Array[RID] = []
+	var windows: Array = []          ## {glass: Vector3, out: Vector3 (world), o: Vector2, i: Vector2 (cells before it, outside and in), broken}
 
 	func local(p: Vector3) -> Vector2:
 		var l := house.to_local(p)
@@ -174,6 +183,7 @@ func _build(n: Nav, rows: int) -> void:
 	for k in rows:
 		if n.row >= n.h:
 			_one_piece(n)
+			_find_windows(n)
 			n.ready = true
 			return
 		for x in n.w:
@@ -260,7 +270,7 @@ func _nav_round(p: Vector3) -> Nav:
 func guide(ai: Node, goal: Vector3, delta: float) -> Vector3:
 	var b: CharacterBody3D = ai.body
 	var n := _nav_round(b.global_position)
-	if ai.sound_kind == "crab":                             # too broad for any door: it stays outside, before the one they went in by
+	if ai.sound_kind == "crab":                             # too broad for any door: it breaks it in, and stands there with its claws in the hall
 		var g := nav_at(goal, 0.0)
 		if g != null:
 			var d := _outer_door(g)
@@ -268,6 +278,14 @@ func guide(ai: Node, goal: Vector3, delta: float) -> Vector3:
 				return goal
 			var o := g.out(_porch(g, d))
 			if b.global_position.distance_to(o) < 2.4 or (n == g and ai._stuck_t > 0.35):
+				if ai.sure and not d["it"].is_open and b.global_position.distance_to(o) < 3.2:
+					_smash(ai, g, d, delta)
+					d["claws"] = 4.0
+					return Vector3.INF
+				d["claws"] = float(d.get("claws", 0.0)) - delta
+				if float(d["claws"]) > 0.0 or (String(ai.state) == "CHASE" and ai._unseen < 3.0):
+					ai.at_door(g.out(d["at"]))
+					return Vector3.INF
 				report["shut_out"] += 1
 				ai.shut_out()
 				return Vector3.INF
@@ -280,6 +298,15 @@ func guide(ai: Node, goal: Vector3, delta: float) -> Vector3:
 		return goal if not n.in_rooms(n.local(b.global_position), 1.0) and nav_at(goal) == null else Vector3.INF
 	var lb := n.local(b.global_position)
 	var lg := n.local(goal)
+	if not ai.over.is_empty():                               # a Skitter on its way to a wall it can climb
+		if ai.over["n"] != n or n.in_rooms(lb):
+			ai.over = {}
+		else:
+			lg = ai.over["a"]["o"]
+			if lb.distance_to(lg) < 0.45:
+				_over_the_roof(ai, n, ai.over["a"], ai.over["b"])
+				ai.over = {}
+				return Vector3.INF
 	var edge := n.region.grow(-CELL)
 	if not edge.has_point(lg):
 		var c := lg.clamp(edge.position, edge.end)
@@ -306,6 +333,8 @@ func guide(ai: Node, goal: Vector3, delta: float) -> Vector3:
 				if not n.in_rooms(lb) and not ai.sure:
 					report["shut_out"] += 1
 					ai.shut_out()                           # (nothing tells it anybody is in there)
+				elif ai.sound_kind == "skitter" and not n.in_rooms(lb) and _pick_windows(ai, n, n.local(goal)):
+					ai.way = {}                             # no door for a Skitter: over the roof and in by a window
 				else:
 					_smash(ai, n, d, delta)
 				return Vector3.INF
@@ -360,7 +389,7 @@ func _smash(ai: Node, n: Nav, d: Dictionary, delta: float) -> void:
 	d["t"] = float(d["t"]) - delta
 	if float(d["t"]) > 0.0:
 		return
-	d["t"] = HIT_EVERY
+	d["t"] = HIT_EVERY * (1.8 if ai.sound_kind == "crab" else 1.0)
 	d["hits"] = int(d["hits"]) + 1
 	var last: bool = int(d["hits"]) >= int(SMASH.get(ai.sound_kind, 4)) or nav_at(player.global_position) != n
 	Sfx.play("impact", at, 2.0 if last else -3.0, 0.8 if last else 1.15)
@@ -452,6 +481,11 @@ func hide_in(h: Node) -> void:
 	player.hiding = true
 	player._footsteps(false, false, false)
 	player._set_prompt("")
+	_smelled = []
+	var torch = get_tree().get_first_node_in_group("veil_flashlight")
+	_torch = torch != null and torch.on
+	if _torch:
+		torch.set_on(false)                                  # nobody hides with a light on
 	spot = {"h": h}
 	var eye: Transform3D = h.eye(front)
 	_yaw = eye.basis.get_euler().y
@@ -478,6 +512,9 @@ func hide_in(h: Node) -> void:
 func _process(delta: float) -> void:
 	if ex == null or player == null:
 		return
+	_t += delta
+	_walked()
+	_microphone(delta)
 	for s in _houses():                                      # the grid of the house the player is at, before anything needs it
 		if ex.active() and (s.house as Node3D).global_position.distance_to(player.global_position) < 24.0:
 			var n := _nav(s)
@@ -495,6 +532,13 @@ func _process(delta: float) -> void:
 			seen_by = null
 		elif seen_by.body.global_position.distance_to(front) < 1.5 or seen_by.stands_before(front):
 			_drag_out(seen_by)
+	else:
+		for ai in hunters():
+			if String(ai.state) == "SEARCH" and not ai in _smelled and ai.sound_kind != "crab" and (ai.body.global_position.distance_to(front) < 1.5 or ai.stands_before(front)):
+				_smelled.append(ai)
+				if ai.tracking or randf() < clampf(0.3 * (wise("hid") - 1.0), 0.0, 0.8):
+					_nose(ai)
+					break
 
 
 func _input(event: InputEvent) -> void:
@@ -528,6 +572,10 @@ func come_out(secs := 0.45) -> void:
 	player._set_prompt("")
 	spot = {}
 	_busy = false
+	if _torch:
+		var torch = get_tree().get_first_node_in_group("veil_flashlight")
+		if torch:
+			torch.set_on(true)
 	if not world.in_talk():
 		player.controls_enabled = true
 
@@ -538,6 +586,7 @@ func _drag_out(ai: Node) -> void:
 	report["dragged"] += 1
 	ai.hold = true
 	Sfx.play("impact", front, 3.0, 0.9)
+	VeilYells.player("fear", 0.0)
 	world._shake(player.camera, 0.35, 0.05)
 	await come_out(0.28)
 	if not is_instance_valid(ai):
@@ -553,3 +602,431 @@ func _drag_out(ai: Node) -> void:
 		ai.voice.bite()
 		ai._bite_t = ai.bite_cooldown
 		player.damage(minf(ai.bite_damage, maxf(float(player.health) - 5.0, 0.0)), ai.body.global_position)
+
+
+# ------------------------------------------------------------------ what each of them is good at
+static func _hard(a: Array) -> float:
+	return a[clampi(int(Game.settings.get("scare", 1)), 0, 2)]
+
+
+func _torch_on() -> bool:
+	var f = get_tree().get_first_node_in_group("veil_flashlight")
+	return f != null and f.on and f.spot.visible
+
+
+## How far it sees, as a share of its own range.
+func sight(ai: Node) -> float:
+	return _hard(HARD) * (1.4 if _torch_on() else 1.0) * (0.65 if ai.sound_kind == "crab" else 1.0)
+
+
+func hearing(ai: Node) -> float:
+	return _hard(HARD) * (1.6 if ai.sound_kind == "crab" else 1.0)
+
+
+## The crab: somebody who stands still is a post to it.
+func overlooks(ai: Node, dist: float) -> bool:
+	return ai.sound_kind == "crab" and dist > 2.6 and Vector2(player.velocity.x, player.velocity.z).length() < 0.3 and not world.in_car
+
+
+## The torch right in a Skitter's eyes: it stops, for a moment, and not again for a while.
+func dazzled(ai: Node, delta: float) -> bool:
+	if ai.sound_kind != "skitter":
+		return false
+	ai.blind_t -= delta
+	if ai.blind_t > 0.0:
+		return true
+	if ai.blind_t > -11.0 or not _torch_on():
+		return false
+	var cam: Camera3D = player.camera
+	var to: Vector3 = ai.body.global_position + Vector3(0, 0.45, 0) - cam.global_position
+	if to.length() > 7.5 or rad_to_deg((-cam.global_basis.z).angle_to(to)) > 10.0 or not ai.sees_player():
+		return false
+	ai.blind_t = 1.5
+	report["dazzled"] = int(report.get("dazzled", 0)) + 1
+	Sfx.bank_at("sk_fury", ai.body.global_position + Vector3(0, 0.5, 0), 1.0, 7.0)
+	return true
+
+
+# ------------------------------------------------------------------ smell
+var trail: Array = []                ## {p, t, low, i}: where the player walked, oldest first
+var _t := 0.0
+var _trail_i := 0
+
+
+func _walked() -> void:
+	if not ex.active():
+		trail.clear()
+		return
+	while not trail.is_empty() and _t - float(trail[0]["t"]) > _hard(SMELL):
+		trail.pop_front()
+	if world.in_car or player.hiding or not player.visible:
+		return                                                # (the car breaks it off)
+	var p := player.global_position
+	if trail.is_empty() or (trail[-1]["p"] as Vector3).distance_to(p) > 1.3:
+		_trail_i += 1
+		trail.append({"p": p, "t": _t, "low": player.crouching, "i": _trail_i})
+
+
+## The next bit of the trail for a nose that has got as far as number `from`; {} = nothing there.
+func scent(at: Vector3, from: int) -> Dictionary:
+	var best := {}
+	for c in trail:
+		if int(c["i"]) <= from or (c["p"] as Vector3).distance_to(at) > 4.5:
+			continue
+		if c["low"] and _t - float(c["t"]) > _hard(SMELL) * 0.5:
+			continue
+		best = c
+		if from > 0 and int(c["i"]) > from + 2:
+			break                                             # (along it, not across the bends)
+	return best
+
+
+# ------------------------------------------------------------------ what they learn
+func wise(k: String) -> float:
+	var w: Dictionary = Game.world_state.get("hunt_wise", {})
+	return maxf(float(w.get(k, 0.0)) - (_night() - int(w.get("night", 0))), 0.0)
+
+
+func _learn(k: String) -> void:
+	var w := {"night": _night()}
+	for o in ["hid", "threw"]:
+		w[o] = wise(o)
+	w[k] = minf(w[k] + 1.0, 5.0)
+	Game.world_state["hunt_wise"] = w
+	if w[k] == 3.0 and not Game.has_flag("hunt_wise_tip"):
+		Game.set_flag("hunt_wise_tip")
+		world.hud.set_hint("They are learning. The same trick will not work every time.")
+		get_tree().create_timer(6.0, false).timeout.connect(func(): if is_instance_valid(world): world.hud.set_hint(""))
+
+
+func _night() -> int:
+	return (Game.world_state.get("shelter_nights", {}) as Dictionary).size()
+
+
+## It looked everywhere and goes.
+func gave_up(_ai: Node) -> void:
+	if player.hiding:
+		_learn("hid")
+
+
+var _threw_t := -9.0
+
+
+## Something was thrown to draw it away. true = it has seen that before, and looks to where it came from instead.
+func fooled_before(ai: Node) -> bool:
+	if _t - _threw_t > 1.0:
+		_threw_t = _t
+		_learn("threw")
+	if randf() < clampf(0.3 * (wise("threw") - 2.0), 0.0, 0.75):
+		ai.told(fuzz(player.global_position, ai.body.global_position.distance_to(player.global_position)), false)
+		return true
+	return false
+
+
+# ------------------------------------------------------------------ the player's own voice (Settings > Microphone; game/audio/mic.gd)
+var _mic_rest := 0.0
+var _mic_loud := 0.0
+
+
+## Out scavenging: what is said aloud into the microphone is heard out there, a shout from far off. In a hiding place even a word brings what is searching close by to the door.
+func _microphone(delta: float) -> void:
+	var on: bool = VeilMic.wanted() and (ex.active() or player.hiding) and not world.in_talk()
+	VeilMic.listen(world, on)
+	_mic_rest -= delta
+	if not on:
+		return
+	_mic_loud = _mic_loud + delta if VeilMic.level > VeilMic.LOUD else 0.0
+	if _mic_loud < 0.12 or _mic_rest > 0.0:                       # (a knock against the table is not a voice)
+		return
+	_mic_rest = 2.0
+	var reach := lerpf(6.0, 26.0, clampf((VeilMic.level - VeilMic.LOUD) / (1.0 - VeilMic.LOUD), 0.0, 1.0))
+	report["voice"] = int(report.get("voice", 0)) + 1
+	heard(player.global_position, reach)
+	if player.hiding and breath.is_empty():
+		for ai in hunters():
+			if ai.body.global_position.distance_to(front) < minf(reach, 9.0) and not ai in _smelled:
+				ai.told(front, false)
+
+
+# ------------------------------------------------------------------ don't breathe
+static var auto_breath := ""         ## tests: "good" | "bad"
+var _smelled: Array = []
+var _torch := false
+var breath := {}                     ## {left, all, down} while something has its nose at the door
+
+
+func _nose(ai: Node) -> void:
+	report["nosed"] = int(report.get("nosed", 0)) + 1
+	var secs := _hard(BREATH)
+	breath = {"left": secs, "all": secs, "down": false}
+	ai.stay_put(secs + 2.0)
+	Sfx.hush(secs + 2.0)
+	Sfx.bank_at("hound_search" if ai.sound_kind == "hound" else "sk_stalk", front + Vector3(0, 0.6, 0), 2.0, 5.0)
+	var host := Node.new()
+	add_child(host)
+	var c := VeilMiniUI.sheet(host, func() -> void: pass)
+	c.draw.connect(func() -> void:
+		if not breath.is_empty():
+			VeilMiniUI.foot(c, {"title": "DON'T BREATHE", "bars": [[1.0 - breath["left"] / breath["all"], VeilMiniUI.BRASS]], "key": "SPACE", "key_down": breath["down"], "verb": "HOLD", "stop": ""}))
+	var grace := 1.4
+	var slip := 0.0
+	var found := false
+	while is_instance_valid(ai) and not spot.is_empty() and not _busy:
+		await Game.clock.frame
+		var dt := minf(get_process_delta_time(), 0.05)
+		var down := auto_breath == "good" or (auto_breath == "" and Input.is_action_pressed("jump"))
+		breath["down"] = down
+		c.queue_redraw()
+		if down:
+			breath["left"] -= dt
+			if breath["left"] <= 0.0:
+				break
+		elif grace > 0.0:
+			grace -= dt
+		else:
+			slip += dt
+		if VeilMic.level > VeilMic.LOUD:                      # they have made a sound of their own, into the microphone
+			slip += dt * 3.0
+		if slip > 0.3:
+			found = true
+			break
+	breath = {}
+	host.queue_free()
+	if not is_instance_valid(ai):
+		return
+	ai.tracking = false
+	ai.nose_i = _trail_i                                     # (it has done with this trail)
+	if found and not spot.is_empty() and not _busy:
+		_drag_out(ai)
+	else:
+		ai.stay_put(0.4)
+
+
+# ------------------------------------------------------------------ over the roof
+func _find_windows(n: Nav) -> void:
+	# the outside of the house as a solid of its own layer: the roofs have no collision otherwise
+	var sb := StaticBody3D.new()
+	sb.name = "HuntRoof"
+	sb.collision_layer = ROOF_LAYER
+	sb.collision_mask = 0
+	var groups: Array = []
+	for m in n.house.find_children("*_Exterior", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var cs := CollisionShape3D.new()
+		cs.shape = mi.mesh.create_trimesh_shape()
+		(cs.shape as ConcavePolygonShape3D).backface_collision = true
+		sb.add_child(cs)
+		cs.transform = n.house.global_transform.affine_inverse() * mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s)
+			if mat == null or not (mat.resource_name + mat.resource_path).contains("WindowGlass"):
+				continue
+			var arr := mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for t in range(0, ix.size(), 3):
+				var p := cs.transform * ((v[ix[t]] + v[ix[t + 1]] + v[ix[t + 2]]) / 3.0)
+				var box := AABB(cs.transform * v[ix[t]], Vector3.ZERO).expand(cs.transform * v[ix[t + 1]]).expand(cs.transform * v[ix[t + 2]])
+				var into := {}
+				for g in groups:
+					if (g["box"] as AABB).grow(0.18).has_point(p):
+						into = g
+						break
+				if into.is_empty():
+					groups.append({"box": box})
+				else:
+					into["box"] = (into["box"] as AABB).merge(box)
+	n.house.add_child(sb)
+	for g in groups:
+		var box: AABB = g["box"]
+		var c := box.get_center()
+		var flat := Vector2(c.x, c.z)
+		if box.size.y < 0.5 or maxf(box.size.x, box.size.z) < 0.55 or c.y - box.size.y * 0.5 > n.floor_y + 1.5:
+			continue
+		var out := Vector2(1, 0) if box.size.x < box.size.z else Vector2(0, 1)
+		if n.in_rooms(flat + out * 0.6):
+			out = -out
+		if n.in_rooms(flat + out * 0.6) or not n.in_rooms(flat - out * 0.6):
+			continue
+		var o := n.at(n.grid.get_closest_point(flat + out * 0.75))
+		var i := n.at(n.grid.get_closest_point(flat - out * 0.85))
+		if o.distance_to(flat) > 1.3 or i.distance_to(flat) > 1.7 or not n.in_rooms(i) or n.in_rooms(o):
+			continue
+		n.windows.append({"glass": n.house.to_global(c), "out": (n.house.global_basis * Vector3(out.x, 0, out.y)).normalized(), "o": o, "i": i, "broken": false, "eave": 0.0})
+	n.house.get_tree().physics_frame.connect(func(): _find_eaves(n), CONNECT_ONE_SHOT)
+
+
+func _roof_ray(a: Vector3, b: Vector3) -> Dictionary:
+	return player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, ROOF_LAYER))
+
+
+## How high the wall over each window goes; one with a porch roof over it is no way up.
+func _find_eaves(n: Nav) -> void:
+	if not is_instance_valid(n.house):
+		return
+	for w in n.windows:
+		var at: Vector3 = w["glass"] + w["out"] * 0.3
+		var up := _roof_ray(at, at + Vector3(0, 6.0, 0))
+		w["eave"] = (up["position"] as Vector3).y if not up.is_empty() else 0.0
+		# (out from under a porch: the roof over it reaches further than an eave)
+		var far: Vector3 = w["glass"] + w["out"] * 1.0
+		if up.is_empty() or not _roof_ray(far, far + Vector3(0, 6.0, 0)).is_empty():
+			w["eave"] = 0.0
+
+
+## Up by one window, in by another (the nearest to what it is after).
+func _pick_windows(ai: Node, n: Nav, goal: Vector2) -> bool:
+	var ok := n.windows.filter(func(w): return float(w["eave"]) > 0.0)
+	if ok.is_empty():
+		return false
+	var me := n.local(ai.body.global_position)
+	var b: Dictionary = ok[0]
+	var bd := INF
+	for w in ok:
+		var ids := n.grid.get_id_path(n.grid.get_closest_point(w["i"]), n.grid.get_closest_point(goal))
+		if ids.is_empty():
+			continue
+		var far: float = ids.size() + (0 if ok.any(func(x): return x != w and not roof_way(x, w).is_empty()) else 40)      # (rather one it gets to from another side of the house: it is heard overhead)
+		if far < bd:
+			bd = far
+			b = w
+	if bd == INF:
+		return false
+	var a: Dictionary = b
+	for w in ok:
+		if w != b and (a == b or me.distance_to(w["o"]) < me.distance_to(a["o"])) and not roof_way(w, b).is_empty():      # (none: a lower wing or a gap between the two)
+			a = w
+	ai.over = {"n": n, "a": a, "b": b}
+	return true
+
+
+## Places over the house, each [where, which way is up for its belly], from the foot of one wall to a window in another.
+func roof_way(a: Dictionary, b: Dictionary) -> Array:
+	var up := Vector3.UP
+	var ga: Vector3 = a["glass"]
+	var gb: Vector3 = b["glass"]
+	var oa: Vector3 = a["out"]
+	var ob: Vector3 = b["out"]
+	var side := up.cross(oa).normalized()
+	var out: Array = [[ga + side * 0.0 + oa * 0.12 - up * 1.0, oa], [Vector3(ga.x, a["eave"] - 0.3, ga.z) + oa * 0.12, oa]]
+	if a != b:
+		var ea := _edge(a)
+		var eb := _edge(b)
+		out.append([Vector3(ea.x, a["eave"], ea.z) + oa * 0.12, oa])
+		var steps := maxi(ceili(ea.distance_to(eb) / 0.45), 2)
+		for i in steps + 1:
+			var p := (ea - oa * 0.1).lerp(eb - ob * 0.1, float(i) / steps)
+			var h := _roof_ray(Vector3(p.x, a["eave"] + 9.0, p.z), Vector3(p.x, a["eave"] - 1.5, p.z))
+			if h.is_empty():
+				return []
+			var nn: Vector3 = h["normal"]
+			var on: Vector3 = h["position"]
+			if out.size() > 3 and absf((out[-1][0] as Vector3).y - on.y) > 1.5:      # (a wall between two roofs)
+				return []
+			out.append([on, nn if nn.y > 0.0 else -nn])
+		out.append([Vector3(eb.x, b["eave"], eb.z) + ob * 0.12, ob])
+		out.append([Vector3(gb.x, b["eave"] - 0.3, gb.z) + ob * 0.12, ob])
+	out.append([gb + ob * 0.06, ob])
+	return out
+
+
+## The edge of the roof over a window.
+func _edge(w: Dictionary) -> Vector3:
+	var g: Vector3 = w["glass"]
+	var d := 0.3
+	while d < 1.0:
+		var p: Vector3 = g + w["out"] * d
+		if _roof_ray(p, p + Vector3(0, 6, 0)).is_empty():
+			break
+		d += 0.05
+	return g + w["out"] * d
+
+
+func _over_the_roof(ai: Node, n: Nav, a: Dictionary, b: Dictionary) -> void:
+	var way := roof_way(a, b)
+	var body: CharacterBody3D = ai.body
+	if way.is_empty():
+		way = roof_way(a, a)
+		b = a
+	report["roof"] = int(report.get("roof", 0)) + 1
+	var layer := body.collision_layer
+	var size := body.global_basis.get_scale()
+	body.collision_layer = 0
+	ai.hold = true
+	ai.climbing = true
+	var feet := AudioStreamPlayer3D.new()
+	feet.stream = Sfx.bank("sk_roof_loop")
+	feet.unit_size = 7.0
+	feet.volume_db = 2.0
+	body.add_child(feet)
+	feet.play()
+	VeilCreatureLook.skitter_anim(body, "crawl", 2.4)
+	ai._anim_cur = ""
+	var alive := func() -> bool: return is_instance_valid(ai) and is_instance_valid(body) and not body.is_queued_for_deletion() and ai.hold and is_instance_valid(n.house)
+	var up := body.global_basis.y.normalized()
+	for q in way:
+		var going := true
+		while going and alive.call():
+			var dt := minf(get_process_delta_time(), 0.05)
+			var to: Vector3 = q[0] - body.global_position
+			var s := 2.9 * dt
+			going = to.length() > s
+			body.global_position += to.normalized() * s if going else to
+			up = up.slerp(q[1], minf(dt * 9.0, 1.0)).normalized() if up.dot(q[1]) > -0.98 else q[1]
+			var f := to - up * to.dot(up)
+			if f.length() > 0.02:
+				f = f.normalized()
+				var want := Basis(up.cross(f).normalized(), up, f).orthonormalized()
+				body.global_basis = Basis(body.global_basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), minf(dt * 10.0, 1.0))).scaled(size)
+			await Game.clock.frame
+	# on the pane: it feels over it, and it is in
+	if alive.call():
+		var glass: Vector3 = b["glass"]
+		var pane: Transform3D = VeilMoments.of(world).at_pane(glass, b["out"])
+		feet.stop()
+		var from := body.global_transform
+		var t := 0.0
+		if not b["broken"]:
+			Sfx.bank_at("ev_window", glass, 3.0, 6.0)
+			while t < 1.5 and alive.call():
+				t += get_process_delta_time()
+				var k := smoothstep(0.0, 1.0, minf(t / 0.35, 1.0))
+				body.global_transform = Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(pane.basis.get_rotation_quaternion(), k)).scaled(size), from.origin.lerp(pane.origin, k))
+				await Game.clock.frame
+			if alive.call():
+				b["broken"] = true
+				report["windows"] = int(report.get("windows", 0)) + 1
+				VeilMoments.break_pane(n.house, glass)
+				VeilCarSounds.play("glass", glass, 5.0)
+				Sfx.play("impact", glass, 2.0)
+				Sfx.bank_at("sk_fury", glass, 2.0, 7.0)
+				if player.global_position.distance_to(glass) < 8.0 and not world.player_held():
+					world._shake(player.camera, 0.25, 0.02)
+	if is_instance_valid(feet):
+		feet.queue_free()
+	if not is_instance_valid(ai) or not is_instance_valid(body) or not is_instance_valid(n.house):
+		return
+	# down on to its feet: inside, or (shot off the wall) out in the yard
+	var inside: bool = alive.call()
+	var cell: Vector2 = b["i"] if inside else (a["o"] if n.local(body.global_position).distance_to(a["o"]) < n.local(body.global_position).distance_to(b["o"]) else b["o"])
+	var land := n.out(cell, n.grid.get_closest_point(cell))
+	var f0 := body.global_transform
+	var flat := (land - f0.origin) * Vector3(1, 0, 1)
+	var b1 := Basis(Vector3.UP, atan2(flat.x, flat.z))
+	ai.hold = true
+	var t := 0.0
+	while t < 0.4 and is_instance_valid(body):
+		t += get_process_delta_time()
+		var k := minf(t / 0.4, 1.0)
+		body.global_transform = Transform3D(Basis(f0.basis.get_rotation_quaternion().slerp(b1.get_rotation_quaternion(), minf(k * 1.4, 1.0))).scaled(size), f0.origin.lerp(land, k) + Vector3(0, sin(PI * k) * 0.25, 0))
+		await Game.clock.frame
+	if not is_instance_valid(body) or not is_instance_valid(ai):
+		return
+	Sfx.bank_at("ss_ground", land, 0.0, 6.0)
+	body.collision_layer = layer
+	ai.climbing = false
+	ai.hold = false
+	ai.way = {}
+	ai._last_pos = body.global_position

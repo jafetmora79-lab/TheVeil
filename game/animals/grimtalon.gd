@@ -265,6 +265,7 @@ func abduct(victim: Node3D, exit_dir: Vector3, on_state := Callable(), approach 
 	carrying = true
 	amp = 0.35
 	flap_rate = 1.6
+	VeilYells.cry(victim, "fear", 3.0)
 	var an: NpcAnimator = victim.get_node_or_null("Animator") as NpcAnimator
 	var shoulder := 1.36
 	if an != null and an.skel != null:

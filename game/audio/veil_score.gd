@@ -275,6 +275,7 @@ func _event(indoors: bool) -> void:
 func jumpscare(kind := "generic") -> void:
 	if not ready_layers:
 		return
+	var soft := -8.0 if int(Game.settings.get("scare", 1)) == 0 else 0.0            # (Settings > Scare intensity: Low)
 	_boost = 6.0
 	_mute = 1.0                                          # the world is cut: a hush for the hit to land in
 	Sfx.trim_music(-28.0)
@@ -284,13 +285,13 @@ func jumpscare(kind := "generic") -> void:
 	# the hit: a sub boom, the creature's own stinger, a shriek of strings (game/tools/make_scare_audio.py); the spider has one sound of its own for all of it
 	var quiet := kind in ["burst", "eye"]                 # (the scene brings its own scream and its own camera)
 	if kind != "skitter":
-		_play(_streams["boom"], 0.0)
+		_play(_streams["boom"], soft)
 		if not quiet:
-			_play(load("res://game/audio/library/scare_shriek.wav") as AudioStream, -3.0 if kind == "bird" else -7.0)
+			_play(load("res://game/audio/library/scare_shriek.wav") as AudioStream, (-3.0 if kind == "bird" else -7.0) + soft)
 	var sting: String = {"hound": "res://game/audio/encounters/hound_stinger.wav", "skitter": "res://game/audio/library/spider_scare.wav",
 		"crab": "res://game/audio/encounters/crab_stinger.wav", "bird": "res://game/audio/encounters/skitter_stinger.wav"}.get(kind, "")
 	if sting != "" and ResourceLoader.exists(sting):
-		_play(load(sting) as AudioStream, -1.0)
+		_play(load(sting) as AudioStream, -1.0 + soft)
 	# the ear: the world goes muffled and then opens back up
 	if _lp != null:
 		_lp.cutoff_hz = 700.0
@@ -305,7 +306,7 @@ func jumpscare(kind := "generic") -> void:
 		ft.tween_property(cam, "fov", f0 - minf(16.0, f0 * 0.3), 0.05)
 		ft.tween_property(cam, "fov", f0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if kind != "eye":                                    # (white over the dark of the eye only greys it)
-		_flash_screen(0.5 if kind != "burst" else 0.18)
+		_flash_screen((0.5 if kind != "burst" else 0.18) * (0.4 if soft < 0.0 else 1.0))
 
 
 ## The beds sink away for `seconds` (the fear director: something is about to happen, or not).

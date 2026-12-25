@@ -184,6 +184,8 @@ func _make(seconds: float, fn: Callable, loop := false) -> AudioStreamWAV:
 func play(id: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> AudioStreamPlayer3D:
 	if not _streams.has(id):
 		return null
+	if id == "hurt" and VeilYells.cry_at(at, volume_db):         # (somebody stands there: they cry out in their own voice)
+		return null
 	var stream: AudioStream = _streams[id]
 	var unit := 4.0
 	if ID_BANK.has(id):                                 # the recorded take for this id; every call site and its timing stay

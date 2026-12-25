@@ -1,6 +1,6 @@
 extends Node
-## THE VEIL - a person's face that lives: they blink, their brows and the corners of the mouth go with what they feel, the mouth opens with their voice. Nothing is swapped or painted over: it is their own face, bent
-## (living_face.gdshader on a copy of the front of the head; the picture and the marks: game/npc/faces/<slug>, made by game/tools/make_face_maps.py). A face at rest is the model itself, untouched.
+## THE VEIL - a person's face that lives: they blink, their brows and the corners of the mouth go with what they feel, the mouth opens with their voice. It is their own face, bent; only the eyebrows are painted anew and lie on it
+## (living_face.gdshader on a copy of the front of the head; the picture and the marks: game/npc/faces/<slug>, made by game/tools/make_face_maps.py).
 ## The same calls as the older face controllers: `expression`, `talking`, `blink()`, `auto_blink`; new: `syllable(k)`. Moods: MOODS (brow, inner ends of the brows, lids, mouth, corners).
 const DIR := "res://game/npc/faces/"
 const MOODS := {
@@ -18,6 +18,7 @@ var _next := 2.0
 var _blink := -1.0
 var _mouth := 0.0
 var _goal := 0.0
+var _shown := []
 var _own_t := 0.0
 var _voiced := 0.0
 var _anim: Node
@@ -81,7 +82,11 @@ static func _make(src: MeshInstance3D, slug: String) -> Dictionary:
 		if tri.size.x > 0.5 or not box.intersects(tri):
 			continue
 		var n := (P[I[t + 2]] - P[I[t]]).cross(P[I[t + 1]] - P[I[t]])            # (Godot's front: clockwise)
-		if n.z * side < n.length() * 0.12:
+		var c := (uv[I[t]] + uv[I[t + 1]] + uv[I[t + 2]]) / 3.0
+		var by_brow := false                                                       # (some brows stand out of the head: their undersides are skin now, too)
+		for i in [2, 3]:
+			by_brow = by_brow or (absf(c.x - float(mk[i][0])) < float(mk[i][2]) * 1.4 and absf(c.y - float(mk[i][1])) < float(mk[i][3]) * 2.0)
+		if n.z * side < n.length() * (-0.6 if by_brow else 0.12):
 			continue
 		for k in 3:
 			var v := I[t + k]
@@ -98,8 +103,11 @@ static func _make(src: MeshInstance3D, slug: String) -> Dictionary:
 	var z2 := PackedVector2Array()
 	var b2 := PackedInt32Array()
 	var w2 := PackedFloat32Array()
+	var round := {}                                                               # (the corners of one place go out together: no cracks at the edges)
 	for v in keep:
-		v2.append(P[v] + N[v] * 0.0004 + Vector3(0, 0, side * 0.0008))
+		round[P[v].snapped(Vector3.ONE * 0.0002)] = round.get(P[v].snapped(Vector3.ONE * 0.0002), Vector3.ZERO) + N[v]
+	for v in keep:
+		v2.append(P[v] + (round[P[v].snapped(Vector3.ONE * 0.0002)] as Vector3).normalized() * 0.0006 + Vector3(0, 0, side * 0.0008))
 		n2.append(N[v])
 		u2.append(uv[v])
 		z2.append(Vector2(1.0 - (float(d["top"]) - P[v].z * side) / 0.30 * 253.0 / 255.0, 0.0))
@@ -121,10 +129,10 @@ static func _make(src: MeshInstance3D, slug: String) -> Dictionary:
 	for i in 4:
 		m.set_shader_parameter(["eye_l", "eye_r", "brow_l", "brow_r"][i], Vector4(mk[i][0], mk[i][1], mk[i][2], mk[i][3]))
 	m.set_shader_parameter("mouth", Vector3(mk[4][0], mk[4][1], mk[4][2]))
+	m.set_shader_parameter("brow_map", load(DIR + slug + "_brow.png"))
 	for i in 2:
-		var c: Array = d["skin"][i]
-		var l := Color(c[0], c[1], c[2]).srgb_to_linear()
-		m.set_shader_parameter(["lid_l", "lid_r"][i], Vector3(l.r, l.g, l.b))
+		var c: Array = d["brow"][i]
+		m.set_shader_parameter(["brow_l_colour", "brow_r_colour"][i], Color(c[0], c[1], c[2]))
 	return {"mesh": mesh, "mat": m, "tris": idx.size() / 3}
 
 
@@ -171,9 +179,10 @@ func _process(dt: float) -> void:
 	_goal = move_toward(_goal, 0.0, dt * 7.0)
 	var m := maxf(_mouth, now[3])
 	var lid := maxf(shut, now[2])
-	var moved := absf(now[0]) > 0.03 or absf(now[1]) > 0.03 or lid > 0.02 or m > 0.05 or absf(now[4]) > 0.03
-	patch.visible = moved
-	if moved:
+	patch.visible = true                                 # (at rest, too: the eyebrows are on it)
+	var shown := [now[0], now[1], lid, m, now[4]]
+	if shown != _shown:
+		_shown = shown
 		_mat.set_shader_parameter("brow", now[0])
 		_mat.set_shader_parameter("inner", now[1])
 		_mat.set_shader_parameter("lid", lid)

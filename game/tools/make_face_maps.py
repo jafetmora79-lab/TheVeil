@@ -1,6 +1,6 @@
 """THE VEIL - the faces of the people, seen flat from the front, out of their own model and their own texture.   python3 game/tools/make_face_maps.py [slug ...]
 For game/npc/living_face.gd: `game/npc/faces/<slug>.png` is what is seen of the face from straight ahead (colour; alpha = there is something), <slug>.json where on the model it lies.
-An expression bends that picture (brows, lids, corners of the mouth); at rest the model's own texture is drawn, untouched. Run again after a character's GLB has changed; the marks of eyes, brows and mouth: MARKS below."""
+An expression bends that picture (lids, mouth). The eyebrows are painted anew (`brows`) and lie on it as a layer of their own, <slug>_brow.png, that moves as one piece; <slug>.png has none. Everywhere else the model's own texture is drawn, untouched. Run again after a character's GLB has changed; the marks of eyes, brows and mouth: MARKS below."""
 import io, json, os, struct, sys
 import numpy as np
 from PIL import Image
@@ -40,9 +40,34 @@ def marks(slug, img):
     return out
 
 
-def skin(img, e):
-    """the colour just under an eye: its lid"""
-    y = int((e[1] + e[3] + .013) * N); c = img[y - 2:y + 3, int((e[0] - e[2] * .6) * N):int((e[0] + e[2] * .6) * N), :3]; return [round(float(v) / 255, 4) for v in np.median(c.reshape(-1, 3), 0)]
+def brows(slug, img, Z, mk):
+    """The eyebrows painted anew, each as one clean stroke in the person's own colour: `bare` = the face without any (skin drawn on over them), `art` = R: the stroke, G: its light and dark, B: 0 nothing / 128 the old brow stood here / 255 hair hangs in front.
+    The old ones tear when they are moved: ragged ones (Marcus), and ones that stand out of the head."""
+    from scipy import ndimage as nd
+    Y, X = np.mgrid[0:N, 0:N]; rgb = img[..., :3].copy(); old = np.zeros((N, N), bool); hair = np.zeros((N, N), bool); dark = np.zeros((N, N), bool); art = np.zeros((N, N, 3)); cols = []
+    for side in (0, 1):
+        e, b = mk[side], mk[side + 2]; x, y, w, h = [v * N for v in b]; ey, eh, ex, ew = e[1] * N, e[3] * N, e[0] * N, e[2] * N
+        gw, gh = {"eddie": (1.12, 1.7), "bearded_man": (1.4, 3.0)}.get(slug, (1.22, 2.6)); near = (abs(X - x) < w * gw) & (Y > y - h * gh) & ((Y < ey - eh * 1.05) | ((Y < ey - eh * .6) & (abs(X - ex) > ew * (.8 if slug == "teen_blue_jacket" else .5)))); core = (abs(X - x) < w * .8) & (abs(Y - y) < h * .55)
+        ref = near | ((abs(X - ex) < ew * 1.2) & (Y > ey + eh * 1.6) & (Y < ey + eh * 4)); z0 = np.median(Z[core & (Z > -8)]); front = near & (Z > z0 + .009) & ((X - x) * (-1 if side == 0 else 1) > -w * .55)      # (towards the nose the face itself comes forward)
+        if slug == "eddie":                                      # (his locks hang down over it, close in front)
+            inner = core & ((X - x) * (-1 if side == 0 else 1) < 0); fit = np.polyfit(X[inner], Z[inner], 1); lean = .00035 * np.maximum((X - x) * (-1 if side == 0 else 1), 0); front = near & (Z > np.polyval(fit, x) - lean + .0045) & ((X - x) * (-1 if side == 0 else 1) > 0)
+        c = np.median(rgb[core & ~front], 0); sk = np.median(rgb[(abs(X - ex) < ew) & (Y > ey + eh * 2.2) & (Y < ey + eh * 4) & (Z > -8)], 0); d = sk - c; t = ((sk - rgb) @ d) / (d @ d)
+        m = near & (t > .33) & ~front; dark |= nd.binary_dilation((((sk - rgb) @ d) / (d @ d) > .30) & (abs(X - x) < w * 3) & (abs(Y - y) < h * 7), iterations=2); lab, k = nd.label(m); seeds = np.unique(lab[core & m]); m = np.isin(lab, seeds[seeds > 0]) if slug != "bearded_man" else m
+        # hair that hangs down across it: goes on far above the brow
+        up = m & (Y < y - h * 2.0); m &= ~up; hair |= front | nd.binary_dilation(up, iterations=2) & near
+        xs = X[m]; x0, x1 = np.percentile(xs, [2, 98]); q = np.array([[a, Y[:, a][m[:, a]].mean(), m[:, a].sum()] for a in range(int(x0), int(x1)) if m[:, a].sum() > 1])
+        out = -1 if side == 0 else 1; cx, L = (x0 + x1) / 2, (x1 - x0) / 2 * .97; k, c0 = np.polyfit(q[:, 0] - cx, q[:, 1], 1); k = np.clip(k * out, -.16, .10) * out; th = np.clip(np.median(q[:, 2]), 8, 15) * .47; print("  brow", side, "half length %.0f, half thick %.1f, tilt %.2f" % (L, th, k))
+        old |= nd.binary_dilation(m, iterations=4) & near & ~((Y > ey - eh * 1.3) & (rgb.min(2) > 135) & (rgb.max(2) - rgb.min(2) < 60)); cy = min(q[:, 1].mean(), ey - eh * 1.05 - th * 1.2)
+        # the stroke: full at the nose, thinnest at the temple, a slight arch at two thirds
+        u = (X + .5 - cx) / L * out; v = Y + .5 - (cy + k * (X - cx)) + 1.7 * np.exp(-((u - .30) / .5) ** 2) - .8; half = th * np.interp(u, [-1, -.86, -.3, .35, .8, 1.0], [.62, .92, 1.0, .88, .52, .12]) + .35 * np.sin(X * 1.9 + Y * .6)
+        a = np.clip(half - abs(v) + .5, 0, 1) * (abs(u) <= 1); art[..., 0] = np.maximum(art[..., 0], a * 255)
+        strand = np.sin((X * out * .75 + Y * 1.5) * 1.05) * .5 + np.sin(X * .37 + side) * .5; art[..., 1] = np.where(a > 0, np.clip(150 + strand * 16 - v / max(th, 1) * 14, 0, 255), art[..., 1]); cols.append([round(float(z) / 255, 4) for z in c])
+    old &= ~hair; keep = old.copy(); eyes = np.zeros((N, N), bool)
+    for e in mk[:2]: eyes |= (abs(X - e[0] * N) < e[2] * N * 1.25) & (abs(Y - e[1] * N) < e[3] * N * 1.35)
+    src = (Z > -8) & ~dark & ~old & ~hair & ~eyes; f = np.where(src[..., None], rgb, 0); wt = src.astype(float); g = np.zeros_like(rgb); gw = np.zeros((N, N))
+    for sg in (3, 7, 16):                                        # the skin round about, the nearest first
+        ww = nd.gaussian_filter(wt, sg); ff = np.stack([nd.gaussian_filter(f[..., i], sg) for i in range(3)], 2); a = np.clip(ww / .12, 0, 1) * (1 - gw); g += ff / np.maximum(ww, 1e-6)[..., None] * a[..., None]; gw += a
+    g /= np.maximum(gw, 1e-6)[..., None]; g = np.stack([nd.gaussian_filter(np.where(old, g[..., i], rgb[..., i]), 1.5) for i in range(3)], 2); bare = img.copy(); soft = nd.gaussian_filter(old.astype(float), 5) * 1.6 * ~(hair | eyes | dark); soft = np.where(keep, 1, np.where(soft > .06, soft.clip(0, 1), 0)); soft[Z < -8] = 0; bare[..., :3] = rgb * (1 - soft[..., None]) + g * soft[..., None]; art[..., 2] = np.where(hair, 255, np.where(soft > 0, 128, 0)); return bare, art, cols
 
 
 def glb(p):
@@ -95,4 +120,4 @@ def bake(slug):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for s in sys.argv[1:] or SLUGS:
-        img, Z, d = bake(s); d["marks"] = marks(s, img); d["skin"] = [skin(img, q) for q in d["marks"][:2]]; Image.fromarray(img.astype("uint8")).save(os.path.join(OUT, s + ".png")); json.dump(d, open(os.path.join(OUT, s + ".json"), "w")); print(s, d)
+        img, Z, d = bake(s); d["marks"] = marks(s, img); img, art, d["brow"] = brows(s, img, Z, d["marks"]); Image.fromarray(art.clip(0, 255).astype("uint8")).save(os.path.join(OUT, s + "_brow.png")); d.pop("skin", 0); Image.fromarray(img.astype("uint8")).save(os.path.join(OUT, s + ".png")); json.dump(d, open(os.path.join(OUT, s + ".json"), "w")); print(s, d)

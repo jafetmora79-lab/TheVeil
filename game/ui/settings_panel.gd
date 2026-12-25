@@ -36,6 +36,41 @@ func _ready() -> void:
 		if fx:
 			fx._apply_setting())
 	v.add_child(fl)
+	# how hard the town is on the player: how often something happens, how well they see, hear and smell, how loud a jumpscare is (hunt.gd, fear_director.gd). The story's own scenes stay as they are.
+	var names := ["Low", "Normal", "High"]
+	var sc := VeilUI.button("Scare intensity: " + names[clampi(int(Game.settings.get("scare", 1)), 0, 2)])
+	sc.name = "Scare"
+	sc.pressed.connect(func():
+		Game.settings["scare"] = (int(Game.settings.get("scare", 1)) + 1) % 3
+		sc.text = "Scare intensity: " + names[Game.settings["scare"]]
+		Game.save_settings())
+	v.add_child(sc)
+	# the player's own microphone (off until they turn it on): what they say aloud is heard out there
+	var mic := CheckButton.new()
+	mic.name = "Microphone"
+	mic.text = "Microphone: they hear you"
+	mic.tooltip_text = "Out scavenging and in a hiding place, the creatures hear what you say aloud. Only how loud it is gets measured; nothing is recorded, kept or sent."
+	mic.button_pressed = bool(Game.settings.get("microphone", false))
+	var meter := ProgressBar.new()
+	meter.name = "MicMeter"
+	meter.max_value = 1.0
+	meter.show_percentage = false
+	meter.custom_minimum_size = Vector2(0, 10)
+	meter.visible = mic.button_pressed
+	mic.toggled.connect(func(on: bool):
+		Game.settings["microphone"] = on
+		meter.visible = on
+		Game.save_settings())
+	v.add_child(mic)
+	v.add_child(meter)
+	var test := Timer.new()                      # (to see that it works: the bar moves while one talks)
+	test.wait_time = 0.05
+	test.autostart = true
+	test.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(test)
+	test.timeout.connect(func():
+		VeilMic.listen(self, is_visible_in_tree() and VeilMic.wanted())
+		meter.value = VeilMic.level)
 	var back := VeilUI.button("Back")
 	back.pressed.connect(func():
 		Game.save_settings()

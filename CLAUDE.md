@@ -451,6 +451,19 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   head shows their OWN face bent a little, and is not drawn at all while the face is at rest. Pictures and marks (eyes, brows, mouth): `python3 game/tools/make_face_maps.py` > `--import`: **run it after any change to a character's GLB**, and add a new
   person to its `MARKS`. Test: `living_face_test`. The protagonist's and Lena's keep their own systems (Noah has a living one).
 
+## What each creature is good at, yells, the microphone, eyebrows (2026-12-25, build 36) - on branch `claude/confident-archimedes-l9gzf1`
+- All in `game/world/hunt.gd`, supply trips only. **Hound:** smells where the player walked (`trail`, `scent`, `SMELL` seconds; the car breaks it off); at a hiding place it noses: "DON'T BREATHE", hold [SPACE] (`_nose`, `BREATH`). **Skitter:** a shut house
+  is entered over the roof and through a window (`_find_windows`, `_pick_windows`, `roof_way`, `_over_the_roof`; windows are read from the house's own mesh, the roof is a solid on layer 2048 for rays only); the torch is seen from further off, right in its
+  eyes it stops it for 1.5 s (`dazzled`). **Crab:** nearly blind (who stands still is not seen), hears 1.6 times as far, breaks the front door in two blows and stands there. **Learning** (`wise`, `world_state["hunt_wise"]`): hiding and thrown things work
+  less the more often they have worked; one forgotten a night.
+- **Settings > Scare intensity** (`Game.settings["scare"]` 0 / 1 / 2): fear director (`often()`), cooldowns (`expedition._lvv`), sight, hearing, smell, breath, how loud a jumpscare is. The story's own scenes stay.
+- **Settings > Microphone** (`game/audio/mic.gd`, OFF until the player turns it on): out scavenging and in a hiding place what is said aloud is heard (`hunt._microphone`). Only the loudness is measured; nothing is recorded, kept or sent: keep it so.
+  Tests: `VeilMic.fake`.
+- **Yells** (`game/audio/yells.gd`, `game/audio/yells/`): everybody cries out in the voice they talk with (made by `game/tools/make_yells.py`, WORLD vocoder). `Sfx.play("hurt", at)` finds by itself who stands there; fear: `VeilYells.cry(body)`,
+  `.player()`, `.companion()`. **A new voice: run the tool for it.**
+- **Eyebrows** are painted anew by `make_face_maps.py` (`brows`) as a layer of their own (`<slug>_brow.png`) that moves in one piece; the patch of `living_face.gd` is therefore always drawn (up to `FAR`).
+- Tests: `hunt_test -- arts` (all of the above), `-- roofs`, `living_face_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

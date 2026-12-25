@@ -1112,7 +1112,7 @@ func _lv_name(lv: int) -> String:
 
 func _lvv(key: String, lv: int, fallback: Array) -> float:
 	var a: Array = cfg.get(key, fallback)
-	return float(a[clampi(lv, 0, a.size() - 1)])
+	return float(a[clampi(lv, 0, a.size() - 1)]) * ([1.6, 1.0, 0.7][clampi(int(Game.settings.get("scare", 1)), 0, 2)] if key.ends_with("cooldown_s") else 1.0)      # (Settings > Scare intensity)
 
 
 # ------------------------------------------------------------------ the threat director

@@ -67,15 +67,15 @@ func _run() -> void:
 		ok(slug + "_lies_on_the_face", hit >= all * 0.95, "%d of %d points" % [hit, all])
 		f.auto_blink = false
 		for i in 5: await process_frame
-		ok(slug + "_rests", not f.patch.visible)
+		ok(slug + "_rests", f.patch.visible and f._shown[2] == 0.0 and f._shown[3] < 0.05 and f.patch.material_override.get_shader_parameter("brow_map") != null)
 		f.blink()
 		var most := 0.0
 		var seen := false
 		for i in 20:
 			await process_frame
-			seen = seen or f.patch.visible
+			seen = seen or f._shown[2] > 0.5
 			most = maxf(most, float(f._mat.get_shader_parameter("lid") if f._mat.get_shader_parameter("lid") != null else 0.0))
-		ok(slug + "_blinks", seen and most > 0.7 and not f.patch.visible, "%.2f" % most)
+		ok(slug + "_blinks", seen and most > 0.7 and f._shown[2] == 0.0, "%.2f" % most)
 		f.syllable(1.0)
 		most = 0.0
 		for i in 30:
