@@ -205,7 +205,9 @@ func _physics_process(delta: float) -> void:
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	hv = hv.move_toward(target, (ACCEL if target.length() > 0.01 else DECEL) * delta * speed)
 	if leash.is_valid() and controls_enabled:
+		var free_hv := hv
 		hv = leash.call(global_position, hv)
+		_leashed = hv != free_hv
 	velocity.x = hv.x
 	velocity.z = hv.z
 	# Space: a jump (on foot, with control, from the ground, standing up; a little stamina when survival is on)
@@ -254,13 +256,14 @@ func _physics_process(delta: float) -> void:
 ## Wedged: pushed at least four of eight ways for 1.5 s in all and got nowhere. Nobody has to start the game again for a crack in a wall: back to the last place that let them walk.
 var _free_at: Array = []                 ## the last places walked through, newest last
 var _wedge_t := 0.0
+var _leashed := false
 var _wedge_go := 0.0
 var _wedge_ways := {}
 var unwedged := 0                        ## tests
 
 
 func _wedged(dir: Vector3, was: Vector3, delta: float) -> void:
-	if dir.length() < 0.1 or not controls_enabled or leash.is_valid():
+	if dir.length() < 0.1 or not controls_enabled or _leashed:       # (at the edge of a scene the step ends by itself: that is not being stuck)
 		return
 	if was.distance_to(global_position) > delta * 0.4:
 		_wedge_go += delta

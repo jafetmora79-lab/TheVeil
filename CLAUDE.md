@@ -407,6 +407,20 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - `VeilSceneWalk.lead` moves the player with the collisions off; it goes round walls by itself, but give it `way(...)` and an end point in the open. The wall inside the supermarket's doors (x -0.6..0.6, z 3.2) has its openings at x = +-1.6.
 - `VeilWho.gone(k)` also knows who was left at the fence in Chapter 15. Words: `<id>_solo` = only Eddie is left; an objective may have `text_nors`.
 
+## Trees, ground, runs, going further (2026-12-25, build 32) - on branch `claude/confident-archimedes-l9gzf1`
+- **Trees and the bench** are made by `python3 THE_VEIL_ASSETS_V2/02_Town/Source_Scripts/trees.py` (then `--import`): leaf cards sit on twigs, and every vertex carries what the wind does to it (COLOR: r = how far out on its branch, g = that branch's beat,
+  a = free leaf edge). `game/world/tree_sway.gdshader` bends wood and leaves by the same height, so they never part. A new tree is made there; one without those colours only bends.
+- **The ground** is one painted material (`game/world/ground/ground_blend.gdshader`, put on by `grass_field.gd::paint`): lawn, worn grass, leaves, earth from `control.png`. **Grass:** `game/world/grass_field.gd`, blades round the camera, where `grass.png`
+  says. After houses, roads or lots moved: `build_ground_mask.gd` > `python3 game/tools/make_ground_map.py` > `--import`. No grass is made without a screen (tests: `force`).
+- **Click-to-run chases** (`run_struggle.gd`): hurdles stand 14 m apart at least (`APART`), long side across the way; whoever runs them down keeps coming to the end. Both runs (Ch 7, 8) end INSIDE the store: `game/encounters/store_run.gd` then has the Hound
+  or the Skitters at the glass and off.
+- **Chapter 8's choice** (`chapter7.gd::_going_on`): the barrier with a box and more trust, but the pack is closer; or a better start home.
+- **Whoever else fires a gun:** `game/npc/npc_gun.gd` (`VeilNpcGun`). Marcus covers the player with it in Chapter 10 (`evacuation.gd`, PUSH_BACK).
+- **The night comes at once** where nothing else is left to do: `rest_point.gd::bedtime()`; nobody can go out then (`may_go_out`).
+- **Stairs:** `game/data/house_stairs.json` is measured from the house models by `python3 game/tools/make_house_stairs.py` (`--check`): run it after any change to a house. The player gets free when wedged (`player.gd::_wedged`). Test: `stairs_test`.
+- **Going into the rendezvous house** nothing holds the player (`chapter9.gd::_rendezvous`): the others walk in behind, the talk, dark, card, on in the same room. Test: `rv_walk_test [-- lost | block | alone | nors]`.
+- Marcus hands the gun over AFTER his "you're back" talk (`sidearm.gd::report_first`).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

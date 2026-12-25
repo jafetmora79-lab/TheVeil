@@ -941,83 +941,97 @@ func _rendezvous_tick() -> void:
 		_rendezvous()
 
 
+## In by the front door. The player simply walks on (nothing takes the controls: `world.stay` keeps them in the house); the others come in behind them, each to a place of their own round the
+## room, the last one shuts the door, and when everybody has settled they talk. Then the picture goes dark, the chapter's card, and the next chapter begins in the same room.
 func _rendezvous() -> void:
 	_busy["rv"] = true
 	Game.set_flag("ch9_rendezvous_reached")
-	_hold(true)
 	hud.set_marker(null, "")
+	var dl := _rv_door_local()
+	var door_w := rv_house.to_global(Vector3(dl.x, 0.0, dl.z))
+	world.stay.room("c9_rendezvous", rv_house, Rect2(dl.x - 14.0, dl.z + 0.35, 28.0, 40.0))
 	for k in follows:
 		(follows[k] as VeilCompanionFollow).stop()
 	if rv_door and not rv_door.is_open:
 		rv_door.set_open(true)
-		await get_tree().create_timer(rv_door.anim_time + 0.1, false).timeout
 	var spots := _rv_spots()
-	var dl := _rv_door_local()
 	var acts := {}
 	for k in RV_ORDER:
-		if VeilWho.gone(k):                               # (dead, or turned away at the doors)
-			continue
-		if not spots.has(k):
+		if VeilWho.gone(k) or not spots.has(k):           # (dead, or turned away at the doors)
 			continue
 		var n: Node3D = {"Eddie": eddie, "Ruth": ruth, "Sarah": sarah, "Marcus": marcus}[k]
 		c5._reparent(n, world)
 		n.visible = true
 		acts[k] = mover.actor(n, world.animators.get(k), "person")
-	# the player first walks on into the living room, out of the doorway (otherwise the others run into them at the door), and turns to the door
-	if spots.has("Player"):
-		await mover.move(mover.actor(player, null, "player"), spots["Player"], 3.6)
-		await VeilSceneGaze.face(world, rv_house.to_global(Vector3(dl.x, 1.4, dl.z)), 0.6, {"id": "c9_rendezvous"})
-	# everybody runs in together (a short stagger, nobody waits for anybody: they pass one another and never pass through a wall), each along its own route over the real floor to its place; nobody is placed
+	# whoever is nearest the door comes first and goes deepest, so nobody has to pass anybody
+	var line: Array = acts.keys()
+	line.sort_custom(func(x, y): return (acts[x]["node"] as Node3D).global_position.distance_to(door_w) < (acts[y]["node"] as Node3D).global_position.distance_to(door_w))
+	var places: Array = acts.keys().map(func(k): return spots[k])
+	places.sort_custom(func(x, y): return (x as Vector3).distance_to(door_w) > (y as Vector3).distance_to(door_w))
+	var goal := {}
+	for i in line.size():
+		goal[line[i]] = places[i]
 	var crossed := {}
-	for k in acts:
-		mover.go(acts[k], spots[k], 3.4 if k == "Sarah" else 4.6)
-		await get_tree().create_timer(0.35, false).timeout
-	var t := 0.0
+	var sent := {}
 	var retried := {}
+	var t := 0.0
+	var next := 0.6                                       # (the first of them is a step or two behind the player)
 	while t < 45.0:
 		_rv_note(acts, crossed, dl)
-		var all_in := true
-		for k in acts:
+		next -= get_process_delta_time()
+		for k in line:
+			if not sent.has(k) and next <= 0.0:
+				sent[k] = true
+				next = 0.7
+				mover.go(acts[k], goal[k], 2.4 if k == "Sarah" else 2.9)
+		var all_in := sent.size() == acts.size()
+		for k in sent:
 			var a: Dictionary = acts[k]
-			if not (a["done"] and a["ok"] and crossed.get(k, false)):
+			var there: bool = a["done"] and crossed.get(k, false) and (a["ok"] or (retried.get(k, 0) >= 1 and _rv_taken(goal[k])))
+			if not there:
 				all_in = false
-			if a["done"] and not a["ok"] and retried.get(k, 0) < 3:
+			if a["done"] and not there and retried.get(k, 0) < 4:
 				retried[k] = retried.get(k, 0) + 1
 				rv_door.set_open(true, true)
-				mover.go(a, spots[k], 2.6)
+				mover.go(a, goal[k], 2.4)
 		if all_in:
 			break
 		await Game.clock.frame
 		t += get_process_delta_time()
 	# the last one in shuts the door behind them all (once nobody is in its swing)
-	var door_w := rv_house.to_global(Vector3(dl.x, 0.0, dl.z))
 	var tc := 0.0
-	while tc < 6.0:
+	while tc < 2.0:
 		var clear := true
-		for k in acts:
-			var cp: Vector3 = (acts[k]["node"] as Node3D).global_position
-			if Vector2(cp.x - door_w.x, cp.z - door_w.z).length() < 1.7:
+		for n in acts.values().map(func(a): return a["node"]) + [player]:
+			if Vector2(n.global_position.x - door_w.x, n.global_position.z - door_w.z).length() < 1.15:
 				clear = false
 		if clear:
 			break
 		await Game.clock.frame
 		tc += get_process_delta_time()
 	if rv_door:
-		var last_k: String = acts.keys()[acts.size() - 1]
-		var lan = world.animators.get(last_k)
-		if lan:
-			lan.face_towards(door_w + Vector3(0, 1.2, 0))
+		if not line.is_empty():
+			var lan = world.animators.get(line[-1])
+			if lan:
+				lan.face_towards(door_w + Vector3(0, 1.2, 0))
 		Sfx.play("door_close", door_w + Vector3(0, 1.0, 0), -2.0, 0.8)
 		rv_door.set_open(false)
-		await get_tree().create_timer(rv_door.anim_time + 0.2, false).timeout
+		await get_tree().create_timer(rv_door.anim_time + 0.5, false).timeout
 	for k in acts:
 		var an = world.animators.get(k)
 		if an:
 			an.walk_to([])
 			an.set_mood("calm")
+			an.face_towards(player.global_position + Vector3(0, 1.4, 0))
+	await get_tree().create_timer(0.9, false).timeout
+	await world.stay.back("c9_rendezvous")
 	var alive := not Game.has_flag("ch9_marcus_lost")
 	var npcs: Array = [marcus, eddie] if alive else VeilWho.here(["Eddie", "Ruth"]).map(func(k): return {"Eddie": eddie, "Ruth": ruth}[k])
+	VeilSceneGaze.mark(world, "c9_rendezvous", (npcs[0] as Node3D).global_position + Vector3(0, 1.4, 0))
 	await _talk_group("c9_road_alive" if alive else "c9_road_lost", npcs)
+	_hold(true)
+	world.stay.done("c9_rendezvous")
+	await hud.fade_to(1.0, 1.2)
 	st()["roster"] = roster()
 	st()["next_destination"] = "farms"
 	st()["supplies_carried"] = {"painkillers": Game.inventory.count("painkillers"), "canned_food": Game.inventory.count("canned_food"),
@@ -1029,6 +1043,11 @@ func _rendezvous() -> void:
 	_guide()
 	await hud.chapter_complete(CHAPTER)
 	_start_chapter10(false)                          # the road out of town starts at the rendezvous (displayed 11)
+
+
+## The player may be standing on somebody's place: then where that somebody stopped is good enough.
+func _rv_taken(p: Vector3) -> bool:
+	return Vector2(player.global_position.x - p.x, player.global_position.z - p.z).length() < 1.1
 
 
 func _rv_note(acts: Dictionary, crossed: Dictionary, dl: Vector3) -> void:

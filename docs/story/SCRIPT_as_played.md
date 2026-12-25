@@ -448,7 +448,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 > **UNKNOWN VOICE:** Pleeease...  
 
-**DANGER:** it has your leg: click it off. Then run for the street, clicking, and jump what lies in the way with Space. Too slow and it has you, and you retry.
+**DANGER:** it has your leg: click it off. Then run, clicking, down the alley, up the street and in at the doors of the store, and jump what lies across the way with Space. Too slow and it has you, and you retry.
+
+> **EDDIE:** The store! Don't stop, don't look at it!  
+
+*The doors are pulled shut behind you. It throws itself at the glass twice, and goes.*
 
 *If you went home instead:*
 
@@ -530,11 +534,11 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **MARCUS:** I bought it for him.  
 > **MARCUS:** He complained about the color for a week.  
 
-*You lean in for it. When your head comes up again there is one on the roof, face to face. It goes over you and away.*
+*You lean in for it. When your head comes up again there is one on the roof, face to face. It comes down on you. **DANGER:** click it off before it bites.*
 
-> **MARCUS:** Did it get you? Did it get you?  
-> **YOU:** No. It was just sitting there.  
-> **MARCUS:** It let you bend down first.  
+> **MARCUS:** Did it get you? Are you bitten?  
+> **YOU:** Scratches. Just scratches.  
+> **MARCUS:** It let you bend down first. It WAITED.  
 
 *Inside, a little bus on a keychain with one eye missing (you will need to remember it), and a note: "A man said he knew somewhere safer, outside town. He said there's a house near the farms. I'm going with him."*
 
@@ -547,16 +551,44 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 > **MARCUS:** He could've gone this way.  
 > **YOU:** Maybe.  
-> **MARCUS:** We should keep going.  
-> **YOU:** We don't know what's out there.  
-> **MARCUS:** We know Noah might be.  
+> **MARCUS:** It ends up there, at the barrier. Just that far. Please.  
+> **YOU:** We've been out here a while. Something will have heard us.  
+> **MARCUS:** He might have stood right there.  
 
 
-**CHOICE:** promise him you will find Noah (he trusts you more, which counts in Chapter 10), or tell him you need supplies first.
+**CHOICE - go further, or go home:**
+- **Just to the barrier.** *Marcus remembers it: in Chapter 10 he holds out longer.*
+
+> **YOU:** Just to the barrier. And we'll find him, Marcus.  
+> **MARCUS:** You mean that?  
+> **YOU:** Yes.  
+> **MARCUS:** Okay. ...Okay. Come on.  
+
+*At the end of the asphalt somebody has left a box with water, a can and painkillers, and there are tyre marks round the barrier. By then the Skitters are close.*
+
+> **MARCUS:** Somebody left this. For whoever came after them.  
+> **YOU:** There are tyre marks. A truck. It went round the barrier and on.  
+> **MARCUS:** Toward the farms. Like the note says.  
+> **MARCUS:** He didn't walk, then. He got a ride.  
+> **YOU:** Marcus. Listen.  
+> **MARCUS:** ...Yeah. I hear them too. Home. Now.  
+
+- **Go home now.** *You keep a better start on what is out here.*
+
+> **YOU:** No. We go home now. We can't keep going without supplies and a plan.  
+> **MARCUS:** Every hour we wait, he could be in danger.  
+> **YOU:** And if we die out here, nobody finds him.  
+> **MARCUS:** ...Fine.  
 
 *On the way home the Skitters come back for you. Marcus shouts, Eddie holds the doors.*
 
 **DANGER:** they catch anyone who stops. Lose the last struggle at the door and you die and retry.
+
+*The doors shut. They run up the glass, scrabble at it, and scatter into the mist.*
+
+> **EDDIE:** ...Are they gone? Tell me they're gone.  
+> **MARCUS:** They're gone. For now.  
+
 
 > **EDDIE:** You found something?  
 > **MARCUS:** His backpack.  
@@ -652,6 +684,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **RUTH:** And until then?  
 > **YOU:** We make sure these doors hold one more night.  
 
+*Night. You lie down on the couch at once; nobody goes out any more today.*
 
 ## Chapter 10. The Fall of the Supermarket
 **The next day.**
@@ -660,6 +693,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **YOU:** About leaving?  
 > **MARCUS:** About surviving.  
 > **EDDIE:** Those doors aren't going to hold another night.  
+> **MARCUS:** I went out at first light. The officer's gun was still lying in the road. Six rounds. It won't be enough either.  
 > **RUTH:** And we're running out of places to hide.  
 > **YOU:** Then we need a way out.  
 > **MARCUS:** The roads toward the farms. That's our best chance.  
@@ -684,19 +718,28 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **DAVID:** No - NO - not again - HELP ME!  
 > **EDDIE:** DAVID! ...Keep moving! Don't look back!  
 
-*You turn back to the shelves with Marcus. The third Hound gets him by the leg.*
+*You turn back to the shelves. You push; Marcus stands beside you with the officer's gun and keeps them off, six rounds.*
+
+> **MARCUS:** Shove it back across! Block it behind them!  
+> **MARCUS:** You push! I've got the officer's gun. I'll keep them off you!  
+
+> **MARCUS:** That's it, it's shut! Go, I've got... it's empty. It's EMPTY!  
+
+*The third Hound gets him by the leg.*
 
 > **MARCUS:** AAAH - it's got my leg! Get it OFF!  
 > **EDDIE:** MARCUS!  
 
 
 **CHOICE - "MARCUS IS DOWN":**
-- **Go back.** *You run to him; a struggle. Win: he lives, and limps from now on; the Hound comes at you, you kick it away, and the two of you shut the gap. Lose, or come too late: he is dragged away.*
+- **Go back.** *You run to him; a struggle. Win: he lives, and limps from now on; the Hound comes at you, you kick it away, and you both run for the back. Lose, or come too late: he is dragged away.*
 - **Keep running.** *He is gone. The others know it was you:*
 
 > **RUTH:** Not Marcus.  
 > **EDDIE:** He was right next to you. Where is he?  
 > **YOU:** ...I couldn't.  
+
+*A house on the way. You walk in, the others behind you; the last one shuts the door, everybody finds a place, and they talk. Then it goes dark, and the next chapter begins in the same room.*
 
 *From here the story has two versions, with Marcus and without. The supermarket is lost. The car, if you fixed it, stands in the middle of them.*
 

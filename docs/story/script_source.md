@@ -237,7 +237,10 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *It turns round, and says it once more, far too low.*
 
 {{c6_mimic_2}}
-**DANGER:** it has your leg: click it off. Then run for the street, clicking, and jump what lies in the way with Space. Too slow and it has you, and you retry.
+**DANGER:** it has your leg: click it off. Then run, clicking, down the alley, up the street and in at the doors of the store, and jump what lies across the way with Space. Too slow and it has you, and you retry.
+
+{{c6_run_on}}
+*The doors are pulled shut behind you. It throws itself at the glass twice, and goes.*
 
 *If you went home instead:*
 
@@ -270,7 +273,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 **DANGER:** go close before that and one lunges: it hurts, it cannot kill.
 
 {{c7_backpack}}
-*You lean in for it. When your head comes up again there is one on the roof, face to face. It goes over you and away.*
+*You lean in for it. When your head comes up again there is one on the roof, face to face. It comes down on you. **DANGER:** click it off before it bites.*
 
 {{c7_on_the_car}}
 *Inside, a little bus on a keychain with one eye missing (you will need to remember it), and a note: "A man said he knew somewhere safer, outside town. He said there's a house near the farms. I'm going with him."*
@@ -278,11 +281,23 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 {{c7_note}}
 {{c7_road}}
 
-**CHOICE:** promise him you will find Noah (he trusts you more, which counts in Chapter 10), or tell him you need supplies first.
+**CHOICE - go further, or go home:**
+- **Just to the barrier.** *Marcus remembers it: in Chapter 10 he holds out longer.*
 
+{{c7_road_promise}}
+*At the end of the asphalt somebody has left a box with water, a can and painkillers, and there are tyre marks round the barrier. By then the Skitters are close.*
+
+{{c7_road_end}}
+- **Go home now.** *You keep a better start on what is out here.*
+
+{{c7_road_safety}}
 *On the way home the Skitters come back for you. Marcus shouts, Eddie holds the doors.*
 
 **DANGER:** they catch anyone who stops. Lose the last struggle at the door and you die and retry.
+
+*The doors shut. They run up the glass, scrabble at it, and scatter into the mist.*
+
+{{c7_pack_gone}}
 
 {{c7_report}}
 
@@ -325,6 +340,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *Sarah is hurt whatever you do. Medicine now makes her steady; without it she is badly hurt for the rest of the story.*
 
 {{c8_aftermath}}
+*Night. You lie down on the couch at once; nobody goes out any more today.*
 
 ## Chapter 10. The Fall of the Supermarket
 **The next day.**
@@ -339,15 +355,21 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *If David is alive, he freezes. Two of the Hounds take him by the ankles and drag him the length of the store and out of the front. Then they come back.*
 
 {{c9_clerk_taken}}
-*You turn back to the shelves with Marcus. The third Hound gets him by the leg.*
+*You turn back to the shelves. You push; Marcus stands beside you with the officer's gun and keeps them off, six rounds.*
+
+{{c9_push_back}}
+{{c9_marcus_empty}}
+*The third Hound gets him by the leg.*
 
 {{c9_marcus_grabbed}}
 
 **CHOICE - "MARCUS IS DOWN":**
-- **Go back.** *You run to him; a struggle. Win: he lives, and limps from now on; the Hound comes at you, you kick it away, and the two of you shut the gap. Lose, or come too late: he is dragged away.*
+- **Go back.** *You run to him; a struggle. Win: he lives, and limps from now on; the Hound comes at you, you kick it away, and you both run for the back. Lose, or come too late: he is dragged away.*
 - **Keep running.** *He is gone. The others know it was you:*
 
 {{c9_outside_left}}
+*A house on the way. You walk in, the others behind you; the last one shuts the door, everybody finds a place, and they talk. Then it goes dark, and the next chapter begins in the same room.*
+
 *From here the story has two versions, with Marcus and without. The supermarket is lost. The car, if you fixed it, stands in the middle of them.*
 
 {{c9_road_alive}}

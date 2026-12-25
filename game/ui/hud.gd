@@ -615,6 +615,8 @@ func chapter_complete(n: int, hold := 3.2) -> void:
 
 
 func _chapter_card(text: String, hold: float) -> void:
+	if chapter_l.get_index() < fade.get_index():
+		chapter_l.get_parent().move_child(chapter_l, fade.get_index())      # (it can be read on black, too)
 	chapter_l.text = text
 	_fit(chapter_l, 26)
 	var tw := create_tween()
