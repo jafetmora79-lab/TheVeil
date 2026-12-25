@@ -40,6 +40,7 @@ Meshy model by default** (the old models are still in the repo; launch with `-- 
 - Make focused changes, one branch per fix or feature. Commit and push. Never merge unless the owner asks.
 - Run only short headless checks. **Never generate screenshots, renders or videos.** The owner does all visual testing
   on Windows. Anything visual you can't measure must be reported as *needs your visual test*, never as "fixed".
+- **Small fixes: test only what the change touches (a few minutes at most), no full regression** (the owner, 2026-12-25: save time and credits).
 - Reuse existing assets and NPCs; don't make new models unless there's no other way. Be fast and economical.
 - After a build-worthy change, rebuild the Windows ZIP (see *Building* below) and say where it is.
 
