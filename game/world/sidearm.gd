@@ -80,7 +80,7 @@ func st() -> Dictionary:
 
 
 func has_gun() -> bool:
-	return Game.has_item("handgun")
+	return Game.has_item("handgun") and not bool(st().get("lent", false))          # (lent: Marcus has it for the length of a supply run, trips.gd)
 
 
 func mag() -> int:

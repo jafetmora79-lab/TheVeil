@@ -471,7 +471,7 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
   less = hold it longer, then nail a board by hand. Lost = a Skitter is on the player (`moments.on_you`), stores lost, the guard hurt. All of it begins and ends on black, everybody put back where they were.
 - **Hunger** is its own thing (`survivors.gd`: `hunger`, `weak`, `feed`), never health: nobody dies of it. Weak or hurt: limps, hurt face (free time only, `_show_it`), says so, cannot go on trips.
 - Boards: item `barricade_boards`, stock `boards`, six places in `expedition.json`. In code David is "Survivor": show him by `VeilNights.called(n)`. Test: `nights_test -- quiet | hold | lose | nail | story | last | places`.
-- Not built yet (step 2): what one can carry, requests, what each companion is good at, going out late, Skitters above doorways, bite strength by Scare intensity.
+- Step 2 (the trips themselves): build 42, below.
 
 ## Story, supply runs and the car (2026-12-25, build 39) - on branch `claude/confident-archimedes-l9gzf1`
 - **The story and a supply run never overlap.** `expedition.gd::story_first()` is the one question: "" = a run may begin, else the words of the step that waits ("First: Talk to Marcus. Then you can go out."). Runs begin only where the story rests or stands at
@@ -494,6 +494,15 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Deaths** (`game/world/takedown.gd`, used by `death_sequence.gd` and `world_edge.gd`): what has the player throws them on their back, bites three times, dark, then their own body is dragged off. Out in the open with nothing near: the Colossus, as before.
 - **The player can always be killed:** no bite is capped any more except in a story scene (`scene_rule == false`); a save with no health loads with `LOAD_HEALTH`; `talk_watchdog` ends a talk that hangs. **Never cap damage to leave some health outside a scene.**
 - Test: `going_out_test -- out | pump | die=hound | die=skitter | die=crab | die=none | die=street | mortal=5` (5 - 16).
+
+## Supply trips worth the risk (2026-12-25, build 42, supplies step 2) - on branch `claude/confident-archimedes-l9gzf1`
+- `game/world/trips.gd` (`VeilTrips`, `world.trips`), only while `expedition.active()`: **the bag** holds `BAG` 8 kg of food / water / medicine / boards (asked by `interactable.gd` at every pickup: whoever came along takes it, else a sheet: leave it or
+  put something down; "PUT DOWN" in the inventory); **the trunk** of the car `TRUNK` 30 kg (`world_state["car_trunk"]`, into the stores by itself when the car is home, `home()`); **a request** once a day at the doors in Chapters 6 - 9 (`WANTS`, `KIT`:
+  whoever is hurt comes first; hidden with `scavenge_house.add_find`, lead `part:request`); **a late run** (`begin_late`: danger from 600 s, darker in `fog_zones.gd::_dusk`, `LATE_FINDS`; whoever went is tired tonight).
+- **Who comes:** Marcus is LENT the player's gun (`ask_gun`, `sidearm.st()["lent"]`; the player has none meanwhile, the rounds are the same ones) and doubles as strength in a struggle (`pull`); Eddie 10 kg; Ruth finds medicine in a house; Sarah hears 55 m.
+- **Skitters over doorways:** `game/world/door_ambush.gd` (houses of supply trips): there before the player comes in; seen in time it drops and hunts, walked under it is on them. **How hard they bite:** `VeilTrips.bite()` (Scare intensity 0.6 / 1 / 1.4),
+  supply-trip creatures only; use it for any new attacker out there.
+- Without a screen requests and late runs are off (`VeilNights.on`). Test: `trips_test -- bag | request | late | gun | ruth | seen | caught | places`.
 
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.

@@ -126,6 +126,10 @@ func _ready() -> void:
 	nights.name = "Nights"
 	add_child(nights)
 	nights.setup.call_deferred(self)
+	trips = VeilTrips.new()                                             # (the bag, the trunk, who asks for what, who comes along, going out late)
+	trips.name = "Trips"
+	add_child(trips)
+	trips.setup.call_deferred(self)
 	# a hidden Easter egg in the woods before town (isolated: game/easter_egg/)
 	var egg: Node = load("res://game/easter_egg/golden_peek.gd").new()
 	egg.name = "EasterEggGolden"
@@ -1058,6 +1062,7 @@ func talk_watchdog() -> void:
 var _talk_stale := 0.0
 var _talk_hung := 0.0
 var road_loop: Node
+var trips: VeilTrips
 
 
 ## Older timed entry point (kept for callers that only need the framing for a fixed time).

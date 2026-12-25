@@ -183,7 +183,7 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if active and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		_prog = minf(_prog + (_rescue_click if _rescue else PER_CLICK), 1.0)   # a press, never a held button
+		_prog = minf(_prog + (_rescue_click if _rescue else PER_CLICK) * (world.trips.pull() if world.get("trips") else 1.0), 1.0)   # a press, never a held button
 		rescue_clicks += 1
 		if _effort_t <= 0.0:
 			_effort_t = 0.22
@@ -326,7 +326,7 @@ func _finish(won: bool, cancelled := false) -> void:
 	if not won and not cancelled and float(player.get("health")) > 0.0:
 		# never a killing blow here: the existing damage / death rules are left to the ordinary attacks
 		var hp := float(player.get("health"))
-		player.damage(minf(float(st.get("damage", 15.0)), maxf(hp - 5.0, 0.0)), ai.body.global_position if ai and is_instance_valid(ai) else player.global_position)
+		player.damage(minf(float(st.get("damage", 15.0)) * (VeilTrips.bite() if ai and is_instance_valid(ai) and ai.get("mind") != null else 1.0), maxf(hp - 5.0, 0.0)), ai.body.global_position if ai and is_instance_valid(ai) else player.global_position)
 		_one("pl_grunt", -4.0)
 	if ai and is_instance_valid(ai) and is_instance_valid(ai.body):
 		_unloop(ai, String(st.get("anim", "")))

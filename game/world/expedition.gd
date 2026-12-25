@@ -221,13 +221,29 @@ func _use_exit(_b: Node) -> void:
 			var rest = p4.get("rest") if p4 else null
 			if rest:
 				rest.request()
+		"late":
+			_busy_menu = true
+			var j: int = await p4.choice.ask("GO BACK OUT, THIS LATE?\nMore of them are out, and they come sooner. But what lies about now is what nobody else would go out for.\nWhoever comes along is tired tonight.", ["Go", "Stay Inside"], _player())
+			var mate := ""
+			if j == 0:
+				mate = await world.survivors.pick_companion(p4.choice)
+				await world.trips.ask_gun(mate, p4.choice)
+			_busy_menu = false
+			if j != 0:
+				return
+			start("scavenge", false)
+			if active():
+				world.trips.begin_late()
+				world.survivors.begin_trip(mate)
 		"scavenge", "car_fetch":
 			if pick == "car_fetch":
 				Game.world_state["map_dest"] = CAR_LEAD          # the marker leads to where it was left
 			var who := ""
 			if world.survivors:
 				_busy_menu = true
+				await world.trips.ask(p4.choice)
 				who = await world.survivors.pick_companion(p4.choice)
+				await world.trips.ask_gun(who, p4.choice)
 				_busy_menu = false
 			start("scavenge", false)
 			if world.survivors and active():
@@ -236,7 +252,9 @@ func _use_exit(_b: Node) -> void:
 			var rider := ""
 			if world.survivors:
 				_busy_menu = true
+				await world.trips.ask(p4.choice)
 				rider = await world.survivors.pick_companion(p4.choice)
+				await world.trips.ask_gun(rider, p4.choice)
 				_busy_menu = false
 			start("scavenge", true)
 			if world.survivors and active():
@@ -264,6 +282,9 @@ func menu_options() -> Dictionary:
 		if Game.has_flag("vehicle_repaired"):
 			labels.append(car_words())
 			ids.append("car_fetch" if car_away() else "car")
+	if world.trips and world.trips.late_available():
+		labels.append("Go Back Out (it's getting dark)")
+		ids.append("late")
 	if sleep_available():
 		labels.append("Sleep / End Day")
 		ids.append("sleep")
@@ -527,6 +548,9 @@ func secure() -> void:
 		var d: int = int(now[k]) - int(s.get("start_inv", {}).get(k, 0))
 		if d > 0:
 			got[k] = d
+	var unloaded: Dictionary = world.trips.home() if world.trips else {}      # (the car's trunk; what somebody asked for)
+	for k in unloaded:
+		got[k] = int(got.get(k, 0)) + int(unloaded[k])
 	s["collected"] = got
 	_truly_out = false
 	s["active"] = false
@@ -834,7 +858,7 @@ func home_left() -> int:
 
 
 func car_leads() -> Array:
-	var out: Array = []
+	var out: Array = world.trips.leads() if world.trips else []
 	if car_away():
 		out.append([CAR_LEAD, "YOUR CAR", world.sedan.global_position])
 	if not Game.has_flag("vehicle_found") or shelter() == "":
@@ -1185,7 +1209,7 @@ func _lv_name(lv: int) -> String:
 
 func _lvv(key: String, lv: int, fallback: Array) -> float:
 	var a: Array = cfg.get(key, fallback)
-	return float(a[clampi(lv, 0, a.size() - 1)]) * ([1.6, 1.0, 0.7][clampi(int(Game.settings.get("scare", 1)), 0, 2)] if key.ends_with("cooldown_s") else 1.0)      # (Settings > Scare intensity)
+	return float(a[clampi(lv, 0, a.size() - 1)]) * ([1.6, 1.0, 0.7][clampi(int(Game.settings.get("scare", 1)), 0, 2)] * (0.7 if world.trips and world.trips.late() else 1.0) if key.ends_with("cooldown_s") else 1.0)      # (Settings > Scare intensity)
 
 
 # ------------------------------------------------------------------ the threat director
@@ -1740,7 +1764,7 @@ func _tentacle_rise(at: Vector3) -> void:
 	ai.struck.connect(func(tn: Node3D, dmg: float) -> void:
 		if world.player_held():
 			return
-		_player().damage(dmg, tn.global_position)
+		_player().damage(dmg * VeilTrips.bite(), tn.global_position)
 		Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0))
 	if t.has_method("emerge"):
 		t.emerge()
@@ -2156,6 +2180,8 @@ func _trip_summary(got: Dictionary) -> void:
 	for k in got:
 		lines.append("%s x%d" % [Game.item_info(k).get("name", k), got[k]])
 	var text := "SCAVENGING HUNT COMPLETE\n" + ("Found:  " + ",  ".join(lines) if not lines.is_empty() else "Nothing found today.")
+	if world.trips and world.trips.summary() != "":
+		text += "\n" + world.trips.summary()
 	var p4 := _p4()
 	summary_shown = true
 	if p4 and not p4.choice.is_open():

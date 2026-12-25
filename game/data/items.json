@@ -289,6 +289,48 @@
    "weight": 0.2,
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_Notebook.glb",
    "description": "Found a boy at the pump road bus stop when the fog came. Eyes like a rabbit. Brought him home. Fed him. Told him the rules: lamp low, no road after dark.\n\nShowed him the mark the old men used to scratch on the pump-house door. Said the fog sits thinner there. Don't ask me why. They never said.\n\nThe lamp oil's going. The county put that maintenance place on the road after the trouble in '71 and again after '94 and I'd as soon never go near it. But there's fuel there, they say, and a road under it nobody uses. Going at first light. The boy stays. He's to knock three and one for anyone he wants to let in. Nobody else.\n\nNot back by dark. If this is read: the boy is good. Take him under the pump house. The old men never went down. They went across. I don't know what that means."
+  },
+  "want_notebook": {
+   "name": "Notebook",
+   "category": "misc",
+   "description": "Half of it is empty. Ruth asked for one.",
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_Notebook.glb",
+   "weight": 0.2
+  },
+  "want_watch": {
+   "name": "Wristwatch",
+   "category": "misc",
+   "description": "It runs. Sarah wanted to know how long the nights are.",
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_Wristwatch.glb",
+   "weight": 0.05
+  },
+  "want_tape": {
+   "name": "Cassette Tape",
+   "category": "misc",
+   "description": "No label. Eddie said any tape.",
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Puzzle_Items/INV_CassetteTape.glb",
+   "weight": 0.05
+  },
+  "want_knife": {
+   "name": "Pocketknife",
+   "category": "misc",
+   "description": "Small, two blades. Marcus wants it for Noah.",
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Tools/INV_Pocketknife.glb",
+   "weight": 0.1
+  },
+  "want_paper": {
+   "name": "Newspaper",
+   "category": "misc",
+   "description": "From before. David misses the paper.",
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Puzzle_Items/INV_Newspaper.glb",
+   "weight": 0.1
+  },
+  "want_kit": {
+   "name": "First Aid Kit",
+   "category": "misc",
+   "description": "Bandages, disinfectant, a needle. For whoever is hurt at the shelter.",
+   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Medical/INV_FirstAidKit.glb",
+   "weight": 0.8
   }
  },
  "carry_capacity_kg": 15.0,

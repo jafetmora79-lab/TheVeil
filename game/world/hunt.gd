@@ -601,7 +601,7 @@ func _drag_out(ai: Node) -> void:
 	if not taken:                                            # (too weak to be held, or only just let go: a bite)
 		ai.voice.bite()
 		ai._bite_t = ai.bite_cooldown
-		player.damage(ai.bite_damage, ai.body.global_position)
+		player.damage(ai.bite_damage * VeilTrips.bite(), ai.body.global_position)
 
 
 # ------------------------------------------------------------------ what each of them is good at

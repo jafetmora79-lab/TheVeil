@@ -488,7 +488,7 @@ func on_you(sk: Node3D = null, lie := Vector3.INF) -> void:
 			if res["won"] or bitten:
 				break
 			bitten = true                                                             # it has its teeth in, and hangs on
-			player.hurt_in_scene(20.0, n.global_position)
+			player.hurt_in_scene(20.0 * (VeilTrips.bite() if world.get("trips") and world.trips.running() else 1.0), n.global_position)
 			player.velocity = Vector3.ZERO                                          # (it holds them down: no shove)
 			Sfx.play("hurt", player.global_position, 3.0)
 			world._shake(cam, 0.4, 0.06)

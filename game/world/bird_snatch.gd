@@ -85,10 +85,10 @@ func trigger(no_escape := false) -> void:
 		busy = false
 		return
 	misses += 1
-	var lethal: bool = misses >= 2 or player.health <= 40.0
+	var lethal: bool = misses >= 2 or player.health <= 40.0 * VeilTrips.bite()
 	if not lethal:
 		report["scratched"] += 1
-		player.damage(18.0, player.global_position + away * 2.0)
+		player.damage(18.0 * VeilTrips.bite(), player.global_position + away * 2.0)
 		Sfx.play("hurt", player.global_position, 2.0)
 		world._shake(cam, 0.6, 0.07)
 		world.hud.set_hint("They tear at you. Get down - NOW - the next pass will kill you.")

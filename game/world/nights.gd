@@ -158,7 +158,7 @@ func _watch_worth() -> int:
 	if w == "":
 		return 0
 	if w == "You":
-		return 2
+		return 1 if world.trips and int(world.trips.st()["late_day"]) == world.expedition._today() else 2      # (out twice today)
 	var weak: bool = world.survivors.weak(w) or String(st()["tired"]) == w or not (plan["eat"] as Array).has(w)
 	return 1 if weak else 2
 
@@ -173,7 +173,8 @@ func holds() -> int:
 func warning() -> String:
 	var without := people().filter(func(n): return not (plan["eat"] as Array).has(n))
 	if without.is_empty():
-		return ""
+		var r: Dictionary = world.trips.request() if world.trips else {}
+		return "%s is still waiting for %s." % [called(r["by"]), world.trips._words(1)] if not r.is_empty() else ""
 	if (plan["eat"] as Array).size() < meals():
 		return "There is enough for one more."
 	return "Without food tonight: %s." % ", ".join(without.map(func(n): return "you" if n == "You" else called(n)))
@@ -245,6 +246,9 @@ func the_night() -> void:
 			await _heard()
 		else:
 			await _at_the_door()
+	var asked: String = world.trips.night() if world.trips else ""
+	if asked != "":
+		_told.append(asked)
 	st()["tired"] = String(plan["watch"]) if plan["watch"] != "You" else ""
 	world.player.heal(100.0 if you_ate and plan["watch"] != "You" else 20.0)
 	if threat() > 0 and index() == 2 and boards() > 0:

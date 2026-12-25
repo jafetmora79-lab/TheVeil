@@ -315,7 +315,11 @@ func refresh() -> void:
 		b.button_pressed = i == _sel and i < _ids.size()
 	var cap := float(Game.items.get("carry_capacity_kg", 15.0))
 	var w := carried_weight()
-	_weight.text = "WEIGHT  %.1f / %.1f kg" % [w, cap]
+	var tr := VeilTrips.of(self)
+	if tr != null and tr.running():                # out on a supply run: what counts is the room for supplies
+		cap = VeilTrips.BAG
+		w = VeilTrips.used()
+	_weight.text = "%s  %.1f / %.1f kg" % ["SUPPLIES" if tr != null and tr.running() else "WEIGHT", w, cap]
 	_weight_bar.size = Vector2(180.0 * clampf(w / cap, 0.0, 1.0), 10)
 	_weight_bar.color = Color(0.62, 0.66, 0.6) if w <= cap else Color(0.75, 0.35, 0.3)
 	select(clampi(_sel, 0, maxi(_ids.size() - 1, 0)))
@@ -367,6 +371,14 @@ func select(i: int) -> void:
 
 ## [label, callable] pairs for actions the game really supports for this item.
 func actions_for(id: String) -> Array:
+	var out := _uses_for(id)
+	var tr := VeilTrips.of(self)
+	if tr != null and tr.running() and VeilTrips.bulky(id):
+		out.append(["PUT DOWN", func(): tr.put_down(id)])
+	return out
+
+
+func _uses_for(id: String) -> Array:
 	var out: Array = []
 	var cat := String(Game.item_info(id).get("category", ""))
 	var world := get_tree().get_first_node_in_group("veil_world")

@@ -353,6 +353,33 @@ func _pick_container(item: String, seed_text: String, used: Array) -> Interactab
 
 func _place_loot() -> void:
 	for e in _plan():
+		_put(e)
+
+
+## Something more, in a cupboard of the right kind that has nothing in it yet (trips.gd): the same one again after a load. null: no room for it.
+func add_find(id: String, item: String, key: String) -> Interactable:
+	if loot.has(id):
+		return loot[id]
+	var info: Dictionary = Game.item_info(item)
+	var c := _pick_container(item, "%s/%s" % [house.name, key], _loot_container.values())
+	if c == null or String(info.get("model", "")) == "":
+		return null
+	_put({"l": {"id": id, "item": item, "model": info["model"], "label": info.get("name", item)}, "id": id, "c": c, "key": key})
+	return loot[id]
+
+
+func drop_find(id: String) -> void:
+	if loot.has(id):
+		var it: Interactable = loot[id]
+		loot.erase(id)
+		_loot_container.erase(id)
+		if is_instance_valid(it):
+			_items.erase(it.get_parent())
+			it.get_parent().queue_free()
+
+
+func _put(e: Dictionary) -> void:
+	if true:
 		var l: Dictionary = e["l"]
 		var id := String(e["id"])
 		var c: Interactable = e["c"]

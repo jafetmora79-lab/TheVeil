@@ -132,7 +132,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 # ACT TWO - THE SUPERMARKET
 
-*From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch.*
+*From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch. The bag holds 8 kg of supplies. Once a day somebody asks for one thing (a tape, a watch, a first aid kit for whoever is hurt): brought, they trust the player more; promised and forgotten, less. Marcus can be lent the gun for the length of a run. A second run on the same day is darker and worse, with better finds.*
 
 ### Your car (optional, Chapters 6 to 10)
 *Every evening in the supermarket, from here to Chapter 9, you settle the night: who eats, who gets medicine, who keeps watch, how many boards go on the back door. Something tries that door each night (not after Chapter 9's attack). It holds, or you hold it yourself, or one gets in and it costs supplies and perhaps hurts whoever kept watch. Whoever went hungry while you ate says so in the morning, trusts you less, and is too weak to go out until fed. Nobody dies of it.*

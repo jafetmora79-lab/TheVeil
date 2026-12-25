@@ -483,8 +483,8 @@ func pick_companion(choice: Node) -> String:
 		return ""
 	var opts := ["Go alone"]
 	for n in names:
-		opts.append("Take %s (%s)" % [n, {"Eddie": "carries more", "Ruth": "spots supplies", "Sarah": "hears danger early",
-			"Marcus": "looks for signs of Noah"}[n]])
+		opts.append("Take %s (%s)" % [n, {"Eddie": "carries 10 kg", "Ruth": "finds medicine", "Sarah": "hears danger first",
+			"Marcus": "covers you, looks for signs of Noah"}[n]])
 	var i: int = await choice.ask("WHO COMES ALONG?", opts, world.player)
 	return names[i - 1] if i >= 1 and i <= names.size() else ""
 
@@ -560,9 +560,9 @@ func end_trip(got: Dictionary) -> void:
 ## SCAVENGING COMPLETE: what the companion brought back and what went into the shelter stores (the real counts).
 func _return_summary(n: String, added: Dictionary) -> void:
 	var lines: Array = []
-	for r in ["food", "water", "medical"]:
+	for r in ["food", "water", "medical", "boards"]:
 		if int(added.get(r, 0)) > 0:
-			lines.append("%s +%d" % [{"food": "Food", "water": "Water", "medical": "Medicine"}[r], int(added[r])])
+			lines.append("%s +%d" % [{"food": "Food", "water": "Water", "medical": "Medicine", "boards": "Boards"}[r], int(added[r])])
 	var text := "SCAVENGING COMPLETE\n%s returned and stored what they carried:\n%s" % [n, "    ".join(lines)]
 	var stock := Game.shelter_stock()
 	text += "\nShelter stores now: Food %d  Water %d  Medicine %d" % [int(stock.food), int(stock.water), int(stock.medical)]
@@ -623,7 +623,7 @@ func _companion_tick(delta: float) -> void:
 				continue
 			var d: float = world.player.global_position.distance_to(node.global_position)
 			var in_view: bool = cam != null and d < 22.0 and cam.is_position_in_frustum(node.global_position + Vector3(0, 0.8, 0))
-			if d < 38.0 and not in_view:
+			if d < 55.0 and not in_view:
 				_warned[node.get_instance_id()] = true
 				world.expedition._hint("Sarah: \"Shh - something's moving, %s.\"" % _dir_word(node.global_position))
 				if not Dialogue.is_busy():
@@ -782,7 +782,7 @@ func _pack_fits(n: String, id: String) -> bool:
 
 
 static func _packable(id: String) -> bool:
-	return Game.shelter_resource(id) in ["food", "water", "medical"]
+	return Game.shelter_resource(id) in ["food", "water", "medical", "boards"]
 
 
 func _pack_put(n: String, id: String) -> void:
@@ -835,7 +835,7 @@ func deposit_pack(n: String) -> Dictionary:
 	var keep: Array = []
 	for id in a:
 		var r := Game.shelter_resource(String(id))
-		if r in ["food", "water", "medical"]:
+		if r in ["food", "water", "medical", "boards"]:
 			stock[r] = int(stock.get(r, 0)) + 1
 			added[r] = int(added.get(r, 0)) + 1
 		else:
@@ -963,6 +963,12 @@ func _search(n: String, it: Interactable) -> void:
 		if is_instance_valid(it) and not it.taken:
 			var id := it.item_id
 			var nm: String = Game.item_info(id).get("name", id)
+			if not _pack_fits(n, id) and world.trips and world.trips.running() and world.trips.room() < VeilTrips.kilos(id):
+				world.expedition._hint("%s: \"There's %s here, but neither of us can carry it.\"" % [n, String(nm).to_lower()])
+				_searching = false
+				if f and is_instance_valid(f) and f == follow and was_following:
+					f.start()
+				return
 			it.interact(body)                                  # the container's own pickup: taken, saved, added
 			if _give(n, id):
 				world.expedition._hint("%s collected %s." % [n, nm])
