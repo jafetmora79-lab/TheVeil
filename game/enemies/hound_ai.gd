@@ -468,9 +468,9 @@ func _physics_process(delta: float) -> void:
 					voice.bite()
 					bit.emit(bite_damage)
 					if player.has_method("damage"):
-						# never a killing bite: the chapter's checkpoint takes over at low health
+						# it kills (it used to leave the last 5 points, and at 5 nobody could be hurt any more). Only a scene that drives it itself never does
 						var hp = player.get("health")
-						var dmg := bite_damage if hp == null else minf(bite_damage, maxf(float(hp) - 5.0, 0.0))
+						var dmg := bite_damage if hp == null or scene_rule else minf(bite_damage, maxf(float(hp) - 5.0, 0.0))
 						player.damage(dmg, body.global_position)
 			elif mind != null and (dist > 30.0 or (_unseen > 1.0 and (_unseen > 14.0 or _flat(body.global_position, _last_seen) < 1.2))):
 				begin_search(_last_seen + (_run_dir * 3.0 if mind.nav_at(_last_seen) == null else Vector3.ZERO))      # on the way they were running

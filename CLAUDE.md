@@ -485,6 +485,16 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Godot's HEIGHT fog (`fog_height_density`) lays the same grey over everything below its line however near it is (21 % on the dashboard under the Veil). `game/world/fog_zones.gd::_cabin` turns it off while the eyes are inside the player's car and keeps the
   mist cards out; outside nothing changes past a few metres (the thicker of the two fogs is drawn). Anything looked at from close by under the Veil needs the same (`hand_task.gd` does it for itself). Instruments glow: `car_dash.gd::_glow`. Test: `car_dash_test`.
 
+## The small map, the road out, petrol, deaths (2026-12-25, build 41) - on branch `claude/confident-archimedes-l9gzf1`
+- **Small map** (`game/ui/minimap.gd`, `hud.minimap`): in the car always, on foot with the town map found and outdoors; turns with the player; way along the roads (AStarGrid2D over `nav._roads`) to where the HUD's diamond points. Never shows creatures. Setting
+  "Minimap", key [N]. New roads come in by `nav._roads`.
+- **Why nobody drives out:** every road out brings the car back in on the same corner (`game/world/road_loop.gd`; Eddie tells it at the doors: `cq_eddie_road`). What leads out is under the ground (Chapter 16). On foot too far out: `world_edge.gd`, death.
+- **Petrol** (`car_quest.gd`): once the car runs there is an empty can by the pump whenever none is carried, and the car within `HOSE` of the pump is filled right up (`_fill_car`). Always loud (`moments.on_you`).
+- **Home is worth the drive:** caches with `"home": true` (`expedition.json`; only once the car runs; `"daily": true` = there again every day). Map leads `part:home`, `part:pump`.
+- **Deaths** (`game/world/takedown.gd`, used by `death_sequence.gd` and `world_edge.gd`): what has the player throws them on their back, bites three times, dark, then their own body is dragged off. Out in the open with nothing near: the Colossus, as before.
+- **The player can always be killed:** no bite is capped any more except in a story scene (`scene_rule == false`); a save with no health loads with `LOAD_HEALTH`; `talk_watchdog` ends a talk that hangs. **Never cap damage to leave some health outside a scene.**
+- Test: `going_out_test -- out | pump | die=hound | die=skitter | die=crab | die=none | die=street | mortal=5` (5 - 16).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

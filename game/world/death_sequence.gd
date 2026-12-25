@@ -6,6 +6,8 @@ class_name VeilDeathSequence
 ##   5-8 s   the town belongs to them: the Colossus strides through the fog in the distance (claw-grounded, moving
 ##           at its walk clip's stance rate), two or three Hounds run along the street; distant calls
 ##   8-10 s  fade to black, YOU DIED, RETRY (last save) / MAIN MENU
+## That is a death with no creature near (the thing in the sky, the road opening). With one on the player, and always inside a building, it is
+## game/world/takedown.gd: it is on them, it bites, and drags them off.
 ## Outdoors it plays where the player fell. Indoors (or anywhere the street can't be seen) it cuts through black to a
 ## fixed exterior vignette on Main St - only the camera goes there; the player is never moved and nothing spawns
 ## inside a building. Creatures are temporary children of this node and are freed with it. No flags, inventory or
@@ -39,7 +41,11 @@ func play(w: Node) -> void:
 	if hud.inv_panel and hud.inv_panel.visible:
 		hud.inv_panel.close()
 	Dialogue.clear()
-	_muffle(true)
+	report["started"] = true
+	if w.screen_dark():                                        # a scene has shown how (it came off the ceiling, a bird had them): no second death
+		report["shown"] = true
+		await _you_died()
+		return
 	cam = Camera3D.new()
 	cam.name = "DeathCam"
 	add_child(cam)
@@ -47,8 +53,29 @@ func play(w: Node) -> void:
 	cam.global_transform = src.global_transform
 	cam.fov = src.fov
 	cam.far = 700.0
+	cam.environment = src.environment
 	cam.current = true
-	report["started"] = true
+	# a creature has them: that is what is seen (takedown.gd). Inside a building there is always one
+	var inside: bool = not w._outdoors() or _enclosed(cam.global_position)
+	var killer := VeilTakedown.killer_of(w)
+	if killer.is_empty() and inside:
+		killer = VeilTakedown.bring(w, self)
+	if not killer.is_empty():
+		var td := VeilTakedown.new()
+		td.name = "Takedown"
+		add_child(td)
+		report["takedown"] = killer["kind"]
+		_muffle(true)
+		await td.play(w, cam, killer)
+		report.merge(td.report)
+		_fade_sounds()
+		await hud.fade_to(1.0, 0.9)
+		_muffle(false)
+		report["fade"] = true
+		await get_tree().create_timer(0.6, false).timeout
+		await _you_died()
+		return
+	_muffle(true)
 	# ---- 0-2 s: collapse
 	var ground := _ground_y(cam.global_position)
 	var down := cam.global_position
@@ -119,6 +146,10 @@ func play(w: Node) -> void:
 		if c != cam and c is Node3D:
 			c.queue_free()                                       # nothing stays in the world
 	report["fade"] = true
+	await _you_died()
+
+
+func _you_died() -> void:
 	var panel := VeilChoicePanel.new()
 	panel.name = "DeathPanel"
 	add_child(panel)
@@ -128,7 +159,7 @@ func play(w: Node) -> void:
 	if i == 0:
 		retry()
 	else:
-		w._to_menu()
+		world._to_menu()
 
 
 ## RETRY: the most recent save (the game autosaves on every story flag), or a fresh start if there is none.

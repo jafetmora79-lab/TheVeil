@@ -150,6 +150,16 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 *When the shelter begins to give, he asks once more.*
 
 {{cq_eddie_last}}
+*Once it runs, at the doors, before the first drive:*
+
+{{cq_eddie_road}}
+
+*Every road out of Greyhaven goes into the mist, and comes back in on the same corner. Nobody has to believe Eddie: drive out and see.*
+
+{{road_out_first}}
+
+*What the car is good for: your own house on Maple Avenue, a long way out. Two cans of petrol in the garage every day, food and water in the kitchen, a box of rounds on the dresser, more along the street. And the pump at the station fills the tank as often as you like, as long as you can bear the noise. (What does lead out is under the ground: Chapter 16.)*
+
 **WHAT IT CHANGES:** with the car running, Chapter 11 is a drive instead of a walk.
 
 ## Chapter 6. The First Search

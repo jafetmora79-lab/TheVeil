@@ -281,7 +281,7 @@ func _process(_d: float) -> void:
 
 ## A film shot: nothing of the game on the screen (bars, items, objective, dot, hints); the lines spoken, the titles and the fade stay.
 func film(on: bool) -> void:
-	for n in [dot, obj_box, surv, hint, speed_l, _hold_ring, quick, list_note, prompt]:
+	for n in [dot, obj_box, surv, hint, speed_l, _hold_ring, quick, list_note, prompt, minimap]:
 		if n is CanvasItem:
 			(n as CanvasItem).visibility_layer = 0 if on else 1       # (their own `visible` is run by others)
 
@@ -736,6 +736,7 @@ func _marker_blocked() -> bool:
 ## A few extra small diamonds over the things a list objective still needs (the shopping list): key -> Node3D.
 ## Hidden behind walls, far off, in cinematics, dialogue and menus.
 var world_diamonds := {}
+var minimap: VeilMinimap                ## game/ui/minimap.gd (world.gd makes it)
 var _mk_at: Variant = null              ## where the big marker points this frame
 var _wd_nodes := {}
 

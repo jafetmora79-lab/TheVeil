@@ -243,14 +243,111 @@ func _place_gas_can(c: Dictionary) -> void:
 	var it := _step("gas/take", can, Vector3(0, 0.2, 0), Vector3(0.6, 0.55, 0.5), "[E] Fill the Gas Canister", _take_gas)
 	if acquired("fuel_can"):
 		can.visible = false
-	_on("gas/take", not acquired("fuel_can"))
+	_on("gas/take", _can_to_fill())
+	_step("gas/car", can, can.to_local(PUMP + Vector3(0.3, -0.1, 0.0)), Vector3(0.7, 1.3, 0.8), "[E] Fill the Tank", _fill_car)
+	_on("gas/car", false)
 	it.set_meta("veil_car_part", "fuel_can")
 
 
 ## There is a can by the pump, and it is empty. The cap off, the nozzle in, and then it is a matter of nerve: the pump is loud. Let the noise fill up and a Skitter has you
 ## (game/encounters/moments.gd: on_you), every time; pump in short goes and nothing comes at all.
+## Petrol, as often as it is needed (the owner, 2026-12-25). Once the car runs there is always an empty can by the pump again when the last one has been used; and with the car
+## standing within the hose's reach its tank is filled right up from the pump. The price is the same every time: the pump is loud.
+func _can_to_fill() -> bool:
+	return not acquired("fuel_can") or (Game.has_flag("vehicle_repaired") and not Game.has_item("fuel_can"))
+
+
+const HOSE := 4.6                                                        ## metres from the pump to the filler
+
+
+func _car_at_pump() -> bool:
+	var car = world.sedan
+	return Game.has_flag("vehicle_repaired") and car != null and car.visible and not world.in_car and car.survival and car.fuel < 0.97 \
+		and (car.global_transform * CAP as Vector3).distance_to(PUMP) < HOSE
+
+
+func _pump_tick() -> void:
+	if busy or not sites.has("fuel_can"):
+		return
+	_on("gas/car", _car_at_pump())
+	var can: Node3D = sites["fuel_can"]["root"]
+	if acquired("fuel_can") and _can_to_fill() and not can.visible:
+		if ex._player().global_position.distance_to(can.global_position) > 7.0 and world.on_screen(can.global_position + Vector3(0, 0.2, 0)):
+			return                                                          # (not before their eyes)
+		can.visible = true
+		var st := part_state("fuel_can")
+		st["filled"] = 0.0
+		st["cap"] = false
+	_on("gas/take", can.visible and _can_to_fill())
+
+
+## The nozzle into the car's own filler: the tank, up to the top, out of the pump. As loud as with the can.
+func _fill_car() -> void:
+	if busy or not _car_at_pump():
+		return
+	busy = true
+	_on("gas/car", false)
+	var car = world.sedan
+	var cap: Vector3 = car.global_transform * CAP
+	var out: Vector3 = -car.global_basis.x
+	var aft: Vector3 = car.global_basis.z
+	var flap := _fuel_door(car)
+	var lid := car.get_node("CQ_FuelDoor/Cap") as Node3D
+	var heard := [false]
+	var h := VeilHandTask.open(world, HOLSTER + Vector3(1.5, 0.12, -0.35), HOLSTER + Vector3(0.12, -0.12, 0.0))
+	await h.ready_()
+	var ok: bool = await h.click({"at": func() -> Vector3: return _nozzle.global_transform * Vector3(0.11, 0.24, 0), "title": "TAKE THE NOZZLE", "verb": "CLICK ON IT"})
+	var up := (out + Vector3(0, 0.55, 0)).normalized()                        # its spout points in at the car, and down
+	var hose := ((PUMP - cap) * Vector3(1, 0, 1)).slide(up).normalized()
+	var into := Transform3D(Basis(hose, up, hose.cross(up)), cap + up * 0.02)
+	if ok:
+		VeilCarSounds.play("metal", HOLSTER, -2.0, 1.3)
+		var tn := create_tween().set_trans(Tween.TRANS_SINE)
+		tn.tween_method(_move_nozzle.bind(_nozzle.global_transform, Transform3D(into.basis, cap + out * 0.4 + Vector3(0, 0.25, 0))), 0.0, 1.0, 0.9)
+		create_tween().tween_property(flap, "rotation:y", deg_to_rad(105.0), 0.35)
+		await h.view(cap + out * 0.95 + Vector3(0, 0.62, 0) - aft * 0.5, cap + out * 0.1, 0.9)
+		if tn.is_running():
+			await tn.finished
+		ok = await h.click({"at": lid.global_position, "title": "THE FILLER CAP"})
+	if ok:
+		lid.visible = false
+		VeilCarSounds.play("ratchet", cap, -4.0)
+		var t2 := create_tween().set_trans(Tween.TRANS_SINE)
+		var from := _nozzle.global_transform
+		t2.tween_method(func(k: float): _nozzle.global_transform = from.interpolate_with(into, k), 0.0, 1.0, 0.5)
+		await get_tree().create_timer(0.55, false).timeout
+		VeilCarSounds.play("click", cap, 2.0, 0.6)
+		var o := {"from": float(car.fuel), "secs": 15.0, "at": cap + Vector3(0, 0.15, 0), "pump": PUMP, "title": "FILL THE TANK - QUIETLY",
+			"pose": func(f: float):
+				_nozzle.global_transform = into.translated(Vector3(0, 0.002, 0) * sin(Time.get_ticks_msec() * 0.06) * f)
+				car.fuel = maxf(car.fuel, float(h._job.get("share", 0.0))),
+			"warn": func(): _say("Too loud. Let it rest.", 2.0),
+			"loud": func():
+				heard[0] = true
+				h.quit = true}
+		ok = await h.fill(o)
+		car.fuel = clampf(maxf(car.fuel, float(o["from"])), 0.0, 1.0)             # (left early: what is in is in)
+		lid.visible = true
+		VeilCarSounds.play("ratchet", cap, -4.0)
+		if ok:
+			_say("Full. All the way to the top.", 2.6)
+	create_tween().tween_property(flap, "rotation:y", 0.0, 0.3)
+	if not _nozzle.global_transform.is_equal_approx(_nozzle_home):
+		var tb := create_tween().set_trans(Tween.TRANS_SINE)
+		tb.tween_method(_move_nozzle.bind(_nozzle.global_transform, _nozzle_home), 0.0, 1.0, 0.8)
+	await h.close()
+	if heard[0] and float(ex._player().health) > 0.0:
+		var m := VeilMoments.of(world)
+		m.hold(true)
+		await m.on_you()
+		m.hold(false)
+		_say("It heard the pump. Quietly, now.", 2.6)
+	busy = false
+	_save()
+
+
 func _take_gas() -> void:
-	if busy or acquired("fuel_can"):
+	if busy or not _can_to_fill():
 		return
 	busy = true
 	_on("gas/take", false)
@@ -326,7 +423,7 @@ func _take_gas() -> void:
 		m.hold(false)
 		_say("It heard the pump. Quietly, now." if float(st["filled"]) < 0.95 else "Nearly full. Quietly.", 2.6)
 	busy = false
-	_on("gas/take", not acquired("fuel_can"))
+	_on("gas/take", not Game.has_item("fuel_can") and _can_to_fill())
 	_save()
 
 
@@ -1191,6 +1288,7 @@ func _process(delta: float) -> void:
 		return
 	_tick = 0.25
 	_crab_tick()
+	_pump_tick()
 
 
 # ------------------------------------------------------------------ shared bits

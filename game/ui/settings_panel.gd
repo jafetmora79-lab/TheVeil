@@ -36,6 +36,13 @@ func _ready() -> void:
 		if fx:
 			fx._apply_setting())
 	v.add_child(fl)
+	var mm := CheckButton.new()
+	mm.text = "Minimap (N)"
+	mm.button_pressed = bool(Game.settings.get("minimap", true))
+	mm.toggled.connect(func(on):
+		Game.settings["minimap"] = on
+		Game.save_settings())
+	v.add_child(mm)
 	# how hard the town is on the player: how often something happens, how well they see, hear and smell, how loud a jumpscare is (hunt.gd, fear_director.gd). The story's own scenes stay as they are.
 	var names := ["Low", "Normal", "High"]
 	var sc := VeilUI.button("Scare intensity: " + names[clampi(int(Game.settings.get("scare", 1)), 0, 2)])

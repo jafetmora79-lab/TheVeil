@@ -9754,7 +9754,7 @@
   "lines": [
    {
     "speaker": "Eddie",
-    "text": "It runs. It actually runs. Keep some petrol in it, okay? We only get to leave once.",
+    "text": "It runs. It actually runs. Keep some petrol in it, okay? The day this place goes, it's our only ride.",
     "time": 5.2
    }
   ]
@@ -12941,6 +12941,76 @@
     "speaker": "Sarah",
     "text": "I could hear you eating. I was right there.",
     "time": 3.3
+   }
+  ]
+ },
+ "cq_eddie_road": {
+  "source": "The road out, the drive home (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "It runs. We could just go. Tonight, out by the county road.",
+    "time": 4.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "A trucker tried that, the first night. I heard him go past the doors.",
+    "time": 4.9
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Then I heard him again. Same truck, same direction. Six times.",
+    "time": 4.4
+   },
+   {
+    "speaker": "Eddie",
+    "text": "He never turned round. The road just kept bringing him back in. Then his tank ran dry, and I didn't hear him any more.",
+    "time": 7.9
+   },
+   {
+    "speaker": "",
+    "text": "So it gets us around. It doesn't get us out.",
+    "time": 3.3
+   },
+   {
+    "speaker": "Eddie",
+    "text": "Around is good. What's at your place?",
+    "time": 2.9
+   },
+   {
+    "speaker": "",
+    "text": "Petrol, in the garage. My rounds, in the bedroom. Enough to pay for the drive, both ways.",
+    "time": 6.1
+   }
+  ]
+ },
+ "road_out_first": {
+  "source": "The road out, the drive home (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "...That's the same corner.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "I never turned the wheel. I drove straight out, and I'm driving in.",
+    "time": 4.8
+   },
+   {
+    "speaker": "",
+    "text": "Eddie's trucker. It won't let anyone leave by road.",
+    "time": 3.8
+   }
+  ]
+ },
+ "road_out_again": {
+  "source": "The road out, the drive home (the owner's request, 2026-12-25)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "The same corner. It always is.",
+    "time": 2.5
    }
   ]
  }

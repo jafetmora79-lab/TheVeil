@@ -4,8 +4,8 @@ class_name VeilWorldEdge
 ## lots, story places and supply caches) the mist closes in; keep going and a Colossus tentacle takes you.
 ##   WARN_D  - the mist thickens with distance, a deep call far off, one line: "This road doesn't feel right..."
 ##             Turning back clears it again.
-##   KILL_D  - heavy mist, a rumble, the Veil rises slowly ahead, a pack of hounds runs straight at you out of it and jumps you, into
-##             black, then the usual YOU DIED - RETRY (last save) / MAIN MENU.
+##   KILL_D  - heavy mist, a rumble, the Veil rises slowly ahead, a pack of hounds runs straight at you out of it, has you
+##             down and drags you off into it (takedown.gd), then the usual YOU DIED - RETRY (last save) / MAIN MENU.
 ## Before the story's Veil this is only local fog (no flags, no chapter change); after it the existing fog is used.
 ## Never during a cinematic, an encounter, a conversation, a struggle or a death; never saves, never sets a flag.
 ## Armed only once the player has been inside the playable area (a save far out cannot loop), plus a short grace
@@ -16,7 +16,6 @@ const KILL_D := 62.0
 const UNDER := -15.0
 const TENTACLE := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_MistTentacle_Medium.tscn"
 const HOUND := "res://THE_VEIL_ASSETS_V2/07_Creatures/Godot_Scenes/CRT_Hound.tscn"
-const STING := "res://game/audio/the_veil_jumpscare_sting.wav"
 const SKIP_NAMES := ["Scatter", "VeilAtmosphere"]
 
 var world: Node
@@ -255,28 +254,19 @@ func _take() -> void:
 		await Game.clock.frame
 		guard += get_process_delta_time()
 	report["pack_arrived"] = true
-	# they jump him: the lead hound goes for the throat, the others close in; the view is thrown back
-	Sfx.bank_at("hound_bark", at + fwd * 2.0, 4.0, 20.0)
-	Sfx.play("hurt", at, 2.0, 0.8)
-	_sting(at)
-	world._shake(cam, 0.5, 0.09)
-	var q0 := cam.global_basis.get_rotation_quaternion()
-	var q1 := Basis.from_euler(Vector3(deg_to_rad(38.0), cam.global_rotation.y, deg_to_rad(18.0))).get_rotation_quaternion()
-	var jump := create_tween().set_parallel(true)
-	for i in hounds.size():
-		var h: Node3D = hounds[i]
-		if is_instance_valid(h):
-			if h.has_meta("tween"):
-				(h.get_meta("tween") as Tween).kill()
-			var land := at + fwd * 0.5 + cam.global_basis.x * (i - hounds.size() / 2.0) * 0.5 + Vector3(0, 0.3 + 0.35 * i, 0)
-			jump.tween_property(h, "global_position", land, 0.3 + 0.05 * i).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	jump.tween_method(func(k: float): cam.global_basis = Basis(q0.slerp(q1, k)), 0.0, 1.0, 0.35)
-	await get_tree().create_timer(0.38, false).timeout
+	# they have him: the first goes for the throat, the second for the other ankle, the rest stream past on both sides; and then he is dragged out into the mist
+	var two: Array = [hounds[1]] if hounds.size() > 1 and is_instance_valid(hounds[1]) else []
+	var td := VeilTakedown.new()
+	td.name = "Takedown"
+	add_child(td)
+	if is_instance_valid(lead):
+		await td.play(world, cam, {"node": lead, "kind": "hound"}, fwd, two)
+	report.merge(td.report)
 	report["jumped"] = true
-	await hud.fade_to(1.0, 0.25)
-	Sfx.play("hurt", cam.global_position, 4.0, 0.5)
+	Sfx.play("colossus_step", cam.global_position + fwd * 30.0, 0.0, 0.6)
+	await hud.fade_to(1.0, 0.9)
 	report["fade"] = true
-	await get_tree().create_timer(1.2, false).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	for h in hounds:
 		if is_instance_valid(h):
 			h.queue_free()
@@ -315,8 +305,6 @@ func _hounds(at: Vector3, fwd: Vector3, ground: float) -> Array:
 		var start := at + fwd * (52.0 + i * 3.0) + side * ((i - 2) * 2.6)
 		start.y = ground
 		h.global_position = start
-		var dv := (Vector3(at.x, ground, at.z) + side * (i - 2) * 0.3) - start
-		h.rotation.y = atan2(dv.x, dv.z)                    # (the hound runs along +Z)
 		var ap := h.get_node_or_null(String(h.get_meta("animation_player", "Model/AnimationPlayer"))) as AnimationPlayer
 		var run_v := 9.0
 		var base_v: float = float(h.get_meta("run_speed_mps", 3.2)) * h.scale.x
@@ -324,10 +312,13 @@ func _hounds(at: Vector3, fwd: Vector3, ground: float) -> Array:
 			ap.play("Run")
 			ap.speed_scale = run_v / maxf(base_v, 0.5)
 			ap.seek(i * 0.13, true)
-		var to := Vector3(at.x, ground, at.z) + side * (i - 2) * 0.3
+		var to := Vector3(at.x, ground, at.z) + side * (0.2 if i == 0 else -0.5) + fwd * (0.0 if i == 0 else 1.4)
+		if i >= 2:                                             # (the rest of the pack goes by, close, and on)
+			to = Vector3(at.x, ground, at.z) + side * [2.2, -2.0, 3.4][i - 2] - fwd * 26.0
 		var tw := h.create_tween()
 		tw.tween_interval(i * 0.2)
 		tw.tween_property(h, "global_position", to, start.distance_to(to) / run_v)
+		h.rotation.y = atan2((to - start).x, (to - start).z)    # (the hound runs along +Z)
 		h.set_meta("tween", tw)
 		out.append(h)
 	return out
@@ -350,16 +341,6 @@ func _out_of_car() -> void:
 		p.activate(true)
 	world.hud.set_speed(-1.0)
 	report["left_car"] = true
-
-
-func _sting(at: Vector3) -> void:
-	if not ResourceLoader.exists(STING):
-		return
-	var a := AudioStreamPlayer.new()
-	a.stream = load(STING)
-	a.volume_db = -2.0
-	add_child(a)
-	a.play()
 
 
 func _ground_y(p: Vector3) -> float:

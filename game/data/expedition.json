@@ -251,12 +251,159 @@
     -48.0
    ]
   },
-  {"id": "boards_lot", "item": "barricade_boards", "label": "Boards", "pos": [-9.0, 0.2, -41.0]},
-  {"id": "boards_east", "item": "barricade_boards", "label": "Boards", "pos": [36.1, 0.2, -47.4]},
-  {"id": "boards_west", "item": "barricade_boards", "label": "Boards", "pos": [-44.9, 0.2, -28.9]},
-  {"id": "boards_road", "item": "barricade_boards", "label": "Boards", "pos": [21.0, 0.2, -32.0]},
-  {"id": "boards_far", "item": "barricade_boards", "label": "Boards", "pos": [54.6, 0.2, -49.6]},
-  {"id": "boards_gas", "item": "barricade_boards", "label": "Boards", "pos": [150.0, 0.2, -8.0]}
+  {
+   "id": "boards_lot",
+   "item": "barricade_boards",
+   "label": "Boards",
+   "pos": [
+    -9.0,
+    0.2,
+    -41.0
+   ]
+  },
+  {
+   "id": "boards_east",
+   "item": "barricade_boards",
+   "label": "Boards",
+   "pos": [
+    36.1,
+    0.2,
+    -47.4
+   ]
+  },
+  {
+   "id": "boards_west",
+   "item": "barricade_boards",
+   "label": "Boards",
+   "pos": [
+    -44.9,
+    0.2,
+    -28.9
+   ]
+  },
+  {
+   "id": "boards_road",
+   "item": "barricade_boards",
+   "label": "Boards",
+   "pos": [
+    21.0,
+    0.2,
+    -32.0
+   ]
+  },
+  {
+   "id": "boards_far",
+   "item": "barricade_boards",
+   "label": "Boards",
+   "pos": [
+    54.6,
+    0.2,
+    -49.6
+   ]
+  },
+  {
+   "id": "boards_gas",
+   "item": "barricade_boards",
+   "label": "Boards",
+   "pos": [
+    150.0,
+    0.2,
+    -8.0
+   ]
+  },
+  {
+   "id": "home_rounds",
+   "item": "handgun_ammo",
+   "pos": [
+    50.2,
+    1.9,
+    508.0
+   ],
+   "label": "Home, the bedroom dresser",
+   "home": true
+  },
+  {
+   "id": "home_fuel_a",
+   "item": "fuel_can",
+   "pos": [
+    47.6,
+    0.3,
+    513.1
+   ],
+   "label": "Home, the garage",
+   "home": true,
+   "daily": true
+  },
+  {
+   "id": "home_fuel_b",
+   "item": "fuel_can",
+   "pos": [
+    50.0,
+    0.3,
+    513.7
+   ],
+   "label": "Home, the garage",
+   "home": true,
+   "daily": true
+  },
+  {
+   "id": "home_food",
+   "item": "canned_food",
+   "pos": [
+    47.6,
+    1.9,
+    503.8
+   ],
+   "label": "Home, the kitchen",
+   "home": true,
+   "daily": true
+  },
+  {
+   "id": "home_water",
+   "item": "water_bottle",
+   "pos": [
+    48.05,
+    0.3,
+    513.2
+   ],
+   "label": "Home, the garage",
+   "home": true,
+   "daily": true
+  },
+  {
+   "id": "home_rounds_b",
+   "item": "handgun_rounds",
+   "pos": [
+    79.5,
+    0.3,
+    473.0
+   ],
+   "label": "Maple Avenue",
+   "home": true
+  },
+  {
+   "id": "home_rounds_c",
+   "item": "handgun_rounds",
+   "pos": [
+    57.6,
+    0.3,
+    490.0
+   ],
+   "label": "Maple Avenue",
+   "home": true
+  },
+  {
+   "id": "home_tape",
+   "item": "duct_tape",
+   "pos": [
+    79.5,
+    0.3,
+    494.0
+   ],
+   "label": "Maple Avenue",
+   "home": true,
+   "daily": true
+  }
  ],
  "vehicle_parts": [
   {

@@ -146,6 +146,10 @@ func _ready() -> void:
 	nav.name = "NavMap"
 	add_child(nav)
 	nav.setup.call_deferred(self)
+	hud.minimap = load("res://game/ui/minimap.gd").new()
+	hud.root.add_child(hud.minimap)
+	hud.root.move_child(hud.minimap, 0)                          # (under the fade and the words)
+	hud.minimap.setup.call_deferred(self)
 	# the generated walk / driveway paving lay 1 cm above the sidewalks and the intersection near the game shop
 	# (coplanar enough to flicker): it now tucks 3 cm lower, under them, where they overlap
 	var lc := find_child("RES_LotConnections_Game", true, false) as Node3D
@@ -213,6 +217,10 @@ func _ready() -> void:
 	car_lost.name = "CarLost"
 	add_child(car_lost)
 	car_lost.setup.call_deferred(self)
+	road_loop = load("res://game/world/road_loop.gd").new()                     # why nobody drives out of Greyhaven
+	road_loop.name = "RoadLoop"
+	add_child(road_loop)
+	road_loop.setup(self)
 	_restore_crushed_lamp.call_deferred()
 	if not load("res://game/demo/demo.gd").active():                                    # (the demo build has no review mode)
 		var review_mode = load("res://game/review/review_mode.gd").new()          # F2: sticky notes for the playtest (game/review/review_mode.gd)
@@ -1034,11 +1042,22 @@ func talk_watchdog() -> void:
 			_end_talk()
 	else:
 		_talk_stale = 0.0
+	# a talk whose end never came (its scene was cut off): while it is held open nobody can be hurt
+	if conversing and not Dialogue.is_busy() and not _choice_open() and not (_talk_cam and is_instance_valid(_talk_cam)):
+		_talk_hung += get_physics_process_delta_time()
+		if _talk_hung > 5.0:
+			_talk_hung = 0.0
+			talk_report["hung"] = int(talk_report.get("hung", 0)) + 1
+			conversing = false
+	else:
+		_talk_hung = 0.0
 	if not conversing and Dialogue.confirm_mode and not Dialogue.is_busy():
 		Dialogue.confirm_mode = false
 
 
 var _talk_stale := 0.0
+var _talk_hung := 0.0
+var road_loop: Node
 
 
 ## Older timed entry point (kept for callers that only need the framing for a fixed time).
@@ -5341,6 +5360,8 @@ func save(path := "") -> void:
 		return                                       # the world is still being built (the quick slots fill themselves in while a save loads)
 	if path == "" and world_edge and world_edge.get("state") != "idle":
 		return                                       # never a checkpoint out at the world's edge (retry = back in town)
+	if player.health <= 0.0:
+		return                                       # never one of somebody who is dead (loaded again they could not be hurt any more)
 	var positions := {}
 	for speaker in animators:
 		var body := (animators[speaker] as NpcAnimator).root as VeilSurvivorBody
@@ -5361,6 +5382,9 @@ func save(path := "") -> void:
 	Game.save_game(path if path != "" else Game.SAVE_PATH)
 
 
+const LOAD_HEALTH := 40.0
+
+
 func _restore() -> bool:
 	var ps: Dictionary = Game.player_state
 	if ps.is_empty():
@@ -5375,7 +5399,8 @@ func _restore() -> bool:
 		player.activate(false)
 		sedan.set_driven(true)
 		_drive_hint()
-	player.health = clampf(float(ps.get("health", VeilPlayer.MAX_HEALTH)), 0.0, VeilPlayer.MAX_HEALTH)
+	# (a save made with next to nothing left begins with enough to stand on: at 0 nothing could hurt them again, at 5 the first scratch is a death)
+	player.health = clampf(float(ps.get("health", VeilPlayer.MAX_HEALTH)), LOAD_HEALTH, VeilPlayer.MAX_HEALTH)
 	player.health_changed.emit(player.health, VeilPlayer.MAX_HEALTH)
 	_restore_survivor_story.call_deferred()
 	return true

@@ -24,7 +24,11 @@ func runs() -> bool:
 
 ## What Eddie has to say about it when the player stands at the doors ("" for nothing). Once each.
 func at_the_doors() -> String:
-	if Game.has_flag("ch9_supermarket_lost") or not Game.has_flag("ch9_started") and Game.has_flag("said_cq_eddie_idea"):
+	if Game.has_flag("ch9_supermarket_lost"):
+		return ""
+	if ready_() and not Game.has_flag("said_cq_eddie_road"):
+		return "cq_eddie_road"                                # what it is good for, and what it is not (road_loop.gd)
+	if not Game.has_flag("ch9_started") and Game.has_flag("said_cq_eddie_idea"):
 		return ""
 	if ready_():
 		return "cq_eddie_ready" if Game.has_flag("ch9_started") and not Game.has_flag("said_cq_eddie_ready") else ""

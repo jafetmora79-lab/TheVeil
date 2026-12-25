@@ -242,6 +242,26 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 > **EDDIE:** Those doors won't hold forever. You've seen them.  
 > **EDDIE:** If we want that car running, it's now. After that we walk.  
 
+*Once it runs, at the doors, before the first drive:*
+
+> **YOU:** It runs. We could just go. Tonight, out by the county road.  
+> **EDDIE:** A trucker tried that, the first night. I heard him go past the doors.  
+> **EDDIE:** Then I heard him again. Same truck, same direction. Six times.  
+> **EDDIE:** He never turned round. The road just kept bringing him back in. Then his tank ran dry, and I didn't hear him any more.  
+> **YOU:** So it gets us around. It doesn't get us out.  
+> **EDDIE:** Around is good. What's at your place?  
+> **YOU:** Petrol, in the garage. My rounds, in the bedroom. Enough to pay for the drive, both ways.  
+
+
+*Every road out of Greyhaven goes into the mist, and comes back in on the same corner. Nobody has to believe Eddie: drive out and see.*
+
+> **YOU:** ...That's the same corner.  
+> **YOU:** I never turned the wheel. I drove straight out, and I'm driving in.  
+> **YOU:** Eddie's trucker. It won't let anyone leave by road.  
+
+
+*What the car is good for: your own house on Maple Avenue, a long way out. Two cans of petrol in the garage every day, food and water in the kitchen, a box of rounds on the dresser, more along the street. And the pump at the station fills the tank as often as you like, as long as you can bear the noise. (What does lead out is under the ground: Chapter 16.)*
+
 **WHAT IT CHANGES:** with the car running, Chapter 11 is a drive instead of a walk.
 
 ## Chapter 6. The First Search

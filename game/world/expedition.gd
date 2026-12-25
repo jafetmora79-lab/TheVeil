@@ -9,7 +9,7 @@ class_name VeilExpedition
 ## danger level, items picked up, vehicle use, returned. Only ACTIVE time outside counts (not menus, dialogue,
 ## cinematics, or while inside the store); driving counts at a reduced rate.
 ## Danger (game/data/expedition.json): LOW -> RISING -> HIGH -> CRITICAL. Distant sounds grow closer and more
-## frequent; Skitters are glimpsed crossing the fog; Hounds (the Chapter 7 Hound AI: collisions, non-lethal bites,
+## frequent; Skitters are glimpsed crossing the fog; Hounds (the Chapter 7 Hound AI: collisions, bites that kill,
 ## a leash) come in from open ground outside the camera's view and approach; capped in number, with cooldowns,
 ## never inside the store, never during story scenes; they leave the way they came and are removed only out of view.
 ## Companions who are actually following warn the player (cooldowns, only the living and present) and walk faster.
@@ -650,9 +650,9 @@ func _spawn_caches() -> void:
 	for c in cfg.get("caches", []):
 		idx += 1
 		var once := Game.item_info(String(c["item"])).has("rounds")    # handgun rounds: one-time finds, never restocked
-		if not once and _day > 0 and (idx + _day) % 2 == 1:
+		if not once and not bool(c.get("daily", false)) and _day > 0 and (idx + _day) % 2 == 1:
 			continue                                     # each new day only about half the spots have something
-		if String(c["item"]) == "fuel_can" and not Game.has_flag("vehicle_repaired"):
+		if (String(c["item"]) == "fuel_can" or bool(c.get("home", false))) and not Game.has_flag("vehicle_repaired"):
 			continue                                     # until the car runs the only can is the repair quest's own
 		var key := "exp/cache_" + String(c["id"]) + ("" if _day == 0 or once else "_d%d" % _day)
 		_cache(c, key, String(c["item"]), String(c.get("label", "")), "", 1.0)
@@ -824,6 +824,15 @@ const LEAD_NAMES := {"car_battery": "POSSIBLE CAR BATTERY", "fuel_can": "POSSIBL
 	"starter_relay": "POSSIBLE STARTER RELAY", "duct_tape": "POSSIBLE DUCT TAPE"}
 
 
+## What still lies in the player's own house and on Maple Avenue: why the long drive is worth it (the petrol there is more than the way costs).
+func home_left() -> int:
+	var n := 0
+	for key in its:
+		if String(key).begins_with("exp/cache_home_") and is_instance_valid(its[key]) and not its[key].taken:
+			n += 1
+	return n
+
+
 func car_leads() -> Array:
 	var out: Array = []
 	if car_away():
@@ -838,6 +847,10 @@ func car_leads() -> Array:
 					and seen(String(c["id"])):
 				out.append(["part:" + String(c["id"]), String(LEAD_NAMES.get(item, "POSSIBLE CAR PART")), (pt as Node3D).global_position])
 		return out
+	if world.sedan.fuel < 0.75:
+		out.append(["part:pump", "PETROL PUMP", Vector3(146.6, 0.4, -15.5)])
+	if home_left() > 0:
+		out.append(["part:home", "YOUR HOUSE: PETROL, ROUNDS, FOOD", world.home.global_transform * Vector3(-2.6, 0.8, 1.6)])
 	var want: Array = []
 	if world.sedan.fuel < 0.3 and not Game.has_item("fuel_can"):
 		want.append("fuel_can")
@@ -989,7 +1002,7 @@ func car_menu() -> bool:
 		if why != "":
 			text = why + "\n" + text
 		if car.fuel <= 0.0:
-			text += "\nThe tank is empty - it needs a gas canister (gas station, abandoned vehicles; see the town map)."
+			text += "\nThe tank is empty - it needs petrol (the pump at the gas station, the cans in your own garage; see the town map)."
 		if car.condition <= 0.0:
 			text += "\nIt won't run like this - it needs patching up with duct tape (see the town map)."
 		var opts: Array = []
@@ -1727,8 +1740,7 @@ func _tentacle_rise(at: Vector3) -> void:
 	ai.struck.connect(func(tn: Node3D, dmg: float) -> void:
 		if world.player_held():
 			return
-		var hp := float(_player().get("health"))
-		_player().damage(minf(dmg, maxf(hp - 5.0, 0.0)), tn.global_position)
+		_player().damage(dmg, tn.global_position)
 		Sfx.play("tentacle_hiss", tn.global_position + Vector3(0, 1, 0), 0.0))
 	if t.has_method("emerge"):
 		t.emerge()
@@ -2073,7 +2085,9 @@ func _process(delta: float) -> void:
 	var indoors: bool = shelter() == "supermarket" and in_store()
 	Sfx.set_ambience_area(indoors)
 	Sfx.danger_level = level() if active() and not indoors else 0
-	if _today() != _day:
+	var runs: bool = Game.has_flag("vehicle_repaired")
+	if _today() != _day or runs != _ran:                  # (once the car runs there is petrol to be found, and home is worth the drive)
+		_ran = runs
 		_day = _today()
 		_spawn_caches()
 	_tick -= delta
@@ -2154,6 +2168,7 @@ func _trip_summary(got: Dictionary) -> void:
 
 
 var _words: Array = []
+var _ran := false
 
 
 func _refresh() -> void:

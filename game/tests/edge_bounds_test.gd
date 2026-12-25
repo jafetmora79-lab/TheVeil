@@ -148,9 +148,9 @@ func _run() -> void:
 	await until(func(): return edge.state == "warned", 4.0)
 	ok("warned", edge.state == "warned" and edge.report.get("warned", false), str(edge.report.get("distance", -1.0)))
 	car.global_position = far + Vector3(0, 0.6, 0)
-	var taken := await until(func(): return edge.report.get("death_panel", false), 15.0)
+	var taken := await until(func(): return edge.report.get("death_panel", false), 28.0)
 	ok("taken_from_car", taken and edge.report.get("left_car", false) and not w.in_car and not car.driven, str(edge.report))
-	ok("grab_stages", int(edge.report.get("hounds", 0)) == 5 and edge.report.get("pack_arrived", false) and edge.report.get("jumped", false))     # the Veil rises, a pack of hounds runs at him and jumps him
+	ok("grab_stages", int(edge.report.get("hounds", 0)) == 5 and edge.report.get("pack_arrived", false) and edge.report.get("jumped", false) and int(edge.report.get("bites", 0)) == 3 and float(edge.report.get("dragged_m", 0.0)) > 3.0, str(edge.report))     # the Veil rises, a pack of hounds runs at him and jumps him
 	ok("no_flags_changed", game.flags == flags0)
 	var save_t2 := FileAccess.get_modified_time(game.SAVE_PATH) if FileAccess.file_exists(game.SAVE_PATH) else 0
 	ok("no_save_written", save_t2 == save_t)
@@ -171,7 +171,7 @@ func _run() -> void:
 		await w.exit_car()                                # (the reload put us back in the car: out, on foot)
 		await frames(30)
 	w.player.global_position = far + Vector3(0, 0.3, 0)
-	var foot := await until(func(): return w.world_edge.report.get("death_panel", false), 15.0)
+	var foot := await until(func(): return w.world_edge.report.get("death_panel", false), 28.0)
 	ok("taken_on_foot", foot, str(w.world_edge.report))
 	await _free_world()
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])

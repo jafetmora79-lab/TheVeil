@@ -877,7 +877,7 @@ func _pack_run(delta: float) -> void:
 			VeilCreatureLook.skitter_anim(sk, "attack", 0.0, 0.05)
 			var hp = player.get("health")
 			if player.has_method("damage") and hp != null:
-				player.damage(minf(10.0, maxf(float(hp) - 5.0, 0.0)), sk.global_position)
+				player.damage(10.0, sk.global_position)
 	if done and _pack.is_empty():
 		_pack_on = false
 		if hud.has_method("set_hint"):
@@ -1133,7 +1133,7 @@ func _lunge(sk: Node3D) -> void:
 	if sk.global_position.distance_to(player.global_position) < 5.5:
 		var hp = player.get("health")
 		if player.has_method("damage") and hp != null:
-			player.damage(minf(10.0, maxf(float(hp) - 5.0, 0.0)), sk.global_position)
+			player.damage(10.0, sk.global_position)
 		report_lunges += 1
 	await get_tree().create_timer(dur * 0.4, false).timeout
 	if not is_instance_valid(sk) or _skitters_done():
