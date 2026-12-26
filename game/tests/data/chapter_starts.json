@@ -761,6 +761,7 @@
     "said_wash_hungry",
     "scav_container_tip",
     "shelter_evacuation_concern",
+    "slow_night",
     "washed_face"
    ],
    "items": {
@@ -948,6 +949,7 @@
     "scav_container_tip",
     "shelter_compromised",
     "shelter_evacuation_concern",
+    "slow_night",
     "supermarket_evacuated",
     "washed_face"
    ],
@@ -1163,6 +1165,7 @@
     "scav_container_tip",
     "shelter_compromised",
     "shelter_evacuation_concern",
+    "slow_night",
     "supermarket_evacuated",
     "washed_face"
    ],
@@ -1398,6 +1401,8 @@
     "scav_container_tip",
     "shelter_compromised",
     "shelter_evacuation_concern",
+    "slow_night",
+    "slow_window",
     "supermarket_evacuated",
     "washed_face"
    ],
@@ -1663,6 +1668,9 @@
     "scav_container_tip",
     "shelter_compromised",
     "shelter_evacuation_concern",
+    "slow_night",
+    "slow_tunnel",
+    "slow_window",
     "supermarket_evacuated",
     "washed_face"
    ],
@@ -1959,6 +1967,11 @@
     "scav_container_tip",
     "shelter_compromised",
     "shelter_evacuation_concern",
+    "slow_mist",
+    "slow_mist_seen",
+    "slow_night",
+    "slow_tunnel",
+    "slow_window",
     "supermarket_evacuated",
     "washed_face"
    ],
@@ -2278,6 +2291,11 @@
     "scav_container_tip",
     "shelter_compromised",
     "shelter_evacuation_concern",
+    "slow_mist",
+    "slow_mist_seen",
+    "slow_night",
+    "slow_tunnel",
+    "slow_window",
     "supermarket_evacuated",
     "washed_face"
    ],

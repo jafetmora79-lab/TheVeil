@@ -216,7 +216,7 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 
 # ACT TWO - THE SUPERMARKET
 
-*From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch. The bag holds 8 kg of supplies. Once a day somebody asks for one thing (a tape, a watch, a first aid kit for whoever is hurt): brought, they trust the player more; promised and forgotten, less. Marcus can be lent the gun for the length of a run. A second run on the same day is darker and worse, with better finds.*
+*From here to Chapter 10 you can also go out scavenging with a companion, and are handed a pistol with six rounds. All optional. Out there the danger rises the longer you stay: Hounds, Skitters, a tentacle, and Grimtalons that dive while you have three seconds to crouch. Once, on some run, a wardrobe you open already has a Skitter folded up in it. The bag holds 8 kg of supplies. Once a day somebody asks for one thing (a tape, a watch, a first aid kit for whoever is hurt): brought, they trust the player more; promised and forgotten, less. Marcus can be lent the gun for the length of a run. A second run on the same day is darker and worse, with better finds.*
 
 ### Your car (optional, Chapters 6 to 10)
 *Every evening in the supermarket, from here to Chapter 9, you settle the night: who eats, who gets medicine, who keeps watch, how many boards go on the back door. Something tries that door each night (not after Chapter 9's attack). It holds, or you hold it yourself, or one gets in and it costs supplies and perhaps hurts whoever kept watch. Whoever went hungry while you ate says so in the morning, trusts you less, and is too weak to go out until fed. Nobody dies of it.*
@@ -267,7 +267,8 @@ Written from the game's code and dialogue on 2026-12-24, not from the plans. Eve
 ### The way through the woods (optional, supply runs of Chapters 6 to 9)
 The first time you go out for supplies Marcus calls after you from the doors:
 > **MARCUS:** There's a path through the woods. South of Main Street, where the short road just stops.  
-> **MARCUS:** Comes out behind your house. Half the way, and no petrol. I wouldn't do it alone.  
+> **MARCUS:** Noah used to cut through there. Comes out behind the last houses, at the edge of town. I wouldn't do it alone.  
+> **YOU:** The last houses. One of them is mine.  
 
 
 A dirt path runs from the dead end south of Main Street to the back of your house: half as far as by road, and no petrol. It goes on the map once you have walked on it.
@@ -728,6 +729,14 @@ A dirt path runs from the dead end south of Main Street to the back of your hous
 
 *Night. You lie down on the couch at once; nobody goes out any more today.*
 
+*You wake in the dark and cannot move. Something crosses the ceiling, lets itself down on a thread, turns its face to yours, and strikes. Black. In the morning the thread still hangs there.*
+
+> **YOU:** I can't move.  
+
+> **YOU:** A dream. It was only a dream.  
+> **YOU:** ...Then what is that hanging from the ceiling?  
+
+
 ## Chapter 10. The Fall of the Supermarket
 **The next day.**
 
@@ -925,6 +934,12 @@ A dirt path runs from the dead end south of Main Street to the back of your hous
 > **EDDIE:** Then he's still ahead of us.  
 > **MARCUS:** We're close.  
 
+*Something brushes along the front of the house. You go to the front door and wipe its filthy pane to look out. What is dark behind it is a Hound's face, breathing on the glass. It puts its head on one side, and comes through.*
+
+> **YOU:** Something's out there. I can't see a thing through this dirt.  
+
+**DANGER:** it has your sleeve. Tear loose (click) or lose health.
+
 *Claws on the glass at the front. Everybody backs away from the window. Then the back door behind you blows open on its chain, and a Hound has its head and a shoulder in the gap. It pulls out, and you hear it run round the house.*
 
 **DANGER:** you get to the front door before it; you lead everyone out of the front and across the field. Its bites hurt; at zero you retry.
@@ -1049,7 +1064,7 @@ A dirt path runs from the dead end south of Main Street to the back of your hous
 
 > **YOU:** Maintenance log. Dates go back decades. The same entry, over and over: 'Lower level sealed. Do not reopen.'  
 
-*The fuse hangs in a locker in the stores. You fit it, and set the three breakers until every line is fed. The lights come on, and something below moves. Down the ramp: tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
+*The fuse hangs in a locker in the stores. You fit it, and set the three breakers until every line is fed. The lights come on, and something below moves. Down the ramp the lamps and your torch die; at every flicker a Skitter stands nearer, and nobody has seen it move, until it is in your face (**DANGER:** get it off). Tunnels, and behind the concrete, a chamber of far older stone with the symbol cut into it again and again.*
 
 > **YOU:** This was here before the town.  
 > **EDDIE:** How much before?  
@@ -1091,6 +1106,22 @@ A dirt path runs from the dead end south of Main Street to the back of your hous
 > **EDDIE:** Didn't we already pass that?  
 > **YOU:** I thought so.  
 > **EDDIE:** Okay. That's officially not normal.  
+
+*Your partner stays behind for a moment. Up the street they stand in the mist with their back to you, and do not answer. Then they call, from behind you. The thing in front turns round: a body, and a Skitter holding it by the chest. It lets go of it and is on you. Afterwards nobody lies there.*
+
+> **EDDIE:** Hold on. There's something in my boot. Go on, I'll catch up.  
+
+> **YOU:** There you are. How did you get ahead of me?  
+
+> **YOU:** Hey. Are you all right?  
+> **YOU:** ...Say something.  
+
+> **EDDIE:** Hey! Wait for me! I'm still back here, by the sign!  
+
+> **EDDIE:** I heard you scream! What happened?  
+> **YOU:** It was you. Standing there with your back to me. The same hair, the same clothes. Everything.  
+> **EDDIE:** I never left the sign.  
+> **YOU:** I know. From now on we stay together.  
 
 **DANGER:** a Skitter patrols the street. Crouch past it, or it hits you.
 

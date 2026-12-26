@@ -573,6 +573,14 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - The owner likes the shot of the mimic dog (the view closing in on something crooked that is too calm) and wants more scenes like it.
 - Tests: `hunt_test -- places | windows`, `peril_test -- self | selfin`, `find_spots_test`, `roof_skitter_handoff_test -- x=4`.
 
+## Slow scares, the spider's death (2026-12-26, build 50) - on branch `claude/confident-archimedes-l9gzf1`
+- **Slow scares** (`game/encounters/slow_scares.gd`, the owner's wish: more shots like the mimic dog's, the view closing in on something far too calm, then it attacks): `night` (Ch 9, from `chapter8.gd::_on_rest`, black at both ends), `window` (Ch 12, before
+  `chapter11.gd::_attack`: the front door's pane is wiped with the mouse), `tunnel` (Ch 13), `mist_tick` (Ch 14: the street's roof Skitter waits for it), `wardrobe` (once, on a supply run). Flags `slow_*`, also in `chapter_select.gd::BEFORE` and `chapter_starts.json`.
+  A new one: `_film` + `_close` (the shot), `_cut`, then `VeilMoments.on_you`.
+- **A Skitter posed by hand:** `game/enemies/skitter_pose.gd` (each leg by itself: `legs`, `small`, `wide`; `nod`, `tilt`; `done()` = back to the clips).
+- **The death** is a clip made from the skeleton by `game/tools/build_skitter_death.gd` (`skitter_death.res`), played by `VeilCreatureLook.skitter_anim(n, "death")`. On supply trips the second shot kills a Skitter (`hound_ai.gd::die`); the story's own still flee.
+- Test: `slow_scares_test -- window | tunnel | night | mist [with=Ruth] | wardrobe | death [lose]`. The line watch reports the tunnel's Skitter as POP: it is moved in total darkness, on purpose.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

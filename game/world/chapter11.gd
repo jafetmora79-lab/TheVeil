@@ -715,6 +715,9 @@ func _attack() -> void:
 		var an = world.animators.get(k)
 		if an:
 			an.set_mood("scared")
+	if not Game.has_flag("slow_window"):                                    # it looks in first (slow_scares.gd)
+		await load("res://game/encounters/slow_scares.gd").of(world).window(self)
+		_hold(true)
 	Sfx.hush(6.0)
 	p4._play("scrape", fl(SIDE_WINDOW + Vector3(0, 0, -0.4)), 3.0)
 	await c8._turn_to(fl(SIDE_WINDOW), 0.6)

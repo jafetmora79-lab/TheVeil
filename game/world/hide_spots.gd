@@ -32,6 +32,7 @@ var _stand := Vector3.INF
 var _out := Vector3.INF              ## (a bush: which way they look)
 var _curtain: Node3D
 var _t := 0.0
+var _watched := false
 
 
 static func kind_of(model: String) -> String:
@@ -164,6 +165,14 @@ func _process(d: float) -> void:
 		return
 	_t = 0.25
 	var on := true
+	if kind == "wardrobe" and not _watched and not doors.is_empty():        # once a game somebody is in there already (slow_scares.gd)
+		_watched = true
+		for x in doors:
+			if is_instance_valid(x):
+				x.used.connect(func(_by):
+					var hunt := VeilHunt.of(self)
+					if x.is_open and hunt != null and hunt.world != null:
+						load("res://game/encounters/slow_scares.gd").of(hunt.world).wardrobe_opened(self))
 	if kind == "wardrobe":
 		# only when a door is open, and not in front of something that lies in there to be taken
 		on = doors.any(func(x): return is_instance_valid(x) and x.is_open)

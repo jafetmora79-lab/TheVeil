@@ -120,6 +120,24 @@ const SKITTER_CLIPS := {"idle": "Idle_Twitch", "crawl": "Crawl", "scuttle": "Scu
 const SKITTER_NATIVE := {"Crawl": 1.2, "Scuttle_Fast": 5.0}        # m/s each clip's stride covers at speed 1.0
 
 
+const DIE := "veil/Die"
+const DIE_CLIP := "res://game/prototypes/monsters_meshy/skitter_death.res"      ## (game/tools/build_skitter_death.gd)
+
+
+## Over on its back, thrashing, the legs drawing in one by one: put beside the clips that came with the model.
+static func _dies_like_a_spider(ap: AnimationPlayer) -> bool:
+	if ap.has_animation(DIE):
+		return true
+	var on := ap.get_node_or_null(ap.root_node)
+	var a := load(DIE_CLIP) as Animation if ResourceLoader.exists(DIE_CLIP) else null
+	if on == null or a == null or not on.get_node_or_null(NodePath(String(a.track_get_path(0)).get_slice(":", 0))) is Skeleton3D:      # (the old model: its own clip)
+		return false
+	var lib := AnimationLibrary.new()
+	lib.add_animation("Die", a)
+	ap.add_animation_library("veil", lib)
+	return true
+
+
 static func skitter_anim(c: Node3D, mode: String, speed := 0.0, blend := 0.15) -> AnimationPlayer:
 	var aps := c.find_children("*", "AnimationPlayer", true, false)
 	if aps.is_empty():
@@ -128,10 +146,12 @@ static func skitter_anim(c: Node3D, mode: String, speed := 0.0, blend := 0.15) -
 	if mode == "auto":
 		mode = "idle" if speed < 0.15 else ("crawl" if speed < 2.4 else "scuttle")
 	var clip: String = SKITTER_CLIPS.get(mode, "Idle_Twitch")
+	if mode == "death" and _dies_like_a_spider(ap):
+		clip = DIE
 	if not ap.has_animation(clip):
 		return ap
 	var a := ap.get_animation(clip)
-	if not clip in ["Attack_Lunge", "Death"] and a.loop_mode == Animation.LOOP_NONE:
+	if not clip in ["Attack_Lunge", "Death", DIE] and a.loop_mode == Animation.LOOP_NONE:
 		a.loop_mode = Animation.LOOP_LINEAR
 	ap.speed_scale = clampf(speed / float(SKITTER_NATIVE[clip]), 0.5, 2.2) if SKITTER_NATIVE.has(clip) else 1.0
 	if ap.current_animation != clip:

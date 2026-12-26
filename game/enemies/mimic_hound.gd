@@ -30,6 +30,7 @@ var _jaw := 0.08
 var low := 0.03                           ## how far it is down on its legs (the skeleton's own metres)
 var _low := 0.03
 var pitch := 0.0                          ## the body: + = the front goes down
+var fore := -1.05                         ## in the air: how far the forelegs reach out before it
 var side := 0.0                           ## the whole body over on its side
 var snap := 0.0                           ## 1 = the jaws shut
 var _paws := {}                           ## leg -> {"at": world, "from":, "k": 1 = down}
@@ -180,7 +181,7 @@ func _pose(dt: float) -> void:
 			_head(pitch)
 			g._tail(-0.45, func(i): return sin(_t * 9.0 - i) * 0.1)
 			var kick := sin(_t * 17.0) * 0.35 if mode == "fly" else 0.0
-			_reach(-1.05 + kick, 0.35)
+			_reach(fore + kick, 0.35)
 			_hind(0.75 - kick, -0.35)
 		"on":
 			g._move(Vector3(0, -_down, 0))

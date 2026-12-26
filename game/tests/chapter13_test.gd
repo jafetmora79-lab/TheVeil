@@ -440,6 +440,14 @@ func _run() -> void:
 
 	# ---- the street: a Skitter on the roof, a second one patrols; past it on the far side
 	ok("c13_walk_street", await walk_world([D(Vector3(4.5, 0.2, 6.0)), D(Vector3(4.5, 0.2, 12.0))]))
+	# somebody stands there with their back turned (slow_scares.gd): up to them, and it is over them
+	load("res://game/encounters/moments.gd").auto_on_you = "good"
+	await walk_world([D(Vector3(2.5, 0.2, 15.6))])
+	var slow = load("res://game/encounters/slow_scares.gd").of(world)
+	ok("c13_mist_figure", await wait_until(func(): return game.has_flag("slow_mist"), 60 * 6) and await wait_until(func(): return not slow.busy() and slow._step == 0, 60 * 60), str(slow.report))
+	ok("c13_partner_comes", c13._comp().global_position.distance_to(world.player.global_position) < 5.5)
+	world.player.health = 100.0
+	await walk_world([D(Vector3(4.5, 0.2, 12.0))])
 	ok("c13_roof_skitter", await wait_talk(func(): return game.has_flag("ch13_street_seen") and said.has("I see it."), 20.0))
 	ok("c13_patroller", await wait_until(func(): return c13.skitters.size() == 1, 60 * 6) and world.get_node_or_null("C13_RoofSkitter") == null)
 	var hp0: float = world.player.health

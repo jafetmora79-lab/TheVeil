@@ -432,7 +432,7 @@ func _run() -> void:
 		and game.has_flag("ch8_power_restored") and game.has_flag("ch8_entrance_secured"))
 	ok("c8_no_chapter9", not game.has_flag("ch9_started") and game.current_step().get("id", "") == "c8_complete")
 	# straight to bed: nothing asked, no supplies to go for
-	ok("c8_rest_starts_next", await wait_until(func(): return game.has_flag("ch8_rested") and c8.chapter9 != null, 60 * 25) and game.has_flag("ch9_started") and not p4.choice.is_open()
+	ok("c8_rest_starts_next", await wait_until(func(): return game.has_flag("ch8_rested") and c8.chapter9 != null, 60 * 60) and game.has_flag("ch9_started") and not p4.choice.is_open()
 		and game.world_state["shelter_nights"].has("ch8_rested") and game.chapter_number() == 10)
 	ok("c8_control_after", await wait_until(func(): return world.player.controls_enabled and root.get_viewport().get_camera_3d() == world.player.camera, 60 * 30))
 

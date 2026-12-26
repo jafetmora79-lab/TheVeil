@@ -1797,6 +1797,7 @@ func _aftermath() -> void:
 
 func _on_rest(_id: String) -> void:
 	# the next morning is the supermarket's last day (chapter9.gd); started while the screen is still black
+	await load("res://game/encounters/slow_scares.gd").of(world).night(self)       # what they wake up to in the middle of it (black at both ends)
 	var r: Dictionary = p4.record_night("ch8_rested")
 	Game.set_flag("ch8_rested")
 	_start_chapter9(false)
@@ -1806,6 +1807,8 @@ func _on_rest(_id: String) -> void:
 	await hud.chapter_present(10, "THE SUPERMARKET  -  THE LAST MORNING")
 	player.set("controls_enabled", true)
 	p4.show_night_report(r)
+	if world.get_node_or_null("NightThread") != null:
+		Dialogue.say("c9_only_a_dream", false, true)
 	p4.rest.interactable.prompt_text = "[E] Sleep"
 
 

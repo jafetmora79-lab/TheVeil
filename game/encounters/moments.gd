@@ -193,9 +193,9 @@ func window(glass: Vector3, out: Vector3, roof: Array, broken := Callable()) -> 
 
 
 ## The glass near `at` out of a house's windows, for good (the house keeps its frames).
-static func break_pane(house: Node, at: Vector3, r := 0.8) -> int:
+static func break_pane(house: Node, at: Vector3, r := 0.8, what := "*_Exterior") -> int:
 	var cut := 0
-	for m in house.find_children("*_Exterior", "MeshInstance3D", true, false):
+	for m in house.find_children(what, "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		var src := mi.mesh as ArrayMesh
 		if src == null:

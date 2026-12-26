@@ -13401,5 +13401,315 @@
     "time": 3.4
    }
   ]
+ },
+ "c11_pane": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Something's out there. I can't see a thing through this dirt.",
+    "time": 3.0
+   }
+  ]
+ },
+ "c12_torch": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "No. No, no. Not down here.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c12_torch_after": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Is it dead? Tell me it's dead.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It's dead. Stay close.",
+    "time": 2.0
+   }
+  ]
+ },
+ "c13_boot": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Hold on. There's something in my boot. Go on, I'll catch up.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c13_mist_behind": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "Hey! Wait for me! I'm still back here, by the sign!",
+    "time": 3.2
+   }
+  ]
+ },
+ "c13_mist_after": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Eddie",
+    "text": "I heard you scream! What happened?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It was you. Standing there with your back to me. The same hair, the same clothes. Everything.",
+    "time": 4.0
+   },
+   {
+    "speaker": "Eddie",
+    "text": "I never left the sign.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "I know. From now on we stay together.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c12_torch_after_Ruth": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Is it dead? Tell me it's dead.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It's dead. Stay close.",
+    "time": 2.0
+   }
+  ]
+ },
+ "c13_boot_Ruth": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Hold on. There's something in my boot. Go on, I'll catch up.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c13_mist_behind_Ruth": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "Hey! Wait for me! I'm still back here, by the sign!",
+    "time": 3.2
+   }
+  ]
+ },
+ "c13_mist_after_Ruth": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Ruth",
+    "text": "I heard you scream! What happened?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It was you. Standing there with your back to me. The same hair, the same clothes. Everything.",
+    "time": 4.0
+   },
+   {
+    "speaker": "Ruth",
+    "text": "I never left the sign.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "I know. From now on we stay together.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c12_torch_after_Sarah": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Is it dead? Tell me it's dead.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It's dead. Stay close.",
+    "time": 2.0
+   }
+  ]
+ },
+ "c13_boot_Sarah": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Hold on. There's something in my boot. Go on, I'll catch up.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c13_mist_behind_Sarah": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "Hey! Wait for me! I'm still back here, by the sign!",
+    "time": 3.2
+   }
+  ]
+ },
+ "c13_mist_after_Sarah": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Sarah",
+    "text": "I heard you scream! What happened?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It was you. Standing there with your back to me. The same hair, the same clothes. Everything.",
+    "time": 4.0
+   },
+   {
+    "speaker": "Sarah",
+    "text": "I never left the sign.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "I know. From now on we stay together.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c12_torch_after_Marcus": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Is it dead? Tell me it's dead.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It's dead. Stay close.",
+    "time": 2.0
+   }
+  ]
+ },
+ "c13_boot_Marcus": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Hold on. There's something in my boot. Go on, I'll catch up.",
+    "time": 3.4
+   }
+  ]
+ },
+ "c13_mist_behind_Marcus": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "Hey! Wait for me! I'm still back here, by the sign!",
+    "time": 3.2
+   }
+  ]
+ },
+ "c13_mist_after_Marcus": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "Marcus",
+    "text": "I heard you scream! What happened?",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "It was you. Standing there with your back to me. The same hair, the same clothes. Everything.",
+    "time": 4.0
+   },
+   {
+    "speaker": "Marcus",
+    "text": "I never left the sign.",
+    "time": 2.2
+   },
+   {
+    "speaker": "",
+    "text": "I know. From now on we stay together.",
+    "time": 2.6
+   }
+  ]
+ },
+ "c13_ahead": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "There you are. How did you get ahead of me?",
+    "time": 2.8
+   }
+  ]
+ },
+ "c13_mist_call": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Hey. Are you all right?",
+    "time": 2.0
+   },
+   {
+    "speaker": "",
+    "text": "...Say something.",
+    "time": 2.0
+   }
+  ]
+ },
+ "c9_cannot_move": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I can't move.",
+    "time": 2.4
+   }
+  ]
+ },
+ "c9_only_a_dream": {
+  "source": "The slow scares (build 50)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "A dream. It was only a dream.",
+    "time": 2.6
+   },
+   {
+    "speaker": "",
+    "text": "...Then what is that hanging from the ceiling?",
+    "time": 3.0
+   }
+  ]
  }
 }

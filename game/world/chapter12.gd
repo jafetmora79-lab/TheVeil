@@ -1872,6 +1872,9 @@ func _process(delta: float) -> void:
 	if Game.has_flag("ch12_power_on") and not Game.has_flag("ch12_descended") and (p - FAC).z > 30.0 and (p - FAC).y < -2.0:
 		Game.set_flag("ch12_descended")
 		_refresh_prompts()
+	var slow = load("res://game/encounters/slow_scares.gd").of(world)
+	if slow.tunnel_ready(self):
+		slow.tunnel(self)
 	_return_tick()
 	if not _busy.get("records", false) and not _busy.get("ending", false):
 		_guide()

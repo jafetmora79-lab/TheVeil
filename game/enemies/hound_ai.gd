@@ -81,7 +81,7 @@ var shots_taken := 0
 
 
 ## The handgun hit it (review note #39): a Hound bolts after one shot (zigzags off, then runs home blind), a Skitter after two (the first only flinches it), a Shellcrawler is stung and
-## staggers but carries on. Nothing here kills it.
+## staggers but carries on. On a supply trip the second shot kills a Skitter (`die`); the story's own live on.
 func shot() -> void:
 	shots_taken += 1
 	if voice:
@@ -92,11 +92,43 @@ func shot() -> void:
 	if shots_taken >= (1 if sound_kind == "hound" else 2):
 		shots_taken = 0
 		flee = true
+		if sound_kind == "skitter" and mind != null:
+			die()
+			return
 		recoil(2.4, "flee")
 	elif state != "CHASE":
 		recoil(0.6, "back")
 	else:
 		recoil(0.8, "back")
+
+## Dead: over on its back, the legs drawing in (creature_look.gd). It lies where it fell; the expedition takes it away once nobody is near (`_prune`).
+var dead := false
+
+
+func die() -> void:
+	dead = true
+	flee = true                                          # (whoever it held is free: peril.gd)
+	hold = false
+	awareness = 0.0
+	state = "RETURN"
+	body.velocity = Vector3.ZERO
+	set_physics_process(false)
+	body.set_deferred("collision_layer", 0)
+	voice.quiet()
+	Sfx.bank_at("ss_thrown", body.global_position, 2.0, 7.0)
+	VeilCreatureLook.skitter_anim(body, "death", 0.0, 0.1)
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(body.global_position + Vector3.UP * 0.4, body.global_position + Vector3.DOWN * 8.0, 1, [body.get_rid()]))
+	if not hit.is_empty() and body.global_position.y - (hit.position as Vector3).y > 0.05:      # shot in the middle of a leap: it falls
+		var to: float = (hit.position as Vector3).y
+		body.create_tween().tween_property(body, "global_position:y", to, minf(sqrt((body.global_position.y - to) / 4.9), 0.9)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var wd = _world if _world != null else get_tree().get_first_node_in_group("veil_world")
+	var ex = wd.get("expedition") if wd != null else null
+	if ex != null:
+		for c in ex.creatures:
+			if is_instance_valid(c["node"]) and c["node"] == body:
+				c["role"] = "leaving"
+				c["leave_why"] = "shot dead"
+
 
 func setup(p_body: CharacterBody3D, p_player: CharacterBody3D, points: Array) -> void:
 	body = p_body

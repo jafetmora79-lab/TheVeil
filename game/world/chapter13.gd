@@ -971,6 +971,9 @@ func _journey_tick() -> void:
 		Game.set_flag("ch13_sign_again")
 		report["sign_seen"] = true
 		c9._talk_group(_cid("c13_sign"), [_comp()])
+	if Game.has_flag("ch13_district_reached") and not Game.has_flag("ch13_street_seen") and dl.z < 40.0 and absf(dl.x) < 19.0 and p.y > -10.0 \
+			and load("res://game/encounters/slow_scares.gd").of(world).mist_tick(self, dl, 0.2):
+		return                                                   # somebody stands there in the mist: the street waits for that
 	if Game.has_flag("ch13_district_reached") and not Game.has_flag("ch13_street_seen") and dl.z > 9.0 and dl.z < 30.0 and not Dialogue.is_busy() \
 			and not world.conversing:
 		_roof_skitter()

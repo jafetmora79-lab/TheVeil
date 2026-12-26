@@ -136,9 +136,11 @@ const BEFORE := {          # from this chapter on: the flags of what has been se
 	7: ["map_acquired", "map_tutorial_done", "map_first_loot", "scav_container_tip", "c5_david_called", "c5_david_met"],
 	8: ["ch6_voice_choice_made"],
 	9: ["ch7_skitters_seen", "ch7_skitters_gone", "ch7_pack_chase", "ch7_birds_1", "ch7_birds_2"],
+	10: ["slow_night"],
 	12: ["ch10_skitter_seen", "ch10_ground_started", "ch10_ground_done"],
-	14: ["ch12_rescue_started", "ch12_ribbon_read", "ch12_field_scare", "ch12_house19_entered", "ch12_noah_door", "ch12_noah_found", "ch12_noah_home", "ch12_below_explained"],
-	15: ["ch13_run_started", "ch13_run_done"],
+	13: ["slow_window"],
+	14: ["slow_tunnel", "ch12_rescue_started", "ch12_ribbon_read", "ch12_field_scare", "ch12_house19_entered", "ch12_noah_door", "ch12_noah_found", "ch12_noah_home", "ch12_below_explained"],
+	15: ["slow_mist", "slow_mist_seen", "ch13_run_started", "ch13_run_done"],
 }
 ## Nights slept in the supermarket, and who ate there (the player is counted on top).
 const NIGHTS := [[6, "p4_slept", ["Eddie", "Marcus"]], [7, "c5_rested", ["Eddie", "Marcus"]], [8, "ch6_rested", ["Eddie", "Marcus", "Ruth", "Sarah"]],

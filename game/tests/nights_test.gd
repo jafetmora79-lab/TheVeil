@@ -191,7 +191,7 @@ func _last(game: Node, w: Node, ns: Node) -> void:
 	ok("fits", size.y < 700.0 and size.x < 1240.0, "%s with %d people" % [size, ns.people().size()])
 	ok("no_door_no_wait", not ns.panel.buttons.has("board+") and not ns.panel.buttons.has("wait") and ns.plan["eat"].size() == 3)
 	ns.panel.press("sleep")
-	var t := await until(func(): return game.has_flag("ch8_rested") and not ns.planned, 40.0)
+	var t := await until(func(): return game.has_flag("ch8_rested") and not ns.planned, 75.0)
 	ok("last_morning", t >= 0.0 and w.hud.caption_l.text.begins_with("THE MORNING AFTER"), w.hud.caption_l.text.replace("\n", " / "))
 	ok("no_visit", not ns.report.has("sees_door"))
 
