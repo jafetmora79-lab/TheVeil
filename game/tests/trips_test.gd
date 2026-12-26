@@ -166,7 +166,19 @@ func _request() -> void:
 	await frames(40)
 	ok("open_it", it.collision_layer == 8)
 	it.interact(p)
-	ok("got_it", game.has_item(r["item"]) and tr.leads().is_empty())
+	ok("up_in_the_hands", tr.held != null and not p.controls_enabled and not game.has_item(r["item"]) and not it.target.visible, tr.held.view.mesh.get_aabb().size)
+	for n in 60:
+		await frames(1)
+		if tr.held.state == "held": break
+	tr.held.close(false)                                       # put back: it lies there still
+	await frames(40)
+	ok("put_back", tr.held == null and p.controls_enabled and it.target.visible and not it.taken)
+	it.interact(p)
+	await frames(40)
+	tr.held.close(true)
+	await frames(40)
+	ok("got_it", tr.held == null and p.controls_enabled and game.has_item(r["item"]) and tr.leads().is_empty())
+	ok("thinks_of_who_asked", root.get_node("Dialogue").is_busy())
 	t0 = w.survivors.trust(r["by"])
 	p.global_position = w.market.global_transform * Vector3(0, 0.3, 4)
 	await frames(3)
@@ -177,6 +189,23 @@ func _request() -> void:
 	w.phase4.choice.pick(0)
 	await frames(5)
 	if w.phase4.choice.is_open(): w.phase4.choice.pick(1)
+	# whoever asked is along: they have it there and then, and the run goes on
+	ex.st()["active"] = true
+	for who in ["Ruth", "Sarah", "Eddie", "Marcus"]:
+		if not w.animators.has(who): continue
+		w.survivors.st()["companion"] = who
+		var fo = load("res://game/npc/companion_follow.gd").new()
+		fo.npc = w.animators[who].root
+		w.survivors.follow = fo
+		w.animators[who].root.global_position = p.global_position + Vector3(1.5, 0, 0)
+		tr.st()["req"] = {"by": who, "for": "", "day": ex._today(), "item": tr.WANTS[who][0]}
+		game.add_item(tr.WANTS[who][0])
+		tr.found(tr.WANTS[who][0], p)
+		ok("given_there_" + who, tr.request().is_empty() and not game.has_item(tr.WANTS[who][0]) and ex.active())
+		fo.free()
+		w.survivors.follow = null
+	w.survivors.st()["companion"] = ""
+	ex.st()["active"] = false
 	# promised, not brought
 	tr.st()["req_day"] = -1
 	w.survivors.set_health("Eddie", "injured")
@@ -186,6 +215,7 @@ func _request() -> void:
 	w.phase4.choice.pick(0)
 	await frames(4)
 	r = tr.request()
+	ok("the_box_is_narrow", w.phase4.choice._title.size.x <= 690.0, w.phase4.choice._title.size)
 	ok("the_hurt_first", r.get("for", "") == "Eddie" and r["item"] == "want_kit", r)
 	t0 = w.survivors.trust(r["by"])
 	var line: String = tr.night()

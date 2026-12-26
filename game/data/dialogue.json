@@ -13077,6 +13077,176 @@
    }
   ]
  },
+ "want_found_ruth": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "A notebook. Half the pages are still clean.",
+    "time": 3.7
+   },
+   {
+    "speaker": "",
+    "text": "Ruth can stop counting on receipts.",
+    "time": 3.2
+   }
+  ]
+ },
+ "want_given_ruth": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Ruth. A notebook. Half of it is still empty.",
+    "time": 3.7
+   },
+   {
+    "speaker": "Ruth",
+    "text": "You remembered. Now I can do this properly.",
+    "time": 3.7
+   }
+  ]
+ },
+ "want_found_sarah": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "It's ticking. Somebody wound this not long ago.",
+    "time": 3.9
+   },
+   {
+    "speaker": "",
+    "text": "Sarah asked for one that runs. This one does.",
+    "time": 3.8
+   }
+  ]
+ },
+ "want_given_sarah": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Sarah. Listen. It runs.",
+    "time": 2.6
+   },
+   {
+    "speaker": "Sarah",
+    "text": "It's ticking. Thank you. You don't know what that does for me.",
+    "time": 4.7
+   }
+  ]
+ },
+ "want_found_eddie": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "A cassette. Nothing written on the label.",
+    "time": 3.6
+   },
+   {
+    "speaker": "",
+    "text": "Eddie said any tape. He'll have to live with whatever is on it.",
+    "time": 4.8
+   }
+  ]
+ },
+ "want_given_eddie": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Eddie. You said any tape.",
+    "time": 2.7
+   },
+   {
+    "speaker": "Eddie",
+    "text": "No label. So it could be anything. That's the best part. Thank you.",
+    "time": 5.0
+   }
+  ]
+ },
+ "want_found_marcus": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "A pocketknife. Two blades, and the hinge is still tight.",
+    "time": 4.4
+   },
+   {
+    "speaker": "",
+    "text": "This is the one for Noah. Marcus should have it.",
+    "time": 3.9
+   }
+  ]
+ },
+ "want_given_marcus": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Marcus. Look what was in here. A pocketknife.",
+    "time": 3.8
+   },
+   {
+    "speaker": "Marcus",
+    "text": "He'll like this one. When I give it to him... Thank you.",
+    "time": 4.4
+   },
+   {
+    "speaker": "Marcus",
+    "text": "All right. Let's get done here.",
+    "time": 3.0
+   }
+  ]
+ },
+ "want_found_survivor": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "The Courier. Tuesday's. \"Fair week ahead.\"",
+    "time": 3.6
+   },
+   {
+    "speaker": "",
+    "text": "He said even an old one would do.",
+    "time": 3.1
+   }
+  ]
+ },
+ "want_given_survivor": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Here. Tuesday's paper.",
+    "time": 2.5
+   },
+   {
+    "speaker": "Survivor",
+    "text": "Tuesday's. Before all of it. Look, it was going to be sunny.",
+    "time": 4.6
+   }
+  ]
+ },
+ "want_found_kit": {
+  "source": "What was asked for, found (the owner's request, 2026-12-26)",
+  "lines": [
+   {
+    "speaker": "",
+    "text": "A proper first aid kit. Bandages, disinfectant, a needle.",
+    "time": 4.4
+   },
+   {
+    "speaker": "",
+    "text": "This is what they need back at the store.",
+    "time": 3.6
+   }
+  ]
+ },
  "trail_told": {
   "source": "The farmer's trace (the owner's request, 2026-12-25)",
   "lines": [
@@ -13087,8 +13257,13 @@
    },
    {
     "speaker": "Marcus",
-    "text": "Comes out behind your house. Half the way, and no petrol. I wouldn't do it alone.",
-    "time": 4.4
+    "text": "Noah used to cut through there. Comes out behind the last houses, at the edge of town. I wouldn't do it alone.",
+    "time": 6.0
+   },
+   {
+    "speaker": "",
+    "text": "The last houses. One of them is mine.",
+    "time": 2.8
    }
   ]
  },

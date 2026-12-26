@@ -1462,15 +1462,7 @@ func _joan() -> void:
 	var can := (load("res://game/props/car_parts/GasCanister.tscn") as PackedScene).instantiate() as Node3D
 	can.name = "LT_JoanCan"
 	world.add_child(can)
-	var carried := [true]
-	var carry := func() -> void:                                   # in her right hand, swinging with the run
-		var t := 0.0
-		while carried[0] and is_instance_valid(can) and is_instance_valid(jb):
-			t += get_process_delta_time()
-			var side: Vector3 = (ja.body_forward() as Vector3).cross(Vector3.UP).normalized()
-			can.global_transform = Transform3D(Basis(Vector3.UP, atan2(-side.x, -side.z)) * Basis(Vector3.RIGHT, 0.18 * sin(t * 11.0)), jb.global_position + side * 0.36 + Vector3(0, 0.34 + 0.03 * sin(t * 22.0), 0))
-			await Game.clock.frame
-	carry.call()
+	ja.carry(can, Vector3(-0.02, 0.385, 0))                          # by its handle, in her right hand
 	_say("lt_joan_scream")
 	ja.walk_to([sill, door, _under(door + Vector3(-0.6, 0, 2.4)), _under(Vector3(149.6, 0.2, -20.2)), fall], 4.3)
 	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 1.1, 0), 1.0, Vector3(0, 0, 0.3))
@@ -1569,7 +1561,7 @@ func _joan() -> void:
 	if cine:
 		_shot(cine, Vector3(150.6, 0.8, -13.4), jb.global_position + Vector3(0, 0.9, 0), 46.0)
 	await _follow(cine, func() -> Vector3: return jb.global_position + Vector3(0, 0.9, 0), 6.0, Vector3(-0.2, 0, 0), 8.0, func() -> bool: return ja.is_walking())
-	carried[0] = false
+	ja.carry(null)
 	ja.walk_to([])
 	ja.set_downed("drag")
 	st["mode"] = "bite"

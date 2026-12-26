@@ -154,7 +154,7 @@ func _heave() -> void:
 	_stuck -= 1
 	_hot = 1.0
 	report["heaves"] += 1
-	VeilCarSounds.play("thud", (o["thing"] as Node3D).global_position, 1.0, 0.7 + 0.15 * (3 - _stuck))
+	VeilCarSounds.play("heave", (o["thing"] as Node3D).global_position, 1.0, 0.85 + 0.07 * (3 - _stuck))
 	world._shake(world.player.camera, 0.12, 0.018)
 
 

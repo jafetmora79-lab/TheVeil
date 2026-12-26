@@ -5436,6 +5436,7 @@ func _restore() -> bool:
 	player.health = clampf(float(ps.get("health", VeilPlayer.MAX_HEALTH)), LOAD_HEALTH, VeilPlayer.MAX_HEALTH)
 	player.health_changed.emit(player.health, VeilPlayer.MAX_HEALTH)
 	_restore_survivor_story.call_deferred()
+	load("res://game/enemies/colossus_stomps.gd").restore.call_deferred(self)       # (the giant's footprints stay)
 	return true
 
 

@@ -88,9 +88,7 @@ static func _render(seconds: float, rate: int, fn: Callable, loop := false) -> A
 
 
 static func _noise(i: int) -> float:
-	var x := (i * 1103515245 + 12345) & 0x7fffffff
-	x = (x * 1103515245 + 12345) & 0x7fffffff
-	return float(x) / float(0x7fffffff) * 2.0 - 1.0
+	return Sfx._noise(i)
 
 
 static func _lpn(i: int, n: int) -> float:
@@ -251,9 +249,9 @@ func _event(indoors: bool) -> void:
 	if indoors:
 		match randi() % 3:
 			0:
-				Sfx.play_stream_at(_streams["creak"], cam.global_position + Vector3(cos(ang), 0.4, sin(ang)) * 6.0, -12.0, randf_range(0.8, 1.1), 6.0)
+				Sfx.play_stream_at(Sfx.bank("wk_creak"), cam.global_position + Vector3(cos(ang), 0.4, sin(ang)) * 6.0, -12.0, randf_range(0.8, 1.1), 6.0)
 			1:
-				Sfx.play_stream_at(_streams["knock"], cam.global_position + Vector3(cos(ang), 0.2, sin(ang)) * 9.0, -9.0, randf_range(0.8, 1.0), 6.0)
+				Sfx.play_stream_at(Sfx.bank("wk_knock"), cam.global_position + Vector3(cos(ang), 0.2, sin(ang)) * 9.0, -9.0, randf_range(0.8, 1.0), 6.0)
 			_:
 				Sfx.bank_at("ev_metal", cam.global_position + Vector3(cos(ang), 1.0, sin(ang)) * 14.0, -12.0, 14.0)
 		return

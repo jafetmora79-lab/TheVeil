@@ -1664,13 +1664,13 @@ func _start_chapter5(restoring: bool) -> void:
 	chapter5.begin(world, self, restoring)
 
 
-# ------------------------------------------------------------------ sounds (synthesised, original)
+# ------------------------------------------------------------------ sounds
 func _make_sounds() -> void:
-	_streams["scrape"] = Sfx._make(2.6, _scrape_wave)
-	_streams["drag"] = Sfx._make(0.65, _drag_wave)
-	_streams["thud"] = Sfx._make(0.45, _thud_wave)
+	_streams["scrape"] = Sfx.bank("wk_scrape")
+	_streams["drag"] = Sfx.bank("wk_drag")
+	_streams["thud"] = Sfx.bank("wk_thud")
 	_streams["impact"] = Sfx.bank("ve_impact")
-	_streams["rattle"] = Sfx._make(1.4, _rattle_wave)
+	_streams["rattle"] = Sfx.bank("wk_rattle")
 	_streams["scuttle"] = Sfx.bank("sk_move_loop")             # (never clicks in a quick row again: that was a crab in a cartoon)
 	_streams["sting"] = load("res://game/audio/the_veil_jumpscare_sting.wav")    # the lower horror sting (was a synthesized high one)
 	_streams["chase"] = Sfx._make(3.0, _chase_wave, true)
@@ -1694,44 +1694,6 @@ func _chase_wave(t: float, i: int) -> float:
 	var hit := Sfx._noise(i) * exp(-off * 22.0) * 0.28
 	var pulse := (sin(TAU * 110.0 * t) + sin(TAU * 116.5 * t)) * 0.07 * (0.5 + 0.5 * sin(TAU * t / beat * 0.25))
 	return kick + hit + pulse
-
-
-## A wooden pallet stack dragged over concrete: low, grainy friction (coarse noise, no tone) that catches and slips,
-## under a dull body rumble. One shove's worth (0.65 s).
-func _drag_wave(t: float, i: int) -> float:
-	return _heavy_drag(t, i, 0.65)
-
-
-## Something heavy shoved over concrete: a low body rumble (a few sines between 45 and 250 Hz, no tone you could hum) that catches and slips in uneven pulses, with the odd dull knock of an edge.
-## Everything sits under ~400 Hz: no squeal, no hiss.
-func _heavy_drag(t: float, i: int, length: float) -> float:
-	var env := sin(PI * clampf(t / length, 0.0, 1.0))
-	var ph := t * 6.5 + 0.9 * sin(t * 2.3) + 0.6 * sin(t * 5.1 + 1.0)                   # a jittered stick-slip rate
-	var pulse := pow(maxf(0.0, sin(PI * fposmod(ph, 1.0))), 1.6)
-	var body := 0.0
-	var fr := [47.0, 63.0, 82.0, 109.0, 147.0, 191.0, 243.0]
-	for k in 7:
-		body += sin(TAU * fr[k] * t + float(k) * 1.9) * (0.5 + 0.5 * sin(TAU * (0.7 + 0.37 * k) * t + float(k))) * (0.22 - 0.02 * k)
-	var grit := Sfx._lp_noise(i, 14) * 0.18 * (0.3 + 0.7 * pulse)                       # the fine grain of the floor, kept dark
-	var knock := 0.0
-	for kt in [0.12, 0.47, 0.83, 1.31, 1.72, 2.2]:
-		var d: float = t - kt * length / 2.6
-		if d > 0.0 and d < 0.25:
-			knock += sin(TAU * 78.0 * d) * exp(-d * 26.0) * 0.5
-	return (body * (0.35 + 0.65 * pulse) + grit + knock) * env * 0.5          # (low sounds read louder than they measure: kept well under the old squeal)
-
-
-## The stack lands against the door: one short solid thud.
-func _thud_wave(t: float, i: int) -> float:
-	return (sin(TAU * 62.0 * t) * 0.9 + Sfx._noise(i / 4) * 0.5) * exp(-t * 14.0)
-
-
-func _scrape_wave(t: float, i: int) -> float:
-	return _heavy_drag(t, i, 2.6)
-
-
-func _rattle_wave(t: float, i: int) -> float:
-	return Sfx._noise(i) * 0.35 * (0.5 + 0.5 * sin(t * 60.0)) * (1.0 - t / 1.4)
 
 
 func _play(id: String, at: Vector3, db := 0.0) -> void:

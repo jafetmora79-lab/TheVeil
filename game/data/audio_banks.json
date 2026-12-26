@@ -354,7 +354,156 @@
  "mu_end": [
   "res://game/audio/score/danger_ends.ogg"
  ],
- "deer_hoof": ["res://game/audio/library/deer_hoof_01.wav", "res://game/audio/library/deer_hoof_02.wav", "res://game/audio/library/deer_hoof_03.wav", "res://game/audio/library/deer_hoof_04.wav", "res://game/audio/library/deer_hoof_05.wav", "res://game/audio/library/deer_hoof_06.wav"],
- "ve_impact": ["res://game/audio/library/veil_impact_01.wav", "res://game/audio/library/veil_impact_02.wav", "res://game/audio/library/veil_impact_03.wav"],
- "ve_hurt": ["res://game/audio/library/veil_hurt_01.wav", "res://game/audio/library/veil_hurt_02.wav", "res://game/audio/library/veil_hurt_03.wav"]
+ "deer_hoof": [
+  "res://game/audio/library/deer_hoof_01.wav",
+  "res://game/audio/library/deer_hoof_02.wav",
+  "res://game/audio/library/deer_hoof_03.wav",
+  "res://game/audio/library/deer_hoof_04.wav",
+  "res://game/audio/library/deer_hoof_05.wav",
+  "res://game/audio/library/deer_hoof_06.wav"
+ ],
+ "ve_impact": [
+  "res://game/audio/library/veil_impact_01.wav",
+  "res://game/audio/library/veil_impact_02.wav",
+  "res://game/audio/library/veil_impact_03.wav"
+ ],
+ "ve_hurt": [
+  "res://game/audio/library/veil_hurt_01.wav",
+  "res://game/audio/library/veil_hurt_02.wav",
+  "res://game/audio/library/veil_hurt_03.wav"
+ ],
+ "wk_step": [
+  "res://game/audio/library/wk_step_01.wav",
+  "res://game/audio/library/wk_step_02.wav",
+  "res://game/audio/library/wk_step_03.wav",
+  "res://game/audio/library/wk_step_04.wav",
+  "res://game/audio/library/wk_step_05.wav",
+  "res://game/audio/library/wk_step_06.wav"
+ ],
+ "wk_drag": [
+  "res://game/audio/library/wk_drag_01.wav",
+  "res://game/audio/library/wk_drag_02.wav",
+  "res://game/audio/library/wk_drag_03.wav",
+  "res://game/audio/library/wk_drag_04.wav",
+  "res://game/audio/library/wk_drag_05.wav"
+ ],
+ "wk_scrape": [
+  "res://game/audio/library/wk_scrape_01.wav",
+  "res://game/audio/library/wk_scrape_02.wav",
+  "res://game/audio/library/wk_scrape_03.wav"
+ ],
+ "wk_thud": [
+  "res://game/audio/library/wk_thud_01.wav",
+  "res://game/audio/library/wk_thud_02.wav",
+  "res://game/audio/library/wk_thud_03.wav",
+  "res://game/audio/library/wk_thud_04.wav"
+ ],
+ "wk_heave": [
+  "res://game/audio/library/wk_heave_01.wav",
+  "res://game/audio/library/wk_heave_02.wav",
+  "res://game/audio/library/wk_heave_03.wav",
+  "res://game/audio/library/wk_heave_04.wav"
+ ],
+ "wk_creak": [
+  "res://game/audio/library/wk_creak_01.wav",
+  "res://game/audio/library/wk_creak_02.wav",
+  "res://game/audio/library/wk_creak_03.wav",
+  "res://game/audio/library/wk_creak_04.wav"
+ ],
+ "wk_door_open": [
+  "res://game/audio/library/wk_door_open_01.wav",
+  "res://game/audio/library/wk_door_open_02.wav",
+  "res://game/audio/library/wk_door_open_03.wav",
+  "res://game/audio/library/wk_door_open_04.wav"
+ ],
+ "wk_door_close": [
+  "res://game/audio/library/wk_door_close_01.wav",
+  "res://game/audio/library/wk_door_close_02.wav",
+  "res://game/audio/library/wk_door_close_03.wav",
+  "res://game/audio/library/wk_door_close_04.wav",
+  "res://game/audio/library/wk_door_close_05.wav"
+ ],
+ "wk_knock": [
+  "res://game/audio/library/wk_knock_01.wav",
+  "res://game/audio/library/wk_knock_02.wav",
+  "res://game/audio/library/wk_knock_03.wav",
+  "res://game/audio/library/wk_knock_04.wav"
+ ],
+ "wk_rattle": [
+  "res://game/audio/library/wk_rattle_01.wav",
+  "res://game/audio/library/wk_rattle_02.wav",
+  "res://game/audio/library/wk_rattle_03.wav"
+ ],
+ "wk_pickup": [
+  "res://game/audio/library/wk_pickup_01.wav",
+  "res://game/audio/library/wk_pickup_02.wav",
+  "res://game/audio/library/wk_pickup_03.wav",
+  "res://game/audio/library/wk_pickup_04.wav"
+ ],
+ "wk_click": [
+  "res://game/audio/library/wk_click_01.wav",
+  "res://game/audio/library/wk_click_02.wav",
+  "res://game/audio/library/wk_click_03.wav"
+ ],
+ "wk_tick": [
+  "res://game/audio/library/wk_tick_01.wav",
+  "res://game/audio/library/wk_tick_02.wav",
+  "res://game/audio/library/wk_tick_03.wav"
+ ],
+ "wk_ratchet": [
+  "res://game/audio/library/wk_ratchet_01.wav",
+  "res://game/audio/library/wk_ratchet_02.wav",
+  "res://game/audio/library/wk_ratchet_03.wav",
+  "res://game/audio/library/wk_ratchet_04.wav"
+ ],
+ "wk_metal": [
+  "res://game/audio/library/wk_metal_01.wav",
+  "res://game/audio/library/wk_metal_02.wav",
+  "res://game/audio/library/wk_metal_03.wav",
+  "res://game/audio/library/wk_metal_04.wav"
+ ],
+ "wk_clank": [
+  "res://game/audio/library/wk_clank_01.wav",
+  "res://game/audio/library/wk_clank_02.wav",
+  "res://game/audio/library/wk_clank_03.wav",
+  "res://game/audio/library/wk_clank_04.wav"
+ ],
+ "wk_glass": [
+  "res://game/audio/library/wk_glass_01.wav",
+  "res://game/audio/library/wk_glass_02.wav",
+  "res://game/audio/library/wk_glass_03.wav"
+ ],
+ "wk_slam": [
+  "res://game/audio/library/wk_slam_01.wav",
+  "res://game/audio/library/wk_slam_02.wav",
+  "res://game/audio/library/wk_slam_03.wav"
+ ],
+ "wk_skid": [
+  "res://game/audio/library/wk_skid_01.wav",
+  "res://game/audio/library/wk_skid_02.wav"
+ ],
+ "wk_hiss": [
+  "res://game/audio/library/wk_hiss_01.wav",
+  "res://game/audio/library/wk_hiss_02.wav"
+ ],
+ "wk_battery": [
+  "res://game/audio/library/wk_battery_01.wav"
+ ],
+ "wk_water": [
+  "res://game/audio/library/wk_water_01.wav"
+ ],
+ "wk_splash": [
+  "res://game/audio/library/wk_splash_01.wav",
+  "res://game/audio/library/wk_splash_02.wav",
+  "res://game/audio/library/wk_splash_03.wav"
+ ],
+ "wk_liquid": [
+  "res://game/audio/library/wk_liquid_01_LOOP.wav"
+ ],
+ "wk_horn": [
+  "res://game/audio/library/wk_horn_01_LOOP.wav"
+ ],
+ "wk_alarm": [
+  "res://game/audio/library/wk_alarm_01_LOOP.wav"
+ ]
 }

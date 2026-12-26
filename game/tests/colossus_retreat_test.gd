@@ -152,5 +152,6 @@ func _run() -> void:
 	for i in 60:
 		await process_frame
 	ok("control_after_the_skip", p.controls_enabled)
+	print("PRINTS ", JSON.stringify(root.get_node("Game").world_state.get("colossus_prints", [])))
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

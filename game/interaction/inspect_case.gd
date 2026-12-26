@@ -22,6 +22,9 @@ var _from: Transform3D              ## the shelf place (world)
 var _mid := Vector3.ZERO            ## the centre of the mesh (its pivot is at the foot)
 var _took := false
 var _text := ""
+var tilt := 0.0                     ## (set before open) how far it is tipped towards the view when it comes up: 1.2 for what lies flat
+var most := 1.3                     ## (set before open) how much bigger than its size a small thing is held
+var take_word := "Take it"
 var _small := SMALL                 ## a big box is held smaller, so all of it can be seen
 
 
@@ -31,7 +34,8 @@ func open(p: Node3D, mesh: Mesh, shelf: Transform3D, title: String, takeable: bo
 	can_take = takeable
 	_from = shelf
 	_mid = mesh.get_aabb().get_center()
-	_small = SMALL * clampf(0.2 / maxf(mesh.get_aabb().get_longest_axis_size(), 0.05), 0.4, 1.3)
+	_small = SMALL * clampf(0.2 / maxf(mesh.get_aabb().get_longest_axis_size(), 0.05), 0.4, most)
+	spin.y = tilt
 	player.controls_enabled = false
 	player.velocity = Vector3.ZERO
 	view = MeshInstance3D.new()
@@ -48,7 +52,7 @@ func open(p: Node3D, mesh: Mesh, shelf: Transform3D, title: String, takeable: bo
 			m.emission_energy_multiplier = 0.45
 			view.set_surface_override_material(i, m)
 	cam.add_child(view)
-	_text = title.to_upper() + "\n" + "[Mouse] Turn   [Wheel] Closer   " + ("[E] Take it   [Right click] Put it back" if can_take else "[E] Put it back")
+	_text = title.to_upper() + "\n" + "[Mouse] Turn   [Wheel] Closer   " + ("[E] " + take_word + "   [Right click] Put it back" if can_take else "[E] Put it back")
 	Sfx.play("pickup", shelf.origin)
 	_place(0.0)
 

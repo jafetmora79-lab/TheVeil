@@ -62,6 +62,8 @@ func ask(n: Node, player: Node, wait_too: bool) -> bool:
 		_door = VeilUI.label("", 16)
 		v.add_child(_door)
 	_note = VeilUI.label("", 15, Color(0.98, 0.76, 0.38))
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART          # (as wide as the table over it, never wider)
+	_note.custom_minimum_size.x = 420
 	v.add_child(_note)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)

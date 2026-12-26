@@ -969,7 +969,7 @@ func _setup_distraction() -> void:
 	(cs.shape as BoxShape3D).size = Vector3(3.0, 1.4, 3.0)
 	it.used.connect(_set_off_alarm)
 	its["alarm"] = it
-	_alarm_stream = Sfx._make(0.5, func(t: float, _i: int) -> float: return sin(TAU * (880.0 if t < 0.25 else 660.0) * t) * 0.35, true)
+	_alarm_stream = Sfx.bank("wk_alarm")
 	if (Game.has_flag("ch7_departure_complete") or Game.has_flag("ch7_vehicle_reached")) and not _skitters_done():
 		_spawn_car_skitters.call_deferred()
 

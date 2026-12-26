@@ -221,13 +221,18 @@ func interact(by: Node) -> void:
 				1.3 if label in ["Drawer", "Cabinet"] else 1.0)
 			get_tree().call_group("veil_hunt", "heard", global_position, (2.5 if low else 8.0) if small else (4.0 if low else 14.0))
 		"pickup":
-			var trips := VeilTrips.of(self) if VeilTrips.bulky(item_id) else null          # (a supply run: there is only so much room in a bag)
+			var asked := item_id.begins_with("want_")                                    # (what somebody asked for is held up and looked at first)
+			var trips := VeilTrips.of(self) if asked or VeilTrips.bulky(item_id) else null    # (a supply run: there is only so much room in a bag)
+			if asked and trips != null and trips.look_over(self, by):
+				return
 			if trips != null and trips.too_much(self, by):
 				return
 			Game.add_item(item_id)
 			_take(false)
 			Sfx.play("pickup", global_position)
-			if trips != null:
+			if trips != null and asked:
+				trips.found(item_id, by)
+			elif trips != null:
 				trips.picked(item_id, by)
 		"toggle":
 			if light_node:

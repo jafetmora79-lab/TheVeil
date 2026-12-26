@@ -133,7 +133,7 @@ func _go() -> bool:
 		var half := _share * _turns() * 2.0
 		if half >= _tick_at + 1.0:                                       # a clank every half turn
 			_tick_at = floorf(half)
-			Sfx.play(String(_o.get("sound", "door_close")), _part.global_position, -6.0, float(_o.get("pitch", 1.5)) + randf_range(-0.08, 0.08))
+			Sfx.play(String(_o.get("sound", "ratchet")), _part.global_position, -6.0, float(_o.get("pitch", 0.95)) + randf_range(-0.08, 0.08))
 		elif half < _tick_at:
 			_tick_at = floorf(half)
 		Input.set_default_cursor_shape(Input.CURSOR_DRAG if _held else (Input.CURSOR_POINTING_HAND if _takes(_mouse) else Input.CURSOR_ARROW))

@@ -308,42 +308,42 @@
    "name": "Notebook",
    "category": "misc",
    "description": "Half of it is empty. Ruth asked for one.",
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_Notebook.glb",
+   "model": "res://game/prototypes/request_items/notebook.glb",
    "weight": 0.2
   },
   "want_watch": {
    "name": "Wristwatch",
    "category": "misc",
    "description": "It runs. Sarah wanted to know how long the nights are.",
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_Wristwatch.glb",
+   "model": "res://game/prototypes/request_items/wristwatch.glb",
    "weight": 0.05
   },
   "want_tape": {
    "name": "Cassette Tape",
    "category": "misc",
-   "description": "No label. Eddie said any tape.",
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Puzzle_Items/INV_CassetteTape.glb",
+   "description": "Nothing written on the label. Eddie said any tape.",
+   "model": "res://game/prototypes/request_items/cassette.glb",
    "weight": 0.05
   },
   "want_knife": {
    "name": "Pocketknife",
    "category": "misc",
    "description": "Small, two blades. Marcus wants it for Noah.",
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Tools/INV_Pocketknife.glb",
+   "model": "res://game/prototypes/request_items/pocketknife.glb",
    "weight": 0.1
   },
   "want_paper": {
    "name": "Newspaper",
    "category": "misc",
    "description": "From before. David misses the paper.",
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Puzzle_Items/INV_Newspaper.glb",
+   "model": "res://game/prototypes/request_items/newspaper.glb",
    "weight": 0.1
   },
   "want_kit": {
    "name": "First Aid Kit",
    "category": "misc",
    "description": "Bandages, disinfectant, a needle. For whoever is hurt at the shelter.",
-   "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Medical/INV_FirstAidKit.glb",
+   "model": "res://game/prototypes/request_items/first_aid_kit.glb",
    "weight": 0.8
   }
  },

@@ -543,6 +543,16 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - Deer: `VeilAnimal.hoof` (`game/tools/make_hoof_audio.py`), low and soft; they are heard in step with their gait. Car windows take no light (`car_dash.gd::_clear_glass`).
 - Test: `town_front_test` (signs, paving, lights, tills, music, glass, steering wheel).
 
+## Sounds of work, prints, narrow boxes, things in the hand (2026-12-26, build 47) - on branch `claude/confident-archimedes-l9gzf1`
+- **Nothing high-pitched, ever (the owner's rule).** Everything done by hand (pushing, doors, boards, wrench, steps, glass, horn) is a recording: banks `wk_*`, made by `python3 game/tools/make_work_audio.py` (it measures how bright each one is); ids in
+  `sfx.gd::ID_BANK` and `car_sounds.gd::BANK`. What is still made in code goes through two low-passes (`DARK`), and nothing is ever played faster than `HIGHEST`. (The old `_noise` was a whistle at 2,700 / 10,570 Hz.) Test: `work_sounds_test`.
+- **The Colossus's footprints** (`colossus_stomps.gd`): its own three-toed foot pressed into the road (`make_colossus_print.py`), kept in `world_state["colossus_prints"]` and laid again on every load. No mounds.
+- **What somebody asks for** (`trips.gd` WANTS): models by `game/tools/blender/make_request_items.py` (they LIE, face up); picked up it is held and turned (`look_over`), the player thinks of who it is for (`want_found_*`), and whoever asked and came along
+  has it there and then (`want_given_*`, `found`); the run goes on. A new wish: model, item `want_*`, those two talks.
+- **Something heavy in somebody's hand:** `NpcAnimator.carry(thing, grip)`: hangs from the hand itself, arm down (Joan's can). Never put a thing beside a body by its own sums. Test: `joan_test`.
+- **Choice boxes** are at most `choice_panel.gd::WIDE` wide and wrap. **Walls of the shops:** `python3 game/tools/check_shop_gaps.py [--fix]` after any change to them (then `--import`).
+- **Nobody knows what they were not told:** Marcus does not know where the player lives (`trail_told`). Read every new line for that.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

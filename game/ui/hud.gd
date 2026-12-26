@@ -821,6 +821,8 @@ func _update_marker() -> void:
 	var m := 36.0
 	var raw := sp
 	sp = Vector2(clampf(sp.x, m, vs.x - m), clampf(sp.y, m, vs.y - m - 30.0))
+	if sp.x > vs.x - 330.0:
+		sp.y = minf(sp.y, vs.y - 170.0)              # never over the five slots in the corner
 	var off := behind or raw.distance_to(sp) > 1.0
 	_mk_dot.visible = not off
 	_mk_arrow.visible = off

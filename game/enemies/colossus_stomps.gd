@@ -1,9 +1,8 @@
 extends Node
 ## THE VEIL - what the tripod Colossus leaves behind. It watches the three foot bones of the walk; every time a foot that was lifted comes down it
-## presses a footprint into the ground (a dark crater with a raised rim of churned soil, a few cracks and thrown clods), puffs dust, and takes
+## presses the shape of its foot into the ground, puffs dust, and takes
 ## out the trees under the foot: each one is cut out of the forest (VeilScatter.knock_trees), a stump is left and the tree itself falls over, away from the foot.
 ## Nothing built is ever touched: a foot that would come down on a house, a wall, a car or a lamp post leaves no mark there.
-## Footprints are drawn from code (no asset).
 ##   var st = load("res://game/enemies/colossus_stomps.gd").attach(tripod, scatter_or_null)         ## on a VeilTripodColossus; free it (or the tripod) to stop
 signal stomped(pos: Vector3, radius: float)
 
@@ -25,6 +24,7 @@ var prints: Array[Node3D] = []
 var count := 0                          ## stomps that left a mark
 var blocked_count := 0                  ## stomps that landed on something built (no mark)
 var felled := 0
+var _kept := false                       ## its prints stay when it is gone
 var _sk: Skeleton3D
 var _bones: Array[int] = []
 var _lifted := [false, false, false]
@@ -59,11 +59,7 @@ func _ready() -> void:
 	if gy:
 		ground_y = gy.ground_y
 	_scale = float(tripod.get("height")) / 12.0
-	_mat = StandardMaterial3D.new()
-	_mat.vertex_color_use_as_albedo = true
-	_mat.roughness = 1.0
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	_mat = _earth()
 	_bark = StandardMaterial3D.new()
 	_bark.albedo_color = Color(0.19, 0.13, 0.09)
 	_bark.roughness = 1.0
@@ -92,11 +88,11 @@ func _process(dt: float) -> void:
 			_lifted[i] = true
 		elif _lifted[i] and y < CONTACT[i]:
 			_lifted[i] = false
-			_land(_sk.global_transform * pose.origin)
+			_land(_sole_at(i, _sk.global_transform * pose.origin), i)
 
 
 # ------------------------------------------------------------------ a foot comes down
-func _land(world_pos: Vector3) -> void:
+func _land(world_pos: Vector3, foot := 0) -> void:
 	var r := FOOT_R * _scale
 	var at := Vector3(world_pos.x, ground_y, world_pos.z)
 	if _on_structure(at, r):
@@ -104,11 +100,12 @@ func _land(world_pos: Vector3) -> void:
 		return
 	count += 1
 	var host := _host()
-	var fp := _make_print(r)
-	host.add_child(fp)
-	fp.global_position = at
-	fp.rotation.y = _rng.randf() * TAU
-	prints.append(fp)
+	at.y = _ground(tripod.get_world_3d().direct_space_state, at)
+	var yaw := tripod.global_rotation.y
+	prints.append(lay(host as Node3D, at, yaw, _scale, foot, count))
+	_kept = _stays()
+	if _kept:
+		note(at, yaw, _scale, foot)
 	while prints.size() > MAX_PRINTS:
 		var old: Node3D = prints.pop_front()
 		if is_instance_valid(old):
@@ -153,65 +150,151 @@ func _on_structure(at: Vector3, r: float) -> bool:
 
 
 # ------------------------------------------------------------------ the footprint
-func _make_print(r: float) -> Node3D:
+## The sole of ITS foot (three feet, three pictures: game/tools/make_colossus_print.py), as big as the foot that stood there: the ground pressed in and crushed, cracks running out of it, and round its edge pieces of
+## the road (or lumps of earth) heaved up a hand's breadth. Flat enough to walk over: the old ones were a heap of black earth one walked through (the owner, 2026-12-26).
+## They stay: every one left in the story is written down (world_state "colossus_prints") and laid again when a save loads.
+const ART := "res://game/enemies/colossus_print/"
+const FEET := ["b", "l", "r"]
+const CELLS := 14                       ## the picture is laid over the ground in so many squares a side
+const LIE := 0.035                      ## m above it
+const KEEP := 40
+static var _soles := {}
+static var _looks := {}
+
+
+static func soles() -> Dictionary:
+	if _soles.is_empty():
+		_soles = JSON.parse_string(FileAccess.get_file_as_string(ART + "soles.json"))
+	return _soles
+
+
+## Where the middle of that sole is on the ground, for a foot bone that is at `bone` (the foot hangs from the bone the way it does at rest).
+func _sole_at(i: int, bone: Vector3) -> Vector3:
+	var mid: Array = soles()[FEET[i]]["mid"]
+	var rest: Vector3 = _sk.get_bone_global_rest(_bones[i]).origin
+	var off := Vector3(float(mid[0]) - rest.x, 0, float(mid[1]) - rest.z) * _scale
+	return bone + Basis(Vector3.UP, tripod.global_rotation.y) * off
+
+
+static func lay(host: Node3D, at: Vector3, yaw: float, size: float, foot: int, seed_value: int) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
 	var root := Node3D.new()
 	root.name = "Footprint"
+	host.add_child(root)
+	root.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	var space := root.get_world_3d().direct_space_state
+	var sole: Dictionary = soles()[FEET[foot]]
+	var wide: float = float(soles()["size"]) * size
+	# the picture, lying on whatever the ground does under it (kerbs, the edge of the lot)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var spokes := 14
-	var radii := [0.0, 0.5, 0.88, 1.12, 1.5]                       # centre, floor, inner wall, rim crest, outer slope
-	var heights := [0.02, 0.03, 0.10, 0.16, 0.0]                   # in units of r (the crest is the highest)
-	var cols := [Color(0.045, 0.036, 0.03), Color(0.06, 0.048, 0.038), Color(0.12, 0.095, 0.07), Color(0.2, 0.15, 0.1), Color(0.13, 0.115, 0.08)]
-	var jr: Array = []
-	var jh: Array = []
-	for i in spokes:
-		jr.append(_rng.randf_range(0.82, 1.2))
-		jh.append(_rng.randf_range(0.6, 1.35))
-	var ring: Array = []
-	for k in radii.size():
-		var pts: Array = []
-		for i in spokes:
-			var a := TAU * i / spokes
-			var rr: float = radii[k] * r * (jr[i] if k > 0 else 1.0)
-			pts.append([Vector3(cos(a) * rr, heights[k] * r * (jh[i] if k > 1 else 1.0) + 0.03, sin(a) * rr), cols[k].lerp(Color(0.02, 0.02, 0.02), _rng.randf() * 0.25)])
-		ring.append(pts)
-	for k in radii.size() - 1:
-		for i in spokes:
-			var j := (i + 1) % spokes
-			var a0: Array = ring[k][i]
-			var a1: Array = ring[k][j]
-			var b0: Array = ring[k + 1][i]
-			var b1: Array = ring[k + 1][j]
-			for tri in ([[a0, b0, b1]] if k == 0 else [[a0, b0, b1], [a0, b1, a1]]):
-				for v in tri:
-					st.set_color(v[1])
-					st.add_vertex(v[0])
-	st.generate_normals()
+	for iz in CELLS + 1:
+		for ix in CELLS + 1:
+			var uv := Vector2(ix, iz) / CELLS
+			var p := Vector3((uv.x - 0.5) * wide, 0, (uv.y - 0.5) * wide)
+			st.set_uv(uv)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(p.x, _ground(space, root.to_global(p)) - at.y + LIE, p.z))
+	for iz in CELLS:
+		for ix in CELLS:
+			var a := iz * (CELLS + 1) + ix
+			for k in [a, a + 1, a + CELLS + 2, a, a + CELLS + 2, a + CELLS + 1]:
+				st.add_index(k)
 	var mi := MeshInstance3D.new()
+	mi.name = "Pressed"
 	mi.mesh = st.commit()
-	mi.material_override = _mat
+	mi.material_override = _look(foot)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
-	# cracks run out of the rim across the ground
-	var cs := SurfaceTool.new()
-	cs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for n in 7:
-		var a := _rng.randf() * TAU
-		var d0 := Vector3(cos(a), 0, sin(a))
-		var side := Vector3(-d0.z, 0, d0.x) * r * 0.05
-		var l0 := r * 1.35
-		var l1 := r * _rng.randf_range(1.9, 2.8)
-		var pts := [d0 * l0 - side, d0 * l0 + side, d0 * l1 + side * 0.2, d0 * l1 - side * 0.2]
-		for idx in [0, 1, 2, 0, 2, 3]:
-			cs.set_color(Color(0.03, 0.025, 0.02))
-			cs.add_vertex(pts[idx] + Vector3(0, 0.05, 0))
-	cs.generate_normals()
-	var cm := MeshInstance3D.new()
-	cm.mesh = cs.commit()
-	cm.material_override = _mat
-	cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(cm)
+	# round its edge: what the ground is made of there, broken off and tipped up
+	var road := VeilTentacleMound.road_material(space, at)
+	var paved := road != null and _is_paved(road)
+	var pieces := SurfaceTool.new()
+	pieces.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var box := BoxMesh.new()
+	for i in 16:
+		if rng.randf() < 0.2:
+			continue
+		var ang := TAU * i / 16.0 + rng.randf_range(-0.12, 0.12)
+		var out := Vector3(cos(ang), 0, sin(ang))
+		var l := size * rng.randf_range(0.1, 0.2)
+		var w := size * rng.randf_range(0.07, 0.13)
+		var tip := rng.randf_range(0.05, 0.12)
+		box.size = Vector3(w, 0.07, l)
+		var p := out * (float(sole["edge"][i]) * size + w * 0.55)
+		p.y = _ground(space, root.to_global(p)) - at.y + 0.02 + w * 0.5 * sin(tip)
+		pieces.append_from(box, 0, Transform3D(Basis(Vector3.UP, -ang + rng.randf_range(-0.3, 0.3)) * Basis(Vector3.BACK, -tip), p))
+	var pm := MeshInstance3D.new()
+	pm.name = "Broken"
+	pm.mesh = pieces.commit()
+	pm.material_override = road if paved else _earth()
+	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(pm)
 	return root
+
+
+static func _ground(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.45, p - Vector3.UP * 0.6, 1))
+	return float(hit["position"].y) if not hit.is_empty() and hit["collider"] is StaticBody3D and hit["normal"].y > 0.7 else p.y
+
+
+static func _is_paved(m: Material) -> bool:
+	var n := (m.resource_name + m.resource_path).to_lower()
+	return m is BaseMaterial3D and ("asphalt" in n or "concrete" in n or "road" in n or "parking" in n)
+
+
+static func _look(foot: int) -> StandardMaterial3D:
+	if not _looks.has(foot):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(ART + "print_%s.png" % FEET[foot])
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 1.0
+		m.metallic_specular = 0.1
+		_looks[foot] = m
+	return _looks[foot]
+
+
+static func _earth() -> StandardMaterial3D:
+	if not _looks.has("earth"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.15, 0.125, 0.1)
+		m.roughness = 1.0
+		_looks["earth"] = m
+	return _looks["earth"]
+
+
+## Only what happens in the story stays for good: not the intro's, a film's or the trailer's.
+func _stays() -> bool:
+	return Game.has_flag("p3_mist") and not Game.no_save
+
+
+static func note(at: Vector3, yaw: float, size: float, foot: int) -> void:
+	var all: Array = Game.world_state.get("colossus_prints", [])
+	all.append([snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), snappedf(yaw, 0.01), snappedf(size, 0.01), foot])
+	while all.size() > KEEP:
+		all.pop_front()
+	Game.world_state["colossus_prints"] = all
+
+
+## A save has loaded: they lie where they were (asked for once the ground is solid).
+static func restore(world: Node3D) -> void:
+	for i in 4:
+		await Game.clock.tick
+	var k := 0
+	for q in Game.world_state.get("colossus_prints", []):
+		if not is_instance_valid(world) or not world.is_inside_tree():
+			return
+		lay(world, Vector3(q[0], q[1], q[2]), q[3], q[4], int(q[5]), k)
+		k += 1
+		await Game.clock.tick
+
+
+func _exit_tree() -> void:
+	if not _kept:
+		for p in prints:
+			if is_instance_valid(p):
+				p.queue_free()
 
 
 ## a puff of dust off the ground, short and low
@@ -253,7 +336,7 @@ func _clods(host: Node, at: Vector3, r: float) -> void:
 	for i in 7:
 		var c := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		var sz := r * _rng.randf_range(0.06, 0.16)
+		var sz := minf(r, 3.0) * _rng.randf_range(0.05, 0.12)
 		bm.size = Vector3(sz, sz * 0.7, sz * 1.2)
 		bm.material = _bark if i % 2 == 0 else _mat
 		c.mesh = bm

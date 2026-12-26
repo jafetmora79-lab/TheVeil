@@ -134,7 +134,7 @@ func begin(w: Node, chapter12: Node, restoring: bool) -> void:
 	_streams["heart"] = Sfx._make(1.0, func(t, i): return (sin(TAU * 48.0 * t) * exp(-t * 18.0) + sin(TAU * 44.0 * maxf(t - 0.28, 0.0)) * exp(-maxf(t - 0.28, 0.0) * 18.0) * 0.8 * (1.0 if t > 0.28 else 0.0)) * 0.9, true)
 	_streams["voice"] = Sfx._make(2.2, func(t, i): return sin(TAU * (190.0 + 30.0 * sin(t * 5.0)) * t) * 0.18 * sin(PI * t / 2.2) * (0.6 + 0.4 * sin(TAU * 7.0 * t)) + Sfx._noise(i) * 0.04)
 	_streams["claw"] = Sfx.bank("ve_impact")
-	_streams["scrape"] = Sfx._make(1.6, func(t, i): return Sfx._noise(i) * 0.4 * (0.6 + 0.4 * sin(TAU * 23.0 * t)) * minf(t * 4.0, 1.0) * minf((1.6 - t) * 3.0, 1.0))
+	_streams["scrape"] = Sfx.bank("wk_scrape")
 	_streams["deep"] = c12._streams["below"]
 	_streams["clank"] = c12._streams["clank"]
 	_streams["skitter"] = c12._streams["scratch"]

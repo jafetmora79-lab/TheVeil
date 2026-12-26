@@ -41,11 +41,19 @@ func _go() -> void:
 	var gate := false
 	var door_was := false
 	var hidden := 0
+	var off := 0.0
+	var low := 9.0
+	var seen := 0
 	while t < 40.0 and not game.has_flag("lt_joan_done"):
 		await process_frame
 		t += 1.0 / 60.0
 		if not is_instance_valid(jb): break
 		var q := jb.global_position
+		var can = w.get_node_or_null("LT_JoanCan")
+		if can and lt.people["Joan"]["anim"].load_node == can:                     # the handle is in her hand, measured on the skeleton as it is drawn, and the can clear of the ground
+			seen += 1
+			off = maxf(off, (can.global_transform * Vector3(-0.02, 0.385, 0)).distance_to(lt.people["Joan"]["anim"].palm()))
+			low = minf(low, can.global_position.y - q.y)
 		if jb.visible:
 			most = maxf(most, q.distance_to(was))
 		elif q.z > -26.5 and t < 6.0:
@@ -57,6 +65,7 @@ func _go() -> void:
 		was = q
 	ok("comes_out_by_the_door", gate and door_was, "gate %s door open %s" % [gate, door_was])
 	ok("never_blinks", most < 0.6 and hidden == 0, "longest step %.2f, hidden %d" % [most, hidden])
+	ok("can_in_her_hand", seen > 60 and off < 0.02 and low > 0.02, "%d frames, off by %.3f, foot %.2f above the ground" % [seen, off, low])
 	ok("scene_over", game.has_flag("lt_joan_done"), "%.0f s" % t)
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit()

@@ -1,9 +1,11 @@
 extends Node
-## THE VEIL - small original sound set, synthesised at start-up (the repository has no audio files):
+## THE VEIL - small original sound set, synthesised at start-up (what the player does by hand comes from recordings: ID_BANK):
 ## footsteps, door creak / latch, pickup, fridge hum, evening ambience. No downloaded or licensed audio.
 ## Usage: Sfx.play("door_open", world_position) / Sfx.loop_at(node, "fridge_hum").
 
 const RATE := 22050
+const DARK := 0.25                      ## of what is made in code: about 1,000 Hz and falling
+const HIGHEST := 1.1                    ## no sound is ever played faster (= higher) than this (the owner's rule, 2026-12-26: nothing high-pitched)
 
 var _streams := {}
 var _ambience: AudioStreamPlayer
@@ -37,12 +39,12 @@ func hush(seconds: float) -> void:
 
 func knock_at(at: Vector3, db := 0.0) -> void:
 	if _score != null:
-		play_stream_at(_score.stream("knock"), at, db, randf_range(0.85, 0.95), 5.0)
+		play_stream_at(bank("wk_knock"), at, db, randf_range(0.85, 0.95), 5.0)
 
 
 func play_creak(at: Vector3, db := 0.0) -> void:
 	if _score != null:
-		play_stream_at(_score.stream("creak"), at, db, randf_range(0.75, 1.0), 5.0)
+		play_stream_at(bank("wk_creak"), at, db, randf_range(0.75, 1.0), 5.0)
 
 
 ## A one-shot of a given stream at a point (a synthesised or loaded stream), low-passed with distance like everything in the fog.
@@ -53,7 +55,7 @@ func play_stream_at(stream: AudioStream, at: Vector3, volume_db := 0.0, pitch :=
 	var p := AudioStreamPlayer3D.new()
 	p.stream = stream
 	p.volume_db = volume_db
-	p.pitch_scale = pitch
+	p.pitch_scale = minf(pitch, HIGHEST)
 	p.unit_size = unit
 	p.attenuation_filter_db = -18.0
 	p.attenuation_filter_cutoff_hz = 3000.0
@@ -87,13 +89,6 @@ func _music_bus() -> void:
 
 func _ready() -> void:
 	_music_bus()
-	# a shoe on a hard floor: a dull heel thud, then the sole rolling down (a short gritty scuff ~45 ms later)
-	_streams["step"] = _make(0.2, func(t, i): return _step_wave(t, i, 1.0))
-	_streams["step_soft"] = _make(0.18, func(t, i): return _step_wave(t, i, 0.45))
-	# interaction sounds, LOW and soft (the old ones sat at 200 - 2200 Hz and were reported as shrill): a worn wooden door creaking open, a door thudding shut with a dull latch, a pickup that is a rustle and a soft tock
-	_streams["door_open"] = _make(0.75, func(t, i): return 0.8 * (sin(TAU * (88.0 + 26.0 * sin(t * 5.5) + 22.0 * t) * t) * 0.24 + _lp_noise(i, 12) * 0.13 * (0.5 + 0.5 * sin(t * 33.0))) * sin(PI * clampf(t / 0.75, 0.0, 1.0)) + sin(TAU * 70.0 * t) * 0.3 * exp(-t * 40.0))
-	_streams["door_close"] = _make(0.32, func(t, i): return 0.55 * (_lp_noise(i, 8) * 0.5 + sin(TAU * 62.0 * t) * 0.7) * exp(-t * 20.0) + (sin(TAU * 170.0 * (t - 0.07)) * exp(-(t - 0.07) * 55.0) * 0.28 if t > 0.07 else 0.0))
-	_streams["pickup"] = _make(0.2, func(t, i): return (_lp_noise(i, 7) * 0.34 * exp(-t * 26.0) + sin(TAU * 290.0 * t) * 0.3 * exp(-t * 24.0) + sin(TAU * 435.0 * t) * 0.1 * exp(-t * 30.0)))
 	_streams["fridge_hum"] = _make(1.0, _hum, true)
 	_streams["ambience"] = _make(3.0, _amb, true)
 	# once the Veil is here: the same wind without the high cricket chirps (they read as a shrill tense tone
@@ -109,10 +104,6 @@ func _ready() -> void:
 	_streams["static"] = _make(1.6, func(t, i): return _noise(i) * 0.35 * (0.6 + 0.4 * sin(t * 60.0)) * exp(-maxf(t - 1.2, 0.0) * 8.0))
 	_streams["tentacle_hiss"] = _make(0.7, func(t, i): return (_noise(i) * 0.5 + sin(TAU * 180.0 * t * (1.0 + t)) * 0.25) * exp(-t * 4.5))
 	_streams["colossus_step"] = _make(2.6, func(t, i): return (sin(TAU * 26.0 * t) * 0.9 + sin(TAU * 41.0 * t) * 0.5 + _noise(i) * 0.5 * exp(-t * 9.0)) * exp(-t * 1.6) * minf(t * 60.0, 1.0))
-	# something heavy against wood, glass or sheet metal (asked for by its name in several scenes, and silent until now: there was no such stream)
-	_streams["impact"] = _make(0.9, func(t, i): return (sin(TAU * (92.0 - 40.0 * t) * t) * 0.85 * exp(-t * 9.0) + _noise(i) * 0.75 * exp(-t * 26.0) + (sin(TAU * 311.0 * t) * 0.16 + sin(TAU * 478.0 * t) * 0.1) * exp(-t * 6.0)) * minf(t * 400.0, 1.0))
-	_streams["water_run"] = _make(2.2, func(t, i): return _noise(i) * 0.22 * (0.75 + 0.25 * sin(t * 37.0)) * minf(t * 8.0, 1.0) * minf((2.2 - t) * 4.0, 1.0))
-	_streams["splash"] = _make(0.45, func(t, i): return (_noise(i) * 0.5 + sin(TAU * 320.0 * t) * 0.08) * exp(-t * 9.0))
 	var score: Node = load("res://game/audio/veil_score.gd").new()
 	score.name = "Score"
 	add_child(score)
@@ -125,25 +116,7 @@ func _hum(t: float, i: int) -> float:
 
 
 func _amb(t: float, i: int) -> float:
-	var wind := _noise(i) * 0.05 * (0.6 + 0.4 * sin(TAU * t / 3.0))
-	var chirp := 0.0
-	for c in [0.7, 1.9, 2.4]:
-		var dt: float = t - c
-		if dt > 0.0 and dt < 0.12:
-			chirp += sin(TAU * (3200.0 + 1800.0 * dt / 0.12) * dt) * 0.05 * sin(PI * dt / 0.12)
-	return wind + chirp
-
-
-## A shoe on a hard floor, kept low: a dull heel thud (55-75 Hz) and a soft scuff of smoothed (low-passed) noise
-## ~40 ms later; no bright white noise and no high tones.
-static func _step_wave(t: float, i: int, k: float) -> float:
-	var thud := sin(TAU * (75.0 - 25.0 * minf(t * 10.0, 1.0)) * t) * exp(-t * 38.0) * 0.6
-	var tap := _lp_noise(i, 10) * exp(-t * 70.0) * 0.45
-	var t2 := t - 0.04
-	var scuff := 0.0
-	if t2 > 0.0:
-		scuff = _lp_noise(i * 3 + 11, 16) * exp(-t2 * 45.0) * 0.35
-	return (thud + tap + scuff) * k
+	return _noise(i) * 0.05 * (0.6 + 0.4 * sin(TAU * t / 3.0))              # (the crickets' chirps were the shrillest thing in the game)
 
 
 ## Noise averaged over n neighbouring samples: a cheap low-pass (darker, no hiss).
@@ -155,20 +128,24 @@ static func _lp_noise(i: int, n: int) -> float:
 
 
 static func _noise(i: int) -> float:
-	var x := (i * 1103515245 + 12345) & 0x7fffffff
-	x = (x * 1103515245 + 12345) & 0x7fffffff
-	return float(x) / float(0x7fffffff) * 2.0 - 1.0
+	# (a real scramble: the old one only multiplied, so neighbouring values kept a pattern and all "noise" in the game whistled at 907, 2725 and 10570 Hz)
+	var x := (i * 374761393 + 668265263) & 0xffffffff
+	x = ((x ^ (x >> 15)) * 2246822519) & 0xffffffff
+	x = ((x ^ (x >> 13)) * 3266489917) & 0xffffffff
+	x = x ^ (x >> 16)
+	return float(x) / float(0xffffffff) * 2.0 - 1.0
 
 
 func _make(seconds: float, fn: Callable, loop := false) -> AudioStreamWAV:
 	var n := int(seconds * RATE)
 	var data := PackedByteArray()
 	data.resize(n * 2)
-	var prev := 0.0
+	var a := 0.0
+	var b := 0.0
 	for i in n:
-		var v: float = fn.call(float(i) / RATE, i)
-		v = prev * 0.35 + v * 0.65          # gentle low-pass: softer, less synthetic
-		prev = v
+		a += (float(fn.call(float(i) / RATE, i)) - a) * DARK          # two soft low-passes, one after the other: nothing made here is ever bright
+		b += (a - b) * DARK
+		var v := b
 		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
@@ -182,11 +159,12 @@ func _make(seconds: float, fn: Callable, loop := false) -> AudioStreamWAV:
 
 ## Returns the player (or null) so a sequence can fade it out early.
 func play(id: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> AudioStreamPlayer3D:
-	if not _streams.has(id):
+	if not _streams.has(id) and not ID_BANK.has(id):
+		push_warning("[Sfx] no such sound: " + id)
 		return null
 	if id == "hurt" and VeilYells.cry_at(at, volume_db):         # (somebody stands there: they cry out in their own voice)
 		return null
-	var stream: AudioStream = _streams[id]
+	var stream: AudioStream = _streams.get(id)
 	var unit := 4.0
 	if ID_BANK.has(id):                                 # the recorded take for this id; every call site and its timing stay
 		var b := bank(String(ID_BANK[id][0]), 1.02, 1.0)
@@ -199,7 +177,7 @@ func play(id: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> AudioStrea
 	var p := AudioStreamPlayer3D.new()
 	p.stream = stream
 	p.volume_db = volume_db
-	p.pitch_scale = pitch
+	p.pitch_scale = minf(pitch, HIGHEST)
 	p.unit_size = unit
 	tree.current_scene.add_child(p)
 	p.global_position = at
@@ -380,7 +358,9 @@ func stop_ambience() -> void:
 # ------------------------------------------------------------------ the sound library (game/audio/library)
 const BANKS := "res://game/data/audio_banks.json"
 ## Existing Sfx ids now voiced by the library: id -> [bank, unit size].
-const ID_BANK := {"colossus_step": ["co_step", 30.0], "colossus_call": ["co_call", 30.0], "grimtalon": ["gt_screech", 16.0], "tentacle_hiss": ["te_strike", 6.0], "impact": ["ve_impact", 6.0], "hurt": ["ve_hurt", 5.0]}
+const ID_BANK := {"colossus_step": ["co_step", 30.0], "colossus_call": ["co_call", 30.0], "grimtalon": ["gt_screech", 16.0], "tentacle_hiss": ["te_strike", 6.0], "impact": ["ve_impact", 6.0], "hurt": ["ve_hurt", 5.0], "deer_hoof": ["deer_hoof", 6.0],
+	"step": ["wk_step", 4.0], "footstep": ["wk_step", 4.0], "door_open": ["wk_door_open", 4.0], "door_close": ["wk_door_close", 4.0], "pickup": ["wk_pickup", 4.0], "click": ["wk_click", 4.0], "ratchet": ["wk_ratchet", 4.0],
+	"metal": ["wk_metal", 5.0], "thud": ["wk_thud", 5.0], "heave": ["wk_heave", 5.0], "creak": ["wk_creak", 5.0], "water_run": ["wk_water", 4.0], "splash": ["wk_splash", 4.0]}
 var _bank_files := {}
 var _bank_cache := {}
 var _amb_bank := "amb_street"

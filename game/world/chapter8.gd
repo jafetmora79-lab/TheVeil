@@ -1897,19 +1897,11 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------ sounds (synthesised)
 func _make_sounds() -> void:
-	_streams["creak"] = Sfx._make(1.6, _creak_wave)
+	_streams["creak"] = Sfx.bank("wk_creak")
 	_streams["hum"] = Sfx._make(2.6, _hum_wave)
 	_streams["spark"] = Sfx._make(0.8, _spark_wave)
 
 
-## old wood under strain: a slow, irregular groan
-func _creak_wave(t: float, i: int) -> float:
-	var env := sin(PI * clampf(t / 1.6, 0.0, 1.0))
-	var f := 95.0 + 40.0 * sin(t * 3.1) + 15.0 * sin(t * 11.0)
-	return (sin(TAU * f * t) * 0.35 + Sfx._noise(i) * 0.12) * env * (0.6 + 0.4 * sin(t * 23.0))
-
-
-## mains hum rising, then sagging as the power goes
 func _hum_wave(t: float, i: int) -> float:
 	var env := clampf(t * 3.0, 0.0, 1.0) * clampf((2.6 - t) * 1.5, 0.0, 1.0)
 	var sag := 1.0 - clampf((t - 1.6) / 1.0, 0.0, 0.4)

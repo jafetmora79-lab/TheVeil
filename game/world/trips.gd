@@ -411,6 +411,70 @@ func leads() -> Array:
 	return out
 
 
+# ------------------------------------------------------------------ the thing itself: up into the hands, turned over, and to whoever asked, there and then if they came along
+const HELD := preload("res://game/interaction/inspect_case.gd")
+static var hands := true                  ## (tests) false = straight into the bag
+var held: Node = null
+var _looked: Interactable = null
+
+
+## Asked by the pickup before it is taken: true = it is being looked at, and comes back here when the player keeps it.
+func look_over(it: Interactable, by: Node) -> bool:
+	if held != null:
+		return true
+	if _looked == it:
+		_looked = null
+		return false
+	var p = world.player
+	if not hands or by != p or not p.controls_enabled or world.in_talk() or ex.hunted() or (world.peril and world.peril.busy()):
+		return false
+	var mis := it.target.find_children("*", "MeshInstance3D", true, false) if it.target else []
+	if mis.is_empty():
+		return false
+	var mi: MeshInstance3D = mis[0]
+	var c := HELD.new()
+	c.name = "InspectCase"
+	c.tilt = 1.15
+	c.most = 2.0
+	c.take_word = "Keep it"
+	held = c
+	add_child(c)
+	it.set_focus(false)
+	it.target.visible = false
+	c.finished.connect(func(took: bool):
+		held = null
+		if not is_instance_valid(it):
+			return
+		it.target.visible = true
+		if took:
+			_looked = it
+			it.interact(p))
+	c.open(p, mi.mesh, mi.global_transform, String(Game.item_info(it.item_id).get("name", it.item_id)), true)
+	return true
+
+
+## It is in the bag: what the player thinks of it, and if whoever asked is right there they have it now. The run goes on.
+func found(id: String, by: Node) -> void:
+	var r := request()
+	if by != world.player or r.is_empty() or String(r["item"]) != id:
+		return
+	if String(Game.world_state.get("map_dest", "")) == "part:request":
+		Game.world_state.erase("map_dest")
+	var who := String(r["by"])
+	if r["for"] != "":
+		Dialogue.say("want_found_kit", false, true)
+		return
+	if companion() == who and _near(12.0) and not ex.hunted():
+		var a = world.animators.get(who)
+		if a != null:
+			a.face_towards(world.player.global_position)
+		Dialogue.say("want_given_" + who.to_lower(), false, true)
+		_hand_over()
+		_said.clear()                               # (it has been said)
+		return
+	Dialogue.say("want_found_" + who.to_lower(), false, true)
+
+
 func _hand_over() -> void:
 	var r := request()
 	if r.is_empty() or not Game.has_item(String(r["item"])):

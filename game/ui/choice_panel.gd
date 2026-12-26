@@ -92,11 +92,21 @@ func ask(title: String, options: Array, player: Node = null, rows: Array = []) -
 			c.queue_free()
 	_title.text = title
 	_title.visible = title != ""
+	# as wide as its words need, never wider than WIDE: longer lines go on underneath (a long question used to run off the screen)
+	var wide := 460.0 if rows.is_empty() else float(CHECK_W)
+	for line in title.split("\n"):
+		wide = maxf(wide, _wide(_title, line))
+	for i in options.size():
+		wide = maxf(wide, _wide(_title, "%d.  %s" % [i + 1, options[i]]) + 36.0)
+	wide = minf(wide, WIDE)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.custom_minimum_size = Vector2(wide, 0)
 	if not rows.is_empty():
 		_box.add_child(_checklist(rows))
 	for i in options.size():
 		var b := VeilUI.button("%d.  %s" % [i + 1, options[i]])
-		b.custom_minimum_size = Vector2(380, 36) if not rows.is_empty() else Vector2(460, 44)
+		b.custom_minimum_size = Vector2(wide, 36 if not rows.is_empty() else 44)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.pressed.connect(pick.bind(i))
 		_box.add_child(b)
 		if i == 0:
@@ -113,6 +123,12 @@ func ask(title: String, options: Array, player: Node = null, rows: Array = []) -
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var i: int = await picked
 	return i
+
+
+const WIDE := 680.0                           ## of 1280
+
+static func _wide(l: Control, text: String) -> float:
+	return ceilf(l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x) + 4.0
 
 
 func pick(i: int) -> void:

@@ -581,6 +581,7 @@ func _process(delta: float) -> void:
 		_native_step()
 		if _clip_on:
 			_settle = 0.0
+			_pose_carry(delta)
 			return
 	_pose()
 	if _settle > 0.0:
@@ -589,6 +590,7 @@ func _process(delta: float) -> void:
 		for i in skel.get_bone_count():
 			skel.set_bone_pose_rotation(i, _rest[i].get_rotation_quaternion().slerp(skel.get_bone_pose_rotation(i), kw))
 	_pose_aim(delta)
+	_pose_carry(delta)
 	if _hang > 0.01:
 		_pose_hang()
 
@@ -1129,6 +1131,45 @@ func aimed() -> float:
 ## The wrist, in the world.
 func hand_at(side: String) -> Transform3D:
 	return skel.global_transform * _gp(side + "Hand")
+
+
+## Something heavy hanging from the right hand (Joan's petrol can): the arm goes straight down with it and the thing hangs from the hand itself, moved in the same breath as the body.
+## `grip`: where the hand holds it, in the thing's own space; its +x points the way they go.      carry(null): it is let go of, where it is.
+var load_node: Node3D
+var _load_grip := Vector3.ZERO
+var _load_t := 0.0
+const CARRY_HAND := Vector3(1.5, -0.97, 0.03)        ## as HANDS: a little out from the leg, so that it clears it
+const PALM := 0.42                                    ## from the wrist, of a forearm: where the fingers close
+
+
+func carry(thing: Node3D, grip := Vector3.ZERO) -> void:
+	load_node = thing
+	_load_grip = grip
+	if _ap != null:                                      # (the running clip is moved on by hand meanwhile, so that the arm is bent after it and not before)
+		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if thing != null else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
+
+## Where the closed hand is, in the world.
+func palm(side := "Right") -> Vector3:
+	var h := _gp(side + "Hand").origin
+	return skel.global_transform * (h + (h - _gp(side + "LowerArm").origin) * PALM)
+
+
+func _pose_carry(dt: float) -> void:
+	if load_node == null:
+		return
+	if not is_instance_valid(load_node):
+		carry(null)
+		return
+	if _ap != null and _clip_on:
+		_ap.advance(dt)
+	_load_t += dt
+	var go := clampf(_speed / 3.0, 0.0, 1.0)
+	var beat := sin(_load_t * 9.0) * go
+	_arm_to("Right", CARRY_HAND + Vector3(0, 0, 0.13 * beat), 1.0)
+	var fw := (body_forward() * Vector3(1, 0, 1)).normalized()
+	var b := Basis(fw, Vector3.UP, fw.cross(Vector3.UP)) * Basis(Vector3.BACK, 0.16 * sin(_load_t * 9.0 - 0.6) * go)
+	load_node.global_transform = Transform3D(b, palm() - b * _load_grip)
 
 
 func _pose_aim(dt: float) -> void:
