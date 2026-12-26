@@ -676,7 +676,7 @@ func _spawn_caches() -> void:
 	for c in cfg.get("caches", []):
 		idx += 1
 		var once := Game.item_info(String(c["item"])).has("rounds")    # handgun rounds: one-time finds, never restocked
-		if not once and not bool(c.get("daily", false)) and _day > 0 and (idx + _day) % 2 == 1:
+		if not once and not bool(c.get("daily", false)) and _day > 0 and (idx + _day) % 2 == 1 and not Game.shelter_resource(String(c["item"])) in ["food", "water"]:      # (food and water lie there again every day)
 			continue                                     # each new day only about half the spots have something
 		if (String(c["item"]) == "fuel_can" or bool(c.get("home", false))) and not Game.has_flag("vehicle_repaired"):
 			continue                                     # until the car runs the only can is the repair quest's own

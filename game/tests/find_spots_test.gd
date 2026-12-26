@@ -40,5 +40,34 @@ func _go() -> void:
 				bad.append([h.house.name, m, why])
 	ok("a_place_in_every_house", none.is_empty(), none)
 	ok("all_within_reach", bad.is_empty() and places > 20, "%d places %s %s" % [places, kinds, bad])
+	# food and water: in every one of these houses, on every day, and enough for a night in three of them
+	var need: int = w.shelter_roster().size() + 1
+	for day in 4:
+		var least := {"food": 99, "water": 99}
+		var all := {"food": 0, "water": 0}
+		var n := 0
+		var lost: Array = []
+		for h in tr._houses():
+			if not h.spec.get("daily", false):
+				continue
+			n += 1
+			h._day = day
+			for item in h._items:
+				if is_instance_valid(item): item.free()
+			h._items.clear()
+			h.loot.clear()
+			h._loot_container.clear()
+			h._place_loot()
+			var got := {"food": 0, "water": 0}
+			for id in h.loot:
+				var res: String = game.shelter_resource(h.loot[id].item_id)
+				if got.has(res) and not h.loot[id].taken:
+					got[res] += 1
+					if h.reach(h._loot_container[id]) != "":
+						lost.append([h.house.name, id])
+			for r in got:
+				least[r] = mini(least[r], got[r])
+				all[r] += got[r]
+		ok("day_%d_plenty" % day, n > 5 and least["food"] >= 2 and least["water"] >= 2 and all["food"] * 3 >= need * n and all["water"] * 3 >= need * n, "%d houses, least %s, all %s, a night needs %d; hard to get at: %d" % [n, least, all, need, lost.size()])
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit()

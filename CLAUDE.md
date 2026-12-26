@@ -559,6 +559,10 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **Choice boxes** are at most `choice_panel.gd::WIDE` wide and wrap. **Walls of the shops:** `python3 game/tools/check_shop_gaps.py [--fix]` after any change to them (then `--import`).
 - **Nobody knows what they were not told:** Marcus does not know where the player lives (`trail_told`). Read every new line for that.
 
+## Food and water (2026-12-26, build 48) - on branch `claude/confident-archimedes-l9gzf1`
+- **The owner: finding food and water was far too hard.** Every daily house has, every day, at least `PLENTY` (2) food and 2 water in its kitchen, one more in every other house (`scavenge_house.gd::_plan`); one cupboard of each stands a hand open. The food and water lying outside
+  come back every day (`expedition.gd::_spawn_caches`). Measure: three houses feed the shelter for a night. Never go below it. Tests: `find_spots_test`, `house_loot_test`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

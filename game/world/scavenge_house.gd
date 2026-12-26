@@ -285,9 +285,36 @@ func _dress_toilet(n: Node3D) -> void:
 ##   - non-daily houses (story houses) and one-time / story finds: exactly where the spec puts them;
 ##   - daily houses, the first day: each supply in a container of the right kind in THIS house (food and water in the
 ##     kitchen, medicine in the bathroom or a nightstand, the rest in drawers), varied per house;
-##   - daily houses, each later day: about half of them get one new find, in a varied container; the rest stay empty.
+##   - daily houses, each later day: most of them get a find or two, in varied containers;
+##   - and every daily house, every day, has a kitchen worth the walk: PLENTY food and PLENTY water at the least (the owner, 2026-12-26: three houses feed the shelter for a night).
 ## Only what is available is created: there is never a visible bottle or can without its working pickup.
+const PLENTY := 2                        ## of food and of water in every house, every day; one more in every other house
+const EATEN := {"food": ["canned_food", "canned_food", "energy_snack", "chocolate_bar"], "water": ["water_bottle", "water_bottle", "cola_bottle"]}
+
+
 func _plan() -> Array:
+	var out := _planned()
+	if not spec.get("daily", false):
+		return out
+	var used: Array = out.map(func(e): return e["c"])
+	for res in EATEN:
+		var there: int = out.filter(func(e): return Game.shelter_resource(String(e["l"]["item"])) == res).size()
+		var seed_text := "%s/%s%d" % [house.name, res, maxi(_day, 0)]
+		var want := PLENTY + absi(seed_text.hash()) % 2
+		for k in range(there, want):
+			var kinds: Array = EATEN[res]
+			var item: String = kinds[absi(("%s/%d" % [seed_text, k]).hash()) % kinds.size()]
+			var c := _pick_container(item, "%s/at%d" % [seed_text, k], used)
+			if c == null:
+				break
+			used.append(c)
+			var id := "more_%s%d_d%d" % [res, k, _day]
+			var info: Dictionary = Game.item_info(item)
+			out.append({"l": {"id": id, "item": item, "model": info["model"], "label": info.get("name", item)}, "id": id, "c": c, "key": "scav/%s/loot_%s" % [house.name, id]})
+	return out
+
+
+func _planned() -> Array:
 	var out: Array = []
 	var entries: Array = spec.get("loot", [])
 	var daily: bool = spec.get("daily", false)
@@ -385,8 +412,13 @@ func reach(c: Interactable) -> String:
 
 
 func _place_loot() -> void:
+	var shown := {}
 	for e in _plan():
 		_put(e)
+		var res := Game.shelter_resource(String(e["l"]["item"]))
+		if res in EATEN and not shown.has(res) and spec.get("daily", false) and not (loot[String(e["id"])] as Interactable).taken:
+			shown[res] = true
+			(e["c"] as Interactable).ajar()                      # (one of each stands a hand open: the eye finds the kitchen)
 
 
 ## Something more, in a cupboard of the right kind that has nothing in it yet (trips.gd): the same one again after a load. null: no room for it.
