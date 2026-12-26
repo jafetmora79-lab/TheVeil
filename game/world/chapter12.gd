@@ -1693,7 +1693,7 @@ func _supply_choice() -> void:
 
 
 ## Everything that is on its shelves goes into the bag: what is seen is what is had (owner's note #148).
-const CHASE_MUSIC := "res://game/audio/library/music_spider_run_LOOP.wav"
+const CHASE_MUSIC := "res://game/audio/score/spider_run.ogg"
 const SUPPLIES := ["batteries", "batteries", "painkillers", "painkillers", "painkillers", "water_bottle", "water_bottle", "canned_food", "canned_food"]
 
 

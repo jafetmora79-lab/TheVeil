@@ -159,7 +159,7 @@ func _next_shot() -> void:
 		match beat.get("creature", ""):
 			"hound": audio_path = "res://game/audio/encounters/hound_head_shake.wav"
 			"skitter": audio_path = "res://game/audio/encounters/skitter_hiss.wav"
-			"colossus": audio_path = "res://game/audio/music/colossus_appearance.wav"
+			"colossus": audio_path = "res://game/audio/score/colossus.ogg"
 		if audio_path != "":
 			cue.stream = load(audio_path)
 			cue.play()

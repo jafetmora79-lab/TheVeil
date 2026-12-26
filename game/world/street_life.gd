@@ -1,10 +1,11 @@
 extends Node
 class_name VeilStreetLife
-## Review notes #92 / #93: the street furniture is alive. Traffic lights step through green -> amber -> red -> green (the lens materials are switched per light, one phase offset each); street lamps flicker from
+## Review notes #92 / #93: the street furniture is alive. Traffic lights step through green -> amber -> red -> green (the lens materials are switched per light, the two streets of a crossing take turns); street lamps flicker from
 ## time to time (a short stutter of a lamp near the player, never one the Colossus took down: those leave the "veil_streetlight" group). After the Veil the signals stop cycling and blink amber (the town is dead).
 const GREEN := 9.0
 const AMBER := 2.2
-const RED := 9.0
+const RED := GREEN + AMBER          ## (one street waits exactly as long as the other one drives)
+const GLOW := [Color(1.0, 0.18, 0.12), Color(1.0, 0.62, 0.12), Color(0.2, 1.0, 0.55)]      ## what each lens throws when it is lit (the pack lights only the red one)
 var world: Node
 var _signals: Array = []            # {"mi": MeshInstance3D, "r": int, "a": int, "g": int, "mats": [r,a,g], "off": float}
 var _t := 0.0
@@ -40,9 +41,11 @@ func _add_signal(mi: MeshInstance3D) -> void:
 	var mats: Array = []
 	for k in ["Red", "Amber", "Green"]:
 		var m: StandardMaterial3D = (mi.mesh.surface_get_material(idx[k]) as StandardMaterial3D).duplicate()
+		m.emission_enabled = true
+		m.emission = GLOW[mats.size()]
 		mi.set_surface_override_material(idx[k], m)
 		mats.append(m)
-	_signals.append({"mi": mi, "s": [idx["Red"], idx["Amber"], idx["Green"]], "mats": mats, "off": randf() * (GREEN + AMBER + RED), "base": [1.4, 1.4, 1.4]})
+	_signals.append({"mi": mi, "s": [idx["Red"], idx["Amber"], idx["Green"]], "mats": mats, "off": 0.0 if absf(mi.global_basis.z.normalized().z) > 0.7 else GREEN + AMBER, "base": [1.4, 1.4, 1.4]})
 	_apply(_signals[-1], 0.0)
 
 

@@ -99,7 +99,7 @@ static func apply(world: Node) -> Dictionary:
 		if spec.has("sign"):
 			var sg := _fixture(String(spec["sign"][0]))
 			holder.add_child(sg)
-			sg.position = Vector3(float(spec["sign"][1]), 4.02, -0.19)
+			sg.position = Vector3(float(spec["sign"][1]), 4.02, 0.16)            # on the wall (the blank band it hung before is gone: shop_signs.gd)
 			sg.rotation.y = PI
 		_hinge_doors(world, b, bname, report)
 		var i := 0

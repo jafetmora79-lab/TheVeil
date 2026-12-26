@@ -105,7 +105,7 @@ func _run() -> String:
 	car.swing_door(false, 0.3)
 	Dialogue.say("c10_car_go", false, true)
 	world.hud.set_hint("DRIVE - west, out of town. If one gets on to the bonnet: SWERVE.")
-	Sfx.play_music("res://game/audio/library/music_spider_run_LOOP.wav", true, -8.0, 0.6)
+	Sfx.play_music("res://game/audio/score/spider_run.ogg", true, -8.0, 0.6)
 	for i in 3:
 		_spawn(i)
 	while over == "":

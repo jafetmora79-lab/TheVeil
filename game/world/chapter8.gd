@@ -1026,7 +1026,7 @@ func _run_attack() -> void:
 	await VeilSceneGaze.face(world, ml(THE_DOOR), 0.7, {"id": "c8_door", "still": true})
 	await get_tree().create_timer(2.4, false).timeout
 	Dialogue.say("c8_impact", false, true)
-	Sfx.play_music("res://game/audio/library/music_hound_chase_LOOP.wav", true, -6.0, 1.5)      # the music turns frantic from here until the entrance holds
+	Sfx.play_music("res://game/audio/score/hound.ogg", true, -6.0, 1.5)      # the music turns frantic from here until the entrance holds
 	# 2. another one
 	await get_tree().create_timer(1.6, false).timeout
 	await _impact(0.8)

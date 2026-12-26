@@ -613,7 +613,7 @@ func _use_radio(_b: Node) -> void:
 	mo.hold(true)
 	await mo.window(hl(Vector3(-3.0, 2.12, 11.4)), house.global_basis.z.normalized(), [hl(Vector3(-3.0, 3.3, 10.6)), hl(Vector3(-2.6, 3.4, 8.8)), hl(Vector3(-2.2, 3.4, 7.0)), hl(Vector3(-1.8, 3.4, 5.2)), hl(Vector3(-1.6, 3.2, 3.6))], _pane_out)
 	mo.hold(false)
-	Sfx.play_music("res://game/audio/library/music_creature_searching_LOOP.wav", true, -10.0, 2.0)      # until they are back
+	Sfx.play_music("res://game/audio/score/search.ogg", true, -10.0, 2.0)      # until they are back
 	await _say_wait("c5_window_after")
 	world.stay.done("c5_radio")
 	Game.set_flag("c5_radio_done")

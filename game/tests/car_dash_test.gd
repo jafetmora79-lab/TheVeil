@@ -118,7 +118,7 @@ func _run() -> void:
 	ok("radio_on", car.radio_station > 0 and car.radio_playing_path().begins_with("res://game/audio/radio/"), car.radio_playing_path())
 	await secs(0.9)
 	ok("music_stands_still", _music().stream_paused)
-	w.get_node("/root/Sfx").play_music("res://game/audio/library/music_exploration_tension_LOOP.wav", true, -10.0, 0.2)
+	w.get_node("/root/Sfx").play_music("res://game/audio/score/explore.ogg", true, -10.0, 0.2)
 	await secs(0.6)
 	ok("no_new_music_either", _music().stream_paused)
 	await _click("2")

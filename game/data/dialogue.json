@@ -7121,8 +7121,8 @@
   "lines": [
    {
     "speaker": "",
-    "text": "Useful. Not on the list.",
-    "time": 2.4
+    "text": "Useful. Just not tonight.",
+    "time": 2.3
    }
   ]
  },
@@ -7130,8 +7130,8 @@
   "lines": [
    {
     "speaker": "",
-    "text": "Not what I came in for.",
-    "time": 2.4
+    "text": "Out of my own list's league. Snack, candy, drink.",
+    "time": 3.1
    }
   ]
  },
@@ -7140,7 +7140,7 @@
    {
     "speaker": "",
     "text": "That needs a kitchen and some patience. I came for snacks.",
-    "time": 2.4
+    "time": 3.4
    }
   ]
  },
@@ -7149,7 +7149,7 @@
    {
     "speaker": "",
     "text": "I'd have to actually cook. Put it back.",
-    "time": 2.4
+    "time": 2.8
    }
   ]
  },
@@ -10009,22 +10009,20 @@
   ]
  },
  "shop_look_cold_1": {
-  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
   "lines": [
    {
     "speaker": "",
     "text": "It'd be warm before I got it home. Leave it.",
-    "time": 3.2
+    "time": 2.9
    }
   ]
  },
  "shop_look_cold_2": {
-  "source": "Car, deer and scare pass (the owner's request, 2026-12-24)",
   "lines": [
    {
     "speaker": "",
     "text": "That goes in a fridge, not in my car all afternoon.",
-    "time": 3.6
+    "time": 3.2
    }
   ]
  },
@@ -13091,6 +13089,141 @@
     "speaker": "Marcus",
     "text": "Comes out behind your house. Half the way, and no petrol. I wouldn't do it alone.",
     "time": 4.4
+   }
+  ]
+ },
+ "shop_look_meal_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Dinner's not on the list. A snack, something sweet, a drink. That's the whole plan.",
+    "time": 4.3
+   }
+  ]
+ },
+ "shop_look_meal_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "That needs a stove and a pot. Tonight is a couch and a bag of something.",
+    "time": 3.9
+   }
+  ]
+ },
+ "shop_look_meal_3": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "There's a shelf full of that at home. I came for movie food.",
+    "time": 3.5
+   }
+  ]
+ },
+ "shop_look_have_snack_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I've got my snack. One's enough for one movie.",
+    "time": 3.0
+   }
+  ]
+ },
+ "shop_look_have_snack_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "One bag of something salty, that was the deal. It's already in the basket.",
+    "time": 4.0
+   }
+  ]
+ },
+ "shop_look_have_snack_3": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "If I take two, I'll eat two. Put it back.",
+    "time": 2.8
+   }
+  ]
+ },
+ "shop_look_have_candy_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I've got something sweet already.",
+    "time": 2.6
+   }
+  ]
+ },
+ "shop_look_have_candy_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "One candy. I wrote it down so I'd stick to it.",
+    "time": 3.0
+   }
+  ]
+ },
+ "shop_look_have_candy_3": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "That makes two. My dentist would know.",
+    "time": 2.7
+   }
+  ]
+ },
+ "shop_look_have_drink_1": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I've got a drink. I'm only one person.",
+    "time": 2.7
+   }
+  ]
+ },
+ "shop_look_have_drink_2": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "One's plenty. There's a tap at home for the rest.",
+    "time": 3.1
+   }
+  ]
+ },
+ "shop_look_have_drink_3": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I'm not carrying two of those.",
+    "time": 2.5
+   }
+  ]
+ },
+ "shop_look_house_3": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I've still got half of one of those under the sink.",
+    "time": 3.2
+   }
+  ]
+ },
+ "shop_look_cook_3": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "Baking. On a Friday. No.",
+    "time": 2.2
+   }
+  ]
+ },
+ "shop_look_cold_3": {
+  "lines": [
+   {
+    "speaker": "",
+    "text": "I've still got the game shop to go to. That wouldn't last.",
+    "time": 3.4
    }
   ]
  }

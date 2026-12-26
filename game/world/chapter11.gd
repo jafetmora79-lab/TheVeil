@@ -805,7 +805,7 @@ func _attack() -> void:
 	Sfx.bank_at("hound_growl", fl(Vector3(7.5, 0.8, 9.0)), 6.0, 12.0)
 	if front and not front.is_open:
 		front.set_open(true)
-	Sfx.play_music("res://game/audio/library/music_hound_chase_LOOP.wav", true, -5.0, 0.3)
+	Sfx.play_music("res://game/audio/score/hound.ogg", true, -5.0, 0.3)
 	await VeilSceneGaze.face(world, fl(Vector3(-1.3, 1.5, 3.4)), 0.55, {"id": "c11_way_out"})      # and there is the way out
 	cam.fov = fov0
 	lamp.queue_free()

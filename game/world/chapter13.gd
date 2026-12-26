@@ -1296,7 +1296,7 @@ func _cover_run(enter := false, late := false) -> void:
 		tl.tween_callback(lamp.queue_free)
 	else:
 		_crab_is_out()
-	Sfx.play_music("res://game/audio/library/music_crab_chase_LOOP.wav", true, -9.0, 1.0)
+	Sfx.play_music("res://game/audio/score/crab.ogg", true, -9.0, 1.0)
 	var wrecks: Array = _wreck_boxes(preload("res://game/encounters/cover_run.gd").SOLID_LAYER)
 	var cr := preload("res://game/encounters/cover_run.gd").new()
 	cr.name = "CoverRun"
@@ -2122,7 +2122,7 @@ func _home_chase(restoring: bool) -> void:
 	await c8._turn_to(D(Vector3(0.0, 1.4, 38.0)), 0.35)
 	_hold(false)
 	_hint("RUN!  Through the gate, down the street. Don't stop.")
-	Sfx.play_music("res://game/audio/library/music_crab_chase_LOOP.wav", true, -5.0, 0.4)
+	Sfx.play_music("res://game/audio/score/crab.ogg", true, -5.0, 0.4)
 	create_tween().tween_property(eye, "light_energy", 0.0, 3.0)
 	var r: Dictionary = await chase.run(world, crab, way, {"play": _crab_play, "hit": func(): _play("claw", crab.global_position, 0.0), "ally": world.animators[k], "events": [
 		{"at": chase.project(D(Vector3(0, 0, 36.0))), "call": _gate_smashed},

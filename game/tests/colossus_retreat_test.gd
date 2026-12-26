@@ -138,5 +138,19 @@ func _run() -> void:
 	var off: Vector3 = h - w.SEAT_DOCS
 	ok("marcus_on_the_chair", hip >= 0 and Vector2(off.x, off.z).length() < 0.16 and off.y > 0.4 and off.y < 0.72, "hips %s from the chair's middle" % off)
 	ok("clear_of_the_boxes", w.SEAT_DOCS.x - 0.3 > -4.76 + 0.1)
+	# ---- the talk, the dark, 2 HOURS LATER, the lights across the street: all the way through (the game used to close here on some machines: town_destruction.gd)
+	t = 0.0
+	var slow := 0
+	root.get_node("Dialogue").auto_confirm = true
+	while t < 150.0 and not rep.get("lights_talk", false):
+		var t0 := Time.get_ticks_msec()
+		await process_frame
+		t += dt
+		if game.has_flag("p3_two_hours_later"):
+			slow = maxi(slow, Time.get_ticks_msec() - t0)
+	ok("through_the_two_hours", rep.get("lights_talk", false) and rep.get("time_skip", false), "%.0f s, longest frame after the skip %d ms" % [t, slow])
+	for i in 60:
+		await process_frame
+	ok("control_after_the_skip", p.controls_enabled)
 	print("RESULT %s fails=%d" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

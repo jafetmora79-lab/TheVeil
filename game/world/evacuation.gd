@@ -12,8 +12,8 @@ extends Node
 ## Floor plan (supermarket-local; every number below is a named marker, validated by game/tests/fall_routes_test.gd):
 ##   the central opening (x 7.6..9.2, wall z 14.3), the staff door (15.0, 14.2), the rear exterior exit (8.0, 17.45) are three separate places; the aisle slides along X from CLOSED_X (across the opening) to OPEN_X.
 
-const HOUND_MUSIC := "res://game/audio/library/music_hound_chase_LOOP.wav"
-const LAYER_MUSIC := "res://game/audio/library/music_skitter_chase_LOOP.wav"
+const HOUND_MUSIC := "res://game/audio/score/hound.ogg"
+const LAYER_MUSIC := "res://game/audio/score/skitter.ogg"
 
 enum Phase { IDLE, PREP, WARNING, APPROACH, PULL, EVACUATE_AND_WALT, RETURN_TO_PUSH, PUSH_BACK, MARCUS_ATTACK, CHOICE, SAVED, LOST, STAFF_EXIT, REAR_EXIT, REGROUP, DONE }
 

@@ -252,9 +252,12 @@ func set_ambience_area(shelter: bool) -> void:
 
 
 # ------------------------------------------------------------------ music (one channel)
-const MUSIC_MENU := "res://game/audio/music/menu_exploration_smooth.wav"
-const MUSIC_GAMEPLAY := "res://game/audio/music/gameplay_ambience_loop.wav"
-const MUSIC_COLOSSUS := "res://game/audio/music/colossus_appearance.wav"
+const MUSIC_MENU := "res://game/audio/score/menu.ogg"
+const MUSIC_GAMEPLAY := "place"            ## the music of where the player is: the town, the shelter or the mist (_place_track)
+const MUSIC_TOWN := "res://game/audio/score/town.ogg"
+const MUSIC_SHELTER := "res://game/audio/score/shelter.ogg"
+const MUSIC_VEIL := "res://game/audio/score/veil.ogg"
+const MUSIC_COLOSSUS := "res://game/audio/score/colossus.ogg"
 var _music: AudioStreamPlayer
 var _music_db := -10.0
 var _music_duck := 0.0
@@ -276,6 +279,10 @@ func play_music(path: String, loop := true, db := -10.0, fade := 1.2, then_loop 
 		_music.bus = "Music"
 		add_child(_music)
 		_music.finished.connect(func(): if _music_then != "": play_music(_music_then, true, _music_db, 2.0))
+	_by_place = path == MUSIC_GAMEPLAY
+	if _by_place:
+		path = _place_track()
+		_place_t = 0.0
 	if _music.playing and _music.has_meta("path") and _music.get_meta("path") == path:
 		return
 	if path == MUSIC_COLOSSUS:
@@ -296,6 +303,28 @@ func play_music(path: String, loop := true, db := -10.0, fade := 1.2, then_loop 
 	_music_tw.tween_property(_music, "volume_db", db + _music_duck, fade * 0.5)
 
 
+var _by_place := false                 ## the base music follows the player from place to place
+var _place_t := 0.0
+
+
+## Before the Veil the town has its own tune; after it there is one for indoors, among people, and one for out in the mist.
+func _place_track() -> String:
+	if not Game.has_flag("p3_mist"):
+		return MUSIC_TOWN
+	return MUSIC_SHELTER if _amb_bank == "amb_shelter" else MUSIC_VEIL
+
+
+## It changes only when the player has been in the new place for a while (looking out of the door does not count), and never under a cue or a scene's own music.
+func _follow_place(delta: float) -> void:
+	if not _by_place or _music == null or not _music.playing or _cue != "" or _radio_on or _place_track() == String(_music.get_meta("path", "")):
+		_place_t = 0.0
+		return
+	_place_t += delta
+	if _place_t >= PLACE_WAIT:
+		play_music(MUSIC_GAMEPLAY, true, _music_db, 5.0)
+
+
+const PLACE_WAIT := 8.0
 var _music_trim := 0.0
 
 
@@ -433,6 +462,7 @@ func _process(delta: float) -> void:
 	if _cue_t > 0.0:
 		return
 	_cue_t = 0.4
+	_follow_place(0.4)
 	var want := _want_cue()
 	if want == _cue:
 		return

@@ -69,9 +69,35 @@ func setup(sedan: Node3D) -> void:
 	_glow.shadow_enabled = false
 	_glow.position = Vector3(-0.3, 1.12, -0.3)
 	_glow.visible = false
+	_glow.light_specular = 0.0
 	add_child(_glow)
+	_clear_glass()
 	_fuel = float(car.gauge_fuel())
 	_turn_knobs()
+
+
+## The windows take no light from inside the car: the lamps of the instruments lay on the whole windscreen as a pale sheen as soon as the engine ran.
+func _clear_glass() -> void:
+	var clear: StandardMaterial3D = null
+	for n in car.car.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s) as StandardMaterial3D
+			if m == null or not String(m.resource_name).contains("Glass"):
+				continue
+			if clear == null:
+				clear = m.duplicate() as StandardMaterial3D
+				clear.albedo_texture = null
+				clear.albedo_color = Color(0.03, 0.04, 0.045, 0.16)
+				clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				clear.disable_fog = true
+			mi.set_surface_override_material(s, clear)
+			glass += 1
+
+
+var glass := 0                         ## panes made clear (test)
 
 
 func _live(o: Dictionary, paint: Callable) -> Control:

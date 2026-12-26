@@ -22,6 +22,15 @@ func frames(n: int) -> void:
 		await physics_frame
 
 
+## What was picked up off a supermarket shelf is held in the hands: into the bag if it may go there, else back.
+func _from_the_hands() -> void:
+	await wait_until(func(): return world.market_merch.inspecting != null and world.market_merch.inspecting.state == "held", 60)
+	if world.market_merch.inspecting != null:
+		world.market_merch.inspecting.close(world.market_merch.inspecting.can_take)
+	await wait_until(func(): return world.market_merch.inspecting == null, 60)
+	await frames(3)
+
+
 func press_interact() -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = KEY_E
@@ -744,10 +753,10 @@ func _run() -> void:
 			if not await aim_at(player, gi, outward, 0.95):
 				reach_fail.append(id)
 			press_interact()
-			await frames(15)
+			await _from_the_hands()
 			ok("cooler_one_bottle_taken", game.has_item("water_bottle") and mmc.remaining(id) == before - 1, "%d -> %d" % [before, mmc.remaining(id)])
 			press_interact()
-			await frames(10)
+			await _from_the_hands()                      # (a second one goes back: there is a drink already)
 			ok("cooler_no_duplicate", mmc.remaining(id) == before - 1)
 			await aim_at(player, door, outward, 1.1)
 			press_interact()
@@ -758,7 +767,7 @@ func _run() -> void:
 		if not await aim_at(player, gi, outward, 0.95):
 			reach_fail.append(id)
 		press_interact()
-		await frames(15)
+		await _from_the_hands()
 		ok("take_one_" + id, game.has_item(id) and mmc.remaining(id) == before2 - 1, "%d -> %d" % [before2, mmc.remaining(id)])
 	ok("groceries_reachable", reach_fail.is_empty(), str(reach_fail))
 	ok("groceries_picked", game.has_item("chocolate_bar") and game.has_item("water_bottle") and game.has_item("energy_snack"))

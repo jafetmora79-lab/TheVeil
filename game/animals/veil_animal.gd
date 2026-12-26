@@ -171,6 +171,41 @@ func _process(delta: float) -> void:
 	_feet(delta)
 
 
+## One hoof coming down: a low, soft knock on earth (game/tools/make_hoof_audio.py), never a clop.
+static func hoof(at: Vector3, db := -9.0) -> void:
+	Sfx.play("deer_hoof", at, db, randf_range(0.86, 1.02))
+
+
+## A deer that moves is heard by its feet: a gallop is three or four close together and then nothing while it is in the air; walking, one now and then.
+const GALLOP := [0.0, 0.11, 0.24, 0.33]
+const GALLOP_LONG := 0.62
+const STEP_WALK := 0.44
+var _hoof_t := 0.0
+var _hoof_i := 0
+
+
+func _hooves(delta: float) -> void:
+	if kind != "deer" or not state in ["walk", "run"] or not is_inside_tree():
+		_hoof_t = 0.0
+		_hoof_i = 0
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(global_position) > 34.0:
+		return
+	_hoof_t += delta
+	if state == "walk":
+		if _hoof_t >= STEP_WALK:
+			_hoof_t -= STEP_WALK
+			hoof(global_position, -17.0)
+		return
+	while _hoof_i < GALLOP.size() and _hoof_t >= float(GALLOP[_hoof_i]):
+		hoof(global_position, -8.0 if _hoof_i == 3 else -11.0)
+		_hoof_i += 1
+	if _hoof_t >= GALLOP_LONG:
+		_hoof_t = 0.0
+		_hoof_i = 0
+
+
 func _follow_ground(_delta: float) -> void:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 3.0, global_position - Vector3.UP * 4.0, 1)

@@ -812,7 +812,7 @@ func _ground() -> void:
 	_hold(false)
 	_hurry()
 	_hint("RUN - and not in a straight line. Get away from where the road lifts.")
-	Sfx.play_music("res://game/audio/library/music_spider_run_LOOP.wav", true, -8.0, 0.6)
+	Sfx.play_music("res://game/audio/score/spider_run.ogg", true, -8.0, 0.6)
 	var r: Dictionary = await burrower.run(world, back.lerp(p, 0.4), func():
 		var q := player.global_position
 		return q.x < GROUND_END_X or q.x > 24.0 or not world._outdoors())

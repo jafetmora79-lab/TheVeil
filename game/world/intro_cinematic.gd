@@ -105,7 +105,7 @@ func play(w: Node) -> void:
 	await _shot(Vector3(21, 1.7, 1.4), Vector3(20.5, 1.75, 3.2), Vector3(34, 1.5, 6.0), Vector3(48, 1.6, 4.6), 3.6, 36.0, 0.008)
 	# what they are looking at: the woods road. Everything that lives in there is leaving
 	if not skipped:
-		Sfx.play_music("res://game/audio/library/music_exploration_tension_LOOP.wav", true, -15.0, 2.5)
+		Sfx.play_music("res://game/audio/score/explore.ogg", true, -15.0, 2.5)
 	await _shot(Vector3(184, 1.25, 86), Vector3(184, 1.35, 89), Vector3(184, 1.5, 150), Vector3(184, 1.8, 150), 7.0, 42.0, 0.02, [
 		[0.2, func(): _deer_run(0)], [0.55, func(): _deer_run(1)], [0.9, func(): _deer_run(2)],
 		[6.1, func(): Sfx.bank_at("ev_unknown", Vector3(184, 3, 125), 2.0, 30.0)]])

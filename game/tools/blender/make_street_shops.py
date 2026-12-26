@@ -345,7 +345,7 @@ ALL = {"RailDresses": wall_rail(DRESSES, TOPS), "RailCoats": wall_rail(COATS, ["
        "TableLadies": fold_table(TOPS, table_ladies), "TableMens": fold_table(SHIRTS[:6], table_men), "CounterMabel": counter("s_pay", "bag", 1), "CounterHobb": counter("s_pay", "bagh", 1), "BackMabel": back_shelf("mabel"), "BackHobb": back_shelf("hobb"),
        "Fitting": fitting, "Mirror": mirror, "ShoeWall": shoe_wall, "Bench": bench, "Rug": rug,
        "WindowMabel": window([("dr_floral2", None), ("co_red", "tr_black", "cream"), ("dr_navy", None)]), "WindowHobb": window([("su_navy", "tr_black", "dark"), ("co_camel", "tr_grey", "brown"), ("sh_redplaid", "tr_jean")]),
-       "WindowHobb2": window([("kn_grey", "tr_tan"), ("su_grey", "tr_grey", "dark"), ("co_green", "tr_black", "brown")]), "MartGondola": gondola("s_snacks", "s_food"), "MartGondola2": gondola("s_travel", "s_snacks"), "MartWall": wall_shelf("s_travel"), "SignMabel": board("sign_mabel", 4.0, .6), "SignHobb": board("sign_hobb", 4.0, .6)}
+       "WindowHobb2": window([("kn_grey", "tr_tan"), ("su_grey", "tr_grey", "dark"), ("co_green", "tr_black", "brown")]), "MartGondola": gondola("s_snacks", "s_food"), "MartGondola2": gondola("s_travel", "s_snacks"), "MartWall": wall_shelf("s_travel"), "SignMabel": board("sign_mabel", 4.0, .6), "SignHobb": board("sign_hobb", 4.0, .6), "SignGame": board("sign_game", 6.2, .96), "SignMarket": board("sign_market", 7.2, 1.0), "SignLease": board("sign_lease", 3.0, .6)}
 if __name__ == "__main__":
     K.clear()
     for n, f in ALL.items():

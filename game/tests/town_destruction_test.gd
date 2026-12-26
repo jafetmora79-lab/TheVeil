@@ -51,15 +51,16 @@ func _run() -> void:
 		var hh: Node3D = _houses().get_node(String(id))
 		intact = intact and hh.get_node_or_null("Destroyed") == null and (hh.get_node("House") as Node3D).visible
 	ok("intact_before_skip", not td.applied and intact)
-	# ---- 2. the skip
+	# ---- 2. the skip (everything at once here: in the game only what is near is swapped)
+	td.everything = true
 	game.set_flag("p3_two_hours_later")
 	# spread over frames: the game never stalls (was ~25 s in one frame: the convex hulls for the rubble)
 	var longest := 0
-	for i in 900:
+	for i in 6000:
 		var t0 := Time.get_ticks_msec()
 		await process_frame
 		longest = maxi(longest, Time.get_ticks_msec() - t0)
-		if td.applied and not td.applying:
+		if td.applied and not td.applying and td._left.is_empty():
 			break
 	ok("applied_after_skip", td.applied and not td.applying)
 	ok("no_long_stall", longest < 500, "longest frame %d ms" % longest)
@@ -157,8 +158,12 @@ func _run() -> void:
 	game.load_game()
 	game.load_requested = true
 	await _world()
-	await frames(30)
 	td = w.town_destruction
+	td.everything = true
+	for i in 6000:
+		await process_frame
+		if td.applied and not td.applying and td._left.is_empty():
+			break
 	var once := true
 	for id in T:
 		var hh: Node = _houses().get_node(String(id))

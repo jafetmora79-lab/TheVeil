@@ -64,12 +64,21 @@ func _process(delta: float) -> void:
 			if after_skip():
 				apply_spread()
 		return
+	if not _left.is_empty():
+		_swap_tick()
 	_skitter_tick(delta)
 
 
-## The same as apply(), a house per frame (the game keeps running; the time skip's fade covers it). `applying` is
-## true until the last house is done.
-var applying := false
+## What the skip asks of the machine at once (2026-12-26: for the owner the game closed right there; here it took 170 MB and frames of over a second): only the houses round the
+## player are swapped, nearest first, one at a time and with a pause after each. Their models are read on another thread, from the talk in the stock room on (get_ready). The rest wait
+## until the player comes within REACH: that is far beyond what can be seen through the mist, so nobody sees a house change.
+const REACH := 120.0
+const NOW := 60.0                      ## this close it cannot wait for another thread (a load in the middle of the houses)
+var everything := false                ## tests: all of them, wherever the player is
+var applying := false                  ## true until every house within REACH is done
+var _left: Array = []                  ## ids still to do
+var _asked := {}                       ## path -> being read
+var _pause := 0
 
 
 func apply_spread() -> void:
@@ -77,20 +86,70 @@ func apply_spread() -> void:
 		return
 	applied = true
 	applying = true
-	var hn := world.get_node_or_null("Residential/Houses")
-	if hn == null:
-		applying = false
-		return
-	var avoid := _avoid_points()
-	for id in TARGETS:
-		var h := hn.get_node_or_null(String(id)) as Node3D
+	_left = TARGETS.keys()
+	print("[Town] the skip: houses are swapped as the player comes near")
+
+
+## Read the models of the houses nearby ahead of the skip.
+func get_ready() -> void:
+	for id in _near(TARGETS.keys(), REACH):
+		_ask(_path(id))
+
+
+func _path(id: String) -> String:
+	var h := world.get_node_or_null("Residential/Houses/" + id) as Node3D
+	return DIR + "%s__%s.glb" % [h.scene_file_path.get_file().get_basename(), TARGETS[id]] if h else ""
+
+
+func _ask(path: String) -> bool:
+	if path == "" or not ResourceLoader.exists(path):
+		return true
+	if not _asked.has(path):
+		_asked[path] = null
+		ResourceLoader.load_threaded_request(path)
+	if _asked[path] == null:
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		_asked[path] = ResourceLoader.load_threaded_get(path)
+	return true
+
+
+func _near(ids: Array, within: float) -> Array:
+	var p: Vector3 = world.player.global_position
+	var out: Array = []
+	for id in ids:
+		var h := world.get_node_or_null("Residential/Houses/" + String(id)) as Node3D
 		if h == null or h.get_node_or_null("Destroyed") != null:
+			_left.erase(id)
 			continue
-		report[id] = _swap(h, String(TARGETS[id]), avoid)
-		await Game.clock.frame
-		if not is_instance_valid(world):
-			return
-	applying = false
+		var d := Vector2(h.global_position.x - p.x, h.global_position.z - p.z).length()
+		if d < within or everything:
+			out.append([d, String(id)])
+	out.sort()
+	return out.map(func(x): return x[1])
+
+
+func _swap_tick() -> void:
+	_pause -= 1
+	if _pause > 0:
+		return
+	var ids := _near(_left.duplicate(), REACH)
+	if ids.is_empty():
+		_pause = 30
+		applying = false
+		_asked.clear()                 # (what was read ahead and is not needed any more is let go)
+		return
+	applying = true
+	var id: String = ids[0]
+	var path := _path(id)
+	var h := world.get_node("Residential/Houses/" + id) as Node3D
+	if not _ask(path) and h.global_position.distance_to(world.player.global_position) > NOW:
+		return
+	_left.erase(id)
+	report[id] = _swap(h, String(TARGETS[id]), _avoid_points())      # (asked now: things to pick up may have come since the skip)
+	_pause = 4
+	if _left.is_empty():
+		applying = false
 
 
 func apply() -> void:

@@ -1,5 +1,5 @@
 extends Node
-## THE VEIL - a game or film case picked up off a shop shelf and turned over in the hands (store_merch.gd::inspect).
+## THE VEIL - anything picked up off a shop shelf (a game, a film, a tin, a bag of chips) and turned over in the hands (store_merch.gd::inspect).
 ## Mouse (or the movement keys / a drag) turns it, the wheel brings it closer, E takes it (when it is the one to buy) or puts it back, right click / Esc puts it back.
 ## The case flies from its place on the shelf to the hands and back; the player stands still meanwhile. If a scene takes the camera away, it is simply back on its shelf.
 
@@ -22,6 +22,7 @@ var _from: Transform3D              ## the shelf place (world)
 var _mid := Vector3.ZERO            ## the centre of the mesh (its pivot is at the foot)
 var _took := false
 var _text := ""
+var _small := SMALL                 ## a big box is held smaller, so all of it can be seen
 
 
 func open(p: Node3D, mesh: Mesh, shelf: Transform3D, title: String, takeable: bool) -> void:
@@ -30,6 +31,7 @@ func open(p: Node3D, mesh: Mesh, shelf: Transform3D, title: String, takeable: bo
 	can_take = takeable
 	_from = shelf
 	_mid = mesh.get_aabb().get_center()
+	_small = SMALL * clampf(0.2 / maxf(mesh.get_aabb().get_longest_axis_size(), 0.05), 0.4, 1.3)
 	player.controls_enabled = false
 	player.velocity = Vector3.ZERO
 	view = MeshInstance3D.new()
@@ -80,7 +82,7 @@ func _place(k: float) -> void:
 	var a := cam.global_transform.affine_inverse() * _from
 	var a_mid := a * _mid
 	var mid := a_mid.lerp(Vector3(0.0, 0.004, -HOLD + zoom), k)
-	var b := Basis(a.basis.get_rotation_quaternion().slerp(q, k)).scaled(Vector3.ONE * lerpf(1.0, SMALL, k))
+	var b := Basis(a.basis.get_rotation_quaternion().slerp(q, k)).scaled(Vector3.ONE * lerpf(1.0, _small, k))
 	view.transform = Transform3D(b, mid - b * _mid)
 
 

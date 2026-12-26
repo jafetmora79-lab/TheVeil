@@ -6,11 +6,12 @@ config_version=5
 [application]
 
 config/name="THE VEIL"
-config/version="45"
+config/version="46"
 config/use_custom_user_dir.demo=true
 config/custom_user_dir_name.demo="THE VEIL Demo"
 config/description="First-person psychological survival horror. Phase 1: the playable opening."
 run/main_scene="res://game/scenes/MainMenu.tscn"
+run/flush_stdout_on_print=true
 config/features=PackedStringArray("4.3", "GL Compatibility")
 boot_splash/bg_color=Color(0.039, 0.043, 0.055, 1)
 boot_splash/show_image=false

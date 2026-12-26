@@ -661,7 +661,7 @@ func _run_threat() -> void:
 		anims[k].set_mood("scared")
 		anims[k].face_towards(ml(Vector3(0, 1.2, -4.0)))
 	# 2. a shape passes behind the front glass, half lost in the mist
-	Sfx.play_music("res://game/audio/library/music_creature_nearby_LOOP.wav", true, -8.0, 1.5)
+	Sfx.play_music("res://game/audio/score/nearby.ogg", true, -8.0, 1.5)
 	_spawn_hound()
 	await get_tree().create_timer(6.0, false).timeout
 	Sfx.stop_music(0.8)

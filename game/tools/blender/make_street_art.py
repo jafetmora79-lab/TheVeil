@@ -91,6 +91,20 @@ def panels():
     F = os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")); f = lambda *a: next((n for n in a if n + ".ttf" in F), "archivo-black")
     board("sign_mabel", 320, 48, (104, 34, 50), (74, 22, 38), "MABEL'S", "DRESSES  -  COATS  -  LADIES' WEAR", f("lobster", "righteous"), (240, 214, 160))
     board("sign_hobb", 320, 48, (34, 56, 48), (22, 38, 34), "HOBB & SON", "MENSWEAR  -  SHOES", f("alfa-slab-one", "rye", "archivo-black"), (232, 204, 138))
+    # the two shops of the errands (2026-12-26): painted boards in the family of Mabel's, a frame of gold line, the name large, the trade under it
+    c = p["sign_game"] = C(400, 62, (40, 24, 74)); c.grad((52, 28, 92), (24, 16, 50)); c.rect(3, 3, 397, 59, None, 4, (244, 190, 74), 1.6); c.rect(6, 6, 394, 56, None, 3, (150, 70, 150), .8)
+    c.text("GAME HAVEN", 200, 25, 236, 32, f("bungee", "bowlby-one"), (255, 208, 84), (150, 34, 60), 2.2); c.text("VIDEO GAMES  -  TAPES  -  CONSOLES BOUGHT & SOLD", 200, 48.5, 214, 8.5, "oswald", (236, 224, 244))
+    for x, k in ((42, 1), (358, -1)):                                                     # a pad on either side
+        c.rect(x - 23, 20, x + 23, 42, (222, 218, 226), 9, (110, 60, 130), 1.4); c.rect(x - 16, 28.5, x - 5, 33, (52, 44, 66)); c.rect(x - 12.8, 25.2, x - 8.2, 36.4, (52, 44, 66))
+        for a, b, q in ((9, 34, (206, 56, 60)), (16, 28.5, (240, 180, 60))): c.ell(x + a, b, 3.3, None, q)
+        c.rect(x - 1.8, 35, x + 4, 37, (120, 112, 130), 1)
+    c = p["sign_market"] = C(460, 64, (26, 74, 52)); c.grad((34, 88, 60), (16, 50, 36)); c.rect(3, 3, 457, 61, None, 4, (240, 222, 170), 1.6); c.rect(6, 6, 454, 58, None, 3, (98, 150, 104), .8)
+    c.text("Greyhaven Market", 230, 26, 292, 38, f("lobster", "pacifico"), (250, 238, 206), (10, 34, 24), 1.6); c.text("FRESH PRODUCE  -  BAKERY  -  DAIRY  -  FAMILY OWNED SINCE 1958", 230, 51, 236, 8.5, "oswald", (232, 210, 140))
+    for x in (46, 414):                                                                   # apples in a basket
+        for a, b, q in ((-9, 27, (196, 50, 44)), (9, 27, (214, 142, 46)), (0, 22, (180, 38, 40)), (-15, 31, (120, 156, 60)), (15, 31, (190, 44, 42))): c.ell(x + a, b, 7, None, q); c.ell(x + a - 2, b - 2.4, 1.6, None, mix(q, W_, .5)); c.line([(x + a, b - 6), (x + a + 1.6, b - 9)], (92, 66, 40), 1.1)
+        c.poly([(x - 24, 32), (x + 24, 32), (x + 18, 48), (x - 18, 48)], (170, 124, 70))
+        for y in (36, 40.5, 45): c.line([(x - 22 + (y - 32) * .36, y), (x + 22 - (y - 32) * .36, y)], (124, 84, 46), 1)
+    board("sign_lease", 200, 40, (196, 186, 160), (176, 164, 136), "FOR LEASE", "GREYHAVEN REALTY  -  ASK AT THE TOWN HALL", "oswald", (120, 40, 36))
     board("s_fitting", 96, 20, (232, 226, 208), (216, 208, 188), "FITTING ROOMS", "", "oswald", (92, 40, 44)); board("s_shoes", 96, 20, (232, 226, 208), (216, 208, 188), "SHOES", "", "oswald", (40, 60, 52))
     board("s_sale", 40, 30, (176, 40, 40), (146, 30, 32), "SALE", "2 FOR $15", "archivo-black", (250, 236, 200)); board("s_pay", 96, 20, (232, 226, 208), (216, 208, 188), "PLEASE PAY HERE", "", "oswald", (60, 50, 44))
     board("s_snacks", 128, 18, (176, 40, 40), (146, 30, 32), "SNACKS & CANDY", "", "oswald", (250, 236, 200)); board("s_food", 128, 18, (40, 84, 120), (28, 62, 94), "GROCERIES", "", "oswald", (244, 240, 226)); board("s_travel", 128, 18, (52, 92, 62), (38, 70, 48), "TRAVEL NEEDS", "", "oswald", (244, 240, 226))

@@ -77,7 +77,7 @@ for i, v in enumerate(vs):
     sheet.paste(card(v), (x, y))
     cells[v] = [x, y, CW, CH]
 sheet.save(os.path.join(OUT, "tex", "_labels.png"))
-json.dump({"size": list(sheet.size), "cells": cells}, open(os.path.join(OUT, "labels.json"), "w", newline="\n"), separators=(",", ":"))
+json.dump({"size": list(sheet.size), "cells": cells, "price": {v: price(v) for v in vs}}, open(os.path.join(OUT, "labels.json"), "w", newline="\n"), separators=(",", ":"))
 # the pack's own strip ("99" four times, stretched along every shelf): a plain rail, the labels hang on it
 ap = os.path.join(R, "THE_VEIL_ASSETS_V2", "04_Commercial", "Textures", "T_Com4_Atlas.png")
 at = Image.open(ap)

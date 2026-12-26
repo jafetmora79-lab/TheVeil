@@ -47,6 +47,31 @@ func _run() -> void:
 	ok("take_gives_item", got == "energy_snack" and game.inventory.count("energy_snack") == n0 + 1)
 	ok("taken_not_offered_again", mm.find_product(eye, (target - eye).normalized()).get("i", -1) != 0 or mm.find_product(eye, (target - eye).normalized()).get("variant", "") != "bag_chips_a")
 	ok("one_snack_only", mm.take_product("bag_chips_b", 0) == "" and game.inventory.count("energy_snack") == n0 + 1)   # a second snack is refused
+	game.remove_item("energy_snack")
+	ok("reasons", mm.why_not("can_beans") == "meal" and mm.why_not("candy_bar_a") == "" and mm.why_not("bag_chips_b") == "" and mm.why_not("frozen_peas") == "cold" and mm.why_not("jug_bleach") == "house")
+	ok("no_beans", mm.take_product("can_beans", 0) == "" and not game.has_item("canned_food"))
+	var silent := []
+	for v in mm._pos:
+		var why: String = mm.why_not(v)
+		if why != "":
+			for k in 3:
+				if not root.get_node("Dialogue").data.has("shop_look_%s_%d" % [why, k + 1]):
+					silent.append("%s_%d" % [why, k + 1])
+	ok("every_refusal_has_its_words", silent.is_empty(), str(silent))
+	# in the hands first, whatever it is: a tin is turned and goes back, a candy bar may be kept
+	w.player.global_position = w.market.to_global(Vector3(0, 0.05, 6))
+	w.hud.allow_pause = true
+	w.player.activate(true)
+	for q in [["can_beans", false], ["candy_bar_a", true]]:
+		w.player.controls_enabled = true
+		mm.inspect({"variant": q[0], "i": 0})
+		for i in 60: await process_frame
+		var c = mm.inspecting
+		ok("held_" + q[0], c != null and c.state == "held" and c.can_take == q[1])
+		if c: c.close(c.can_take)
+		for i in 60: await process_frame
+		ok("done_" + q[0], mm.inspecting == null and w.player.controls_enabled and game.has_item("chocolate_bar") == q[1])
+	game.add_item("energy_snack")
 	ok("take_twice_refused", mm.take_product("bag_chips_a", 0) == "")
 	ok("saved", "bag_chips_a:0" in game.world_state.get("merch/supermarket/_free", []))
 	var unp: Array = w.unpaid("market")

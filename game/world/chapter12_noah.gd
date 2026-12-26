@@ -32,7 +32,7 @@ const IN_ROOM := AABB(Vector3(2.0, 0.0, 3.75), Vector3(4.4, 3.0, 3.6))
 ## the open ground west of the fenced lots, clear 2 m to either side all the way
 const RUN_WAY := [Vector3(-97.5, 0, -90.0), Vector3(-98.5, 0, -78.0), Vector3(-98.5, 0, -58.0), Vector3(-98.3, 0, -38.0), Vector3(-97.5, 0, -18.0), Vector3(-95.0, 0, -3.0), Vector3(-92.6, 0, 4.0)]
 const KNOCK := [0.2, 0.35, 0.35, 0.85]                   # gaps before each knock: three short, one long
-const RUN_MUSIC := "res://game/audio/library/music_run_home_LOOP.wav"
+const RUN_MUSIC := "res://game/audio/score/hound.ogg"
 const SEE_FIRST := 62.0                                  # metres from the porch at which the Hound starts its rounds
 
 var c12: Node

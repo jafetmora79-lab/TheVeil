@@ -93,9 +93,9 @@ static func item_of(variant: String) -> String:
 		return "water_bottle" if variant in ["bottle_water", "bottle_sport", "bottle_tea"] else "cola_bottle"
 	if variant.begins_with("juice_") or variant == "milk_choc":
 		return "water_bottle"
-	if variant.begins_with("candy_bar"):
+	if variant == "candy_bar_c":                                                  # (the peanut snack bar)
 		return "energy_snack"
-	if variant.begins_with("choc_"):
+	if variant.begins_with("candy_bar") or variant.begins_with("choc_"):          # (a candy bar is the candy on the list, not the snack)
 		return "chocolate_bar"
 	if variant.begins_with("bag_chips") or variant.begins_with("bag_tortilla") or variant.begins_with("box_snack") or variant.begins_with("box_cookies") or variant.begins_with("box_crackers"):
 		return "energy_snack"
@@ -119,6 +119,18 @@ static func holds_kind(item: String) -> bool:
 		if kind_of(String(i)) == k:
 			return true
 	return false
+
+
+## Why this product goes back on its shelf before the Veil ("" = it may be taken): what kind of thing it is (look_of), a "meal" (tins, jars, pasta...: nobody cooks tonight), or
+## there is already one of its kind in the bag ("have_snack", "have_candy", "have_drink"). The thought that is said is shop_look_<why>_<1..3>.
+static func why_not(variant: String) -> String:
+	var l := look_of(variant)
+	if l != "":
+		return l
+	var k := kind_of(item_of(variant))
+	if k == "":
+		return "meal"
+	return "have_" + k if holds_kind(item_of(variant)) else ""
 
 
 static func name_of(variant: String) -> String:
@@ -370,7 +382,11 @@ func _take(gid: String, by: Node) -> void:
 	var g: Dictionary = groups[gid]
 	if store_key == "supermarket" and Game.has_flag("groceries_done"):
 		return                                                   # (the shopping is over: review note #31)
-	if holds_kind(g["item"]):
+	if store_key == "supermarket" and not Game.has_flag("p3_mist"):
+		if why_not(String(g["variant"])) != "":
+			_look(String(g["variant"]))
+			return
+	elif holds_kind(g["item"]):
 		Dialogue.say("merch_have_one", false, true)
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -379,14 +395,15 @@ func _take(gid: String, by: Node) -> void:
 	var key := "merch/" + store_key + "/" + gid
 	var st: Dictionary = Game.world_state.get(key, {})
 	Game.world_state[key] = {"n": int(st.get("n", 0)) + 1}
+	_ring_up(String(g["variant"]))
 	Game.add_item(g["item"])
 	Sfx.play("pickup", (g["it"] as Node3D).global_position)
 	taken.emit(gid, g["item"])
 
 
-## Pick groups: the video game is picked up and looked over first (inspect_case.gd: turn it, then take it or put it back); everything else goes straight in the bag.
+## Pick groups: before the Veil whatever is lifted off a shelf is looked over in the hands first (inspect_case.gd: turn it, then take it or put it back), in both shops.
 func _use_group(gid: String, by: Node) -> void:
-	if look_of(String(groups[gid]["variant"])) == "" or veil_blocked() or Game.has_flag("p3_mist"):
+	if veil_blocked() or Game.has_flag("p3_mist") or not hands:
 		_take(gid, by)
 		return
 	var n := remaining(gid)
@@ -401,6 +418,7 @@ func _use_group(gid: String, by: Node) -> void:
 	inspect({"variant": groups[gid]["variant"], "i": best, "group": gid})
 
 
+static var hands := true                       ## tests: false = straight into the bag, without the look in the hands
 var just_inspected := false                    ## true while an inspected case is being taken
 var inspecting: Node = null                    ## the case in the player's hands right now (inspect_case.gd), or null
 
@@ -411,7 +429,10 @@ func inspect(hit: Dictionary) -> void:
 	if inspecting != null or player == null or not player.get("controls_enabled"):
 		return
 	var gid: String = hit.get("group", "")
+	var market := store_key == "supermarket"
 	var can_take: bool = gid != "" and not holds_kind(groups[gid]["item"]) and not Game.has_flag("game_bought")
+	if market:
+		can_take = why_not(String(hit["variant"])) == ""
 	var c: Node = load("res://game/interaction/inspect_case.gd").new()
 	c.name = "InspectCase"
 	inspecting = c
@@ -425,9 +446,12 @@ func inspect(hit: Dictionary) -> void:
 		_show_product(hit, true)
 		if took:
 			just_inspected = true
-			_take(gid, player)
+			if gid != "":
+				_take(gid, player)
+			else:
+				take_product(String(hit["variant"]), int(hit["i"]))
 			just_inspected = false
-		elif gid == "" and player.controls_enabled:
+		elif (gid == "" or market) and not can_take and player.controls_enabled:
 			_look(String(hit["variant"])))
 	c.open(player, meshes[hit["variant"]], global_transform * xf_of(hit), name_of(hit["variant"]), can_take)
 
@@ -499,7 +523,7 @@ func _process(delta: float) -> void:
 	_pick_at = [hit["variant"], hit["i"], hit.get("group", "")]
 	var d: Vector3 = (_dims_of(hit["variant"]))
 	_pick_node.position = (hit["pos"] as Vector3) + Vector3(0, d.y * 0.5, 0)
-	_picker.prompt_text = ("[E] Check " if veil_blocked() else "[E] Take " if look_of(hit["variant"]) == "" else "[E] Pick up " if look_of(hit["variant"]) in ["game", "film"] else "[E] Look at ") + name_of(hit["variant"])
+	_picker.prompt_text = ("[E] Check " if veil_blocked() else "[E] Pick up ") + name_of(hit["variant"])
 	_picker.label = name_of(hit["variant"])
 	(_picker.get_child(0) as CollisionShape3D).shape = _box(d)
 	_picker.collision_layer = 8
@@ -625,8 +649,8 @@ func take_product(v: String, i: int) -> String:
 	if item_of(v) == "":
 		_look(v)
 		return ""
-	if holds_kind(item_of(v)):                                      # one of each kind: a snack, a candy, a drink
-		Dialogue.say("merch_have_one", false, true)
+	if why_not(v) != "":                                      # one of each kind on the list: a snack, a candy, a drink; no tins, nothing to cook
+		_look(v)
 		return ""
 	_hide_static(v, i)
 	var key := "merch/" + store_key + "/_free"
@@ -634,10 +658,35 @@ func take_product(v: String, i: int) -> String:
 	l.append(v + ":" + str(i))
 	Game.world_state[key] = l
 	var item := item_of(v)
+	_ring_up(v)
 	Game.add_item(item)
 	Sfx.play("pickup", to_global(_pos[v][i]))
 	taken.emit("shelf_" + v, item)
 	return item
+
+
+static var _prices: Variant = null
+
+
+## What a product costs: the price on its shelf label.
+static func price_of(variant: String) -> float:
+	if _prices == null:
+		_prices = (JSON.parse_string(FileAccess.get_file_as_string(PRODUCTS + "labels.json")) as Dictionary).get("price", {})
+	return float(_prices.get(variant, 1.99))
+
+
+## The basket: what the things taken and not yet paid for cost together (the tills show it: shop_signs.gd).
+func _ring_up(variant: String) -> void:
+	if Game.has_flag("p3_mist"):
+		return
+	var store := "market" if store_key == "supermarket" else "shop"
+	var all: Dictionary = Game.world_state.get("basket", {})
+	all[store] = snappedf(float(all.get(store, 0.0)) + price_of(variant), 0.01)
+	Game.world_state["basket"] = all
+
+
+static func basket(store: String) -> float:
+	return float((Game.world_state.get("basket", {}) as Dictionary).get(store, 0.0))
 
 
 var _looks := 0
@@ -648,7 +697,8 @@ func _look(v: String) -> void:
 	if Game.has_flag("p3_mist"):
 		Dialogue.say("shop_look_veil", false, true)
 	else:
-		Dialogue.say("shop_look_%s_%d" % [look_of(v), _looks % 2 + 1], false, true)
+		var why := why_not(v)
+		Dialogue.say("shop_look_%s_%d" % [why, _looks % (2 if why in ["game", "film"] else 3) + 1], false, true)
 
 
 func _take_shelf() -> void:
@@ -661,7 +711,7 @@ func _take_shelf() -> void:
 	if at.size() > 2 and String(at[2]) != "":
 		_use_group(String(at[2]), null)
 		return
-	if look_of(String(at[0])) in ["game", "film"] and not Game.has_flag("p3_mist"):
+	if hands and not Game.has_flag("p3_mist"):
 		inspect({"variant": at[0], "i": at[1]})
 		return
 	take_product(String(at[0]), int(at[1]))

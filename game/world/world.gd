@@ -711,7 +711,13 @@ func _setup_town() -> void:
 	if game_shop != null:
 		print("[World] shop fixtures: ", load("res://game/world/market_fixes.gd").apply_shop(game_shop))
 	_ground_fill()
+	load("res://game/world/paving.gd").lay(self)
 	print("[World] house doors: ", load("res://game/world/house_doors.gd").apply(self))                  # review note #58: the houses that cannot be searched say why
+	print("[World] shop signs: ", load("res://game/world/shop_signs.gd").apply(self))
+	var tills = load("res://game/world/shop_signs.gd").Tills.new()                       # each till shows its own price
+	tills.name = "Tills"
+	add_child(tills)
+	tills.setup.call_deferred(self)
 	print("[World] store interiors: ", load("res://game/world/store_interiors.gd").apply(self))        # review notes #42 / #43: the gas station and the clothing stores furnished and lootable
 	market_merch.taken.connect(func(_g, i): _grocery_hint(); _note_unpaid("market", i))
 	_setup_coolers()
@@ -1963,6 +1969,7 @@ func _paid(store: String) -> void:
 	var all: Dictionary = Game.world_state.get("unpaid", {})
 	all.erase(store)
 	Game.world_state["unpaid"] = all
+	(Game.world_state.get("basket", {}) as Dictionary).erase(store)
 
 
 func _pay_guard(delta: float) -> void:
@@ -4072,6 +4079,9 @@ func _shop_seated_talk() -> void:
 	_steps_on = true
 	_distant_steps(cam)
 	Dialogue.confirm_mode = true
+	if town_destruction:
+		town_destruction.get_ready()             # the broken houses nearby are read while they talk
+	print("[Skip] talk")
 	await _say_all("p3_seated_a")
 	_colossus_step_outside(cam, 1.0)
 	await get_tree().create_timer(1.2, false).timeout
@@ -4097,13 +4107,23 @@ func _shop_seated_talk() -> void:
 	await tl.finished
 	lbl.queue_free()
 	seated_report["time_skip"] = true
+	print("[Skip] two hours later")
 	Game.set_flag("p3_two_hours_later")
 	for n in find_children("Colossus_Encounter", "", true, false):
 		n.queue_free()                            # it has gone: no more footsteps
 	VeilGrimtalon.retire_all(_tc_birds, Vector3.RIGHT)
 	if market_merch and market_merch.has_method("loot"):
+		await Game.clock.frame                    # (one thing at a time while it is dark)
 		market_merch.loot()                       # people raided the supermarket in the meantime
+		await Game.clock.frame
 	_tip_carts()
+	if town_destruction:
+		town_destruction.apply_spread()
+	var t_sw := 0.0
+	while town_destruction and town_destruction.applying and t_sw < 6.0:      # the houses nearby are done before there is anything to see again
+		await Game.clock.frame
+		t_sw += get_process_delta_time()
+	print("[Skip] the town is done: ", town_destruction.report.size() if town_destruction else 0, " houses, %.1f s" % t_sw)
 	# 5. a short third-person look at the three of them, from inside the room (validated camera point)
 	var me := _spawn_npc(load(PROTAG_PATH), load(PROTAG_FACE_PATH), game_shop, SEAT_BOX + Vector3(0.05, 0, 0), 0.0, "Protagonist")
 	_cine_double(me, game_shop.to_global(SEAT_BOX + Vector3(0.05, 0, 0)))                         # a stand-in: exactly here, no collision (it overlaps the player)

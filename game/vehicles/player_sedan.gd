@@ -469,7 +469,7 @@ func _animate(_delta: float) -> void:
 		var st := steer if w.ends_with("FL") or w.ends_with("FR") else 0.0
 		_wheels[w].transform.basis = Basis(Vector3.UP, st) * b * Basis(Vector3.RIGHT, -_spin)
 	if _sw:
-		_sw.transform.basis = _sw_base * Basis(Vector3.FORWARD, steer * 4.0)
+		_sw.transform.basis = _sw_base * Basis(Vector3.FORWARD, -steer * 4.0)
 
 
 # ------------------------------------------------------------------ engine sound (procedural, original)

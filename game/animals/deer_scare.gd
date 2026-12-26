@@ -223,7 +223,7 @@ func _hit() -> void:
 		glow.light_energy = 0.55 * (0.25 if fmod(t, 0.43) < 0.06 and t < 1.0 else 1.0)
 		if steps < 3 and t > 0.25 + 0.3 * steps:                                  # hooves, finding the road again
 			steps += 1
-			VeilCarSounds.play("thud", second.global_position, -4.0, randf_range(1.2, 1.5))
+			VeilAnimal.hoof(second.global_position, -5.0)
 	# it comes to itself, throws round and is off, behind the car
 	glow.create_tween().tween_property(glow, "light_energy", 0.0, 0.5)
 	Dialogue.say("deer_hit", false, true)
@@ -264,14 +264,14 @@ func _cross() -> void:
 	_lamps(true)                                                              # they come back as it comes
 	Sfx.play_stream_at(load("res://game/audio/library/scare_shriek.wav"), car.global_transform * Vector3(0, 1.0, -4.0), -12.0)
 	await _t(0.22)
-	VeilCarSounds.play("thud", car.global_transform * Vector3(1.5, 0.2, -4.0), 4.0, 1.1)
+	VeilAnimal.hoof(car.global_transform * Vector3(1.5, 0.2, -4.0), 3.0)
 	world._shake(cam, 0.35, 0.02)
 	report["third_ahead"] = -(car.global_transform.affine_inverse() * third.global_position).z - 2.41
 	await _t(0.3)
 	_lamps(false)
 	await _t(0.05)
 	_lamps(true)
-	VeilCarSounds.play("thud", car.global_transform * Vector3(-1.5, 0.2, -4.0), 2.0, 1.3)
+	VeilAnimal.hoof(car.global_transform * Vector3(-1.5, 0.2, -4.0), 2.0)
 	await _t(0.55)
 	_lamps(false)
 
@@ -334,9 +334,7 @@ func _herd() -> void:
 		herd.append(a)
 		a.run_to(from - right * 60.0)
 	report["herd"] = herd.size()
-	for i in 6:
-		VeilCarSounds.play("thud", car.global_transform * Vector3(4.0 - i * 1.6, 0.2, -6.0), -8.0, randf_range(1.2, 1.5))
-		await _t(0.16)
+	await _t(0.96)                                    # (their hooves: veil_animal.gd)
 
 
 ## Then nothing. And from where they came: something very big puts a foot down, a long way in.

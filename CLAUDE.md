@@ -530,6 +530,19 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - The lookout: stairs and rails are colliders made in `_lookout` (`stair(s)` = a place on them); from the platform the four nearest things left are marked (`leads`). Third sheet of the map: `VIEWS["woods"]`.
 - The farmer's trace of Chapter 14: `chapter13.gd::FARMER`. Test: `trail_test -- walk | cabin | shell | tower | climber | still | run | tree | maps`.
 
+## Music, shop shelves, signs, paving, the skip (2026-12-26, build 46) - on branch `claude/confident-archimedes-l9gzf1`
+- **Music** (`game/audio/score/*.ogg`, 16 pieces) is written and rendered by `python3 game/tools/make_music.py [name ...]` (needs `fluidsynth` + MuseScore General; `.import`: `loop=true` for all but colossus, grab_sting, escape, danger_ends). `Sfx.MUSIC_GAMEPLAY` is
+  no file but "the music of this place" (`sfx.gd::_place_track`: town before the Veil, shelter indoors, veil outdoors; changes after `PLACE_WAIT` s). The old tracks in `library/music_*` and `game/audio/music` are not played any more.
+- **Supermarket before the Veil:** everything on a shelf is picked up and turned (`inspect_case.gd`), and may be kept only when it is on the list; otherwise `store_merch.gd::why_not` says why (`shop_look_<why>_1..3`: meal, house, cook, cold, have_snack / candy / drink).
+  Tests: `store_merch.gd::hands = false` = straight into the bag. Prices: `labels.json` "price" (made with the shelf labels); the basket and the tills: `game/world/shop_signs.gd` (`Tills`).
+- **Signs** over the shops: `make_street_art.py` > `make_street_shops.py`, hung (and the old ones cut out) by `shop_signs.gd::SPEC`.
+- **Paving:** `game/world/paving.gd::RECTS` (slabs from the sidewalk to the shops; black in `ground_open.png`). Corners of the crossings: `models_roads.py::corner_quadrant`. Road paint: `game/tools/make_road_paint.py`. Traffic lights: `street_life.gd` (all three lenses light up).
+- **The 2-hour skip** (the game closed there on the owner's PC; never reproduced here): `town_destruction.gd` swaps only the houses within `REACH` of the player, one at a time, read on a thread from the stock-room talk on; the others as the player comes near.
+  `everything = true` (tests) = all. Prints are flushed to `%APPDATA%\Godot\app_userdata\THE VEIL\logs\godot.log`: **ask for that file if it closes again** (last line `[Skip] ...`).
+- **Heads:** `python3 game/tools/stiff_heads.py [--fix]`: the whole head, jaw and all, goes with the head bone. Run it on every new character GLB (after `close_heads.py`), then `--import`.
+- Deer: `VeilAnimal.hoof` (`game/tools/make_hoof_audio.py`), low and soft; they are heard in step with their gait. Car windows take no light (`car_dash.gd::_clear_glass`).
+- Test: `town_front_test` (signs, paving, lights, tills, music, glass, steering wheel).
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

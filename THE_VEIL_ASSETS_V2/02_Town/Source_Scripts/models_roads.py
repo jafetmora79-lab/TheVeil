@@ -32,12 +32,13 @@ def rng_of(name):
 # ============================================================================
 # Building blocks
 # ============================================================================
-def road_strip(mb, col, z0, z1, asphalt="Road_Asphalt"):
-    """7.0 m asphalt + two 0.25 m gutters, along Z."""
+def road_strip(mb, col, z0, z1, asphalt="Road_Asphalt", gut=None):
+    """7.0 m asphalt + two 0.25 m gutters, along Z. gut: {side: where that gutter begins} (a corner has its own up to there)."""
     mb.ground_poly(m01(asphalt), [(-ROAD_HALF, z0), (ROAD_HALF, z0), (ROAD_HALF, z1), (-ROAD_HALF, z1)])
     for s in (-1, 1):
         xa, xb = sorted((s * ROAD_HALF, s * EDGE))
-        mb.ground_poly(m01("Road_CurbConcrete"), [(xa, z0), (xb, z0), (xb, z1), (xa, z1)])
+        zg = (gut or {}).get(s, z0)
+        mb.ground_poly(m01("Road_CurbConcrete"), [(xa, zg), (xb, zg), (xb, z1), (xa, z1)])
     if col is not None:
         col.ground_poly(COL_KEY, [(-EDGE, z0), (EDGE, z0), (EDGE, z1), (-EDGE, z1)])
 
@@ -143,9 +144,13 @@ def corner_quadrant(mb, col, sx, sz, ramp=True, seg=8):
     arc_r = [(C[0] + r * math.cos(t), C[1] + r * math.sin(t)) for t in ts]
     arc_i = [(C[0] + (r - b) * math.cos(t), C[1] + (r - b) * math.sin(t)) for t in ts]
     hs = [_ramp_h(t, ramp) for t in ts]
-    # asphalt fillet
-    fil = [(E, E), (E + r, E)] + list(reversed(arc_r))[1:-1] + [(E, E + r)]
+    # the road runs on into the corner and its gutter follows the kerb round (it used to go straight on: a dark wedge that looked like a hole)
+    G = GUTTER
+    arc_g = [(C[0] + (r + G) * math.cos(t), C[1] + (r + G) * math.sin(t)) for t in ts]
+    fil = [(E - G, E - G), (E + r, E - G)] + list(reversed(arc_g))[1:-1] + [(E - G, E + r)]
     _gp(mb, col, "Road_Asphalt", [P(*p) for p in fil])
+    for i in range(seg):
+        _gp(mb, col, "Road_CurbConcrete", [P(*p) for p in (arc_g[i], arc_g[i + 1], arc_r[i + 1], arc_r[i])])
     # curb band ring + faces
     for i in range(seg):
         q = [arc_r[i], arc_r[i + 1], arc_i[i + 1], arc_i[i]]
@@ -154,9 +159,9 @@ def corner_quadrant(mb, col, sx, sz, ramp=True, seg=8):
         tm = (ts[i] + ts[i + 1]) / 2
         _curb_face(mb, col, P(*arc_r[i]), P(*arc_r[i + 1]), hs[i], hs[i + 1], (sx * math.cos(tm), sz * math.sin(tm)))
     # straight curb bands
-    _gp(mb, col, "Road_CurbConcrete", [P(E + r, E), P(H, E), P(H, E + b), P(E + r, E + b)])
+    _gp(mb, col, "Road_CurbConcrete", [P(E + r, E), P(H, E), P(H, E + b), P(E + r, E + b)], [CURB_H] * 4)
     _curb_face(mb, col, P(E + r, E), P(H, E), CURB_H, CURB_H, (0, -sz))
-    _gp(mb, col, "Road_CurbConcrete", [P(E, E + r), P(E + b, E + r), P(E + b, H), P(E, H)])
+    _gp(mb, col, "Road_CurbConcrete", [P(E, E + r), P(E + b, E + r), P(E + b, H), P(E, H)], [CURB_H] * 4)
     _curb_face(mb, col, P(E, E + r), P(E, H), CURB_H, CURB_H, (-sx, 0))
     # sidewalk remainder (slopes down to the ramp at the arc)
     rem = [(E + r, E + b), (H, E + b), (H, H), (E + b, H)] + list(arc_i)
@@ -166,7 +171,7 @@ def corner_quadrant(mb, col, sx, sz, ramp=True, seg=8):
 
 
 def node_module(arms, ramps=True, asphalt="Road_Asphalt"):
-    """Generic 12x12 node: arms is a subset of N,S,E,W (N = -Z)."""
+    """Generic 12x12 node: arms is a subset of N,S,E,W (N = -Z). No ramps in the town: the traffic lights stand in them."""
     E, H, G = EDGE, ROW_HALF, GUTTER
     mb, col = MB(), MB()
     closed = [s for s in "NSEW" if s not in arms]
@@ -175,13 +180,25 @@ def node_module(arms, ramps=True, asphalt="Road_Asphalt"):
     x1 = E - (G if "E" in closed else 0)
     z0 = -E + (G if "N" in closed else 0)
     z1 = E - (G if "S" in closed else 0)
-    mb.ground_poly(m01(asphalt), [(x0, z0), (x1, z0), (x1, z1), (x0, z1)])
-    col.ground_poly(COL_KEY, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)])
+    # (where a corner is rounded the corner piece brings its own bit of the square: the centre is cut out there)
+    pts = []
+    for (sx, sz, ax, az) in ((-1, -1, "W", "N"), (1, -1, "E", "N"), (1, 1, "E", "S"), (-1, 1, "W", "S")):
+        cx, cz = (x1 if sx > 0 else x0), (z1 if sz > 0 else z0)
+        if ax in arms and az in arms:
+            a, b = (sx * (E - G), cz), (sx * (E - G), sz * (E - G)); c = (cx, sz * (E - G))
+            pts += [c, b, a] if sx * sz > 0 else [a, b, c]
+        else:
+            pts.append((cx, cz))
+    mb.ground_poly(m01(asphalt), pts)
+    col.ground_poly(COL_KEY, pts)
     # arms
     for a in arms:
         rot = {"S": 0, "N": math.pi, "E": math.pi / 2, "W": -math.pi / 2}[a]
         p, pc = MB(), MB()
-        road_strip(p, pc, E, H, asphalt)
+        # the arm's own left / right (its +-x once turned): a neighbour that is open too has a rounded corner there
+        rt = {"S": "E", "N": "W", "E": "N", "W": "S"}[a]
+        lf = {"S": "W", "N": "E", "E": "S", "W": "N"}[a]
+        road_strip(p, pc, E, H, asphalt, {1: E + R_FILLET if rt in arms else E, -1: E + R_FILLET if lf in arms else E})
         mb.merge(p, Ry(rot))
         col.merge(pc, Ry(rot))
     # closed sides
@@ -262,7 +279,7 @@ def _puddle(mb, cx, cz, w, d):
         mb.tri(m, *tri, n=(0, 1, 0), uv=uv)
 
 
-def rd_node(name, arms, ports, crosswalks=False, ramps=True):
+def rd_node(name, arms, ports, crosswalks=False, ramps=False):
     mb, col = node_module(arms, ramps=ramps)
     return model(name, mb, col, meta=dict(kind="node", width=NODE, port_type="urban", ports=ports,
                                           footprint=(-6, -6, 6, 6)))

@@ -325,35 +325,36 @@
   "res://game/audio/library/amb_interior_shelter_LOOP.wav"
  ],
  "mu_explore": [
-  "res://game/audio/library/music_exploration_tension_LOOP.wav"
+  "res://game/audio/score/explore.ogg"
  ],
  "mu_nearby": [
-  "res://game/audio/library/music_creature_nearby_LOOP.wav"
+  "res://game/audio/score/nearby.ogg"
  ],
  "mu_search": [
-  "res://game/audio/library/music_creature_searching_LOOP.wav"
+  "res://game/audio/score/search.ogg"
  ],
  "mu_hound": [
-  "res://game/audio/library/music_hound_chase_LOOP.wav"
+  "res://game/audio/score/hound.ogg"
  ],
  "mu_skitter": [
-  "res://game/audio/library/music_skitter_chase_LOOP.wav"
+  "res://game/audio/score/skitter.ogg"
  ],
  "mu_crab": [
-  "res://game/audio/library/music_crab_chase_LOOP.wav"
+  "res://game/audio/score/crab.ogg"
  ],
  "mu_grabbed": [
-  "res://game/audio/library/music_player_grabbed_struggle_LOOP.wav"
+  "res://game/audio/score/grabbed.ogg"
  ],
  "mu_grab_sting": [
-  "res://game/audio/library/music_player_grabbed_sting.wav"
+  "res://game/audio/score/grab_sting.ogg"
  ],
  "mu_escape": [
-  "res://game/audio/library/music_player_escapes.wav"
+  "res://game/audio/score/escape.ogg"
  ],
  "mu_end": [
-  "res://game/audio/library/music_danger_ends_outro.wav"
+  "res://game/audio/score/danger_ends.ogg"
  ],
+ "deer_hoof": ["res://game/audio/library/deer_hoof_01.wav", "res://game/audio/library/deer_hoof_02.wav", "res://game/audio/library/deer_hoof_03.wav", "res://game/audio/library/deer_hoof_04.wav", "res://game/audio/library/deer_hoof_05.wav", "res://game/audio/library/deer_hoof_06.wav"],
  "ve_impact": ["res://game/audio/library/veil_impact_01.wav", "res://game/audio/library/veil_impact_02.wav", "res://game/audio/library/veil_impact_03.wav"],
  "ve_hurt": ["res://game/audio/library/veil_hurt_01.wav", "res://game/audio/library/veil_hurt_02.wav", "res://game/audio/library/veil_hurt_03.wav"]
 }

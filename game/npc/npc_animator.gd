@@ -1050,7 +1050,7 @@ func _update_turn(delta: float) -> void:
 	root.rotate_y(clampf(a, -rate, rate))
 
 
-## Standing and pondering (a shopper deciding what to buy): head bowed a little towards what they look at, one hand to the chin, the other arm across the body holding that elbow.
+## Standing and pondering (a shopper deciding what to buy): the head bowed a little towards what they look at, the hands down like everybody's (the hand at the chin looked like boxing: the owner, 2026-12-26).
 var pondering := false
 var _pond := 0.0
 
@@ -1322,10 +1322,8 @@ func _pose() -> void:
 		var swing := sin(ph) * opp * (22.0 + 44.0 * _run) * w
 		var idle := sin(t * 0.9 + out) * 1.5 * (1.0 - w)
 		var mv := 1.0 - still                                            # (standing or sitting still the hands are put where they belong, below)
-		var pu := _pond * (62.0 if side == "Right" else 28.0)          # the chin hand: upper arm forward / up; the other arm folded across
-		var pl := _pond * (128.0 if side == "Right" else 100.0)
-		_pose_bone(side + "UpperArm", _q(R, swing + idle + s * 14.0 * mv - 40.0 * cr + 125.0 * air + pu) * _q(F, -out * (s * 4.0 * mv + _pond * (-8.0 if side == "Right" else 14.0))))
-		_pose_bone(side + "LowerArm", _q(R, s * 34.0 * mv + maxf(swing, 0.0) * 0.6 + 4.0 * w + 88.0 * _run * w + 25.0 * air - 10.0 * cr + pl))
+		_pose_bone(side + "UpperArm", _q(R, swing + idle + s * 14.0 * mv - 40.0 * cr + 125.0 * air) * _q(F, -out * s * 4.0 * mv))
+		_pose_bone(side + "LowerArm", _q(R, s * 34.0 * mv + maxf(swing, 0.0) * 0.6 + 4.0 * w + 88.0 * _run * w + 25.0 * air - 10.0 * cr))
 	# --- legs: walk cycle (thigh swing, knee bend on the back swing)
 	var thigh := _thigh_deg() if _sit > 0.0 else 0.0
 	for side in ["Left", "Right"]:
@@ -1337,7 +1335,7 @@ func _pose() -> void:
 		_pose_bone(side + "LowerLeg", _q(R, -maxf(-cos(ph) * sg, 0.0) * (38.0 + 60.0 * _run) * w - 80.0 * cr - 70.0 * air - maxf(c, 0.0) * 8.0 * w - s * 3.0 - (thigh + 2.0) * _sit - free * 17.0))
 		_pose_bone(side + "Foot", _q(R, -c * 10.0 * w + 12.0 * cr + 18.0 * air + free * 8.0))
 	# fingers: relaxed in a loose curl while moving (more at a run), open for the raised hand of a reaction
-	var hw := (1.0 - _gw) * (1.0 - _pond) * (1.0 - _react_w) * (1.0 if _jump_t < 0.0 else 0.0)
+	var hw := (1.0 - _gw) * (1.0 - _react_w) * (1.0 if _jump_t < 0.0 else 0.0)
 	var lap := smoothstep(0.7, 1.0, _sit)
 	_arm_to("Right", (_hand["r"] as Vector3).lerp(_on_the_thigh("Right"), lap * (1.0 - _gest["ra"])) if lap > 0.0 else _hand["r"], hw)
 	_arm_to("Left", (_hand["l"] as Vector3).lerp(_on_the_thigh("Left"), lap * (1.0 - _gest["la"])) if lap > 0.0 else _hand["l"], hw)
