@@ -153,6 +153,7 @@ func _extra_night(hungry: bool) -> void:
 	if player:
 		player.set("controls_enabled", false)
 	await hud.fade_to(1.0, 2.0)
+	get_tree().call_group("veil_roll", "now")            # (nobody is left outside overnight)
 	extra_nights += 1
 	var sheet := _sheet()
 	if sheet:
@@ -183,6 +184,7 @@ func _sleep_now(hungry := false) -> void:
 	if player:
 		player.set("controls_enabled", false)
 	await hud.fade_to(1.0, 2.0)
+	get_tree().call_group("veil_roll", "now")            # (nobody is left outside overnight)
 	if _sheet():
 		await the_night.call()
 	else:

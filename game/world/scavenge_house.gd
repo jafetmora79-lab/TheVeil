@@ -327,7 +327,7 @@ func _plan() -> Array:
 
 
 func _pick_container(item: String, seed_text: String, used: Array) -> Interactable:
-	var res := Game.shelter_resource(item)
+	var res := Game.shelter_resource(item) if item != "want_pills" else "medical"
 	var good: Array = []
 	for e in _containers:
 		var c: Interactable = e["it"]
@@ -343,12 +343,45 @@ func _pick_container(item: String, seed_text: String, used: Array) -> Interactab
 			"medical":
 				ok_here = model == "RES_MedicineCabinet" or model == "RES_BathSink_Vanity" or model == "RES_Nightstand"
 			_:
-				ok_here = model in ["RES_Nightstand", "RES_Dresser", "RES_Dresser_Mirror", "RES_SideTable_Drawer", "RES_Desk", "RES_Wardrobe"]
+				ok_here = model in ["RES_Nightstand", "RES_Dresser", "RES_Dresser_Mirror", "RES_Desk"]      # (not the little table by the sofa: its drawer opens towards the sofa and nobody finds it; nor the dark foot of a wardrobe)
 		if ok_here:
 			good.append(c)
 	if good.is_empty():
 		return null
-	return good[absi(seed_text.hash()) % good.size()]
+	var i := absi(seed_text.hash()) % good.size()
+	if not item.begins_with("want_"):
+		return good[i]
+	for k in good.size():                                         # what somebody asked for: only where one can stand before it and see it
+		if reach(good[(i + k) % good.size()]) == "":
+			return good[(i + k) % good.size()]
+	return null
+
+
+## "" when a person can stand before this drawer or cupboard and look at it, else what is in the way.
+func reach(c: Interactable) -> String:
+	var part := c.get_parent() as Node3D
+	var piece := part.get_parent() as Node3D
+	var f := (piece.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var a: AABB = c._base * Interactable.aabb_of(part)
+	var front: Vector3 = piece.global_transform * Vector3(a.get_center().x, a.get_center().y, a.end.z)
+	var foot: float = minf(piece.global_position.y, front.y - 0.1) if not String(piece.name).contains("Cabinet") else front.y - 1.6
+	var space := house.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.27
+	cap.height = 1.4
+	var why := "no room to stand"
+	for m in [0.5, 0.62, 0.74]:
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.collision_mask = 1
+		q.transform = Transform3D(Basis(), Vector3(front.x, foot + 0.85, front.z) + f * m)
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		var r := PhysicsRayQueryParameters3D.create(Vector3(front.x, foot + 1.55, front.z) + f * m, front + f * 0.05, 1)
+		if space.intersect_ray(r).is_empty():
+			return ""
+		why = "something before it"
+	return why
 
 
 func _place_loot() -> void:
@@ -357,11 +390,14 @@ func _place_loot() -> void:
 
 
 ## Something more, in a cupboard of the right kind that has nothing in it yet (trips.gd): the same one again after a load. null: no room for it.
-func add_find(id: String, item: String, key: String) -> Interactable:
+## `at`: the very drawer it was in (a load: nothing is solid yet, so it cannot be looked for again).
+func add_find(id: String, item: String, key: String, at := "") -> Interactable:
 	if loot.has(id):
 		return loot[id]
 	var info: Dictionary = Game.item_info(item)
-	var c := _pick_container(item, "%s/%s" % [house.name, key], _loot_container.values())
+	var c: Interactable = house.get_node_or_null(at) as Interactable if at != "" else null
+	if c == null:
+		c = _pick_container(item, "%s/%s" % [house.name, key], _loot_container.values())
 	if c == null or String(info.get("model", "")) == "":
 		return null
 	_put({"l": {"id": id, "item": item, "model": info["model"], "label": info.get("name", item)}, "id": id, "c": c, "key": key})

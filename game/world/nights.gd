@@ -172,7 +172,7 @@ func _watch_worth() -> int:
 ## 2: it holds, 1: it needs a shoulder, 0: it gives
 func holds() -> int:
 	var ease: int = 1 - int(Game.settings.get("scare", 1))
-	var have := boards() + _watch_worth() + ease
+	var have := boards() + _watch_worth() + ease + (1 if VeilTrips.gear("want_nails") and boards() > 0 else 0)      # (nailed on, not leaning)
 	return clampi(have - threat() + 2, 0, 2)
 
 

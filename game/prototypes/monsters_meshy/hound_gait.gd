@@ -48,11 +48,22 @@ static func clips(skeleton: Skeleton3D, like: Animation) -> Dictionary:
 	return out
 
 
-func _make(skeleton: Skeleton3D, path: String) -> void:
+## The same bending, for a scene that poses it itself, frame by frame (mimic_hound.gd).
+static func rig(skeleton: Skeleton3D) -> RefCounted:
+	var g := new()
+	g._know(skeleton)
+	return g
+
+
+func _know(skeleton: Skeleton3D) -> void:
 	sk = skeleton
 	for i in sk.get_bone_count():
 		_id[sk.get_bone_name(i)] = i
 		_rest[sk.get_bone_name(i)] = sk.get_bone_global_rest(i)
+
+
+func _make(skeleton: Skeleton3D, path: String) -> void:
+	_know(skeleton)
 	_made["Walk"] = _bake(path, WALK_T, 20, true, _walk)
 	_made["Alert"] = _bake(path, 2.0, 16, true, _alert)
 	_made["Detect"] = _bake(path, 1.2, 18, false, _detect)

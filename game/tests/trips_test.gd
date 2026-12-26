@@ -162,7 +162,10 @@ func _request() -> void:
 	var h = tr._houses().filter(func(x): return x.house.name == r["house"])[0]
 	var it = h.loot["request"]
 	ok("shut_away", it.collision_layer == 0 and not h._loot_container["request"].is_open)
-	h._loot_container["request"].interact(p)
+	var dr = h._loot_container["request"]
+	ok("a_hand_open", dr.target.transform.origin.distance_to(dr._base.origin) > 0.03 or not dr.target.transform.basis.is_equal_approx(dr._base.basis))
+	ok("the_same_drawer_after_a_load", h.house.get_node(r["at"]) == dr and h.reach(dr) == "", h.reach(dr))
+	dr.interact(p)
 	await frames(40)
 	ok("open_it", it.collision_layer == 8)
 	it.interact(p)
@@ -189,6 +192,7 @@ func _request() -> void:
 	w.phase4.choice.pick(0)
 	await frames(5)
 	if w.phase4.choice.is_open(): w.phase4.choice.pick(1)
+	ok("what_it_is_good_for", tr.gear(r["item"]) or r["item"] == "want_kit", game.world_state.get("trips_gear"))
 	# whoever asked is along: they have it there and then, and the run goes on
 	ex.st()["active"] = true
 	for who in ["Ruth", "Sarah", "Eddie", "Marcus"]:

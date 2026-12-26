@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d5rvf7hk8dtl"
-path="res://.godot/imported/newspaper_newspaper.png-a1fc09a4bc031b305e14a0982781b629.ctex"
+uid="uid://jx7qqmsegwi7"
+path="res://.godot/imported/two_way_radios_radios.png-95a7e11c3b88db8fd13b55577f12dd49.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "e80fbedb46e3e37c98fff20686bbe0b0"
+"md5": "f5cadf8a4ec490c2485c31bd37ea5ef3"
 }
 
 [deps]
 
-source_file="res://game/prototypes/request_items/newspaper_newspaper.png"
-dest_files=["res://.godot/imported/newspaper_newspaper.png-a1fc09a4bc031b305e14a0982781b629.ctex"]
+source_file="res://game/prototypes/request_items/two_way_radios_radios.png"
+dest_files=["res://.godot/imported/two_way_radios_radios.png-95a7e11c3b88db8fd13b55577f12dd49.ctex"]
 
 [params]
 

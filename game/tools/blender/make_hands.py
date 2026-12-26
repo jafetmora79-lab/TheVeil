@@ -1,6 +1,6 @@
 """THE VEIL - the protagonist's first-person hands: one modelled hand for each thing that is held, its fingers curled until they touch THAT model (the handgun, the flashlight, what is eaten, drunk or taken).
    python3 game/tools/blender/make_hands.py        (Python with `bpy`, numpy, scikit-image; no Meshy)
-Output: game/prototypes/hands/hands.glb: nodes gun_right, gun_support, torch, bottle, bar, pack, can, each in the space of what it holds (Godot axes: +y up, -z ahead), and one picture for all of them.
+Output: game/prototypes/hands/hands.glb: nodes gun_right, gun_support, torch, bottle, bar, pack, can, shove, each in the space of what it holds (Godot axes: +y up, -z ahead), and one picture for all of them.
 How: bones (wrist, knuckles, three joints a finger, thumb) > every joint is bent until its bone touches the object > flesh round the bones as a smooth distance field > a mesh > a painted texture (knuckles, nails, creases, dirt).
 Used by game/world/view_hands.gd (gun, flashlight) and game/player/held_item.gd (the rest; SIZE there and here must be the same)."""
 import math, os, sys
@@ -368,6 +368,11 @@ def build():
                   [(.074, .004, .034), (.056, .012, .036), (.034, .014, .028), (.016, .014, .023)], arm_len=.42, spread=.03))
     H.append(Hand("can", Thing(centred(INV + "Food_And_Supplies/INV_CannedFood.glb", SIZE["can"])), (.048, -.004, -.014), (.30, .02, -.95), (-1, 0, -.3), (.36, -.52, 1.0),
                   [(.034, .030, .046), (.006, .036, .054), (-.022, .034, .046), (-.040, .032, .026)], arm_len=.42, spread=.02))
+    # flat against something big and round that is pushed off (the Hound's throat, game/enemies/mimic_hound.gd): its middle at the origin, the player towards +z. The left one is this one mirrored.
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1.0)
+    ball = bpy.context.object.data; vs = [V((v.co.x * .10, v.co.z * .15, -v.co.y * .10)) for v in ball.vertices]
+    H.append(Hand("shove", Thing((vs, [list(q.vertices) for q in ball.polygons])), (.062, .045, .088), (-.10, .93, -.34), (-.52, -.10, -.85), (.30, -.72, .80),
+                  [(.052, -.026, .112), (.022, -.008, .116), (-.004, .014, .110), (-.018, .034, .106)], arm_len=.50, spread=.10))
     os.makedirs(OUT, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     cols, rows, px = SHEET

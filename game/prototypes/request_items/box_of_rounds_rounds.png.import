@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nsuvf3kswauf"
-path="res://.godot/imported/wristwatch_watch.png-9387bd1768f8ba1d31ede31695106a0d.ctex"
+uid="uid://3sj5tdvkv4oh"
+path="res://.godot/imported/box_of_rounds_rounds.png-f018632fbab7b2f32765962b7f008026.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "9f8c6bc659696ddd55bd0fe715a787a7"
+"md5": "9ca3141f86ca755b73c3459a6038878d"
 }
 
 [deps]
 
-source_file="res://game/prototypes/request_items/wristwatch_watch.png"
-dest_files=["res://.godot/imported/wristwatch_watch.png-9387bd1768f8ba1d31ede31695106a0d.ctex"]
+source_file="res://game/prototypes/request_items/box_of_rounds_rounds.png"
+dest_files=["res://.godot/imported/box_of_rounds_rounds.png-f018632fbab7b2f32765962b7f008026.ctex"]
 
 [params]
 

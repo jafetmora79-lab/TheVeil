@@ -304,39 +304,39 @@
    "model": "res://THE_VEIL_ASSETS_V2/08_Inventory/Story_Items/INV_Notebook.glb",
    "description": "Found a boy at the pump road bus stop when the fog came. Eyes like a rabbit. Brought him home. Fed him. Told him the rules: lamp low, no road after dark.\n\nShowed him the mark the old men used to scratch on the pump-house door. Said the fog sits thinner there. Don't ask me why. They never said.\n\nThe lamp oil's going. The county put that maintenance place on the road after the trouble in '71 and again after '94 and I'd as soon never go near it. But there's fuel there, they say, and a road under it nobody uses. Going at first light. The boy stays. He's to knock three and one for anyone he wants to let in. Nobody else.\n\nNot back by dark. If this is read: the boy is good. Take him under the pump house. The old men never went down. They went across. I don't know what that means."
   },
-  "want_notebook": {
-   "name": "Notebook",
+  "want_pills": {
+   "name": "Antibiotics",
    "category": "misc",
-   "description": "Half of it is empty. Ruth asked for one.",
-   "model": "res://game/prototypes/request_items/notebook.glb",
-   "weight": 0.2
-  },
-  "want_watch": {
-   "name": "Wristwatch",
-   "category": "misc",
-   "description": "It runs. Sarah wanted to know how long the nights are.",
-   "model": "res://game/prototypes/request_items/wristwatch.glb",
+   "description": "21 capsules, most of them still there. Ruth asked for these.",
+   "model": "res://game/prototypes/request_items/antibiotics.glb",
    "weight": 0.05
   },
-  "want_tape": {
-   "name": "Cassette Tape",
+  "want_radio": {
+   "name": "Two-Way Radios",
    "category": "misc",
-   "description": "Nothing written on the label. Eddie said any tape.",
-   "model": "res://game/prototypes/request_items/cassette.glb",
-   "weight": 0.05
+   "description": "A pair, and the batteries still hold. One for Sarah on the roof, one for me.",
+   "model": "res://game/prototypes/request_items/two_way_radios.glb",
+   "weight": 0.5
   },
-  "want_knife": {
-   "name": "Pocketknife",
+  "want_nails": {
+   "name": "Hammer and Nails",
    "category": "misc",
-   "description": "Small, two blades. Marcus wants it for Noah.",
-   "model": "res://game/prototypes/request_items/pocketknife.glb",
-   "weight": 0.1
+   "description": "For the boards on the back door. Eddie asked for them.",
+   "model": "res://game/prototypes/request_items/hammer_and_nails.glb",
+   "weight": 1.2
   },
-  "want_paper": {
-   "name": "Newspaper",
+  "want_rounds": {
+   "name": "Box of Rounds",
    "category": "misc",
-   "description": "From before. David misses the paper.",
-   "model": "res://game/prototypes/request_items/newspaper.glb",
+   "description": "9 mm, a few of them gone. Marcus said every house has one.",
+   "model": "res://game/prototypes/request_items/box_of_rounds.glb",
+   "weight": 0.4
+  },
+  "want_tablets": {
+   "name": "Water Tablets",
+   "category": "misc",
+   "description": "One tablet to a liter, wait half an hour. For the brown water in the back.",
+   "model": "res://game/prototypes/request_items/water_tablets.glb",
    "weight": 0.1
   },
   "want_kit": {

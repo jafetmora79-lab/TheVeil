@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://gli3sq1o6eom"
-path="res://.godot/imported/cassette.glb-bb3e5aa42caf30ea7f90faa05d010024.scn"
+uid="uid://crb1kuumwrm4s"
+path="res://.godot/imported/antibiotics.glb-4ee28fdf0d5ab9d1df15172e0fb3e294.scn"
 
 [deps]
 
-source_file="res://game/prototypes/request_items/cassette.glb"
-dest_files=["res://.godot/imported/cassette.glb-bb3e5aa42caf30ea7f90faa05d010024.scn"]
+source_file="res://game/prototypes/request_items/antibiotics.glb"
+dest_files=["res://.godot/imported/antibiotics.glb-4ee28fdf0d5ab9d1df15172e0fb3e294.scn"]
 
 [params]
 

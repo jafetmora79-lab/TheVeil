@@ -541,8 +541,6 @@ func secure() -> void:
 		return
 	world._clear_beacon("supplies_hint")
 	var c5 := _c5()
-	if c5:
-		c5._set_doors(false)
 	var s := st()
 	var now := _inv_counts()
 	var got := {}
@@ -558,6 +556,8 @@ func secure() -> void:
 	s["active"] = false
 	if world.survivors:
 		world.survivors.end_trip(got)
+	if c5 and not (world.roll and world.roll.soon()):              # (whoever came along and is a step behind comes in first)
+		c5._set_doors(false)
 	s["returned"] = true
 	s["level"] = 0
 	for c in creatures:

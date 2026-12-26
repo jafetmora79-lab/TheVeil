@@ -430,7 +430,8 @@ static var auto_on_you := ""                 ## (tests) "good" clicks it off, "b
 ## It comes from where the player is not looking: made behind their back, already in the air, it hits them as the view is torn round. On the ground with it on top: click it off. Too slow: it bites, and it does not
 ## let go (a second go, easier); it costs health, never the life. Then it is flung off and dies where it lands: it never just leaves. The caller has the hold. `sk`: one that is already there and looked at (the roof
 ## of the car): it jumps from where it is. `lie`: where it ends up (INF: wherever there is room).
-func on_you(sk: Node3D = null, lie := Vector3.INF) -> void:
+## `then`: what it does where it lands (land) in place of dying there (roof_skitter.gd).
+func on_you(sk: Node3D = null, lie := Vector3.INF, then := Callable()) -> void:
 	report["on_you"] = int(report.get("on_you", 0)) + 1
 	var cam: Camera3D = player.camera
 	var eye0 := cam.global_position
@@ -550,9 +551,12 @@ func on_you(sk: Node3D = null, lie := Vector3.INF) -> void:
 		VeilCreatureLook.close_up(n, cam.global_position, 1.0 - 0.75 * k)
 	Sfx.bank_at("ss_ground", land, 4.0, 6.0)
 	Sfx.play("impact", land, 2.0)
-	Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 2.0, 6.0)
 	report["lies_at"] = land
-	_dead(n)
+	if then.is_valid():
+		then.call(land)
+	else:
+		Sfx.bank_at("sk_fury", land + Vector3(0, 0.6, 0), 2.0, 6.0)
+		_dead(n)
 	await _t(0.85)
 	var lt := lamp.create_tween()
 	lt.tween_property(lamp, "light_energy", 0.0, 1.0)

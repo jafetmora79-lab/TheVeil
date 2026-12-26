@@ -352,6 +352,7 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 	var events: Array = o.get("events", [])                       # [{"at": 0..1 of the way, "call": Callable}]: fired once, in passing
 	_go(sg, String(o.get("title", "RUN!  CLICK RAPIDLY")) + ("   -   SPACE JUMPS" if not hurdles.is_empty() else ""), String(o.get("hint", "LEFT CLICK, AGAIN AND AGAIN")), t_run * 1.45 + 2.0, 1.0 / (t_run * 3.1), String(o.get("sound", "hs_hold")))
 	var u_p := lead
+	var wait: float = float(o.get("wait", 0.0))                 # (it is still getting to its feet)
 	var t := 0.0
 	var caught := false
 	while not _over:
@@ -372,14 +373,14 @@ func run(w: Node, pts: Array, chasers: Array, o := {}) -> Dictionary:
 				ev["fired"] = true
 				(ev["call"] as Callable).call()
 		_place_player(u_p, t, dt)
-		var front := minf(t * speed, cap_u)
+		var front := minf(maxf(t - wait, 0.0) * speed, cap_u)
 		_run_chasers(chasers, front, spacing, cap_u, base_y, dt)
 		if front >= u_p - 1.6 and front < cap_u:
 			caught = true
 			sg.abort_rescue()
 			_over = true
 	if _won:
-		var front2 := minf(t * speed, cap_u)
+		var front2 := minf(maxf(t - wait, 0.0) * speed, cap_u)
 		while u_p < total - 0.15:                       # the bar is full: they make it. What is behind them comes on all the same, and closes up without getting there
 			await Game.clock.frame
 			var d2 := get_process_delta_time()

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cu7el77vebs2q"
-path="res://.godot/imported/notebook_notebook.png-47258f802843a35c20805a81ecd45961.ctex"
+uid="uid://bbmxr2vpayxov"
+path="res://.godot/imported/water_tablets_tablets.png-b4de4a18f904741d899e4093b5197a99.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c50a14cab1986d80f14f190cd0ca7997"
+"md5": "0fa42182cc6c7bb86c0c7d2d977b388f"
 }
 
 [deps]
 
-source_file="res://game/prototypes/request_items/notebook_notebook.png"
-dest_files=["res://.godot/imported/notebook_notebook.png-47258f802843a35c20805a81ecd45961.ctex"]
+source_file="res://game/prototypes/request_items/water_tablets_tablets.png"
+dest_files=["res://.godot/imported/water_tablets_tablets.png-b4de4a18f904741d899e4093b5197a99.ctex"]
 
 [params]
 

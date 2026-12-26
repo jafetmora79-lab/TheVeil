@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3gyirvf70mpb"
-path="res://.godot/imported/cassette_tape.png-f9350b9b19c8a15e6eb40c515f3d533c.ctex"
+uid="uid://be3gbdffm7sdi"
+path="res://.godot/imported/hammer_and_nails_nails.png-d3e210e3b71969aa906fc9f0545db9dc.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "a846ba7f307f3c7c9fab959eb1c6e50f"
+"md5": "832b983a14402a43e81526974bd156c6"
 }
 
 [deps]
 
-source_file="res://game/prototypes/request_items/cassette_tape.png"
-dest_files=["res://.godot/imported/cassette_tape.png-f9350b9b19c8a15e6eb40c515f3d533c.ctex"]
+source_file="res://game/prototypes/request_items/hammer_and_nails_nails.png"
+dest_files=["res://.godot/imported/hammer_and_nails_nails.png-d3e210e3b71969aa906fc9f0545db9dc.ctex"]
 
 [params]
 

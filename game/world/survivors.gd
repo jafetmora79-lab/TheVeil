@@ -576,12 +576,14 @@ func _return_summary(n: String, added: Dictionary) -> void:
 
 func _send_home(n: String) -> void:
 	var body: Node3D = world.animators[n].root
-	if not body.has_meta("shelter_feet"):
-		return
+	if not body.has_meta("shelter_feet") or not _home(body).is_finite():
+		return                                               # (no place of their own yet: roll_call.gd has one for them)
 	var home := _home(body)
 	var c5: Node = world.expedition._c5()
 	if body.get_parent() == world.market and c5 and c5._in_store(body.position):
 		world.npc_walk(n, home, 1.4)
+	elif body.get_parent() == world.market and world.roll:
+		pass                                                 # still outside: the doors stay open for them (expedition.secure > roll_call.gd)
 	else:
 		world._place_unseen(body, home)
 

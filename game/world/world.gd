@@ -122,6 +122,10 @@ func _ready() -> void:
 	survivors.name = "Survivors"
 	add_child(survivors)
 	survivors.setup.call_deferred(self)
+	roll = load("res://game/world/roll_call.gd").new()                 # (nobody is left outside)
+	roll.name = "RollCall"
+	add_child(roll)
+	roll.setup(self)
 	nights = load("res://game/world/nights.gd").new()                  # (who eats, who keeps watch, the back door)
 	nights.name = "Nights"
 	add_child(nights)
@@ -807,6 +811,7 @@ const SURVIVORS := preload("res://game/world/survivors.gd")
 var survivors: Node
 var peril: VeilPeril                      ## what happens to whoever comes along on a supply trip (game/world/peril.gd)
 var forest: VeilForestTrail               ## the way through the woods (game/world/forest_trail.gd)
+var roll: Node                            ## game/world/roll_call.gd
 var nights: Node                          ## game/world/nights.gd
 var sidearm: Node
 var screen_fx: Node
@@ -1183,7 +1188,7 @@ func place_survivor(npc: Node3D, local_point: Vector3) -> bool:
 		var point := Vector3(saved[0], saved[1], saved[2])
 		var floor_point := VeilSurvivorBody.floor_at(get_world_3d().direct_space_state, point)
 		if floor_point.is_finite() and floor_point.distance_to(point) < 0.15 \
-				and point.distance_to(requested) <= 30.0 and body.is_clear(floor_point):
+				and point.distance_to(requested) <= 30.0 and (inside_market(point) or not inside_market(requested)) and body.is_clear(floor_point):
 			restored = body.place_at(floor_point)
 	if not restored and _walks_there(body, animator, requested):
 		if body.get_parent() == market:
@@ -5348,6 +5353,12 @@ func use_healing_item(id: String) -> bool:
 	save()
 	return true
 
+## Within the four walls of the supermarket.
+func inside_market(p: Vector3) -> bool:
+	var l: Vector3 = market.to_local(p)
+	return l.z > 3.3 and l.z < 17.6 and absf(l.x) < 20.0
+
+
 func shelter_roster() -> Array:
 	var roster := []
 	for speaker in animators:
@@ -5402,7 +5413,8 @@ func save(path := "") -> void:
 			var feet: Vector3 = body.get_meta("shelter_feet")
 			var an = animators.get(speaker)
 			if an and not an.is_walking():
-				feet = body.global_position          # where they stand now: they stay there after a load
+				if inside_market(body.global_position) or not inside_market(feet):      # (never a place outside for somebody who lives in here)
+					feet = body.global_position      # where they stand now: they stay there after a load
 			positions[speaker] = {"home": body.get_meta("shelter_home"), "feet": [feet.x, feet.y, feet.z]}
 	Game.world_state["shelter_npc_positions"] = positions
 	if Game.has_flag("p4_started"):

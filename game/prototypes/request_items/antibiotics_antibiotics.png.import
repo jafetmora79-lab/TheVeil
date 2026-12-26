@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3be3ed4vqiso"
-path="res://.godot/imported/pocketknife_knife.png-b4fb3c013187a8cbfcd67bbf772bcb9e.ctex"
+uid="uid://7uda175enmsi"
+path="res://.godot/imported/antibiotics_antibiotics.png-32fa254e48d102362d10ce79283f9bd4.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "e4fffdb9793eeba1794a1ee1d289434c"
+"md5": "d6abd085acf43e53babc4c0d5f249091"
 }
 
 [deps]
 
-source_file="res://game/prototypes/request_items/pocketknife_knife.png"
-dest_files=["res://.godot/imported/pocketknife_knife.png-b4fb3c013187a8cbfcd67bbf772bcb9e.ctex"]
+source_file="res://game/prototypes/request_items/antibiotics_antibiotics.png"
+dest_files=["res://.godot/imported/antibiotics_antibiotics.png-32fa254e48d102362d10ce79283f9bd4.ctex"]
 
 [params]
 

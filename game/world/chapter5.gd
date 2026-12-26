@@ -986,13 +986,13 @@ func _on_rest(_id: String) -> void:
 var doors_smashed := false              ## the Hounds are through them (evacuation.gd): nothing shuts them any more
 
 
-func _set_doors(open: bool) -> void:
+func _set_doors(open: bool, for_somebody := false) -> void:      # for_somebody: one of theirs is standing outside (roll_call.gd)
 	if doors_smashed and not open:
 		return
 	if open == _doors_open:
 		return
 	# the doors stay SHUT while something has to happen inside first (the gun handover): nobody inside gets out until it is done (a player outside can always come in)
-	if open and world.get("sidearm") != null and world.sidearm.handover_pending() and _in_store(market.to_local(world.player.global_position)):
+	if open and not for_somebody and world.get("sidearm") != null and world.sidearm.handover_pending() and _in_store(market.to_local(world.player.global_position)):
 		return
 	_doors_open = open
 	for tw in _door_tweens:

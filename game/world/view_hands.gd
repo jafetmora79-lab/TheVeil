@@ -2,7 +2,8 @@ extends RefCounted
 class_name VeilViewHands
 ## THE VEIL - the protagonist's hands in first person. Modelled hands (game/prototypes/hands/hands.glb, made by
 ## game/tools/blender/make_hands.py), one for each thing that is held, its fingers closed on exactly that model:
-##   gun_right + gun_support (the handgun), torch (the flashlight), bottle, bar, pack, can (what is drunk, eaten, taken).
+##   gun_right + gun_support (the handgun), torch (the flashlight), bottle, bar, pack, can (what is drunk, eaten, taken),
+##   shove (flat against what is pushed off, its middle at the origin, the player towards +z: mimic_hound.gd; the left one is the right one mirrored).
 ## Each stands in the space of what it holds, so it is simply added to that model and moves with it. The support hand
 ## sits on its own node so a reload can take it down to the magazine and back.
 

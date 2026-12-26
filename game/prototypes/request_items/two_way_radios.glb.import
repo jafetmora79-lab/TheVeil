@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cx8gp05wy5x6o"
-path="res://.godot/imported/pocketknife.glb-64dcf35a4fb53cde364dd64bd474a20e.scn"
+uid="uid://bo5kbdsyjn2tl"
+path="res://.godot/imported/two_way_radios.glb-7309fc2ce60f4ceb3037feea32b35442.scn"
 
 [deps]
 
-source_file="res://game/prototypes/request_items/pocketknife.glb"
-dest_files=["res://.godot/imported/pocketknife.glb-64dcf35a4fb53cde364dd64bd474a20e.scn"]
+source_file="res://game/prototypes/request_items/two_way_radios.glb"
+dest_files=["res://.godot/imported/two_way_radios.glb-7309fc2ce60f4ceb3037feea32b35442.scn"]
 
 [params]
 

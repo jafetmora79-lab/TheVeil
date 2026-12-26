@@ -3,7 +3,7 @@ class_name VeilTrips
 ## THE VEIL - what makes a supply trip a choice (world.trips; supplies step 2). Only while a run is on (expedition.active()); the story's own steps are untouched.
 ##   the bag       BAG kilos of supplies (food, water, medicine, boards; nothing else counts). Full: what is too much goes to whoever came along, else one puts something down for it.
 ##   the trunk     of the player's car: far more room. Emptied into the stores by itself when the car is back at the shelter; if it was left out in town, so is what lies in it.
-##   a request     once a day somebody asks for a thing before the player goes. It lies in a cupboard of one of the houses, marked on the map. Brought: trust. Promised and not brought by night: some of it lost.
+##   a request     once a day somebody asks for something that keeps them alive (WANTS: what it does from then on: _good) before the player goes. It lies in a cupboard of one of the houses, marked on the map. Brought: trust. Promised and not brought by night: some of it lost.
 ##   who comes     Marcus shoots, if he is lent the gun (the player's own rounds), and pulls things off; Eddie carries 10 kg; Ruth knows where medicine lies; Sarah hears them first (and what sits over a door).
 ##   going late    a second run on the same day: it begins where the first would be after ten minutes, more often, darker, and better things lie about. Whoever went is tired tonight.
 ## Skitters over doorways: game/world/door_ambush.gd. How hard they bite: `bite()` (Settings > Scare intensity).      Test: trips_test
@@ -14,21 +14,22 @@ const BULK := ["food", "water", "medical", "boards"]
 const LATE_AT := 600.0                   ## seconds of danger a late run begins with
 const LATE_FINDS := ["painkillers", "barricade_boards", "handgun_rounds", "canned_food", "painkillers"]
 const HELP_R := 7.0
-## who: [the thing, what they call it, how they ask, what they say when it is there, what they say when it is not]
+## who: [the thing, what they call it, how they ask, what they say when it is there, what they say when it is not, what it is good for (GOOD does it)]
+## The owner's rule (2026-12-26): nobody is sent out there for a trinket. What is asked for keeps people alive, and does something in the game from then on.
 const WANTS := {
-	"Ruth": ["want_notebook", "a notebook", "I'm keeping count of the food on the back of a receipt, and I've run out of receipt. If you see a notebook, any notebook...",
-		"You remembered. Now I can do this properly.", "Never mind the notebook. I'll keep it in my head."],
-	"Sarah": ["want_watch", "a watch", "All the clocks in here stopped. At night I can't tell if it's nearly over. If you found a watch, one that runs...",
-		"It's ticking. Thank you. You don't know what that does for me.", "It's all right about the watch. I'll just count."],
-	"Eddie": ["want_tape", "a cassette", "It's too quiet in here. There's a tape deck in the office and nothing to put in it. Any tape. I'm not proud.",
-		"Oh, this is terrible music. I love it. Thank you.", "No tape? No, it's fine. I'll hum."],
-	"Marcus": ["want_knife", "a pocketknife", "Noah always wanted a pocketknife. I kept saying when he's older. If you come across one, I'd like to have it for him.",
-		"He'll like this one. When I give it to him... Thank you.", "Forget the knife. It was a stupid thing to ask."],
-	"Survivor": ["want_paper", "something to read", "You know what I miss? The paper. Even an old one. I'd read the adverts twice.",
-		"Tuesday's. Before all of it. Look, it was going to be sunny.", "No paper? Well. Nothing in it would be true any more."],
+	"Ruth": ["want_pills", "antibiotics", "One dirty cut, that's all it takes in here, and I've got nothing for it. Somebody out there never finished their antibiotics.",
+		"Real antibiotics. Do you know what this is worth? Thank you.", "Then nobody gets cut. Nobody.", "Everybody who is hurt gets better, and there is medicine for two more."],
+	"Sarah": ["want_radio", "a pair of two-way radios", "I can see half the town from the roof. I watch them come at you, and I can't say a word. If we had a pair of radios...",
+		"Testing. You hear me? Good. From now on I see it, you know it.", "Then I'll keep watching. And hope you look up.", "From the roof she tells you what is coming, on every supply run."],
+	"Eddie": ["want_nails", "a hammer and nails", "Those boards on the back door? They're leaning. We're calling it a barricade and they're leaning. I need a hammer and nails.",
+		"Now that's a door. Let them come and knock.", "No nails. So we lean them again. Harder.", "The back door holds better, every night."],
+	"Marcus": ["want_rounds", "a box of rounds", "I counted what's left for that gun. It isn't enough for one bad night. Half this town kept a box in a drawer somewhere.",
+		"That's more like it. Make them count.", "Then we don't miss. That's the plan.", "12 rounds for the handgun."],
+	"Survivor": ["want_tablets", "water tablets", "The tap in the back still runs. It runs brown. With purification tablets we could drink that. Campers have them, hunters too.",
+		"Smells like a swimming pool. Best thing I ever drank.", "Bottles, then. As long as there are bottles.", "Four days of water for one person, out of the tap."],
 }
 const KIT := ["want_kit", "a first aid kit", "%s isn't getting better by itself. Painkillers won't do it. Somebody out there must have had a proper first aid kit.",
-	"Hold still, %s. This is the real thing.", "We'll have to make do for %s."]
+	"Hold still, %s. This is the real thing.", "We'll have to make do for %s.", "%s gets better."]
 
 static var on := true                     ## (tests) off: as it was before
 var world: Node
@@ -66,6 +67,12 @@ func setup(w: Node) -> void:
 	ambush.name = "DoorAmbush"
 	add_child(ambush)
 	ambush.setup(w)
+	var old := String(st()["req"].get("item", ""))      # (a save from before what they ask for was changed)
+	if old != "" and Game.item_info(old).is_empty():
+		st()["req"] = {}
+	for id in Game.inventory.duplicate():
+		if String(id).begins_with("want_") and Game.item_info(String(id)).is_empty():
+			Game.inventory.erase(id)
 	for i in 6:                                # (after the houses have been opened)
 		await Game.clock.frame
 	_lay_out()
@@ -104,6 +111,7 @@ func _process(delta: float) -> void:
 	_trunk_tick()
 	if now:
 		_ruth_tick()
+		_radio()
 
 
 # ------------------------------------------------------------------ the bag
@@ -314,7 +322,7 @@ func _asker() -> Array:
 			for by in ["Ruth", "Eddie", "Marcus", "Sarah"]:
 				if by != n and by in world.shelter_roster():
 					return [by, n]
-	var who: Array = world.shelter_roster().filter(func(k): return WANTS.has(k) and not Game.world_state.get("trips_given", []).has(k))
+	var who: Array = world.shelter_roster().filter(func(k): return WANTS.has(k) and not gear(WANTS[k][0]) and (k != "Marcus" or (world.sidearm != null and world.sidearm.has_gun())))
 	if who.is_empty():
 		return []
 	return [who[ex._today() % who.size()], ""]
@@ -343,7 +351,7 @@ func ask(choice: Node) -> void:
 	if not _hide_it():
 		st()["req"] = {}
 		return
-	var i: int = await choice.ask("%s ASKS YOU SOMETHING\n\"%s\"" % [VeilNights.called(a[0]).to_upper(), _words(2)], ["I'll Look for It", "I Can't Promise That"], world.player)
+	var i: int = await choice.ask("%s ASKS YOU SOMETHING\n\"%s\"\n\n%s:  %s" % [VeilNights.called(a[0]).to_upper(), _words(2), _words(1).capitalize(), _words(5)], ["I'll Look for It", "I Can't Promise That"], world.player)
 	if i != 0:
 		_forget_it()
 		return
@@ -362,8 +370,11 @@ func _hide_it() -> bool:
 	var k: int = absi(("req%d%s" % [r["day"], r["by"]]).hash())
 	for i in hs.size():
 		var h = hs[(k + i) % hs.size()] if not r.has("house") else hs.filter(func(x): return String(x.house.name) == r["house"])[0]
-		if h.add_find("request", String(r["item"]), "exp/request_%d" % int(r["day"])) != null:
+		if h.add_find("request", String(r["item"]), "exp/request_%d" % int(r["day"]), String(r.get("at", ""))) != null:
 			r["house"] = String(h.house.name)
+			var c: Interactable = h._loot_container["request"]
+			r["at"] = String(h.house.get_path_to(c))
+			c.ajar()                                       # (a hand open: the eye goes to it)
 			return true
 		if r.has("house"):
 			break
@@ -471,6 +482,7 @@ func found(id: String, by: Node) -> void:
 		Dialogue.say("want_given_" + who.to_lower(), false, true)
 		_hand_over()
 		_said.clear()                               # (it has been said)
+		ex._hint(String(WANTS[who][5]))
 		return
 	Dialogue.say("want_found_" + who.to_lower(), false, true)
 
@@ -481,19 +493,61 @@ func _hand_over() -> void:
 		return
 	var by := String(r["by"])
 	Game.remove_item(String(r["item"]))
-	_said.append("%s:  \"%s\"" % [VeilNights.called(by), _words(3)])
+	_said.append("%s:  \"%s\"\n%s" % [VeilNights.called(by), _words(3), _words(5)])
 	world.survivors.award("request:%d" % int(r["day"]), {by: 8}, 3)
 	world.survivors.remember(by, "brought_it")
 	if r["for"] != "":
 		world.survivors.set_health(String(r["for"]), "recovering")
 		world.survivors.award("request_for:%d" % int(r["day"]), {String(r["for"]): 6})
 	else:
-		var g: Array = Game.world_state.get("trips_given", [])
-		g.append(by)
-		Game.world_state["trips_given"] = g
+		_good(by)
 	st()["req"] = {}
 	if String(Game.world_state.get("map_dest", "")) == "part:request":
 		Game.world_state.erase("map_dest")
+
+
+## What somebody asked for once is there for good: {item: true}.
+static func gear(id: String) -> bool:
+	return bool((Game.world_state.get("trips_gear", {}) as Dictionary).get(id, false))
+
+
+## What it is good for, from now on (gear() is asked by nights.gd::holds and _radio).
+func _good(by: String) -> void:
+	var g: Dictionary = Game.world_state.get("trips_gear", {})
+	g[String(WANTS[by][0])] = true
+	Game.world_state["trips_gear"] = g
+	var stock := Game.shelter_stock()
+	match by:
+		"Ruth":
+			for n in world.survivors.NAMES:
+				if n in world.shelter_roster() and world.survivors.health(n) in ["injured", "serious"]:
+					world.survivors.set_health(n, "recovering")
+			stock["medical"] = int(stock.get("medical", 0)) + 2
+		"Survivor":
+			stock["water"] = int(stock.get("water", 0)) + 4
+		"Marcus":
+			world.sidearm.st()["reserve"] = world.sidearm.reserve() + 12
+	Game.world_state["shelter_stock"] = stock
+
+
+## Sarah on the roof with the other radio: she sees what comes, and says from where. Not when she came along (survivors.gd: then she hears it), and nothing from under a roof.
+var _told := {}
+
+
+func _radio() -> void:
+	if not gear("want_radio") or companion() == "Sarah" or not "Sarah" in world.shelter_roster() or world.in_talk() or (world.fear and is_finite(world.fear.ceiling_over(world.player.global_position))):
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	for c in ex.creatures:
+		var n := c.get("node") as Node3D
+		if n == null or not is_instance_valid(n) or not n.is_inside_tree() or _told.has(n.get_instance_id()):
+			continue
+		var d: float = world.player.global_position.distance_to(n.global_position)
+		if d < 45.0 and not (d < 22.0 and cam != null and cam.is_position_in_frustum(n.global_position + Vector3(0, 0.8, 0))):
+			_told[n.get_instance_id()] = true
+			report["radio"] = int(report.get("radio", 0)) + 1
+			ex._hint("Sarah, on the radio: \"Something's coming, %s.\"" % world.survivors._dir_word(n.global_position))
+			return
 
 
 ## The night has come (nights.gd): what was promised and is not there. Returns a line for the morning, or "".

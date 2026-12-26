@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ccj66mpk4pby3"
-path="res://.godot/imported/newspaper.glb-0781109329e7b6f4fd798801e4170a33.scn"
+uid="uid://cvgmsljjluluf"
+path="res://.godot/imported/water_tablets.glb-57b37cb3f0aa2d5ebb1fc8a8dfea5ac4.scn"
 
 [deps]
 
-source_file="res://game/prototypes/request_items/newspaper.glb"
-dest_files=["res://.godot/imported/newspaper.glb-0781109329e7b6f4fd798801e4170a33.scn"]
+source_file="res://game/prototypes/request_items/water_tablets.glb"
+dest_files=["res://.godot/imported/water_tablets.glb-57b37cb3f0aa2d5ebb1fc8a8dfea5ac4.scn"]
 
 [params]
 

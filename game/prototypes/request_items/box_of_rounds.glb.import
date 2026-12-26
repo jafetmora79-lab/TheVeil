@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c7xnvpdw1e05f"
-path="res://.godot/imported/wristwatch.glb-80153d84e5f2f93ba395b761419f1b6a.scn"
+uid="uid://bn013ljdh56l3"
+path="res://.godot/imported/box_of_rounds.glb-bf597d5aa5a520decc96e326285ec92f.scn"
 
 [deps]
 
-source_file="res://game/prototypes/request_items/wristwatch.glb"
-dest_files=["res://.godot/imported/wristwatch.glb-80153d84e5f2f93ba395b761419f1b6a.scn"]
+source_file="res://game/prototypes/request_items/box_of_rounds.glb"
+dest_files=["res://.godot/imported/box_of_rounds.glb-bf597d5aa5a520decc96e326285ec92f.scn"]
 
 [params]
 

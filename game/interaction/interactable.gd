@@ -267,6 +267,16 @@ func set_open(v: bool, instant := false) -> void:
 	tw.tween_callback(func(): _busy = false)
 
 
+## Left standing a hand open, though it still counts as shut: one sees from across the room that there is something about it (trips.gd).
+func ajar() -> void:
+	if is_open or target == null or taken:
+		return
+	if kind == "slide":
+		target.transform = Transform3D(_base.basis, _base.origin + _base.basis * (slide_axis.normalized() * minf(0.09, slide_dist * 0.35)))
+	elif kind == "hinge":
+		target.transform = Transform3D(_base.basis * Basis(hinge_axis.normalized(), deg_to_rad(open_deg * 0.25)), _base.origin)
+
+
 func _take(instant: bool) -> void:
 	set_focus(false)
 	taken = true

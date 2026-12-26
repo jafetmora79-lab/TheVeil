@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://4kaq80rkk345"
-path="res://.godot/imported/notebook.glb-987fd2cc65c2e7b8678a9e151a2d9bf6.scn"
+uid="uid://bansp5xrhg2wt"
+path="res://.godot/imported/hammer_and_nails.glb-ea8ddea5451ed4d59990642424eb4484.scn"
 
 [deps]
 
-source_file="res://game/prototypes/request_items/notebook.glb"
-dest_files=["res://.godot/imported/notebook.glb-987fd2cc65c2e7b8678a9e151a2d9bf6.scn"]
+source_file="res://game/prototypes/request_items/hammer_and_nails.glb"
+dest_files=["res://.godot/imported/hammer_and_nails.glb-ea8ddea5451ed4d59990642424eb4484.scn"]
 
 [params]
 
