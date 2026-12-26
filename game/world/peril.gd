@@ -2,7 +2,7 @@ extends Node
 class_name VeilPeril
 ## THE VEIL - whoever comes along on a supply trip is prey like the player (world.peril; supply trips only: a creature with a mind, hunt.gd).
 ##   choose(ai)     whom it goes for: whoever it sees, the nearer one first; whoever hides is not seen. (hound_ai.gd: `prey`, null = the player)
-##   hiding         the player hides: so do they, in another wardrobe or crouched behind something. Found like the player is: seen getting in, or by a nose at the door
+##   hiding         something is near (`_threat`), or the player hides: they get out of sight BY THEMSELVES, into any of the hiding places (hide_spots.gd) or behind something, and stay there till it is gone. Found like the player is: seen getting in, or by a nose at the door
 ##   held, dragged  it has them down, then it drags them off, and they bleed: the player pulls it off them (clicks), or a shot does it. They are hurt then and go on limping
 ##   too late       Ruth or Sarah: dead, and the other one goes out after her and does not come back (who.gd: from then on the story is the one without them).
 ##                  Eddie or Marcus: the story cannot be told without them: "EDDIE IS DEAD", back to the last save
@@ -18,6 +18,8 @@ const NEEDED := ["Eddie", "Marcus"]
 const GAIT := preload("res://game/prototypes/monsters_meshy/hound_gait.gd")
 const HURT_LINE := {"Eddie": "I'm okay. I'm okay. Oh God, I'm not okay. ...Thank you.", "Marcus": "You came back for me. I won't forget that.",
 	"Ruth": "Give me a second. It's not as deep as it looks. ...It's deep.", "Sarah": "I thought you'd run. I really thought you'd run."}
+
+const WARN := {"Eddie": "Nope. Nope. Something's out there. Hide!", "Marcus": "Contact. Get out of sight.", "Ruth": "Something's coming. Hide, quickly.", "Sarah": "I hear it. Hide!"}
 
 var world: Node
 var ex: Node
@@ -192,10 +194,14 @@ func _physics_process(delta: float) -> void:
 	match state:
 		"":
 			_stoop()
-			if near != null and (world.player.hiding or _alone(near, b)):
-				if near.prey == b and String(near.state) == "CHASE" and not world.player.hiding:
-					_follow().start()                                 # (it has seen them already: they run to the player)
-				else:
+			_brave -= 0.2
+			if near == null and _brave <= 0.0:
+				near = _threat(b.global_position)
+			if near != null and not _low and not world.survivors._searching:
+				var d: float = near.body.global_position.distance_to(b.global_position)
+				if near.prey == b and String(near.state) == "CHASE" and d < 9.0 and not world.player.hiding:
+					_follow().start()                                 # (it is right behind them: they run to the player)
+				elif world.player.hiding or d < (12.0 if _brave > 0.0 else 26.0):
 					_hide(near)
 		"hiding":
 			_walk_t += 0.2
@@ -209,8 +215,14 @@ func _physics_process(delta: float) -> void:
 				_settle_in(b)
 		"hidden":
 			_noses()
+			if near == null:
+				near = _threat(b.global_position, true)
 			_stay = 0.0 if near != null else _stay + 0.2
-			if not world.player.hiding and (_stay > 2.5 or _flat(world.player.global_position, b.global_position) > 14.0):
+			# the player has gone on: they come after, once it is not right there
+			var left: bool = _flat(world.player.global_position, b.global_position) > 26.0 and (near == null or near.body.global_position.distance_to(b.global_position) > 13.0)
+			if left:
+				_brave = 10.0
+			if not world.player.hiding and (_stay > 2.5 or left):
 				_come_out()
 
 
@@ -252,10 +264,24 @@ func _nearest(at: Vector3) -> Node:
 	return best
 
 
-## Told to wait somewhere, and something comes: they do not stand there for it.
-func _alone(near: Node, b: Node3D) -> bool:
-	var f := _follow()
-	return f != null and not f.active and not _low and not world.survivors._searching and near.body.global_position.distance_to(b.global_position) < 18.0 and world.player.global_position.distance_to(b.global_position) > 5.0
+## Something that is not after anybody yet, but near enough to be seen or heard by them.
+func _threat(at: Vector3, listening := false) -> Node:
+	var best: Node = null
+	var d := 28.0 if listening else 24.0
+	for ai in hunt.hunters():
+		var k: float = ai.body.global_position.distance_to(at)
+		if ai.flee or ai.hold or k >= d:
+			continue
+		if k > 13.0 and not listening and not world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.4, 0), ai.body.global_position + Vector3(0, 0.7, 0), 1,
+				[body().get_rid(), ai.body.get_rid(), world.player.get_rid()])).is_empty():
+			continue
+		d = k
+		best = ai
+	return best
+
+
+var _brave := 0.0                          ## (just come out to catch up: nothing far off sends them back in)
+var _said := -60000
 
 
 func _flat(a: Vector3, c: Vector3) -> float:
@@ -277,8 +303,12 @@ func _hide(near: Node) -> void:
 	if f:
 		f.stop()
 	var an := _an()
-	an.crouch = 1.0
+	var close: bool = near.body.global_position.distance_to(b.global_position) < 14.0
+	an.crouch = 1.0 if close else 0.0
 	an.physical = false
+	if not world.player.hiding and Time.get_ticks_msec() - _said > 60000 and not world.in_talk():
+		_said = Time.get_ticks_msec()
+		ex._hint("%s: \"%s\"" % [VeilNights.called(who()), WARN.get(who(), "Hide. Now.")])
 	var par := b.get_parent_node_3d()
 	var way: Array = world.npc_route(par, b.position, par.to_local(_place["at"]), b as VeilSurvivorBody, false, true)
 	var n = hunt.nav_at(b.global_position, 0.6)
@@ -288,27 +318,32 @@ func _hide(near: Node) -> void:
 	if way.is_empty():
 		_place = {"h": null, "at": b.global_position}
 		return
-	an.walk_to(way, 2.6)
+	an.walk_to(way, 2.6 if close else 3.3)
 
 
-## Another wardrobe in the same house, else a corner that cannot be seen from where it is (or from the front door).
+## A hiding place that is nearer to them than to it, else a corner that cannot be seen from where it is (or from the front door).
 func _find_place(near: Node, b: Node3D) -> Dictionary:
 	var n = hunt.nav_at(b.global_position, 0.6)
-	var from: Vector3 = near.body.global_position + Vector3(0, 0.8, 0)
+	var it_is: Vector3 = near.body.global_position
+	var from: Vector3 = it_is + Vector3(0, 0.8, 0)
+	var all: Array = []
+	for h in get_tree().get_nodes_in_group("veil_hide"):
+		if not VeilHideSpot.KINDS[h.kind]["npc"] or h.scav_house != (n.house if n != null else null) or h == hunt.spot.get("h"):
+			continue
+		var k: float = b.global_position.distance_to(h.piece.global_position)
+		if k > (12.0 if n != null else 16.0) or absf(h.piece.global_position.y - b.global_position.y) > 1.2 or it_is.distance_to(h.piece.global_position) < k:
+			continue
+		if h.kind == "wardrobe" and h.scav_house == null:
+			continue
+		all.append([k + (3.0 if h.kind == "counter" else 0.0), h])
+	all.sort_custom(func(x, y): return x[0] < y[0])
+	for e in all.slice(0, 4):
+		var at: Vector3 = e[1].front()
+		if n != null or not world.npc_route(b.get_parent_node_3d(), b.position, b.get_parent_node_3d().to_local(at), b as VeilSurvivorBody, false, true).is_empty():
+			return {"h": e[1], "at": at}
 	if n != null:
-		var best = null
-		var d := 11.0
-		for h in get_tree().get_nodes_in_group("veil_hide"):
-			if h.kind != "wardrobe" or h.scav_house != n.house or h == hunt.spot.get("h") or absf(h.front().y - b.global_position.y) > 1.0:
-				continue
-			var k: float = b.global_position.distance_to(h.front())
-			if k < d:
-				d = k
-				best = h
-		if best != null:
-			return {"h": best, "at": best.front()}
 		var door: Dictionary = hunt._outer_door(n)
-		if hunt.nav_at(near.body.global_position) != n and not door.is_empty():
+		if hunt.nav_at(it_is) != n and not door.is_empty():
 			from = n.out(door["at"]) + Vector3(0, 0.8, 0)
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var vb := b as VeilSurvivorBody
@@ -335,19 +370,24 @@ func _settle_in(b: Node3D) -> void:
 	var an := _an()
 	an.walk_to([])
 	an.free_walk = false
-	if h == null or not is_instance_valid(h) or _flat(b.global_position, _place["at"]) > 1.0:
+	if h == null or not is_instance_valid(h) or _flat(b.global_position, _place["at"]) > 1.5:
 		_place["h"] = null
+		state = "hidden"
+		an.crouch = 1.0
+		return
+	if not VeilHideSpot.KINDS[h.kind]["shut"]:                       # (behind a counter: low, and still there to be seen from the side)
 		state = "hidden"
 		an.crouch = 1.0
 		return
 	_busy = true
 	h.open(1.0, 0.2)
-	Sfx.play("door_open", h.front(), -12.0, 1.3)
+	if h.kind in ["wardrobe", "dumpster"]:
+		Sfx.play("door_open", h.front(), -12.0, 1.3)
 	b.collision_layer = 0
-	an.crouch = 0.4
+	an.crouch = 1.0 if h.low() else 0.4
 	var from := b.global_position
-	var to: Vector3 = h.piece.to_global(Vector3(0, 0, 0.12))
-	to.y = from.y
+	var to: Vector3 = h.inside()
+	to.y = from.y + (0.35 if h.kind == "dumpster" else 0.0)
 	an.face_towards(from + (from - to) * 4.0)
 	await _slide(b, from, to, 0.55)
 	h.open(0.0, 0.3)
@@ -394,6 +434,8 @@ func _noses() -> void:
 
 
 func _out_of(b: Node3D, h: Node) -> void:
+	if is_instance_valid(h):
+		h.left()
 	b.visible = true
 	_in = false
 	_an().crouch = 0.0

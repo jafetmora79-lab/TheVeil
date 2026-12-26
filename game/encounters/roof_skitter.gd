@@ -54,9 +54,10 @@ func eligible() -> bool:
 		and not (world.get("_cine") and is_instance_valid(world.get("_cine"))))
 
 
+## In the passage behind the house, between its back wall and the wreck of the house behind (which begins at z 16): out of doors, never from inside that one.
 func near_porch() -> bool:
 	var p: Vector3 = house.to_local(world.player.global_position)
-	return absf(p.x) < 5.5 and p.z > 12.0 and p.z < 26.0 and p.y < 2.0 and p.y > -1.0   # out to the street side of the yard fence (z 13.7)
+	return absf(p.x) < 8.0 and p.z > 12.6 and p.z < 15.8 and p.y < 2.0 and p.y > -1.0 and not is_finite(world.fear.ceiling_over(world.player.global_position))
 
 
 func _process(delta: float) -> void:
@@ -230,7 +231,7 @@ func _go(pts: Array, speed: float, gait: String, hop := false, each := Callable(
 			_fwd = _fwd.slerp(d.normalized(), minf(1.0, dt * 14.0)).normalized() if _fwd.dot(d.normalized()) > -0.98 else d.normalized()
 			grounded = jump == 0.0
 			var at := from.lerp(q, k)
-			creature.global_position = Vector3(at.x, (creature.global_position.y if grounded else _ground(at).y + sin(k * PI) * jump), at.z)
+			creature.global_position = Vector3(at.x, (creature.global_position.y if grounded else at.y + sin(k * PI) * jump), at.z)
 			if not grounded:
 				creature.global_basis = Basis(Vector3.UP, atan2(_fwd.x, _fwd.z)).scaled(creature.scale)
 			if each.is_valid():
@@ -335,10 +336,16 @@ func _encounter() -> void:
 	Sfx.bank_at("ss_rush", edge, 2.0, 8.0)
 	VeilCreatureLook.skitter_anim(creature, "attack", 0.0, 0.06)
 	var near := foot if open else _ground(saved_position - to * 2.6) + Vector3(0, 1.0, 0)
+	var to1 := to
+	if not open and not _open_line(saved_position, _ground(saved_position - to * 2.6)):      # (a fence between them: over it, and down in the passage beside them)
+		var b := _beside()
+		if b.is_finite():
+			near = b + Vector3(0, 1.0, 0)
+			to1 = ((saved_position - b) * Vector3(1, 0, 1)).normalized()
 	var secs := 0.34 if open else clampf(edge.distance_to(near) / 15.0, 0.35, 0.6)
 	await _secs(secs, func(k):
 		creature.global_position = edge.lerp(near, k) + Vector3.UP * sin(k * PI) * (0.7 if open else 1.3)
-		creature.global_basis = Basis(Vector3.UP, atan2(to.x, to.z)) * Basis(Vector3.RIGHT, 0.5 * sin(k * PI) - 0.25)
+		creature.global_basis = Basis(Vector3.UP, lerp_angle(atan2(to.x, to.z), atan2(to1.x, to1.z), k)) * Basis(Vector3.RIGHT, 0.5 * sin(k * PI) - 0.25)
 		cam.fov = lerpf(46.0, fov, k)
 		_eyes(p, cam, 0.35))
 	cam.fov = fov
@@ -350,10 +357,11 @@ func _encounter() -> void:
 		report["rush_m"] = foot.distance_to(stop)
 	grounded = false
 	report["nearest_before_leap"] = ((creature.global_position - saved_position) * Vector3(1, 0, 1)).length()
+	report["fence_between"] = not _open_line(saved_position, _ground(creature.global_position))
 	Sfx.jumpscare("skitter")
 	var hp: float = p.health
 	var off := {"gone": false}
-	await mo.on_you(creature, Vector3.INF, func(land: Vector3): _screech_off(land, off))
+	await mo.on_you(creature, _beside(), func(land: Vector3): _screech_off(land, off))
 	report["won"] = mo.report["on_you_won"]
 	report["cost"] = hp - p.health
 	# the player is up again and it is still there: they watch it go
@@ -403,6 +411,17 @@ func _screech_off(land: Vector3, off: Dictionary) -> void:
 	if is_instance_valid(creature):
 		VeilCreatureLook.leave(creature)
 	creature = null
+
+
+## Where it is flung: along the passage, not through a wall.
+func _beside() -> Vector3:
+	var ax := (house.global_basis.x * Vector3(1, 0, 1)).normalized()
+	for d in [2.3, 1.9]:
+		for s in [-1.0, 1.0]:                                          # (to its way home first)
+			var at := _ground(saved_position + ax * float(d) * s)
+			if absf(at.y - saved_position.y) < 0.5 and _open_line(saved_position, at) and not is_finite(world.fear.ceiling_over(at + Vector3.UP)):
+				return at
+	return Vector3.INF
 
 
 func _direct_home(start: Vector3) -> Array:

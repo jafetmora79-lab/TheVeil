@@ -405,6 +405,24 @@ func _forget_it() -> void:
 	st()["req"] = {}
 
 
+## The three nearest lots of planks, as long as the back door needs any.
+func _board_leads() -> Array:
+	var ns = world.nights
+	if ns == null or not ns.running() or ns.boards() + int(ns.stock()["boards"]) + Game.inventory.count("barricade_boards") >= 3:
+		return []
+	var from: Vector3 = world.player.global_position
+	var out: Array = []
+	for h in _houses():
+		if h.boards != null and is_instance_valid(h.boards) and not h.boards.taken:
+			out.append(["part:boards_" + String(h.house.name), "LOOSE BOARDS", (h.boards.get_parent() as Node3D).global_position])
+	for k in ex.its:
+		var it = ex.its[k]
+		if String(k).begins_with("exp/cache_boards") and is_instance_valid(it) and not it.taken and String(it.item_id) == "barricade_boards":
+			out.append(["part:" + String(k).get_file(), "LOOSE BOARDS", (it as Node3D).global_position])
+	out.sort_custom(func(a, b): return from.distance_squared_to(a[2]) < from.distance_squared_to(b[2]))
+	return out.slice(0, 3)
+
+
 func leads() -> Array:
 	var out: Array = []
 	if not on:
@@ -414,6 +432,7 @@ func leads() -> Array:
 		for h in _houses():
 			if h.loot.has("request") and not h.loot["request"].taken:
 				out.append(["part:request", "FOR %s: %s" % [VeilNights.called(r["by"]).to_upper(), String(_words(1)).to_upper()], (h.loot["request"] as Node3D).global_position])
+	out.append_array(_board_leads())
 	if late():
 		for i in _late_nodes.size():
 			var it = _late_nodes[i]

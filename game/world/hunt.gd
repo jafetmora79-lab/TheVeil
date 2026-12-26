@@ -8,7 +8,8 @@ class_name VeilHunt
 ##   - Skitters             come in over the roof and through a window (`_over_the_roof`); the light of the torch gives the player away from further off, but right in the eyes it stops them for a moment (`dazzled`)
 ##   - the crab             hears best and is nearly blind: who stands still is not seen; it breaks the door in
 ##   - learning             `wise(k)`: what worked on them too often (hiding, throwing things) works less; every night they forget one
-##   - hiding               a wardrobe or a bed (game/world/hide_spots.gd): safe unless it saw them get in; then it has the doors off and drags them out into a struggle
+##   - ways out             every window can be climbed out of (`climb_out`): the way out of a corner; a Hound has to go round by the door
+##   - hiding               wardrobes, beds, tables, showers, fitting rooms, counters, dumpsters, bushes (game/world/hide_spots.gd): safe unless it saw them get in; then it has the doors off and drags them out into a struggle
 ## The brain itself is game/enemies/hound_ai.gd; what is here only answers it (`ai.mind`). Story creatures have no mind set and are as they were.
 
 const CELL := 0.25
@@ -33,6 +34,7 @@ var front := Vector3.ZERO            ## where they stood before they got in (and
 var seen_by: Node = null             ## whoever saw them get in
 var _yaw := 0.0
 var _busy := false
+var _win_t := 0.0
 
 
 static func of(node: Node) -> VeilHunt:
@@ -45,6 +47,7 @@ func setup(w: Node, p_ex: Node) -> void:
 	player = w.player
 	name = "Hunt"
 	add_to_group("veil_hunt")
+	VeilHideSpot.outdoors.call_deferred(w)
 
 
 # ------------------------------------------------------------------ what they hear
@@ -457,6 +460,9 @@ func plan(ai: Node, at: Vector3, sure: bool) -> Array:
 		p = hit["position"]
 		var los := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.8, 0), p + Vector3(0, 0.5, 0), 1, [player.get_rid(), ai.body.get_rid()]))
 		(open if los.is_empty() else hidden).append(p)
+	for h in get_tree().get_nodes_in_group("veil_hide"):      # (a bush, a dumpster, a counter right there: it looks behind that, too)
+		if h.scav_house == null and out.size() < 3 and h.piece.global_position.distance_to(at) < 8.0:
+			out.append(h.front())
 	for p in hidden + open:
 		if out.size() >= (4 if hidden.is_empty() else 5):
 			break
@@ -467,7 +473,7 @@ func plan(ai: Node, at: Vector3, sure: bool) -> Array:
 
 # ------------------------------------------------------------------ hiding
 func hide_in(h: Node) -> void:
-	if not spot.is_empty() or _busy or not player.controls_enabled or world.player_held():
+	if not spot.is_empty() or _busy or not player.controls_enabled or world.player_held() or h.taken():
 		return
 	_busy = true
 	report["hid"] += 1
@@ -503,10 +509,10 @@ func hide_in(h: Node) -> void:
 		t += get_process_delta_time()
 		var k := smoothstep(0.0, 1.0, minf(t / 0.5, 1.0))
 		player.global_position = from.lerp(Vector3(eye.origin.x, from.y, eye.origin.z), k)
-		player.head.position.y = lerpf(y0, eye.origin.y - from.y, minf(k * (1.6 if h.kind == "bed" else 1.0), 1.0))
+		player.head.position.y = lerpf(y0, eye.origin.y - from.y, minf(k * (1.6 if h.low() else 1.0), 1.0))
 		player.set_yaw_pitch(lerp_angle(yaw0, _yaw, k), lerpf(pitch0, 0.0, k))
 	h.open(h.AJAR, 0.3)
-	if h.kind == "wardrobe":
+	if h.kind in ["wardrobe", "dumpster"]:
 		Sfx.play("door_close", front, -10.0, 1.3)
 	_busy = false
 
@@ -523,6 +529,10 @@ func _process(delta: float) -> void:
 			if not n.ready:
 				_build(n, 1)
 				break
+	_win_t -= delta
+	if _win_t <= 0.0:
+		_win_t = 0.3
+		_windows_on()
 	if spot.is_empty() or _busy:
 		return
 	player.set_yaw_pitch(_yaw + clampf(wrapf(player.rotation.y - _yaw, -PI, PI), -spot["h"].WIDE, spot["h"].WIDE), clampf(player._pitch, -0.12, 0.2))
@@ -555,10 +565,11 @@ func come_out(secs := 0.45) -> void:
 	_busy = true
 	var h: Node = spot["h"]
 	h.open(1.0, 0.16 if secs < 0.4 else 0.3)
-	Sfx.play("door_open", front, -10.0 if secs > 0.4 else 2.0, 1.3)
+	if h.kind in ["wardrobe", "dumpster"] or secs < 0.4:
+		Sfx.play("door_open", front, -10.0 if secs > 0.4 else 2.0, 1.3)
 	var from := player.global_position
 	var y0: float = player.head.position.y
-	var y1: float = player.EYE_CROUCH if h.kind == "bed" else player.EYE
+	var y1: float = player.EYE_CROUCH if h.low() else player.EYE
 	var t := 0.0
 	while t < secs:
 		await Game.clock.frame
@@ -572,6 +583,7 @@ func come_out(secs := 0.45) -> void:
 	player.set_physics_process(true)
 	player.hiding = false
 	player._set_prompt("")
+	h.left()
 	spot = {}
 	_busy = false
 	if _torch:
@@ -878,7 +890,95 @@ func _find_windows(n: Nav) -> void:
 		if o.distance_to(flat) > 1.3 or i.distance_to(flat) > 1.7 or not n.in_rooms(i) or n.in_rooms(o):
 			continue
 		n.windows.append({"glass": n.house.to_global(c), "out": (n.house.global_basis * Vector3(out.x, 0, out.y)).normalized(), "o": o, "i": i, "broken": false, "eave": 0.0})
+	_ways_out(n)
 	n.house.get_tree().physics_frame.connect(func(): _find_eaves(n), CONNECT_ONE_SHOT)
+
+
+# ------------------------------------------------------------------ out by the window
+## Cornered in a room: the pane is broken and one is out in the yard. It is loud, and what is in the house has to go round by the door (a Skitter comes after them the same way).
+func _ways_out(n: Nav) -> void:
+	for w in n.windows:
+		var it := Interactable.new()
+		it.kind = "custom"
+		it.label = "Window"
+		it.prompt_text = "[E] Break the Window and Climb Out"
+		var cs := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = Vector3(1.0, 0.95, 0.06)
+		cs.shape = b
+		it.add_child(cs)
+		it.collision_layer = 0
+		it.name = "WayOut"
+		n.house.add_child(it)
+		var o: Vector3 = w["out"]
+		it.global_transform = Transform3D(Basis(Vector3.UP, atan2(o.x, o.z)), (w["glass"] as Vector3) - o * 0.22)
+		it._base = it.transform
+		it.used.connect(func(_by): climb_out(n, w))
+		w["it"] = it
+
+
+func _windows_on() -> void:
+	for k in navs:
+		var n: Nav = navs[k]
+		if not n.ready or not is_instance_valid(n.house) or n.windows.is_empty():
+			continue
+		var on: bool = ex.active() and n.in_rooms(n.local(player.global_position), 0.2) and absf(n.house.to_local(player.global_position).y - n.floor_y) < 1.5
+		for w in n.windows:
+			var it: Interactable = w.get("it")
+			if it == null:
+				continue
+			var want := 8 if on else 0
+			if it.collision_layer != want:
+				it.collision_layer = want
+			if w["broken"]:
+				it.prompt_text = "[E] Climb Out"
+
+
+func climb_out(n: Nav, w: Dictionary) -> void:
+	if not spot.is_empty() or _busy or not player.controls_enabled or world.player_held() or not ex.active():
+		return
+	_busy = true
+	report["climbed"] = int(report.get("climbed", 0)) + 1
+	var glass: Vector3 = w["glass"]
+	var land := n.out(w["o"], n.grid.get_closest_point(w["o"]))
+	player.controls_enabled = false
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	player.shape.disabled = true
+	player._footsteps(false, false, false)
+	player._set_prompt("")
+	if not w["broken"]:
+		w["broken"] = true
+		VeilMoments.break_pane(n.house, glass)
+		VeilCarSounds.play("glass", glass, 3.0)
+		heard(glass, 16.0)
+	Sfx.play("pickup", glass, -6.0, 0.6)
+	var from := player.global_position
+	var y0: float = player.head.position.y
+	var yaw0 := player.rotation.y
+	var pitch0: float = player._pitch
+	var out: Vector3 = w["out"]
+	var sill := Vector3(glass.x, 0.0, glass.z)
+	var t := 0.0
+	while t < 0.95:
+		await Game.clock.frame
+		t += get_process_delta_time()
+		var k := minf(t / 0.95, 1.0)
+		var a := smoothstep(0.0, 0.55, k)
+		var b := smoothstep(0.5, 1.0, k)
+		var at := from.lerp(Vector3(sill.x, from.y, sill.z), a).lerp(Vector3(land.x, land.y, land.z), b)
+		player.global_position = at
+		# the eyes go through the middle of the opening
+		player.head.position.y = lerpf(lerpf(y0, glass.y + 0.1 - at.y, a), player.EYE_CROUCH, b)
+		player.set_yaw_pitch(lerp_angle(yaw0, atan2(-out.x, -out.z), minf(k * 2.2, 1.0)), lerpf(pitch0, -0.12, minf(k * 2.0, 1.0)))
+	player.global_position = land + Vector3(0, 0.03, 0)
+	player._eye = player.EYE_CROUCH
+	player.shape.disabled = false
+	player.set_physics_process(true)
+	Sfx.play("impact", land, -12.0, 0.8)
+	_busy = false
+	if not world.in_talk():
+		player.controls_enabled = true
 
 
 func _roof_ray(a: Vector3, b: Vector3) -> Dictionary:

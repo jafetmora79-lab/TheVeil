@@ -3,6 +3,8 @@ extends SceneTree
 ##   (default)  the houses' grids: every room and hiding place can be reached from the front door
 ##   -- walk=K  a hunter really goes into a third of the houses (K = 0, 1, 2) through a shut door and to the far end
 ##   -- arts    what each kind is good at: the Hound's nose, holding one's breath, the roof and the window, the torch, the crab, what they learn, Scare intensity
+##   -- places  into and out of one hiding place of every kind; nothing solid between the eyes and the room
+##   -- windows out of every window of every house
 ##   -- roofs   a way over the roof of every house for a Skitter
 ##   -- hunt    not told anything it knows nothing; noises; hiding seen and unseen; coming out; leaving again
 const DEV := preload("res://game/chapters/setups/dev_chapter7.gd")
@@ -116,6 +118,10 @@ func _run() -> void:
 	elif "roofs" in args:
 		for s in houses:
 			await _roofs(s)
+	elif "places" in args:
+		await _places(houses)
+	elif "windows" in args:
+		await _windows(houses.filter(func(h): return not "Cabin" in String(h.house.name)))      # (the hunting cabin is one room)
 	elif "hunt" in args:
 		await _hunt(houses)
 	else:
@@ -123,6 +129,63 @@ func _run() -> void:
 			await _reach(s)
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit()
+
+
+func _places(houses: Array) -> void:
+	await built(houses[0])
+	await built(houses[1])
+	var done := {}
+	for h in get_nodes_in_group("veil_hide"):
+		if done.get(h.kind, 0) >= (2 if h.kind != "counter" else 4) or (h.scav_house != null and not h.scav_house in [houses[0].house, houses[1].house]):
+			continue
+		done[h.kind] = done.get(h.kind, 0) + 1
+		var at: Vector3 = h.front()
+		put(at)
+		p.controls_enabled = true
+		await frames(30)
+		var on: bool = h.kind == "wardrobe" or h.its.all(func(i): return i.collision_layer == 8)
+		var was := p.global_position
+		if w.player_held():
+			print("NOTE a scene holds the player at ", h.kind, at)
+			await until(func(): return not w.player_held(), 30.0)
+			put(at)
+			await frames(5)
+			was = p.global_position
+		await hu.hide_in(h)
+		await frames(20)
+		var cam: Vector3 = p.camera.global_position
+		var fw: Vector3 = -p.camera.global_basis.z
+		var q := PhysicsRayQueryParameters3D.create(cam, cam + fw * 0.9, 1, [p.get_rid()])
+		var hit: Dictionary = w.get_world_3d().direct_space_state.intersect_ray(q)
+		var own: bool = not hit.is_empty() and (h.piece.is_ancestor_of(hit["collider"]) or h.kind in ["wardrobe", "counter"])
+		var inn: bool = p.hiding and not hu.spot.is_empty()
+		await hu.come_out()
+		await frames(20)
+		ok("in_and_out_%s_%d" % [h.kind, done[h.kind]], on and inn and (hit.is_empty() or own) and not p.hiding and p.controls_enabled and p.global_position.distance_to(was) < 0.6, "prompts %s in %s before the eyes: %s, back %.2f m off" % [on, inn, "nothing" if hit.is_empty() else "%s at %.2f" % [hit["collider"].get_parent().name, cam.distance_to(hit["position"])], p.global_position.distance_to(was)])
+	ok("every_kind", done.size() == VeilHideSpot.KINDS.size(), str(done))
+
+
+func _windows(houses: Array) -> void:
+	for s in houses:
+		var n = await built(s)
+		var bad: Array = []
+		var out := 0
+		for i in n.windows.size():
+			var win: Dictionary = n.windows[i]
+			var id: int = n.grid.get_closest_point(win["i"])
+			put(n.out(n.at(id), id))
+			p.controls_enabled = true
+			await frames(24)
+			if win["it"].collision_layer != 8:
+				bad.append("%d no prompt" % i)
+				continue
+			await hu.climb_out(n, win)
+			await frames(30)
+			var l: Vector2 = n.local(p.global_position)
+			if n.in_rooms(l) or not p.controls_enabled or not win["broken"] or absf(p.global_position.y - n.out(win["o"], n.grid.get_closest_point(win["o"])).y) > 0.3:
+				bad.append("%d ends at %s y %.2f" % [i, l, p.global_position.y])
+			out += 1
+		ok("windows_" + String(s.house.name), bad.is_empty() and out >= 2, "%d ways out %s" % [out, bad])
 
 
 func _reach(s) -> void:

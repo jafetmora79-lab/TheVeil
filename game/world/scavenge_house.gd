@@ -68,6 +68,7 @@ func setup(w: Node, h: Node3D, s: Dictionary, all: Dictionary) -> bool:
 	_furnish()
 	_day = survival_day()
 	_place_loot()
+	_place_boards()
 	ok = true
 	return true
 
@@ -90,6 +91,7 @@ func _process(_d: float) -> void:
 		loot.clear()
 		_loot_container.clear()
 		_place_loot()
+		_place_boards()
 	for id in loot:
 		var it: Interactable = loot[id]
 		if it.taken:
@@ -181,7 +183,7 @@ func _furnish() -> void:
 			_dress_fridge(n, false)
 		elif model == "RES_Toilet":
 			_dress_toilet(n)
-		if model == "RES_Wardrobe" or model.begins_with("RES_Bed_"):
+		if VeilHideSpot.kind_of(model) != "":
 			VeilHideSpot.add(house, n, model)
 		var mv: Dictionary = moving.get(model, {})
 		for part in mv:
@@ -409,6 +411,85 @@ func reach(c: Interactable) -> String:
 			return ""
 		why = "something before it"
 	return why
+
+
+# ------------------------------------------------------------------ boards
+## Somebody meant to board the windows up and never came to it: every house of the supply runs has loose planks leaning on its front wall beside the door, there again every day
+## (the owner, 2026-12-26: "I haven't even seen one"). The three nearest are on the map while the back door needs any (trips.gd::leads).
+var boards: Interactable = null
+var boards_why := ""
+
+
+func _place_boards() -> void:
+	if not spec.get("daily", false):
+		return
+	if boards != null and is_instance_valid(boards):
+		boards.get_parent().queue_free()
+	boards = null
+	var day := _day
+	for i in 12:                                             # (while a save loads nothing is solid yet)
+		await Game.clock.tick
+	if not is_inside_tree() or day != _day:
+		return
+	var at := {}
+	for d in ["INT_Door_Front", "INT_Door_Back"]:
+		for need in [6, 4]:                                    # (4: a sill or a trim breaks the wall behind them somewhere)
+			if at.is_empty() and doors.has(d):
+				at = _by_the_door(doors[d], need)
+	if at.is_empty():
+		boards_why = "nowhere to lean"
+		return
+	var n := (load(String(Game.item_info("barricade_boards")["model"])) as PackedScene).instantiate() as Node3D
+	n.name = "LeaningBoards"
+	house.add_child(n)
+	var o: Vector3 = at["out"]
+	var up := (Vector3.UP - o * 0.2).normalized()              # (their feet out from the wall)
+	n.global_transform = Transform3D(Basis(up, (o + Vector3.UP * 0.2).normalized(), up.cross((o + Vector3.UP * 0.2).normalized())), (at["at"] as Vector3) + o * 0.17 + Vector3.UP * 0.7)
+	boards = Interactable.attach(n, {"kind": "pickup", "label": Game.item_info("barricade_boards")["name"], "item_id": "barricade_boards", "state_key": "scav/%s/boards_d%d" % [house.name, day]})
+
+
+## The foot of the front wall beside the door, with room to walk up to it: {at, out}.
+func _by_the_door(door: Interactable, need: int) -> Dictionary:
+	var shut: Transform3D = (door.target.get_parent() as Node3D).global_transform * door._base
+	var box := Interactable.aabb_of(door.target)
+	var mid: Vector3 = shut * box.get_center()
+	var ax: Vector3 = ((shut.basis.x if box.size.x > box.size.z else shut.basis.z) * Vector3(1, 0, 1)).normalized()
+	var o := ax.cross(Vector3.UP)
+	if _inside(house.to_local(mid + o * 0.7)):
+		o = -o
+	var space := house.get_world_3d().direct_space_state
+	var no: Array[RID] = [world.player.get_rid()]
+	for b in door.target.find_children("*", "CollisionObject3D", true, false):
+		no.append((b as CollisionObject3D).get_rid())
+	no.append(door.get_rid())
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.28
+	cap.height = 1.4
+	for low in [false, true]:                                  # (on the porch first, else on the ground beside it)
+		for k in [1.0, -1.0, 1.3, -1.3, 1.6, -1.6, 2.0, -2.0, 2.5, -2.5, 3.0, -3.0, 3.6, -3.6, 4.2, -4.2]:
+			var p: Vector3 = mid + ax * float(k) + o * 0.9
+			var fl := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 2.4, 0), 1, no))
+			if fl.is_empty() or (fl["normal"] as Vector3).y < 0.9 or (not low and (fl["position"] as Vector3).y < mid.y - 1.3):
+				continue
+			var y: float = (fl["position"] as Vector3).y
+			var hits: Array = []
+			for h in [0.25, 0.8, 1.25]:
+				for side in [-0.16, 0.16]:
+					var a := Vector3(p.x, y + float(h), p.z) + ax * float(side)
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(a, a - o * 1.6, 1, no))
+					if not hit.is_empty() and (hit["normal"] as Vector3).dot(o) > 0.9:
+						hits.append(a.distance_to(hit["position"]))
+			if hits.size() < need or hits.max() - hits.min() > (0.12 if need == 6 else 0.2):
+				continue
+			var foot := Vector3(p.x, y, p.z) - o * float(hits.min())
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = cap
+			q.collision_mask = 1
+			q.exclude = no
+			q.transform = Transform3D(Basis(), foot + o * 0.85 + Vector3(0, 0.85, 0))
+			if space.intersect_shape(q, 1).is_empty():
+				return {"at": foot, "out": o}
+	return {}
 
 
 func _place_loot() -> void:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE VEIL - whoever comes along is prey too (game/world/peril.gd): they are hunted, hide, are pulled down, dragged, saved, lost.
-##   godot --headless --path . --fixed-fps 60 --script res://game/tests/peril_test.gd -- hunted | shot | drag | hide | crouch | ruth | eddie | left | bird | birdduck | birdshot | birdlost | tent | tentshot | tentlost | tentyou
+##   godot --headless --path . --fixed-fps 60 --script res://game/tests/peril_test.gd -- self | selfin | hunted | shot | drag | hide | crouch | ruth | eddie | left | bird | birdduck | birdshot | birdlost | tent | tentshot | tentlost | tentyou
 var fails := 0
 var game: Node
 var w: Node
@@ -148,8 +148,9 @@ func _shot() -> void:
 	await frames(30)
 	ai.shot()
 	ok("shot_frees", await until(func(): return not pe.active(), 1.0) and pe.report["shot"] == 1 and w.survivors.health("Marcus") == "injured", pe.report)
-	await frames(200)
-	ok("follows", w.survivors.follow.active)
+	ai.body.global_position += Vector3(300, 0, 0)                  # (while it is near they keep out of its sight)
+	var t: bool = await until(func(): return w.survivors.follow.active and pe.state == "", 25.0)       # (they keep out of its sight first, until it is off)
+	ok("follows", t, "it is %.0f m off, %s" % [_mate().global_position.distance_to(ai.body.global_position) if is_instance_valid(ai) else 999.0, pe.state])
 
 
 func _drag() -> void:
@@ -208,6 +209,48 @@ func _hide() -> void:
 	if is_instance_valid(ai): ai.body.queue_free()
 	ex.hunt.come_out()
 	ok("comes_out", await until(func(): return pe.state == "" and w.survivors.follow.active, 9.0) and _mate().visible, pe.state)
+
+
+## Nobody tells them: something comes near, they get out of its sight, stay there, and come back when it is gone.
+func _self(inside := false) -> void:
+	var at := Vector3(72, 0.4, 0)
+	if inside:
+		var h = get_nodes_in_group("veil_hide").filter(func(x): return x.kind == "table" and x.scav_house != null)[0]
+		at = h.front() + Vector3(0, 0.1, 0)
+	else:
+		var bush = get_nodes_in_group("veil_hide").filter(func(x): return x.kind == "dumpster" and x.front().distance_to(Vector3(-20, 0, 24)) < 4.0)[0]
+		at = bush.front() + Vector3(5, 0.2, 1)
+	await _out("Ruth", at)
+	ex._next_hunt = INF
+	ex._next_roam = INF
+	ex._next_birds = INF
+	ex._next_tent = INF
+	await frames(90)
+	var n = ex.hunt.nav_at(p.global_position)
+	var off: Vector3 = n.out(ex.hunt._porch(n, ex.hunt._outer_door(n))) if inside else _mate().global_position + Vector3(17, 0, 0)
+	var ai := _hunter("hound", off)
+	ai.set_physics_process(false)                                 # (it only stands there: nobody has been seen yet)
+	ok("hides_without_being_told", await until(func(): return pe.state in ["hiding", "hidden"], 3.0) and not p.hiding, pe.state)
+	ok("warns", "Hide" in w.hud.hint.text or "hide" in w.hud.hint.text, w.hud.hint.text)
+	for i in 8:
+		await frames(20)
+		print("NOTE way %s %s at %s mate %s" % [pe.state, pe._place.get("h"), pe._place.get("at"), _mate().global_position])
+	ok("gets_there", await until(func(): return pe.state == "hidden" and not pe._busy, 12.0), [pe.state, pe._place])
+	var h = pe._place.get("h")
+	ok("a_real_place", h != null, "%s, %.1f m from it" % [h.kind if h else "a corner", _mate().global_position.distance_to(ai.body.global_position)])
+	if h:
+		ok("out_of_sight", not _mate().visible or h.kind == "counter")
+		ok("theirs", h.taken())
+	for i in 10:
+		await frames(30)
+		print("NOTE %s %s mate %s player %s dog %.1f stay %.1f talk %s busy %s" % [pe.state, h.kind if h else "-", _mate().global_position, p.global_position, _mate().global_position.distance_to(ai.body.global_position), pe._stay, w.in_talk(), pe._busy])
+	ok("stays_there", pe.state == "hidden")
+	ai.body.global_position += Vector3(300, 0, 0)
+	ok("comes_back", await until(func(): return pe.state == "" and w.survivors.follow.active, 9.0) and _mate().visible and _mate().collision_layer != 0, pe.state)
+
+
+func _selfin() -> void:
+	await _self(true)
 
 
 func _crouch() -> void:

@@ -563,6 +563,16 @@ The export filter skips `game/tools/build_*`, `game/tools/*.py` and `game/tests/
 - **The owner: finding food and water was far too hard.** Every daily house has, every day, at least `PLENTY` (2) food and 2 water in its kitchen, one more in every other house (`scavenge_house.gd::_plan`); one cupboard of each stands a hand open. The food and water lying outside
   come back every day (`expedition.gd::_spawn_caches`). Measure: three houses feed the shelter for a night. Never go below it. Tests: `find_spots_test`, `house_loot_test`.
 
+## Hiding places, ways out, boards, companions hide (2026-12-26, build 49) - on branch `claude/confident-archimedes-l9gzf1`
+- **Hiding places** (`game/world/hide_spots.gd::KINDS`): wardrobe, bed, dining table (its cloth), bathtub, fitting room (its curtain), shop counter, dumpster, bush. A new kind = a line there (`say`, `low`, `shut` = out of sight, `npc`) + its eye in `eye()`. Those out in town are
+  made by `VeilHideSpot.outdoors` and only work on a supply run.
+- **Nobody is cornered in a house:** every window of a searched house is a way out (`hunt.gd::climb_out`; a shut one is broken: heard 16 m off).
+- **Companions hide by themselves** (`peril.gd::_threat`, `_find_place`): something nearer than 13 m, or in sight nearer than 24: they warn, go to a place nearer to them than to it, and come back when it is gone. One place holds one person (`taken()`).
+- **Boards:** a stack beside the door of every daily house every day (`scavenge_house.gd::_place_boards`), others by the pallets and dumpsters; on the map ("LOOSE BOARDS") while the back door needs any. Never go below it.
+- The roof Skitter begins only in the passage behind HOUSE_03 (`roof_skitter.gd::near_porch`), and never sits on the player through the fence. **A scene that starts in an area: check that the area is not inside another house.**
+- The owner likes the shot of the mimic dog (the view closing in on something crooked that is too calm) and wants more scenes like it.
+- Tests: `hunt_test -- places | windows`, `peril_test -- self | selfin`, `find_spots_test`, `roof_skitter_handoff_test -- x=4`.
+
 ## Review mode - the owner's sticky notes (2026-11-21) - READ THIS WHEN THE OWNER SAYS "I LEFT NOTES"
 Full handoff (the loop, gotchas, what is done / open): `docs/HANDOFF_REVIEW_MODE.md`.
 In the game (also in the exported exe) F2 turns REVIEW MODE on: aim the crosshair, click, pick BUG / 3D ASSET / OTHER, type a line, SAVE NOTE.

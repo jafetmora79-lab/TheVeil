@@ -1,5 +1,5 @@
 extends SceneTree
-## The Skitter on the roof (game/encounters/roof_skitter.gd): unseen at first, its feet on the shingles, reared up at the player, on them, flung on its back, and away behind the house. `-- lose`: not clicked off in time.
+## The Skitter on the roof (game/encounters/roof_skitter.gd): unseen at first, its feet on the shingles, reared up at the player, on them, flung on its back, and away behind the house. `-- lose`: not clicked off in time; `-- x=4`: from there in the passage.
 var fails := 0
 
 
@@ -28,7 +28,13 @@ func _run() -> void:
 	e.set_process(false)
 	w.set_process(false)
 	load("res://game/encounters/moments.gd").auto_on_you = "bad" if lose else "good"
-	p.global_position = e.house.to_global(Vector3(-1.0 if lose else 0.0, 0.3, 19))
+	p.global_position = e.house.to_global(Vector3(0.0, 0.3, 19))
+	for i in 5: await physics_frame
+	ok("never_from_inside_the_house_behind", not e.near_porch())
+	var x := 0.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("x="): x = float(a.get_slice("=", 1))
+	p.global_position = e.house.to_global(Vector3(x, 0.3, 14.4))
 	p.controls_enabled = true
 	p.look_enabled = true
 	w.conversing = false
@@ -49,6 +55,8 @@ func _run() -> void:
 			var at: Vector3 = e.creature.global_position
 			if was.is_finite():
 				jump = maxf(jump, at.distance_to(was))
+				if at.distance_to(was) > 0.6:
+					print("JUMP %.2f at %.2f s, %s > %s grounded %s over %.1f" % [at.distance_to(was), t, e.house.to_local(was), e.house.to_local(at), e.grounded, e.over])
 			was = at
 	var r: Dictionary = e.report
 	print("REPORT %.1f s %s" % [t, r])
@@ -58,6 +66,7 @@ func _run() -> void:
 	ok("in_the_middle_of_the_view", float(r.get("seen_deg", 99)) < 6.0 and float(r.get("screech_deg", 99)) < 12.0)
 	ok("on_them", int(w.get_node("Moments").report.get("on_you", 0)) == 1 if w.has_node("Moments") else r.has("won"))
 	ok("costs_what_it_should", bool(r.get("won", false)) == not lose and (p.health == hp) == not lose and p.health > 0.0, "%.0f > %.0f" % [hp, p.health])
+	ok("nothing_between_them", not r.get("fence_between", true), r.get("nearest_before_leap", 0))
 	ok("thrown_on_its_back", float(r.get("on_its_back", 0)) > 0.85, r.get("on_its_back", 0))
 	ok("screeches_at_them_then_away", float(r.get("faces_them", 0)) > 0.95)
 	ok("no_jumps", jump < 0.9, "%.2f m in a frame" % jump)

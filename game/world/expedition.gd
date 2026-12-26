@@ -527,7 +527,7 @@ func start(kind: String, vehicle: bool) -> void:
 	if c5:
 		c5._set_doors(true)
 	var need := supply_need()
-	_hint("Supply run: bring back %d food and %d water for tonight." % [maxi(int(need["need"]) - int(need["food"]), 0), maxi(int(need["need"]) - int(need["water"]), 0)]
+	_hint(_what_for(maxi(int(need["need"]) - int(need["food"]), 0), maxi(int(need["need"]) - int(need["water"]), 0))
 		+ (" The car is in the lot." if vehicle else ""))
 	world.save()
 	_refresh()
@@ -676,7 +676,7 @@ func _spawn_caches() -> void:
 	for c in cfg.get("caches", []):
 		idx += 1
 		var once := Game.item_info(String(c["item"])).has("rounds")    # handgun rounds: one-time finds, never restocked
-		if not once and not bool(c.get("daily", false)) and _day > 0 and (idx + _day) % 2 == 1 and not Game.shelter_resource(String(c["item"])) in ["food", "water"]:      # (food and water lie there again every day)
+		if not once and not bool(c.get("daily", false)) and _day > 0 and (idx + _day) % 2 == 1 and not Game.shelter_resource(String(c["item"])) in ["food", "water", "boards"]:      # (food, water and boards lie there again every day)
 			continue                                     # each new day only about half the spots have something
 		if (String(c["item"]) == "fuel_can" or bool(c.get("home", false))) and not Game.has_flag("vehicle_repaired"):
 			continue                                     # until the car runs the only can is the repair quest's own
@@ -2244,6 +2244,16 @@ func _refresh() -> void:
 		var on: bool = active() and c5 != null and not c5._doors_open
 		o.prompt_text = "[E] Open the Doors" if on else ""
 		o.collision_layer = 8 if on else 0
+
+
+## What this run is for, in a line: what tonight still lacks, and where boards for the back door are.
+func _what_for(food: int, water: int) -> String:
+	var t := "Supply run: there is enough for tonight. Anything more helps."
+	if food > 0 or water > 0:
+		t = "Supply run: bring back %s for tonight." % " and ".join(([] if food < 1 else ["%d food" % food]) + ([] if water < 1 else ["%d water" % water]))
+	if world.trips and not world.trips._board_leads().is_empty():
+		t += " Loose boards for the back door lean beside the doors of the houses."
+	return t
 
 
 func _hint(t: String) -> void:

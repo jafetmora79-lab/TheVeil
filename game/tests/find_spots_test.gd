@@ -69,5 +69,36 @@ func _go() -> void:
 				least[r] = mini(least[r], got[r])
 				all[r] += got[r]
 		ok("day_%d_plenty" % day, n > 5 and least["food"] >= 2 and least["water"] >= 2 and all["food"] * 3 >= need * n and all["water"] * 3 >= need * n, "%d houses, least %s, all %s, a night needs %d; hard to get at: %d" % [n, least, all, need, lost.size()])
+	# boards for the back door: a stack by the door of every one of these houses, every day, out in the open to an eye that stands before it
+	for day in 3:
+		for h in tr._houses():
+			h._day = day + 1
+			h._place_boards()
+		for i in 30: await physics_frame
+		var miss: Array = []
+		var count := 0
+		for h in tr._houses():
+			if not h.spec.get("daily", false):
+				continue
+			count += 1
+			if h.boards == null:
+				miss.append([h.house.name, h.boards_why])
+				continue
+			var b: Vector3 = (h.boards.get_parent() as Node3D).global_position
+			var seen := false
+			for k in 12:
+				var from := b + Vector3(1.5, 0.9, 0).rotated(Vector3.UP, k * TAU / 12)
+				var q := PhysicsRayQueryParameters3D.create(from, b, 1 | 8, [w.player.get_rid()])
+				q.collide_with_areas = true
+				var hit: Dictionary = w.get_world_3d().direct_space_state.intersect_ray(q)
+				seen = seen or (not hit.is_empty() and hit["collider"] == h.boards)
+			if not seen:
+				miss.append([h.house.name, "out of sight"])
+		ok("boards_day_%d" % (day + 1), count > 5 and miss.is_empty(), "%d houses %s" % [count, miss])
+	var one: Interactable = tr._houses().filter(func(h): return h.boards != null)[0].boards
+	var had: int = game.inventory.count("barricade_boards")
+	one.interact(w.player)
+	for i in 10: await physics_frame
+	ok("taken_along", game.inventory.count("barricade_boards") == had + 1)
 	print("RESULT %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit()
